@@ -4,7 +4,8 @@ import shutil
 import subprocess
 import tempfile
 import zlib
-from itertools import groupby
+from contextlib import contextmanager
+from itertools import groupby, islice
 from unicodedata import category
 from statistics import median
 from pathlib import Path
@@ -168,6 +169,57 @@ def image_page(image, report, *, reader=None):
         yield block
 
 
+class BigEndianTiffFrames:
+    """Decode big-endian BigTIFF directories that Pillow cannot currently open."""
+
+    format = "TIFF"
+
+    def __init__(self, tiff):
+        self.pages = list(islice(tiff.pages, 101))
+        self.n_frames = len(self.pages)
+
+    def seek(self, index):
+        self.page = self.pages[index]
+        self.width, self.height = self.page.imagewidth, self.page.imagelength
+
+    def oriented_image(self):
+        import numpy as np
+
+        page = self.page
+        if (page.imagedepth != 1 or page.samplesperpixel not in {1, 3, 4}
+                or page.photometric not in {0, 1, 2, 3} or page.bitspersample > 16
+                or page.dtype.kind not in {"b", "u"}):
+            raise OSError("Unsupported BigTIFF pixel layout.")
+        pixels = page.asarray(maxworkers=1)
+        if page.planarconfig == 2 and pixels.ndim == 3:
+            pixels = np.moveaxis(pixels, 0, -1)
+        if page.photometric == 3:
+            pixels = (page.colormap.T[pixels] // 257).astype("uint8")
+        elif page.photometric == 0:
+            pixels = np.logical_not(pixels) if pixels.dtype.kind == "b" else (1 << page.bitspersample) - 1 - pixels
+        if pixels.dtype.kind == "u" and pixels.dtype.itemsize == 2:
+            pixels = (pixels // 257).astype("uint8")
+        image = Image.fromarray(pixels)
+        if image.mode == "RGBA" and page.extrasamples == (1,):
+            image = Image.frombytes("RGBa", image.size, image.tobytes()).convert("RGBA")
+        orientation = page.tags.get(274)
+        if orientation is not None:
+            image.getexif()[274] = orientation.value
+        return ImageOps.exif_transpose(image)
+
+
+@contextmanager
+def open_image(data):
+    if data.startswith(b"MM\0+\0\x08\0\0"):
+        from tifffile import TiffFile
+
+        with TiffFile(io.BytesIO(data)) as tiff:
+            yield BigEndianTiffFrames(tiff)
+    else:
+        with Image.open(io.BytesIO(data)) as image:
+            yield image
+
+
 def image_elements(data, report, *, skip_solid_background=False, embedded=False):
     if data[4:8] == b"ftyp":
         try:
@@ -175,7 +227,7 @@ def image_elements(data, report, *, skip_solid_background=False, embedded=False)
         except ImportError as exc:
             raise ParseError("dependency", "Local HEIC decoding requires pillow-heif.") from exc
         register_heif_opener()
-    with Image.open(io.BytesIO(data)) as image:
+    with open_image(data) as image:
         count = getattr(image, "n_frames", 1)
         indices = range(min(count, 100))
         if image.format == "HEIF":
@@ -192,7 +244,8 @@ def image_elements(data, report, *, skip_solid_background=False, embedded=False)
                 image.seek(index)
                 if image.width * image.height > 40_000_000:
                     raise ParseError("limit", "Image exceeds 40 megapixels.")
-                oriented = ImageOps.exif_transpose(image)
+                oriented = (image.oriented_image() if isinstance(image, BigEndianTiffFrames)
+                            else ImageOps.exif_transpose(image))
                 if oriented.mode in {"I;16","I;16B","I;16L"}:
                     # Pillow's direct 8-bit conversion clips all samples greater than 255.
                     oriented = oriented.convert("I").point(lambda value: value / 257).convert("L")

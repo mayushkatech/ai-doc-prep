@@ -147,7 +147,7 @@ def html_elements(markup, format_hint=None, *, slide_layout=None):
     table_tag = b"<table" if isinstance(markup, bytes) else "<table"
     parser = "html5lib" if not format_hint and table_tag in markup.lower() else "html.parser"
     soup = BeautifulSoup(markup, parser)
-    for hidden in soup.find_all(["script", "style", "template", "head", "noscript"]):
+    for hidden in soup.find_all(["script", "style", "template", "head", "noscript", "iframe"]):
         hidden.decompose()
     for hidden in soup.select("[hidden]"):
         if hidden.parent is not None:
@@ -426,7 +426,7 @@ def parse_text(fmt, data, report):
     if fmt == "rtf":
         yield from rtf_elements(data, report)
         return
-    text, encoding = decode(data)
+    text, encoding = decode(data, allow_vertical_tab=fmt in {"csv", "tsv"})
     if fmt == "md":
         yield from html_elements(MARKDOWN.render(text))
     elif fmt == "txt":

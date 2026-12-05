@@ -92,15 +92,34 @@ class TextFormats(unittest.TestCase):
         self.assertEqual(r["format"], "tsv")
         self.assertEqual(r["elements"][0]["rows"][1], ["hat", "3"])
 
+    def test_tsv_vertical_tab_is_cell_content(self):
+        r = convert("inventory.tsv", b"note\tcount\r\nCheck\vstock\t47\r\n")
+        self.assertEqual(r["format"], "tsv")
+        self.assertEqual(r["elements"][0]["rows"], [["note", "count"], ["Check\vstock", "47"]])
+
     def test_html_nested_table_hidden_content(self):
         r = convert("x.bin", b"<html><script>secret()</script><h1>Title</h1><p>See <b>this</b></p><table><tr><td>Cell</td></tr></table></html>")
         self.assertEqual([e["type"] for e in r["elements"]], ["heading", "paragraph", "table"])
         self.assertNotIn("secret", body(r))
         self.assertIn("See this", body(r))
 
+    def test_html_inline_frame_contents_are_not_in_the_parent_document(self):
+        markup = b"<html><iframe><p>Inactive frame text</p></iframe><p>Published heading</p></html>"
+        result = convert("notice.html", markup)
+        self.assertEqual([e["text"] for e in result["elements"]], ["Published heading"])
+
     def test_json_escaped_pointer_and_empty_record(self):
         self.assertEqual(convert("x", b'{"a/b~c":null}')["elements"][0]["pointer"], "/a~1b~0c")
         self.assertEqual(body(convert("x.json", b"[]")), "[]")
+
+    def test_text_note_can_begin_with_a_literal_json_example(self):
+        example = b'{"status":"ready"}'
+        note = example + b"\nDocument the printed example.\n\nSigned off."
+        result = convert("notes.txt", note)
+        self.assertEqual(result["format"], "txt")
+        self.assertEqual([e["text"] for e in result["elements"]],
+                         ['{"status":"ready"}\nDocument the printed example.', "Signed off."])
+        self.assertEqual(convert("data.txt", example)["format"], "json")
         with self.assertRaises(ParseError):
             convert("bad.json", b'{"unfinished":')
 
@@ -225,6 +244,29 @@ class OfficeFormats(unittest.TestCase):
 
 
 class VisualFormats(unittest.TestCase):
+    def test_big_endian_bigtiff_preserves_physical_page_order(self):
+        from io import BytesIO
+
+        import numpy as np
+        import tifffile
+
+        first = np.arange(24, dtype=np.uint8).reshape(4, 6)
+        second = first + 30
+        output = BytesIO()
+        with tifffile.TiffWriter(output, bigtiff=True, byteorder=">") as writer:
+            for pixels in (first, second):
+                writer.write(pixels, photometric="minisblack", metadata=None)
+
+        def recognize(image, *_args, **_kwargs):
+            value = str(image.getpixel((0, 0))[0])
+            return [{"type": "paragraph", "text": value}]
+
+        with patch("parsers.visual.read_scan", side_effect=recognize):
+            result = convert("scans.tiff", output.getvalue())
+        self.assertEqual(result["format"], "tiff")
+        self.assertEqual([(page["page"], page["text"]) for page in result["elements"]],
+                         [(1, "0"), (2, "30")])
+
     def test_all_images_content_sniffing_and_multiframe(self):
         for fmt in ["PNG", "JPEG", "GIF", "BMP", "WEBP", "TIFF"]:
             with self.subTest(fmt=fmt), patch("parsers.visual.image_page", return_value=[{"type": "paragraph", "text": "Read me"}]):
@@ -359,6 +401,29 @@ Action: delayed
         self.assertIn("quoted_reply", [e["type"] for e in r["elements"]])
         self.assertEqual(r["elements"][-1]["source_path"], ["items.csv"])
         self.assertTrue(any("unknown.exe" in w for w in r["warnings"]))
+
+    def test_mime_related_start_and_unreadable_attachment_keep_separate_owners(self):
+        mail = EmailMessage()
+        mail["Subject"] = "Work order"
+        mail.make_mixed()
+        related = EmailMessage()
+        related.make_related()
+        related.set_param("start", "<latest>")
+        for content_id, text in [("<earlier>", "Archived label"), ("<latest>", "Open work order")]:
+            part = EmailMessage()
+            part.set_content(text)
+            part["Content-ID"] = content_id
+            related.attach(part)
+        mail.attach(related)
+        mail.add_attachment(b"Opaque data", maintype="text", subtype="plain", filename="opaque.txt")
+        mail.get_payload()[-1].replace_header("Content-Transfer-Encoding", "x-historical")
+        mail.add_attachment(b"Signed by depot", maintype="text", subtype="plain", filename="signed.txt")
+        result = convert("order.eml", mail.as_bytes())
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual([e["text"] for e in result["elements"] if e["type"] == "paragraph"],
+                         ["Open work order", "Signed by depot"])
+        self.assertEqual(result["elements"][-1]["source_path"], ["signed.txt"])
+        self.assertTrue(any("opaque.txt" in warning for warning in result["warnings"]))
 
     def test_zip_nested_provenance_and_limits(self):
         data = package({"more.zip": package({"a.md": "# Hello"}), "unreadable.bin": b"MZ\0"})

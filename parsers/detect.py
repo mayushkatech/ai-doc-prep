@@ -16,7 +16,8 @@ ALIASES = {"jpg": "jpeg", "tif": "tiff", "htm": "html", "xhtml": "html",
 
 SIGNATURES = [(b"\x89PNG\r\n\x1a\n", "png"), (b"\xff\xd8\xff", "jpeg"),
               (b"GIF87a", "gif"), (b"GIF89a", "gif"), (b"BM", "bmp"),
-              (b"II*\0", "tiff"), (b"MM\0*", "tiff")]
+              (b"II*\0", "tiff"), (b"MM\0*", "tiff"),
+              (b"II+\0\x08\0\0\0", "tiff"), (b"MM\0+\0\x08\0\0", "tiff")]
 
 LARGE_FORMAT_MESSAGE = "Inputs above 20 MB must be standalone PDF, XLSX or raster image files."
 
@@ -80,7 +81,7 @@ def detect(name, data, *, large_workbook=False, large_input=False):
     if data.startswith((b"MZ", b"\x7fELF", b"\x1f\x8b", b"Rar!", b"7z\xbc\xaf")):
         raise ParseError("unsupported", "No document reader is registered for this binary format.")
     try:
-        text, _ = decode(data)
+        text, _ = decode(data, allow_vertical_tab=hint in {"csv", "tsv"})
     except (UnicodeError, ParseError):
         return identify_binary(data)
     sample = text.lstrip()[:8192]
@@ -114,6 +115,15 @@ def detect(name, data, *, large_workbook=False, large_input=False):
                 return "jsonl"
             except (ValueError, RecursionError):
                 pass
+        if hint == "txt":
+            source = text.lstrip()
+            try:
+                _, end = json.JSONDecoder(parse_int=str, parse_float=str).raw_decode(source)
+            except (ValueError, RecursionError):
+                pass
+            else:
+                if source[end:].strip():
+                    return "txt"
     if sample.startswith(("{", "[")) and (hint == "json" or re.match(r'[\[{]\s*(?:["{\[\d}\]\-]|true|false|null)', sample)):
         return "json"
     headers = re.split(r"\r?\n\r?\n", sample, maxsplit=1)[0]

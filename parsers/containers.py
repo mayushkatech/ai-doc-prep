@@ -78,6 +78,18 @@ def email_elements(data, report, child):
                     if block.get_payload():
                         yield from content(block, excluded)
                 return
+            if mime == "multipart/related":
+                start = part.get_param("start")
+                root = next((item for item in part.iter_parts() if item.get("Content-ID") == start), None) if start else None
+                if root is not None:
+                    # An explicit related root describes the visible body.
+                    # Children with attachment metadata or non-text media
+                    # remain eligible, including inline images.
+                    for item in part.iter_parts():
+                        if (item is root or item.get_filename() or item.get_content_disposition()
+                                or not item.get_content_type().startswith("text/")):
+                            yield from content(item, excluded)
+                    return
             if mime == "multipart/alternative":
                 plain = part.get_body(preferencelist=("plain",))
                 html = part.get_body(preferencelist=("html",))
@@ -90,6 +102,11 @@ def email_elements(data, report, child):
                 yield from content(item, excluded)
             return
         if part in excluded:
+            return
+        transfer = (part.get("Content-Transfer-Encoding") or "").strip().lower()
+        if transfer not in {"", "7bit", "8bit", "binary", "base64", "quoted-printable"}:
+            name = part.get_filename() or mime
+            report.skip(f"Unsupported transfer encoding for MIME part {name}: {transfer}.")
             return
         if part.get_filename() or part.get_content_disposition() == "attachment" or not mime.startswith("text/"):
             name = part.get_filename() or str(part.get("Content-ID") or mime.replace("/", ".")).strip("<>")

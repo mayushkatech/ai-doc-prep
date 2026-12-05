@@ -73,7 +73,7 @@ def table(rows, **meta):
             "rows": rows, **meta}
 
 
-def decode(data):
+def decode(data, *, allow_vertical_tab=False):
     for bom, encoding in [(b"\xff\xfe\0\0", "utf-32"), (b"\0\0\xfe\xff", "utf-32"),
                           (b"\xff\xfe", "utf-16"), (b"\xfe\xff", "utf-16")]:
         if data.startswith(bom):
@@ -92,7 +92,8 @@ def decode(data):
         text, encoding = data.decode("utf-8-sig"), "utf-8"
     except UnicodeDecodeError:
         text, encoding = data.decode("cp1252"), "windows-1252"
-    if any(ord(c) < 32 and c not in "\t\n\r\f" for c in text[:8192]):
+    allowed_controls = "\t\n\r\f\v" if allow_vertical_tab else "\t\n\r\f"
+    if any(ord(c) < 32 and c not in allowed_controls for c in text[:8192]):
         raise ParseError("unsupported", "The file contains unrecognized binary data.")
     return text, encoding
 
