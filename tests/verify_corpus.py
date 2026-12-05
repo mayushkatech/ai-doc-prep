@@ -6,12 +6,14 @@ import io
 import json
 import re
 import sys
+import time
 import zipfile
 from email import policy
 from email.parser import BytesParser
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree as ET
@@ -295,8 +297,15 @@ def main():
                 def post(route):
                     req = Request(f"http://127.0.0.1:{args.port}/api/{route}?"+urlencode({"name": upload_name}),
                                   data=data, headers={"Content-Type": "application/octet-stream"})
-                    with urlopen(req, timeout=300) as response:
-                        return json.load(response)
+                    for attempt in range(6):
+                        try:
+                            with urlopen(req, timeout=300) as response:
+                                return json.load(response)
+                        except HTTPError as exc:
+                            if exc.code != 429 or attempt == 5:
+                                raise
+                            exc.close()
+                            time.sleep(.05 * 2 ** attempt)
                 result = post("convert")
                 canonical = post("document")
                 SCHEMA.validate(canonical)
