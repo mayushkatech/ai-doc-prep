@@ -177,6 +177,7 @@ def image_page(image, report, *, reader=None):
     tokens, conflicts = layout_words(image, reader)
     if not tokens and image.width > 2*image.height:
         tokens = list(words(image, reader, 7))
+    tokens, punctuation_repairs = without_zero_width_colons(image, reader, tokens)
     tables = list(ruled_image_tables(image, tokens)) if tokens else []
     if tables:
         tokens = [t for t in tokens if not any(center_in(t[1], grid["bbox"]) for grid in tables)]
@@ -200,8 +201,9 @@ def image_page(image, report, *, reader=None):
             continue
         blocks.append({"type":"paragraph", "text":" ".join(t[0] for t in tokens), "bbox":box,
                        "ocr_confidence":round(confidence),
-                       **review_fields([{"text":t,"bbox":r,"confidence":c,
-                                         **({"reason":"conflicting_readings"} if r in conflicts else {})} for t,r,c in tokens]),
+                       **review_fields([{"text":t,"bbox":r,"confidence":c, **(
+                           {"reason": "revised_reading"} if r in punctuation_repairs else
+                           {"reason": "conflicting_readings"} if r in conflicts else {})} for t,r,c in tokens]),
                        "word_height":word_height})
     if reader is not ocr:
         blocks.sort(key=lambda block: (block["bbox"][1], block["bbox"][0]))
@@ -240,6 +242,39 @@ def image_page(image, report, *, reader=None):
     for block in blocks:
         block.pop("word_height", None)
         yield block
+
+
+def without_zero_width_colons(image, reader, tokens):
+    """Discard a disputed colon assigned to the last pixel of the preceding glyph."""
+    if image.width > 1400 or image.height > 320:
+        return tokens, set()
+    candidates = {box: text for text, box, confidence, _ in tokens
+                  if confidence < 20 and text.endswith(":") and len(text) >= 4
+                  and text[:-1].isascii() and text[:-1].isalpha() and text[:-1].isupper()}
+    if not candidates:
+        return tokens, set()
+    try:
+        boxes = reader(image, ("--psm", "7", "makebox"))
+    except ParseError:
+        return tokens, set()
+    characters = []
+    for line in boxes.splitlines():
+        fields = line.split()
+        if len(fields) == 6:
+            char, left, bottom, right, top, _ = fields
+            characters.append((char, int(left), image.height-int(top), int(right), image.height-int(bottom)))
+    repaired = set()
+    for box, text in candidates.items():
+        a, b, c, d = box
+        inside = [glyph for glyph in characters if a <= glyph[1] < c and b <= glyph[2] < d]
+        if "".join(glyph[0] for glyph in inside) != text:
+            continue
+        _, prev_left, prev_top, prev_right, prev_bottom = inside[-2]
+        _, left, top, right, bottom = inside[-1]
+        if right-left <= 1 and prev_left <= left <= right <= prev_right and (top, bottom) == (prev_top, prev_bottom):
+            repaired.add(box)
+    return [(text[:-1] if box in repaired else text, box, score, group)
+            for text, box, score, group in tokens], repaired
 
 
 class BigEndianTiffFrames:

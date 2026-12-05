@@ -88,6 +88,21 @@ def layered_statement(mask, ref, tax_id, footer):
 
 
 class RasterDocumentOCR(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("tesseract"), "Tesseract is required for raster OCR")
+    def test_bilevel_scan_keeps_only_printed_colons(self):
+        try:
+            font = ImageFont.truetype("arial.ttf", 39)
+        except OSError:
+            self.skipTest("The bilevel regression uses Arial")
+        for expected in ("PAYMENT RECORDED", "PAYMENT: RECORDED"):
+            with self.subTest(expected=expected):
+                image = Image.new("L", (617, 172), 248)
+                ImageDraw.Draw(image).text((34, 54), expected, font=font, fill=16)
+                data = io.BytesIO()
+                image.convert("1").save(data, "PNG")
+                elements = convert("receipt.png", data.getvalue())["elements"]
+                self.assertEqual([element["text"] for element in elements], [expected])
+
     def test_column_order_restarts_after_a_spanning_line(self):
         heading = [(50,0,160,18)]
         upper = [(10,30,60,45),(110,30,175,45)]
