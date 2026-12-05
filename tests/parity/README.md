@@ -84,6 +84,13 @@ Each format has 25 labelled native fixture configurations. Each is exercised thr
 
 The three fixture modules for text and containers, Office formats, and visual formats define the native features, producers, and source assertions. Labelled checks cover native properties such as record spelling, coordinate ownership, slide order, MIME routing, and OCR page content. The canonical direct request can also specify shared reference text where applicable.
 
+To build these fixtures from a fresh Windows checkout, install Microsoft Word for the DOC exports and put a JDK on PATH for the PPT and MSG fixture writers. Run the project OCR and Tika setup before executing those cases. The XLS and XLSB writers also use Node.js with SheetJS 0.20.3 installed under the benchmark runtime.
+
+~~~powershell
+New-Item -ItemType Directory -Force .runtime/parity/office-tools | Out-Null
+npm.cmd install --prefix .runtime/parity/office-tools https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
+~~~
+
 ~~~powershell
 .\.venv\Scripts\python.exe tests/parity/run.py --wave-405 --list-cases
 .\.venv\Scripts\python.exe tests/parity/run.py --format xlsx --range 405-604
