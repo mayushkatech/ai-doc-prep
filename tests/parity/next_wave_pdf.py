@@ -102,7 +102,7 @@ def scan(key, group, probe, alternate):
         line(owner,y=520)
         document.saveState()
         region = document.beginPath()
-        region.rect(25,320,210,122)
+        region.rect(25,320,245,122)
         document.clipPath(region,stroke=0,fill=0)
         line("VISIBLE INSPECTION",y=377)
         line("OUTSIDE CLIP",x=280,y=377)

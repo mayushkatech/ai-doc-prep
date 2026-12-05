@@ -258,6 +258,20 @@ class OfficeFormats(unittest.TestCase):
 
 
 class VisualFormats(unittest.TestCase):
+    def test_apng_default_preview_is_outside_animation(self):
+        frames = [Image.new("RGB", (42, 30), color) for color in ("red", "green", "blue")]
+        for frame in frames:
+            frame.putpixel((1, 1), (255, 255, 255))
+        data = image_bytes("PNG", frames[0], save_all=True, append_images=frames[1:], default_image=True)
+
+        def read(image, report, **kwargs):
+            return [{"type": "paragraph", "text": str(image.getpixel((0, 0)))}]
+
+        with patch("parsers.visual.read_scan", side_effect=read):
+            response = convert("animation.png", data)
+        self.assertEqual([(e["page"], e["text"]) for e in response["elements"]],
+                         [(1, "(0, 128, 0)"), (2, "(0, 0, 255)")])
+
     def test_packed_bmp_alpha_is_composited_against_white(self):
         header = pack("<2sIHHI", b"BM", 74, 0, 0, 70)
         dib = pack("<IiiHHIIiiII", 56, 2, 1, 1, 16, 3, 4, 0, 0, 0, 0)
@@ -290,6 +304,22 @@ class VisualFormats(unittest.TestCase):
         doc.save()
         result = convert("manifest.pdf", data.getvalue())
         self.assertEqual([e["text"] for e in result["elements"]], ["Checked manifest", "Checked manifest", "Filed copy"])
+
+    def test_pdf_rectangular_clipping_hides_only_the_scoped_glyphs(self):
+        data = io.BytesIO()
+        doc = canvas.Canvas(data, pagesize=(540, 640))
+        doc.saveState()
+        clip = doc.beginPath()
+        clip.rect(10, 330, 220, 160)
+        doc.clipPath(clip, stroke=0, fill=0)
+        doc.drawString(20, 410, "Visible within clip")
+        doc.drawString(300, 410, "Off-clip text")
+        doc.restoreState()
+        doc.drawString(300, 300, "Visible outside saved scope")
+        doc.save()
+        result = convert("clipped.pdf", data.getvalue())
+        self.assertEqual([e["text"] for e in result["elements"]],
+                         ["Visible within clip", "Visible outside saved scope"])
 
     def test_big_endian_bigtiff_preserves_physical_page_order(self):
         from io import BytesIO

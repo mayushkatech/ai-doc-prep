@@ -22,6 +22,7 @@ from PIL import Image, ImageOps
 
 from .common import ParseError, paragraphs, table
 from .ocr_language import choose_reader, layout_words
+from .pdf_clip import load_page_with_clipping
 from .pdf_ocr import bounds, scanned_page, union, words, review_fields, raster_grids
 from .scan_layout import paper_surface, scan_bands, separated_layout
 from .photo_ocr import graphic_regions, photo_elements, photographed
@@ -270,7 +271,9 @@ def image_elements(data, report, *, skip_solid_background=False, embedded=False)
         register_heif_opener()
     with open_image(data) as image:
         count = getattr(image, "n_frames", 1)
-        indices = range(min(count, 100))
+        first_frame = int(image.format == "PNG" and count > 1 and bool(image.info.get("default_image")))
+        count -= first_frame
+        indices = range(first_frame, first_frame + min(count, 100))
         if image.format == "HEIF":
             brand_end = min(len(data), int.from_bytes(data[:4], "big"))
             brands = {data[i:i+4] for i in (8, *range(16, brand_end-3, 4))}
@@ -378,9 +381,15 @@ def enhance_faint_lines(image):
 
 def lighten_reversed_bands(image):
     gray = image.convert("L")
-    if sum(gray.histogram()[245:]) < .5 * gray.width * gray.height:
-        return image
     edges = [gray.crop((x,0,x+1,gray.height)).tobytes() for x in (0,gray.width-1)]
+    histogram = gray.histogram()
+    area = gray.width * gray.height
+    if sum(histogram[:60]) > .8 * area and sum(histogram[200:]) > .001 * area:
+        horizontal = [gray.crop((0, y, gray.width, y + 1)).tobytes() for y in (0, gray.height - 1)]
+        if all(sum(value < 55 for value in edge) >= .95 * len(edge) for edge in [*edges, *horizontal]):
+            return ImageOps.invert(image)
+    if sum(histogram[245:]) < .5 * area:
+        return image
     dark = [max(a,b) < 55 for a,b in zip(*edges)]
     changed = None
     for occupied, indices in groupby(range(gray.height),dark.__getitem__):
@@ -607,6 +616,7 @@ def pdf(data, report):
             number = page.page_number
             try:
                 compressed = list(flate_streams(page))
+                load_page_with_clipping(page)
                 tables = page.find_tables()
                 cropped = page.cropbox != page.mediabox
                 if cropped:

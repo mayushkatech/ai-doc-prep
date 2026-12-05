@@ -268,13 +268,14 @@ def png_layout(key, group, probe, alternate):
     x = 369 if group==22 else 37
     draw.text((x,317),tail,fill="white" if group==13 else "black",font=font)
     lines.append(tail)
+    options = {}
     if group==23:
         image=image.transpose(Image.Transpose.ROTATE_90)
         exif=Image.Exif()
         exif[274]=6
-        image.info["exif"]=exif.tobytes()
+        options["exif"] = exif.tobytes()
     output=BytesIO()
-    image.save(output,"PNG",optimize=alternate)
+    image.save(output,"PNG",optimize=alternate, **options)
     raw=output.getvalue()
     with Image.open(BytesIO(raw)) as inspected:
         assert ImageOps.exif_transpose(inspected).size==size
