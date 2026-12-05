@@ -56,6 +56,10 @@ Each new observation records the upload filename and endpoint. Workspace observa
 retain the multipart response and score both full exports and the bounded preview.
 Frozen replay verifies input and source-label digests and uses the recorded request.
 A replay can be audited against its accepted source index.
+The frozen PDF-060–064 inputs contain a text rendering mode that persists after
+an OCR overlay. The reviewed labels retain the raster-backed text and omit the
+trailing unpainted line based on independent PDFium renders. The review is scoped
+to the recorded input digests. [PDF label review](reviewed_pdf_labels.json)
 
 ~~~powershell
 .\.venv\Scripts\python.exe tests/parity/audit_campaign.py <replay-campaign.json> <frozen-campaign.json>

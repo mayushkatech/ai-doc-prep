@@ -6,6 +6,8 @@ from hashlib import file_digest
 import json
 from pathlib import Path
 
+from reviewed_pdf_labels import revise_expected
+
 
 def read(path):
     return json.loads(path.read_bytes())
@@ -24,10 +26,22 @@ def specimens(score):
     return score.get("specimens", {"": score})
 
 
-def check_frozen(key, original, replay, folder):
+def reviewed_labels(key, original, replay, previous, folder):
+    if previous is None or replay["input_sha256"] != original["input_sha256"]:
+        return False
+    path = previous / "gold.json"
+    if digest(path) != original["gold_sha256"]:
+        return False
+    old = read(path)
+    expected = revise_expected(key.split("/", 1)[0], original["input_sha256"], old["kind"], old["expected"])
+    return expected != old["expected"] and read(folder / "gold.json") == {**old, "expected": expected}
+
+
+def check_frozen(key, original, replay, folder, previous=None):
     problems = []
     for field in ("input_sha256", "gold_sha256"):
-        if replay[field] != original[field]:
+        if replay[field] != original[field] and (field != "gold_sha256" or
+                not reviewed_labels(key, original, replay, previous, folder)):
             problems.append((key, f"changed {field}"))
     artifacts = {"gold.json", "score.json", "folio.json", "aidocprep.json",
                  "observation.json", "reference.json", "workspace.mime"}
@@ -58,7 +72,7 @@ def audit(index, baseline, *, workspace):
     cases = Counter()
     per_format = {}
     release_files = {}
-    source_mismatches, blocked, pending, problems = [], [], [], []
+    source_mismatches, blocked, pending, problems, revised_labels = [], [], [], [], []
     checks = 0
     for key, prior_record in expected.items():
         if "evidence" not in prior_record:
@@ -95,8 +109,12 @@ def audit(index, baseline, *, workspace):
         for tag, observed in specimens(replay).items():
             original = specimens(prior).get(tag)
             if original is not None:
-                problems.extend(check_frozen(key + ("/" + tag if tag else ""), original, observed,
-                                             replay_path.parent / tag))
+                specimen = key + ("/" + tag if tag else "")
+                errors = check_frozen(specimen, original, observed, replay_path.parent / tag,
+                                      prior_path.parent / tag)
+                if not errors and original["gold_sha256"] != observed["gold_sha256"]:
+                    revised_labels.append(specimen)
+                problems.extend(errors)
                 checks += 1
     if release_files:
         snapshots = list(release_files.values())
@@ -117,6 +135,7 @@ def audit(index, baseline, *, workspace):
         "totals": dict(cases), "formats": dict(per_format),
         "rehashed_specimens": checks, "source_mismatches": source_mismatches,
         "blocked": blocked, "unrun": pending, "evidence_problems": problems,
+        "reviewed_labels": revised_labels,
     }
 
 

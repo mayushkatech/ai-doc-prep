@@ -1,0 +1,26 @@
+{
+  "36ccb50ecf590f62daecc782d66331476bae0cc7301334634a7d1ae9517f1221": {
+    "cases": ["PDF-060", "PDF-061", "PDF-063", "PDF-064"],
+    "omit": [{"text": "AFTER ledger", "page": 1, "bbox": [45, 155, 171.7, 170]}]
+  },
+  "776c09697e277e3ccc6554e30eb7d0b17b4ef1f97a11434275b4107f6f298ea5": {
+    "cases": ["PDF-060"],
+    "omit": [{"text": "BEFORE ledger", "page": 1, "bbox": [45, 155, 188.38, 170]}]
+  },
+  "68dda9cc8061a71fda6b83c0957024d43d41ea3cb4b050595293174d7f59bbf9": {
+    "cases": ["PDF-061"],
+    "omit": [{"text": "AFTER ledger", "page": 1, "bbox": [45, 155, 171.7, 170]}]
+  },
+  "26a2aa326c7b2086e7a8154104cee4c78540df40b04e6c4ce79eab7c3f8a0c99": {
+    "cases": ["PDF-062"],
+    "omit": [{"text": "AFTER ledger", "page": 1, "bbox": [45, 155, 171.7, 170]}]
+  },
+  "b3c1cb756bb68a40dd0faf0236d6ce708b1d3b607e52f4819c302f12f02986d0": {
+    "cases": ["PDF-063"],
+    "omit": [{"text": "AFTER ledger", "page": 1, "bbox": [45, 155, 171.7, 170]}]
+  },
+  "5d74613a33a0f93c4b51f016b3bfbc20092b7a0f302d5a5b0d711fc01b96efdf": {
+    "cases": ["PDF-064"],
+    "omit": [{"text": "AFTER ledger", "page": 1, "bbox": [45, 155, 171.7, 170]}]
+  }
+}

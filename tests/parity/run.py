@@ -45,6 +45,7 @@ import notebook_cases
 import mail_track_native
 import holdouts
 import next_wave
+import reviewed_pdf_labels
 import wave_405
 import wave_605
 
@@ -784,6 +785,7 @@ def main():
     for key in ids:
         try:
             prepare(key)
+            cases[key] = reviewed_pdf_labels.apply(cases[key])
         except Exception:
             authoring_errors[key] = traceback.format_exc()
             print(f"{key} fixture preparation failed: {authoring_errors[key].splitlines()[-1]}", flush=True)
