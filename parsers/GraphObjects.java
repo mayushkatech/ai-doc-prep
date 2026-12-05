@@ -156,12 +156,26 @@ class GraphObjects {
         if ((long)h * w > cellsRemaining) return null;
         cellsRemaining -= h * w;
         List<List<String>> rows = new ArrayList<>();
+        boolean[][] covered = new boolean[h][w];
         for (int r = 0; r < h; r++) {
             List<String> values = new ArrayList<>();
             for (int c = 0; c < w; c++) {
                 HSLFTableCell cell = table.getCell(r, c);
-                if (cell == null || cell.isMerged() || cell.getGridSpan() > 1 || cell.getRowSpan() > 1)
-                    return null;
+                if (covered[r][c]) {
+                    if (cell != null && cell.getText() != null && !cell.getText().isBlank()) return null;
+                    values.add("");
+                    continue;
+                }
+                if (cell == null || cell.isMerged()) return null;
+                int height = cell.getRowSpan(), width = cell.getGridSpan();
+                if (height < 1 || width < 1 || height > h - r || width > w - c) return null;
+                for (int a = r; a < r + height; a++) {
+                    for (int b = c; b < c + width; b++) {
+                        if (a == r && b == c) continue;
+                        if (covered[a][b]) return null;
+                        covered[a][b] = true;
+                    }
+                }
                 String text = cell.getText();
                 values.add(text == null ? "" : text);
             }
@@ -251,7 +265,18 @@ class GraphObjects {
                 if (shape instanceof HSLFObjectShape object) {
                     System.out.println("preview " + slide + " " + object.getObjectID() + " " + digest);
                 } else {
-                    System.out.println("picture " + slide + " " + shape.getShapeId() + " " + digest);
+                    var options = picture.getEscherOptRecord();
+                    var property = options == null ? null : HSLFShape.getEscherProperty(options,
+                            org.apache.poi.ddf.EscherPropertyTypes.GROUPSHAPE__DESCRIPTION);
+                    String suffix = "";
+                    if (property instanceof org.apache.poi.ddf.EscherComplexProperty description) {
+                        String text = new String(description.getComplexData(), java.nio.charset.StandardCharsets.UTF_16LE);
+                        int end = text.indexOf('\0');
+                        if (end >= 0) text = text.substring(0, end);
+                        if (!text.isBlank()) suffix = " " + Base64.getEncoder().encodeToString(
+                                text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    }
+                    System.out.println("picture " + slide + " " + shape.getShapeId() + " " + digest + suffix);
                 }
             }
             if (shape instanceof HSLFObjectShape object &&

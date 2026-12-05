@@ -11,17 +11,18 @@ from fixtures import PairedCase, archive
 def bundle(key, children, *, prelude=(), recover=False, workspace=None):
     from next_wave import specimen
 
-    inputs, facts, excluded, cells, revisions = [], [], [], [], []
+    inputs, facts, stories, excluded, cells, revisions = [], [], [], [], [], []
     if prelude:
         inputs.append(("opening.txt", "\n\n".join(prelude).encode(), ZIP_DEFLATED))
     if recover:
         inputs.append(("unavailable.txt", b"", ZIP_DEFLATED))
     for filename, case in children:
         inputs.append((filename, case.data, ZIP_DEFLATED))
-        for label in [*case.gold["facts"], *case.gold.get("story_facts", [])]:
-            field = label["fields"]
-            path = [filename, *field.get("source_path", [])]
-            facts.append({**label, "fields": {**field, "source_path": path}})
+        for options, labels in ((facts, case.gold["facts"]), (stories, case.gold.get("story_facts", []))):
+            for label in labels:
+                field = label["fields"]
+                path = [filename, *field.get("source_path", [])]
+                options.append({**label, "fields": {**field, "source_path": path}})
         for cell in case.gold.get("grid", {}).get("cells", []):
             cells.append({**cell, "source_path": [filename]})
         if "revisions" in case.gold:
@@ -31,6 +32,8 @@ def bundle(key, children, *, prelude=(), recover=False, workspace=None):
         inputs.append(("receipt.txt", b"BUNDLE CONFIRMED", ZIP_DEFLATED))
         facts.append(fact("BUNDLE CONFIRMED", source_path=["receipt.txt"]))
     options = {"workspace": workspace} if workspace is not None else {}
+    if stories:
+        options["story_facts"] = stories
     result = specimen(key, archive(inputs), "Preserved native feature through a local archive",
                       "Original format producer and ZIP container", format="zip",
                       facts=facts, absent=excluded, cells_include=cells, nested_revisions=revisions, **options)

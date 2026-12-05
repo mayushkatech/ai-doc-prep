@@ -58,6 +58,40 @@ def restore_toc_page_numbers(elements, paragraphs):
         elements[i] = repaired
 
 
+def restore_nested_field_text(elements, paragraphs):
+    """Restore the source position of an early-emitted inner cached field."""
+    literal = r"[^\x13-\x15\r\n]*"
+    pattern = re.compile(rf"({literal})\x13{literal}\x14({literal})\x13{literal}\x14"
+                         rf"({literal})\x15({literal})\x15({literal})")
+    expected = defaultdict(list)
+    plain = set()
+    for paragraph in paragraphs:
+        source = paragraph["text"].rstrip("\r\x07")
+        match = pattern.fullmatch(source)
+        if not match:
+            if "\x13" not in source:
+                plain.add(" ".join(source.split()))
+            continue
+        lead, enclosing, inner, remainder, tail = match.groups()
+        old = " ".join((lead + inner + enclosing + remainder + tail).split())
+        new = " ".join((lead + enclosing + inner + remainder + tail).split())
+        if old != new:
+            expected[old].append(new)
+    if not expected:
+        return
+    candidates = defaultdict(list)
+    for element in elements:
+        if element.get("part", "body") == "body" and element["type"] == "paragraph":
+            candidates[" ".join(element["text"].split())].append(element)
+    for old, replacements in expected.items():
+        found = candidates[old]
+        if old in plain or len(set(replacements)) != 1 or len(found) != len(replacements):
+            continue
+        for element in found:
+            if "runs" not in element:
+                element["text"] = replacements[0]
+
+
 def attach_stories(elements, stories):
     def visible(text):
         if "\x13" in text:
@@ -79,6 +113,7 @@ def attach_stories(elements, stories):
     rows = defaultdict(deque)
     elements = list(elements)
     restore_toc_page_numbers(elements, stories["paragraphs"])
+    restore_nested_field_text(elements, stories["paragraphs"])
     rendered = defaultdict(list)
     for index, element in enumerate(elements):
         if element.get("part", "body") == "body" and element["type"] != "table":
@@ -88,6 +123,8 @@ def attach_stories(elements, stories):
         body_counts[visible(paragraph["text"])] += 1
     moved = set()
     shape_owners = defaultdict(list)
+    shapes_before = defaultdict(list)
+    pending_shapes = []
     seen_paragraphs = defaultdict(int)
     notes = defaultdict(deque)
     anchors = sorted((n["anchor"], kind, n["id"]) for kind in ("footnote", "endnote") for n in stories[kind])
@@ -104,8 +141,19 @@ def attach_stories(elements, stories):
         owner_index = seen_paragraphs[source]
         seen_paragraphs[source] += 1
         owners = rendered.get(source, [])
+        if source and owner_index < len(owners) and pending_shapes:
+            for value in pending_shapes:
+                indices = rendered[value]
+                if len(indices) > body_counts[value]:
+                    index = indices.pop(body_counts[value])
+                    moved.add(index)
+                    shapes_before[owners[owner_index]].append(elements[index])
+            pending_shapes.clear()
         for box in paragraph.get("textboxes", []):
             for value in filter(None, map(visible, box.split("\r"))):
+                if not source and "\x08" in paragraph["text"]:
+                    pending_shapes.append(value)
+                    continue
                 indices = rendered[value]
                 if source and owner_index < len(owners) and len(indices) > body_counts[value]:
                     index = indices.pop(body_counts[value])
@@ -193,6 +241,7 @@ def attach_stories(elements, stories):
                 note_text = value[1:].lstrip()
                 if "runs" not in element:
                     element = {**element,"text":note_text,**notes[note_text].popleft()}
+        yield from shapes_before.get(index, [])
         yield element
         yield from shape_owners.get(index, [])
     yield from section_stories

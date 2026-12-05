@@ -87,8 +87,8 @@ def native(key, group, probe, marker, alternate=False):
         box(slide, marker, 2)
         following = deck.slides.add_slide(template)
         following.placeholders[1].text = "Local body on slide two"
-        facts.extend([fact(marker, slide=1), fact("Local body on slide two", slide=len(deck.slides)),
-                      fact("General master routing", slide=len(deck.slides))])
+        facts.extend([fact(marker, slide=1), fact("General master routing", part="slide_master", slide=len(deck.slides)),
+                      fact("Local body on slide two", slide=len(deck.slides))])
     elif group == 4:
         from pptx.oxml import parse_xml
 
@@ -113,7 +113,7 @@ def native(key, group, probe, marker, alternate=False):
             table.cell(index, 1).text = value
         expected = [[marker, "First count"], ["", "Second count"], ["", "Later count" if not alternate else "Revised count"]]
         box(slide, "Following editable side panel", 5)
-        facts.extend([fact(rows=expected, slide=1), fact("Following editable side panel", slide=1)])
+        facts.extend([fact("Following editable side panel", slide=1), fact(rows=expected, slide=1)])
     elif group == 7:
         bitmap = Image.new("RGB", (625, 102), "white")
         ImageDraw.Draw(bitmap).text((10, 15), marker, font=ImageFont.truetype("arial.ttf", 54), fill="black")
@@ -123,7 +123,8 @@ def native(key, group, probe, marker, alternate=False):
         description = "Source image parcel-47.png" if not alternate else "Source image parcel-58.png"
         picture._element.find(".//" + qn("p:cNvPr")).set("descr", description)
         box(slide, "Independent visible approval", 4)
-        facts.extend([fact(marker, slide=1, method="ocr"), fact("Independent visible approval", slide=1)])
+        facts.extend([fact("Independent visible approval", slide=1),
+                      fact(marker, slide=1, method="ocr", description=description)])
     elif group == 8:
         box(slide, marker, 1)
         box(slide, "Approval continues in the body", 2 if not alternate else 3)

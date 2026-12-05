@@ -87,11 +87,14 @@ def ppt_objects(path, mode):
             for item in series:
                 yield dict(item, **meta, object_id=int(obj))
         elif kind in {b"picture", b"preview"}:
+            digest, _, description = payload.partition(b" ")
             if kind == b"preview":
                 meta.update(part="object_preview", object_id=int(obj))
             else:
                 meta["shape_id"] = int(obj)
-            yield dict(meta, image_digest=payload.decode("ascii"))
+                if description:
+                    meta["description"] = base64.b64decode(description, validate=True).decode("utf-8")
+            yield dict(meta, image_digest=digest.decode("ascii"))
 
 
 def ppt_media(path):
@@ -130,6 +133,11 @@ def slide_supplements(media, records):
             if item.get("part") == "object_preview" and (item["slide"], item["object_id"]) in charts:
                 continue
             owner = {k: v for k, v in item.items() if k != "image_digest"}
+            parsers = record.get("X-TIKA:Parsed-By", [])
+            if isinstance(parsers, str):
+                parsers = [parsers]
+            if any(name.endswith(".TesseractOCRParser") for name in parsers):
+                owner["method"] = "ocr"
             slide.extend({"part": path, **el, **owner} for el in html_elements(record.get("X-TIKA:content", "")))
     return by_slide, used_paths
 

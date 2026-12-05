@@ -41,11 +41,11 @@ def doc(key, number):
         body = r'First closeout entry\par\par\sect\sectd\sbknone New section ending\par Final check follows'
         facts = [fact('First closeout entry'),fact('New section ending'),fact('Final check follows')]
     elif number==403:
-        body = (r'{\*\bkmkstart T041}\b T-041\b0{\*\bkmkend T041} from heading\par'
+        body = (r'{\*\bkmkstart T041}\b T-041\b0{\*\bkmkend T041} from heading\par '
                 r'T-041 from ordinary stock note')
         facts = [fact('T-041 from heading'),fact('T-041 from ordinary stock note')]
     else:
-        body = (r'Caf\u233? dispatch {\super\chftn}{\footnote Native witness \u26481?\u20140?}'
+        body = (r'\fet0\ftnbj Caf\u233? dispatch {\super\chftn}{\footnote \chftn Native witness \u26481?\u20140?}'
                 r' apr\u232?s signature\par East cache {\field{\*\fldinst PAGEREF Registered}{\fldrslt 41}}'
                 r'\par West cache {\field{\*\fldinst PAGEREF Registered}{\fldrslt 42}}')
         facts = [fact('Café dispatch',contains=True),fact('après signature',contains=True,same_element=True),
