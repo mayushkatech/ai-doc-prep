@@ -182,6 +182,12 @@ def reference_identity(snapshot):
     identity = {k: v for k, v in snapshot.items() if k not in excluded}
     identity["source_hashes"] = {k: v for k, v in snapshot["source_hashes"].items()
                                  if k.endswith(("/reference.py", "/reference.lock", ".traineddata"))}
+    path = "tests/parity/reference.py"
+    source = (ROOT / path).read_bytes().replace(b"\r\n", b"\n")
+    canonical = hashlib.sha256(source).hexdigest()
+    windows = hashlib.sha256(source.replace(b"\n", b"\r\n")).hexdigest()
+    if identity["source_hashes"].get(path) in {canonical, windows}:
+        identity["source_hashes"][path] = canonical
     return identity
 
 
@@ -598,11 +604,16 @@ def main():
         help="Reuse complete observations in an interrupted run directory",
     )
     args = parser.parse_args()
-    frozen = json.loads(args.frozen_from.read_bytes()) if args.frozen_from else {}
+    frozen = {}
+    if args.frozen_from:
+        frozen = {key: observation for key, observation in json.loads(args.frozen_from.read_bytes()).items()
+                  if "evidence" in observation}
+        if not frozen:
+            parser.error("The frozen campaign index contains no recorded observations")
     planned_wave = set(next_wave.planned())
     if args.all and args.list_cases:
         original = {f"{fmt}-{number:03}" for fmt in api_cases.FORMATS for number in range(1, 205)}
-        print("\n".join(sorted(frozen or original | planned_wave)))
+        print("\n".join(sorted(frozen if args.frozen_from else original | planned_wave)))
         return 0
     if args.all:
         import campaign

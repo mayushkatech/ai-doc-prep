@@ -15,7 +15,7 @@ def save_docx(doc):
     return stable_package(output.getvalue())
 
 
-def doc_sections(key, probe, alternate):
+def doc_sections(key, probe, alternate, marker="Later body record 418"):
     from docx import Document
     from docx.enum.section import WD_SECTION
 
@@ -34,10 +34,10 @@ def doc_sections(key, probe, alternate):
     second = doc.add_section(WD_SECTION.NEW_PAGE if alternate else WD_SECTION.CONTINUOUS)
     second.header.is_linked_to_previous = False
     second.header.paragraphs[0].text = "Yard final notice"
-    doc.add_paragraph("Later body record 418")
+    doc.add_paragraph(marker)
     if probe in {2, 5}:
         doc.add_paragraph("Author's later control")
-        doc.add_paragraph("Later body record 418")
+        doc.add_paragraph(marker)
     if probe in {4, 7}:
         third = doc.add_section(WD_SECTION.CONTINUOUS)
         third.header.is_linked_to_previous = False
@@ -55,11 +55,11 @@ def doc_sections(key, probe, alternate):
     # The canonical legacy reader exposes body and story in its own sequence.
     # Check body and story groups independently so the labels do not imply a
     # page layout the binary reader does not export.
-    body = [fact("Opening body record 417"), fact("Later body record 418", count=2 if probe in {2,5} else 1)]
+    body = [fact("Opening body record 417"), fact(marker, count=2 if probe in {2,5} else 1)]
     if probe in {4, 7}:
         body.append(fact("Supplemental schedule"))
     return specimen(key, data, "Word 97 continuous section with different header", "Microsoft Word DOC97",
-                    facts=body, story_facts=facts, shared=["Opening body record 417", "Later body record 418"])
+                    facts=body, story_facts=facts, shared=["Opening body record 417", marker])
 
 
 def docx_moves(key, probe, alternate, moved="Visible inventory movement"):
@@ -475,6 +475,9 @@ def build(key):
     if group >= 12:
         from next_wave_workflows import execute
 
+        if fmt == "DOC":
+            return execute(key, probe, lambda marker: doc_sections(key, 0, False, marker),
+                           "Later body record 418", "Approved body record 419")
         if fmt == "DOCX":
             if group == 12:
                 make = lambda marker: docx_moves(key, 0, False, marker)
@@ -498,6 +501,6 @@ def build(key):
 
 RECIPES = {
     f"{fmt}-{number}": build for fmt, numbers in {
-        "DOC": range(205, 213), "DOCX": range(205, 397), "XLSX": range(205, 397)
+        "DOC": [*range(205, 213), *range(301, 309)], "DOCX": range(205, 397), "XLSX": range(205, 397)
     }.items() for number in numbers
 }

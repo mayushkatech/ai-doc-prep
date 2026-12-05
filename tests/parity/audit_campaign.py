@@ -61,6 +61,8 @@ def audit(index, baseline, *, workspace):
     source_mismatches, blocked, pending, problems = [], [], [], []
     checks = 0
     for key, prior_record in expected.items():
+        if "evidence" not in prior_record:
+            continue
         fmt, number = key.split("-")
         tally = per_format.setdefault(fmt, Counter())
         tally["planned"] += 1
@@ -109,6 +111,8 @@ def audit(index, baseline, *, workspace):
             problems.append(("integration", f"workspace product files differ: {', '.join(changed)}"))
     for tally in per_format.values():
         cases.update(tally)
+    if not cases:
+        problems.append(("integration", "baseline contains no frozen observations"))
     return {
         "totals": dict(cases), "formats": dict(per_format),
         "rehashed_specimens": checks, "source_mismatches": source_mismatches,

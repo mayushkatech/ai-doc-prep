@@ -22,6 +22,11 @@ def biff8(key, group, probe, alternate, marker):
             value = super().get_biff_data()
             return value[:10] + bytes([1,0,1,0,0,0,255,255]) + value[18:]
 
+    class ClosedBookResult(FormulaCell):
+        def get_biff_data(self):
+            original = super().get_biff_data()
+            return original[:10] + pack("<d", external_value) + original[18:]
+
     workbook=xlwt.Workbook()
     expected=Grid()
     main="Dispatch worksheet"
@@ -38,6 +43,7 @@ def biff8(key, group, probe, alternate, marker):
 
     set_value(2,marker)
     checked_cell=None
+    external_value = 58 if alternate else 47
     required=set()
     if group==1:
         set_value(4,0.125,format="# ?/?" if not alternate else "# ??/??")
@@ -92,11 +98,23 @@ def biff8(key, group, probe, alternate, marker):
         data=desktop_export(xlsx(expected,False),"xlsx","xls")
         return specimen(key,data,"Independent native Excel comment next to ordinary cell",
                         "Excel XLS exporter and a labelled OOXML source",grid=expected.facts("XLS"),shared=[marker])
-    else:
+    elif group == 10:
         for title,value in [("État","Hyphenated year"),("Etat","Unaccented title")]:
             owner=workbook.add_sheet(title)
             owner.write(r,4,value)
             expected.cell(title,row,5,value)
+    else:
+        linked_sheet = "Archived source"
+        peer = workbook.add_sheet(linked_sheet)
+        peer.write(1, 1, "Independent local control")
+        expected.cell(linked_sheet, 2, 2, "Independent local control")
+        # Write the native 3D token with xlwt, then attach it to an external book.
+        formula = xlwt.Formula("'Archived source'!$B$2")
+        workbook.add_sheet_reference(formula)
+        sheet.row(r).insert_cell(3, ClosedBookResult(r, 3, 0, formula, 0))
+        expected.cell(main, row, 4, external_value)
+        checked_cell = {"sheet": main, "cell": f"D{row}", "cached": str(external_value)}
+        required.update((0x01AE, 0x0017, 0x0006))
     mem=BytesIO()
     workbook.save(mem)
     blob=mem.getvalue()
@@ -109,6 +127,33 @@ def biff8(key, group, probe, alternate, marker):
         actual.add(kind)
         offset+=4+n
     assert required<=actual
+    if group == 11:
+        from doc_piece_track import replace_streams
+
+        def record(kind, payload):
+            return pack("<HH", kind, len(payload)) + payload
+
+        archive_name = b"\x01prior-register.xls"
+        name = linked_sheet.encode("ascii")
+        support = pack("<HHB", 1, len(archive_name), 0) + archive_name + pack("<HB", len(name), 0) + name
+        cached = record(0x0059, pack("<HH", 1, 0)) + record(0x005A, pack("<BBHBd", 1, 1, 1, 1, external_value))
+        inserted = record(0x01AE, support) + cached
+        amended = []
+        cursor = 0
+        while cursor + 4 <= len(stream):
+            kind, length = unpack_from("<HH", stream, cursor)
+            payload = stream[cursor+4:cursor+4+length]
+            if kind == 0x0085:
+                payload = pack("<I", unpack_from("<I", payload)[0] + len(inserted)) + payload[4:]
+            elif kind == 0x0017:
+                assert len(payload) == 14
+                amended.append(inserted)
+                payload = payload[:-6] + pack("<HHH", 1, 0, 0)
+            amended.append(record(kind, payload))
+            cursor += length + 4
+        blob = replace_streams(blob, {"Workbook": b"".join(amended) + stream[cursor:]})
+        independent = xlrd.open_workbook(file_contents=blob)
+        assert independent.sheet_by_name(main).cell_value(r, 3) == external_value
     labels=expected.facts("XLS")
     if group==3:
         inspection=xlrd.open_workbook(file_contents=blob)
@@ -257,4 +302,4 @@ def build(key):
 
 
 RECIPES={f"{fmt}-{205+group*8+probe}":build for fmt in ("XLS","XLSB")
-         for group in [*range(1,11 if fmt=="XLS" else 12),*range(13,23 if fmt=="XLS" else 24)] for probe in range(8)}
+         for group in [*range(1,12),*range(13,24)] for probe in range(8)}
