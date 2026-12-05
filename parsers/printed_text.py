@@ -92,6 +92,7 @@ def identify(mask, tokens):
 
 
 ALPHABET = ascii_letters + digits + punctuation + "–—−×÷±€£¥₹½¼¾¹²³°‰ÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸàâäçéèêëîïôöùûüÿ"
+SUPERSCRIPT_DIGITS = str.maketrans("¹²³", "123")
 
 
 @lru_cache(maxsize=32)
@@ -104,10 +105,13 @@ def verified_word(mask, box, guessed, name, size, baseline):
     target = stamp.width, stamp.height, signature(stamp)
     choices = {guessed}
     # In a connected cluster an OCR engine can normalize typographic punctuation.
-    for variants in ("-–—−", "0Oo", "I1l|", ".,", "½¼¾%", "123¹²³?", "EÉÈÊË", "eéèêë"):
+    for variants in ("-–—−", "0Oo", "I1l|", ".,", "½¼¾%", "EÉÈÊË", "eéèêë"):
         for index, char in enumerate(guessed):
             if char in variants:
                 choices.update(guessed[:index]+v+guessed[index+1:] for v in variants)
+    for index, char in enumerate(guessed):
+        if char == "?":
+            choices.update(guessed[:index]+v+guessed[index+1:] for v in "¹²³")
     shapes = alphabet(name,size)
     letters = []
     for left,right in profile_runs(stamp.getprojection()[0]):
@@ -136,6 +140,8 @@ def verified_word(mask, box, guessed, name, size, baseline):
     if not matches:
         return None
     best = min(matches)[2]
+    if guessed.isdecimal() and best.translate(SUPERSCRIPT_DIGITS) == guessed:
+        return guessed
     # Font hinting and fractional placement can make a vertical stroke
     # indistinguishable from an uppercase I, lowercase l or vertical bar.
     vertical = str.maketrans({"I":"|","l":"|"})

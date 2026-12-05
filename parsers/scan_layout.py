@@ -463,7 +463,7 @@ def separated_layout(image, reader):
     if cleaner_surface is not None:
         gray = cleaner_surface
     mask = gray.point(lambda value: 255 if value < 208 else 0)
-    for tidy in (without_margin_punches, without_registration_bars, without_form_strokes):
+    for tidy in (without_margin_punches, without_registration_bars):
         cleaned = tidy(gray, mask)
         if cleaned is not None:
             marks_removed = True
@@ -477,6 +477,11 @@ def separated_layout(image, reader):
     if interiors is not None:
         gray = interiors
         mask = gray.point(lambda value: 255 if value < 208 else 0)
+    strokes = without_form_strokes(gray, mask)
+    if strokes is not None:
+        gray = strokes
+        mask = gray.point(lambda value: 255 if value < 208 else 0)
+        marks_removed = True
     rows, graphics = scan_rows(gray, mask)
     # A border, photograph or interleaved columns can connect many printed
     # lines into one projection band. Let the full-page engine segment it.
