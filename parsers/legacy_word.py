@@ -142,12 +142,16 @@ def attach_stories(elements, stories):
         seen_paragraphs[source] += 1
         owners = rendered.get(source, [])
         if source and owner_index < len(owners) and pending_shapes:
-            for value in pending_shapes:
-                indices = rendered[value]
-                if len(indices) > body_counts[value]:
-                    index = indices.pop(body_counts[value])
-                    moved.add(index)
-                    shapes_before[owners[owner_index]].append(elements[index])
+            owner = owners[owner_index]
+            # A title or heading remains the first entry in its section.
+            # Ordinary captions can follow the standalone anchored shape.
+            if elements[owner]["type"] == "paragraph":
+                for value in pending_shapes:
+                    indices = rendered[value]
+                    if len(indices) > body_counts[value]:
+                        index = indices.pop(body_counts[value])
+                        moved.add(index)
+                        shapes_before[owner].append(elements[index])
             pending_shapes.clear()
         for box in paragraph.get("textboxes", []):
             for value in filter(None, map(visible, box.split("\r"))):
