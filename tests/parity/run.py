@@ -48,6 +48,7 @@ import next_wave
 import reviewed_pdf_labels
 import wave_405
 import wave_605
+import wave_805
 
 
 def additional_tracks():
@@ -65,7 +66,12 @@ SCHEMA = Draft202012Validator(
 )
 SOURCE_KINDS = {"error", "jsonl-error", "children", "wrapped-table", "wrapped"} | api_cases.API_KINDS
 SOURCE_FORMATS = {"ZIP", "IPYNB", "ODS", "ODP", "XLSB", "WPD", "GIF"}
-RECENT_WAVES = {"wave-405": wave_405, "wave-605": wave_605}
+RECENT_WAVES = {"wave-405": wave_405, "wave-605": wave_605, "wave-805": wave_805}
+
+
+def case_order(key):
+    fmt, number = key.rsplit("-", 1)
+    return fmt, int(number)
 
 
 def comparable(case):
@@ -73,7 +79,8 @@ def comparable(case):
         return case.gold["native_format"].upper() not in SOURCE_FORMATS and bool(case.gold["shared"])
     if case.kind in {"fieldwork", "next-wave"}:
         return bool(case.gold["shared"])
-    return case.kind not in SOURCE_KINDS and case.id.split("-")[0] not in SOURCE_FORMATS and case.id[-3:] not in {"191", "192"}
+    fmt, number = case_order(case.id)
+    return case.kind not in SOURCE_KINDS and fmt not in SOURCE_FORMATS and number not in {191, 192}
 
 
 def write_json(path, value):
@@ -598,6 +605,7 @@ def main():
     select.add_argument("--next-200", action="store_true", help="Select cases 205–404 across all formats")
     select.add_argument("--wave-405", action="store_true", help="Select cases 405–604 across all formats")
     select.add_argument("--wave-605", action="store_true", help="Select cases 605–804 across all formats")
+    select.add_argument("--wave-805", action="store_true", help="Select cases 805–1004 across all formats")
     parser.add_argument("--list-cases", action="store_true", help="Print selected IDs without preparing fixtures")
     parser.add_argument("--report", action="store_true", help="Write the coverage report after the run")
     parser.add_argument("--reuse-reference-from", type=Path,
@@ -633,8 +641,8 @@ def main():
     original = {f"{fmt}-{number:03}" for fmt in api_cases.FORMATS for number in range(1, 205)}
     planned = original | planned_wave
     cutoff = args.frozen_through
-    if cutoff is not None and (not args.frozen_from or not 1 <= cutoff < wave_605.LAST):
-        parser.error(f"--frozen-through requires an index and a cutoff from 1 through {wave_605.LAST - 1}")
+    if cutoff is not None and (not args.frozen_from or not 1 <= cutoff < wave_805.LAST):
+        parser.error(f"--frozen-through requires an index and a cutoff from 1 through {wave_805.LAST - 1}")
     frozen = {}
     if args.frozen_from:
         frozen = {key: observation for key, observation in json.loads(args.frozen_from.read_bytes()).items()
@@ -648,7 +656,7 @@ def main():
         if args.all and (missing := planned - live - frozen.keys()):
             parser.error(f"The frozen index is missing {len(missing)} cases at or below the cutoff")
     if args.all and args.list_cases:
-        print("\n".join(sorted(frozen.keys() | live)))
+        print("\n".join(sorted(frozen.keys() | live, key=case_order)))
         return 0
     if args.all:
         import campaign
@@ -702,7 +710,7 @@ def main():
         | next_wave.recipes().keys() | recent_ids
     )
     available = frozen.keys() | (authored & live)
-    ids = args.case or (CALIBRATION if args.calibrate else sorted(available))
+    ids = args.case or (CALIBRATION if args.calibrate else sorted(available, key=case_order))
     if args.literals:
         ids = sorted(literal_ids)
     if args.extension:
@@ -713,6 +721,8 @@ def main():
         ids = sorted(recent["wave-405"] & (frozen.keys() | live))
     if args.wave_605:
         ids = sorted(recent["wave-605"] & (frozen.keys() | live))
+    if args.wave_805:
+        ids = sorted(recent["wave-805"] & (frozen.keys() | live), key=case_order)
     if args.exports:
         ids = sorted(export_ids)
     if args.api_boundaries:
@@ -727,7 +737,7 @@ def main():
         parser.error("--range requires --format")
     if args.format:
         if args.interval or args.list_cases:
-            ids = sorted(set(ids) | (planned_wave & live))
+            ids = sorted(set(ids) | (planned_wave & live), key=case_order)
         highest = max((int(key.rsplit("-", 1)[1]) for key in ids
                        if key.startswith(args.format + "-")), default=0)
         if not highest:
@@ -772,7 +782,8 @@ def main():
         if key in export_ids and key not in cases:
             cases[key] = literals.export_case(key)
         if key in plain_ids and key not in cases:
-            cases[key] = family_builders[key.split("-")[0]](int(key[-3:]))
+            fmt, number = case_order(key)
+            cases[key] = family_builders[fmt](number)
         if key in tracks and key not in cases:
             cases[key] = tracks[key].build(key)
         if key in heldout and key not in cases:

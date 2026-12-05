@@ -144,7 +144,7 @@ class RasterDocumentOCR(unittest.TestCase):
         self.assertEqual(result.crop((0, 17, 120, 60)).tobytes(), page.crop((0, 17, 120, 60)).tobytes())
 
     def test_native_line_deduplication_uses_position_and_confidence(self):
-        line = [((10, 10, 100, 30), "Account 219")]
+        line = [((10, 10, 100, 30), "Account 219", False)]
         word = {"text": "Account 219", "bbox": (12, 11, 99, 28), "ocr_confidence": 94}
         self.assertTrue(native_line_covers(word, line))
         self.assertFalse(native_line_covers(dict(word, bbox=(12, 41, 99, 58)), line))

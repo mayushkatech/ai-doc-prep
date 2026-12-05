@@ -12,6 +12,7 @@ from fieldwork_track import ids as extension_ids
 import next_wave
 import wave_405
 import wave_605
+import wave_805
 from visual_track_holdout import MANIFEST, label_identity, reviewed_anchors
 
 BASE = ROOT / ".runtime/parity"
@@ -26,7 +27,7 @@ def main(reports=None, output=BASE):
         if ids != [f"{path.stem.upper()}-{i:03}" for i in range(1, 201)]:
             raise ValueError(f"Checklist is missing or repeating a row in {path}")
         planned[path.stem.upper()] = ids
-    for key in [*sorted(extension_ids()), *next_wave.planned(), *wave_405.planned(), *wave_605.planned()]:
+    for key in [*sorted(extension_ids()), *next_wave.planned(), *wave_405.planned(), *wave_605.planned(), *wave_805.planned()]:
         fmt, number = key.split("-")
         if fmt not in planned or int(number) != len(planned[fmt]) + 1:
             raise ValueError(f"Extension is disconnected from the numbered checklist at {key}")
@@ -76,8 +77,8 @@ def main(reports=None, output=BASE):
         seen = [k for k in keys if k in latest]
         counts = Counter(latest[k]["verdict"] for k in seen)
         numbers = [len(seen), sum(latest[k]["aidocprep_pass"] for k in seen), *(counts[v] for v in VERDICTS),
-                   len(keys)-len(seen), sum(193 <= int(k[-3:]) <= 200 for k in seen),
-                   sum(next_wave.HOLDOUT_FIRST <= int(k[-3:]) <= next_wave.LAST for k in seen)]
+                   len(keys)-len(seen), sum(193 <= int(k.partition("-")[2]) <= 200 for k in seen),
+                   sum(next_wave.HOLDOUT_FIRST <= int(k.partition("-")[2]) <= next_wave.LAST for k in seen)]
         return "| " + " | ".join([name, *map(str,numbers)]) + " |"
     rows.append(row("**Total**", [k for ids in planned.values() for k in ids]))
     rows.extend(row(fmt, ids) for fmt,ids in planned.items())

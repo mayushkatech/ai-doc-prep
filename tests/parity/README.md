@@ -111,7 +111,24 @@ The HTML and workspace cases verify emitted text, table cells, and source paths 
 .\.venv\Scripts\python.exe tests/parity/run.py --format pdf --range 605-804
 ~~~
 
-## Replay all 28,140 cases
+## Select cases 805–1004
+
+Each format has 50 source-labelled native fixture configurations. The four requests for each
+configuration cover a standalone upload, a renamed upload with full HTML export, an attachment
+after the selected MIME related body, and workspace export from a nested archive. Workspace
+checks include owner paths and source coordinates in the full HTML and JSON. Large quoted fields
+and UTF-8 manifests exercise the byte limit in the inline preview.
+
+Native checks cover signed and repeated values, long delimited notes, tabs in dispatch logs,
+XML preambles, nested task states, encoded EPUB spine tables, sparse sheet coordinates,
+section-owned office content, searchable scan overlays, and animation restoration frames.
+
+~~~powershell
+.\.venv\Scripts\python.exe tests/parity/run.py --wave-805 --list-cases
+.\.venv\Scripts\python.exe tests/parity/run.py --format webp --range 985-1004
+~~~
+
+## Replay all 35,140 cases
 
 ~~~powershell
 $env:PYTHONUTF8 = '1'
@@ -119,7 +136,7 @@ $env:HF_HUB_OFFLINE = '1'
 .\.venv\Scripts\python.exe tests/parity/run.py --all --report
 ~~~
 
-To replay IDs through 604 from an existing campaign index and build IDs 605–804 from their current recipes, pass both `--frozen-from <campaign.json>` and `--frozen-through 604`. Pass `--reuse-reference-from <campaign.json>` to use that index for reference caching.
+To replay IDs through 804 from an existing campaign index and build IDs 805–1004 from their current recipes, pass both `--frozen-from <campaign.json>` and `--frozen-through 804`. Pass `--reuse-reference-from <campaign.json>` to use that index for reference caching.
 
 Each of the two workers runs one format at a time and submits its fixtures to the public HTTP endpoint. The runner reuses a successful reference extraction only when the case and specimen, original filename, bytes and recorded reference environment agree. It scores both outputs again. Reference errors are retried.
 
