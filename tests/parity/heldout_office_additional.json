@@ -1,0 +1,757 @@
+{
+  "ODT-193": {
+    "name": "ClimateChange2.odt",
+    "url": "https://raw.githubusercontent.com/eea/odfpy/7db707ff9568e88b10b166bf87a184d101004a86/contrib/odfsign/testdocs/ClimateChange2.odt",
+    "sha256": "104aed655b3d6782a3c52147d27fd92b4e6f103d51e04f7c7c187680454723c3",
+    "kind": "heldout-anchors",
+    "reason": "The first text:h in the document body is the level-one title, preceding the level-two context heading.",
+    "anchors": [
+      {
+        "text": "Climate change impact in Europe",
+        "owner": {
+          "type": "heading",
+          "level": 1
+        },
+        "position": 0,
+        "occurrences": 1
+      }
+    ]
+  },
+  "ODT-195": {
+    "name": "Sample_24_ReadODText.odt",
+    "url": "https://raw.githubusercontent.com/PHPOffice/PHPWord/63339365b9b0c9e3d99b16e8107fc9779c3e0d21/samples/resources/Sample_24_ReadODText.odt",
+    "sha256": "ed09fc609a96a14f78ced72fcce26f1c7905648d57d215d0b70b3ae518897d12",
+    "kind": "heldout-anchors",
+    "reason": "The same list item occurs under two distinct preceding paragraph labels. Both lists contain a native text:list-item with the exact same first item.",
+    "anchors": [
+      {
+        "text": "Bulleted lists:",
+        "owner": {
+          "type": "paragraph"
+        },
+        "occurrences": 1
+      },
+      {
+        "text": "Item 1",
+        "owner": {
+          "type": "list_item"
+        },
+        "occurrences": 2
+      },
+      {
+        "text": "Numbered list:",
+        "owner": {
+          "type": "paragraph"
+        },
+        "occurrences": 1
+      },
+      {
+        "text": "Item 1",
+        "owner": {
+          "type": "list_item"
+        },
+        "occurrences": 2
+      }
+    ]
+  },
+  "ODP-198": {
+    "name": "testMasterFooter.odp",
+    "url": "https://raw.githubusercontent.com/apache/tika/b85a0ae69c2cf852976045a675822f6bd21279a6/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-miscoffice-module/src/test/resources/test-documents/testMasterFooter.odp",
+    "sha256": "c786aecfc72a2ff55ede5a21c4dfda14af298cebf1e788da685262da7025c833",
+    "kind": "heldout-anchors",
+    "reason": "Slide page1 uses master Default. Its non-placeholder footer frame contains one paragraph with the following text.",
+    "anchors": [
+      {
+        "text": "Master footer is here",
+        "owner": {
+          "slide": 1,
+          "slide_name": "page1",
+          "part": "footer"
+        },
+        "occurrences": 1
+      }
+    ]
+  },
+  "ODP-197": {
+    "name": "cols.odp",
+    "url": "https://raw.githubusercontent.com/eea/odfpy/7db707ff9568e88b10b166bf87a184d101004a86/tests/examples/cols.odp",
+    "sha256": "9cf8f1c679164c0adecaf95844cf3be8b87f5841f0b4f80f81481f248de87cb2",
+    "kind": "heldout-anchors",
+    "reason": "The author labelled the three columns and numbered the five boxes under Col 1 as 11, 21, 31, 41 and 51. Their native y positions increase down the first column. XML also interleaves shapes from the other columns.",
+    "anchors": [
+      {
+        "text": "11 Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed vitae.",
+        "owner": {
+          "slide": 1,
+          "slide_name": "page1"
+        },
+        "occurrences": 1
+      },
+      {
+        "text": "21 Sed ut est elit, eu ullamcorper metus. Duis quis quam.",
+        "owner": {
+          "slide": 1,
+          "slide_name": "page1"
+        },
+        "occurrences": 1
+      },
+      {
+        "text": "31 Suspendisse tempor urna dolor. Quisque eu est at augue auctor.",
+        "owner": {
+          "slide": 1,
+          "slide_name": "page1"
+        },
+        "occurrences": 1
+      },
+      {
+        "text": "41 Sed nisl lectus, dictum vel aliquam rhoncus, placerat non eros.",
+        "owner": {
+          "slide": 1,
+          "slide_name": "page1"
+        },
+        "occurrences": 1
+      },
+      {
+        "text": "51Cras ullamcorper porttitor mauris. Mauris a enim dolor, sit amet.",
+        "owner": {
+          "slide": 1,
+          "slide_name": "page1"
+        },
+        "occurrences": 1
+      }
+    ]
+  },
+  "ODP-193": {
+    "name": "bullet-off-on.odp",
+    "url": "https://raw.githubusercontent.com/LibreOffice/core/6892363f3cc965c0344123789a67cdaad2449209/sd/qa/unit/data/odp/bullet-off-on.odp",
+    "sha256": "17f717ceb1c16d1974b420a11b59e44a803d7c7f0869f145e67faf8e498778cf",
+    "kind": "heldout-anchors",
+    "reason": "The first nested-list example begins with Alice as the outer list item on slide page1.",
+    "anchors": [
+      {
+        "text": "Alice",
+        "owner": {
+          "slide": 1,
+          "slide_name": "page1",
+          "type": "list_item"
+        },
+        "occurrences": 1,
+        "position": 0
+      }
+    ]
+  },
+  "ODP-195": {
+    "name": "search-all-notes.odp",
+    "url": "https://raw.githubusercontent.com/LibreOffice/core/6892363f3cc965c0344123789a67cdaad2449209/sd/qa/unit/data/odp/search-all-notes.odp",
+    "sha256": "d76b50633e908514d3fec7b22af6ed9455f0483b8d71c893db1e65dc80eb2c21",
+    "kind": "heldout-anchors",
+    "reason": "The quoted word Crash occurs in the last slide-body bullet and again in a separate speaker note with a different prefix.",
+    "anchors": [
+      {
+        "text": "And magic word:",
+        "owner": {
+          "slide": 1,
+          "slide_name": "page1",
+          "type": "list_item"
+        },
+        "occurrences": 1,
+        "contains": true
+      },
+      {
+        "text": "“Crash”",
+        "owner": {
+          "slide": 1,
+          "slide_name": "page1",
+          "type": "list_item"
+        },
+        "occurrences": 1,
+        "same_element": true,
+        "contains": true
+      },
+      {
+        "text": "Notes which include the magic word: “Crash”",
+        "owner": {
+          "slide": 1,
+          "slide_name": "page1",
+          "part": "speaker_notes"
+        },
+        "occurrences": 1
+      }
+    ]
+  },
+  "ODP-196": {
+    "name": "cellspan.odp",
+    "url": "https://raw.githubusercontent.com/LibreOffice/core/6892363f3cc965c0344123789a67cdaad2449209/sd/qa/unit/data/odp/cellspan.odp",
+    "sha256": "dcef446623d635c61f3faeb7a8e5bbf4967eca94e9a31c140cd1748ab8cad0da",
+    "kind": "heldout-anchors",
+    "reason": "The upper left cell contains 0,0. The adjacent cell spans two columns and contains two native paragraphs labelled 0,1 and 0,2.",
+    "anchors": [
+      {
+        "text": "0,0",
+        "owner": {
+          "slide": 1,
+          "slide_name": "page1",
+          "type": "table"
+        },
+        "occurrences": 1,
+        "contains": true,
+        "cells": [
+          [
+            0,
+            0,
+            "0,0"
+          ],
+          [
+            0,
+            1,
+            "0,1\n0,2"
+          ]
+        ]
+      }
+    ]
+  },
+  "ODP-199": {
+    "name": "text-fields.odp",
+    "url": "https://raw.githubusercontent.com/LibreOffice/core/6892363f3cc965c0344123789a67cdaad2449209/sd/qa/unit/data/odp/text-fields.odp",
+    "sha256": "ac98ebc1062e78fccfcd818efe7296f8f8a95995bba299227314d1d4b2030763",
+    "kind": "heldout-anchors",
+    "reason": "Two date fields on page1 render different January dates. The earlier field precedes the page-count field and the later field follows it.",
+    "anchors": [
+      {
+        "text": "12/01/21",
+        "owner": {
+          "slide": 1,
+          "slide_name": "page1"
+        },
+        "occurrences": 1
+      },
+      {
+        "text": "2",
+        "owner": {
+          "slide": 1,
+          "slide_name": "page1"
+        },
+        "occurrences": 1
+      },
+      {
+        "text": "18/01/21",
+        "owner": {
+          "slide": 1,
+          "slide_name": "page1"
+        },
+        "occurrences": 1
+      }
+    ]
+  },
+  "ODP-200": {
+    "name": "Sample_12.odp",
+    "url": "https://raw.githubusercontent.com/PHPOffice/PHPPresentation/6192084e7da02a841e721081f9c94c0a6d30e3d1/samples/resources/Sample_12.odp",
+    "sha256": "666514d91b46e650f55df486a09cd81a180d48bd19ed76371efb8962fcb976b2",
+    "kind": "heldout-anchors",
+    "reason": "The native second draw:page name is page1 and differs from the visible question title. The first bullet is in a separate body frame after the title.",
+    "anchors": [
+      {
+        "text": "What is PHPPresentation?",
+        "owner": {
+          "slide": 2,
+          "slide_name": "page1"
+        },
+        "occurrences": 1
+      },
+      {
+        "text": "A class library",
+        "owner": {
+          "slide": 2,
+          "slide_name": "page1",
+          "type": "list_item"
+        },
+        "occurrences": 1
+      }
+    ],
+    "conditions": [
+      "ODP-001",
+      "ODP-081"
+    ]
+  },
+  "DOC-194": {
+    "name": "au.edu.utas.www___data_assets_word_doc_0003_154335_International-Travel-Approval-Request-Form.doc",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/document/au.edu.utas.www___data_assets_word_doc_0003_154335_International-Travel-Approval-Request-Form.doc",
+    "sha256": "b75b0afb94d942d583f5c0bd71dc85774e5477425bda576ec19b26a66d291112",
+    "kind": "heldout-anchors",
+    "reason": "The final two nonempty main-story paragraphs are the signature instruction and the return-to-Budget-Centre instruction. The native source spells the first office Dea/HoD.",
+    "anchors": [
+      {
+        "text": "Please ensure form signed by HoS and Dea/HoD prior to forwarding to DVC or EDFA",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "layout_spaces": true,
+        "position": -2
+      },
+      {
+        "text": "Please return authorised form to Budget Centre",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "position": -1
+      }
+    ]
+  },
+  "DOC-196": {
+    "name": "cap.stanford.edu_profiles_viewbiosketch_facultyid=4009&name=m_maciver.doc",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/document/cap.stanford.edu_profiles_viewbiosketch_facultyid%3D4009%26name%3Dm_maciver.doc",
+    "sha256": "6e6e4ffeb1811f0fab5539709b17934d4ac2babe3cf1d670e30af50aef826d2d",
+    "kind": "heldout-anchors",
+    "reason": "The grant entry under Type prints a project identifier with a leading zero in its numeric component and a hyphenated suffix.",
+    "anchors": [
+      {
+        "text": "R01 (DA017884-01, Years 0-4)",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "contains": true,
+        "layout_spaces": true
+      }
+    ]
+  },
+  "PPT-194": {
+    "name": "basic_test_ppt_file.ppt",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/slideshow/basic_test_ppt_file.ppt",
+    "sha256": "e8fd4c38ad72ce3735acbca0b60dd5870fb60f819c169e3947d166f4f1bcc79d",
+    "kind": "heldout-anchors",
+    "reason": "The final two text paragraphs share the lower body shape on slide two. The last paragraph ends with formatting.",
+    "anchors": [
+      {
+        "text": "It has several blocks of text",
+        "owner": {
+          "slide": 2
+        },
+        "occurrences": 1,
+        "position": -2
+      },
+      {
+        "text": "None of them have formatting",
+        "owner": {
+          "slide": 2
+        },
+        "occurrences": 1,
+        "position": -1
+      }
+    ]
+  },
+  "MSG-193": {
+    "name": "multi-stream.msg",
+    "url": "https://raw.githubusercontent.com/TeamMsgExtractor/msg-extractor/8ec3af862980c34d1387f546aa2488eb4b044c93/example-msg-files/multi-stream.msg",
+    "sha256": "7ddac27889676e521de575eb0ebe10f5f0e6b357a4e1e0b18785d9687f46745e",
+    "kind": "heldout-anchors",
+    "reason": "The root plain body property is the twelve-character exclamation Hello World! There is no root subject property.",
+    "anchors": [
+      {
+        "text": "Hello World!",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "position": 0
+      }
+    ]
+  },
+  "MSG-194": {
+    "name": "strangeDate.msg",
+    "url": "https://raw.githubusercontent.com/TeamMsgExtractor/msg-extractor/8ec3af862980c34d1387f546aa2488eb4b044c93/example-msg-files/strangeDate.msg",
+    "sha256": "9676ca02b32c15bf47bcf4295131d807a2729c2d1cddc53c4d40b57aa6c6d32b",
+    "kind": "heldout-anchors",
+    "reason": "The root plain-text message closes with a Creative Commons URL and a separate permission sentence. The external URL and terminal period are part of the source.",
+    "anchors": [
+      {
+        "text": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "contains": true,
+        "position": -2
+      },
+      {
+        "text": "Feel free to use and share the file according to the license above.",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "position": -1
+      }
+    ]
+  },
+  "DOC-199": {
+    "name": "SampleDoc.doc",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/document/SampleDoc.doc",
+    "sha256": "717585c0a88f20862c86220163dd03da87cd743970354c6b29add32725f2e833",
+    "kind": "heldout-anchors",
+    "reason": "The font description on the first page names Calibri and 11 points. The second page names Arial Black and 16 points.",
+    "anchors": [
+      {
+        "text": "I am Calibri (Body) in font size 11",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1
+      },
+      {
+        "text": "It’s Arial Black in 16 point",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1
+      }
+    ]
+  },
+  "DOCX-195": {
+    "name": "Sample_42_TemplateSetCheckbox.docx",
+    "url": "https://raw.githubusercontent.com/PHPOffice/PHPWord/63339365b9b0c9e3d99b16e8107fc9779c3e0d21/samples/resources/Sample_42_TemplateSetCheckbox.docx",
+    "sha256": "292107ed4c9ba803e704480199438f53cb6f1e46da8734b7f0f76125e39ec0bc",
+    "kind": "heldout-anchors",
+    "reason": "Two distinct body paragraphs contain Checkbox. The unchecked symbol belongs to the first statement and the checked symbol to the second.",
+    "anchors": [
+      {
+        "text": "☐ Checkbox that will be checked",
+        "owner": {
+          "type": "paragraph"
+        },
+        "occurrences": 1
+      },
+      {
+        "text": "☒ Checkbox that will be unchecked",
+        "owner": {
+          "type": "paragraph"
+        },
+        "occurrences": 1
+      }
+    ]
+  },
+  "PPT-195": {
+    "name": "br.com.tvcamboriu.www_pps_Pensar_5b1_5d.ppt",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/slideshow/br.com.tvcamboriu.www_pps_Pensar_5b1_5d.ppt",
+    "sha256": "1310acbce4231a56014f59eba9ac701c1da3f2730081f883885b6f3df478cd5d",
+    "kind": "heldout-anchors",
+    "reason": "The word coração appears on the fifth slide in the passage about love growing and again under a different shape on the seventh slide about someone who makes your heart smile.",
+    "anchors": [
+      {
+        "text": "sentimento estar crescendo em seu coração.",
+        "owner": {
+          "slide": 5
+        },
+        "occurrences": 1,
+        "contains": true
+      },
+      {
+        "text": "Encontre aquela pessoa que faça seu coração sorrir.",
+        "owner": {
+          "slide": 7
+        },
+        "occurrences": 1,
+        "contains": true
+      }
+    ]
+  },
+  "PPT-198": {
+    "name": "WithComments.ppt",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/slideshow/WithComments.ppt",
+    "sha256": "7c0bf311e1ca5f8bbdfd1bd8f2b3dd1b279e23f0fad7dccdaf4dd77811619112",
+    "kind": "heldout-anchors",
+    "reason": "The native Comment2000 record contains one two-paragraph annotation by Administrator on slide one.",
+    "anchors": [
+      {
+        "text": "This is a test comment",
+        "owner": {
+          "slide": 1,
+          "author": "Administrator"
+        },
+        "occurrences": 1,
+        "contains": true
+      },
+      {
+        "text": "It is on the first, only slide",
+        "owner": {
+          "slide": 1,
+          "author": "Administrator"
+        },
+        "occurrences": 1,
+        "contains": true,
+        "same_element": true
+      }
+    ]
+  },
+  "PPT-199": {
+    "name": "Single_Coloured_Page_With_Fonts_and_Alignments.ppt",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/slideshow/Single_Coloured_Page_With_Fonts_and_Alignments.ppt",
+    "sha256": "8cb14483d61ffaa95f09c5daaeb882139885c9b4ad7f075744dcbc10a315609b",
+    "kind": "heldout-anchors",
+    "reason": "The final subtitle paragraph explains the actual and comparison font sizes in points. The source gives 24 as the larger size and 20 as the comparison.",
+    "anchors": [
+      {
+        "text": "larger font size of 24",
+        "owner": {
+          "slide": 1
+        },
+        "occurrences": 1,
+        "contains": true
+      },
+      {
+        "text": "rather than 20",
+        "owner": {
+          "slide": 1
+        },
+        "occurrences": 1,
+        "contains": true,
+        "same_element": true
+      }
+    ]
+  },
+  "PPTX-195": {
+    "name": "tbl-cell.pptx",
+    "url": "https://raw.githubusercontent.com/scanny/python-pptx/278b47b1dedd5b46ee84c286e77cdfb0bf4594be/features/steps/test_files/tbl-cell.pptx",
+    "sha256": "02df45aad4927c4c471d76d4f638e82e14c42d4db773103cf8f950f73b0ae976",
+    "kind": "heldout-anchors",
+    "reason": "On slide two each of two independently named table shapes contains merged cell at its top left. The first shape is Table 1, the second Table 2.",
+    "anchors": [
+      {
+        "text": "merged cell",
+        "owner": {
+          "slide": 2,
+          "shape": "Table 1",
+          "type": "table"
+        },
+        "occurrences": 1,
+        "contains": true,
+        "cells": [
+          [
+            0,
+            0,
+            "merged cell"
+          ]
+        ]
+      },
+      {
+        "text": "merged cell",
+        "owner": {
+          "slide": 2,
+          "shape": "Table 2",
+          "type": "table"
+        },
+        "occurrences": 1,
+        "contains": true,
+        "cells": [
+          [
+            0,
+            0,
+            "merged cell"
+          ]
+        ]
+      }
+    ]
+  },
+  "PPTX-200": {
+    "name": "sample.pptx",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/slideshow/sample.pptx",
+    "sha256": "108d7219130a8460298896f45ff777dfe52b8b5527a4b4628b10731ed01d6a8e",
+    "kind": "heldout-anchors",
+    "reason": "The two slides repeat their title in Rectangle 2. Their respective Rectangle 3 body shapes contain a prose paragraph and a list with different text.",
+    "anchors": [
+      {
+        "text": "Lorem ipsum dolor sit amet",
+        "owner": {
+          "slide": 1,
+          "shape": "Rectangle 2"
+        },
+        "occurrences": 1
+      },
+      {
+        "text": "Nunc at risus vel erat tempus posuere. Aenean non ante.",
+        "owner": {
+          "slide": 1,
+          "shape": "Rectangle 3"
+        },
+        "occurrences": 1
+      },
+      {
+        "text": "Lorem ipsum dolor sit amet",
+        "owner": {
+          "slide": 2,
+          "shape": "Rectangle 2"
+        },
+        "occurrences": 1
+      },
+      {
+        "text": "Lorem",
+        "owner": {
+          "slide": 2,
+          "shape": "Rectangle 3"
+        },
+        "occurrences": 1
+      }
+    ],
+    "conditions": [
+      "PPTX-081",
+      "PPTX-089"
+    ]
+  },
+  "MSG-195": {
+    "name": "message_1979.msg",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/hsmf/message_1979.msg",
+    "sha256": "33b1251e344a411f69bed26b92bc44f720f38bb5b7fcb3ebeba44cb25f4d54b1",
+    "kind": "heldout-anchors",
+    "reason": "The same phrase Option 2 appears in the root subject and again inside the paragraph describing the choice.",
+    "anchors": [
+      {
+        "text": "Option 2 please",
+        "owner": {
+          "type": "heading",
+          "part": "body"
+        },
+        "occurrences": 1
+      },
+      {
+        "text": "Option 2 best suits our requirements",
+        "owner": {
+          "part": "body",
+          "type": "paragraph"
+        },
+        "occurrences": 1,
+        "contains": true
+      }
+    ]
+  },
+  "MSG-196": {
+    "name": "attachment_msg_pdf.msg",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/hsmf/attachment_msg_pdf.msg",
+    "sha256": "439a1fb117edd4c84b780fcf44bf1d5167166694130ced5743a70132a83c6970",
+    "kind": "heldout-anchors",
+    "reason": "The second attachment is a PDF. Its long MAPI filename carries a zero-padded identifier and punctuation. The PDF source names Nick Booth on its first page.",
+    "anchors": [
+      {
+        "text": "Nick Booth",
+        "contains": true,
+        "owner": {
+          "part": "/smbprn.00009008.KdcPjl.pdf",
+          "source_path": [
+            "smbprn.00009008.KdcPjl.pdf"
+          ]
+        }
+      }
+    ]
+  },
+  "MSG-197": {
+    "name": "chinese-traditional.msg",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/hsmf/chinese-traditional.msg",
+    "sha256": "b84c12748155dc57b41de02c6d43aa47e82b879020df070290633e9fd5ce7fdd",
+    "kind": "heldout-anchors",
+    "reason": "The author numbered the tab-aligned rows of a ragged grid at the end of the message. The source body numbers 1 through 19 in five groups.",
+    "anchors": [
+      {
+        "text": "1 2 3 4 5",
+        "owner": {
+          "part": "body"
+        },
+        "contains": true,
+        "layout_spaces": true,
+        "same_element": false
+      },
+      {
+        "text": "6 7 8 9 10",
+        "owner": {
+          "part": "body"
+        },
+        "contains": true,
+        "layout_spaces": true,
+        "same_element": true
+      },
+      {
+        "text": "11 12 13",
+        "owner": {
+          "part": "body"
+        },
+        "contains": true,
+        "layout_spaces": true,
+        "same_element": true
+      },
+      {
+        "text": "14 15",
+        "owner": {
+          "part": "body"
+        },
+        "contains": true,
+        "layout_spaces": true,
+        "same_element": true
+      },
+      {
+        "text": "16 17 18 19",
+        "owner": {
+          "part": "body"
+        },
+        "contains": true,
+        "layout_spaces": true,
+        "same_element": true
+      }
+    ]
+  },
+  "MSG-198": {
+    "name": "attachment_test_msg.msg",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/hsmf/attachment_test_msg.msg",
+    "sha256": "4f5ab34d4e6bbb04945319dc0decdcfce785779bda618c89ca2eb0fe82e9caf0",
+    "kind": "heldout-anchors",
+    "reason": "The root message has a separate small UTF-8 text attachment named pj1.txt. Its final labelled line gives the copyright glyph and character code.",
+    "anchors": [
+      {
+        "text": "copyright : © (00A9)",
+        "owner": {
+          "part": "/pj1.txt",
+          "source_path": [
+            "pj1.txt"
+          ]
+        },
+        "occurrences": 1,
+        "contains": true
+      }
+    ]
+  },
+  "MSG-200": {
+    "name": "multi-to.msg",
+    "url": "https://raw.githubusercontent.com/TeamMsgExtractor/msg-extractor/8ec3af862980c34d1387f546aa2488eb4b044c93/example-msg-files/multi-to.msg",
+    "sha256": "4448c8eaba596d5064d68fdc51596dbd29d98a884f30f0c63707cc6b7c09035e",
+    "kind": "heldout-anchors",
+    "reason": "The Unicode MAPI subject and plain body have different labels. The recipient table between them stores Alice Smith with the distinct address alice@example.com.",
+    "anchors": [
+      {
+        "text": "Test: multiple To recipients",
+        "owner": {
+          "part": "body",
+          "type": "heading"
+        },
+        "occurrences": 1
+      },
+      {
+        "text": "Alice Smith <alice@example.com>",
+        "owner": {
+          "type": "field",
+          "part": "body"
+        },
+        "occurrences": 1,
+        "contains": true
+      },
+      {
+        "text": "Test email body.",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1
+      }
+    ],
+    "conditions": [
+      "MSG-057",
+      "MSG-081"
+    ]
+  }
+}

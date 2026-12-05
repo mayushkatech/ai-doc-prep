@@ -1,0 +1,596 @@
+import io
+import hashlib
+import shutil
+import subprocess
+import tempfile
+import zlib
+from itertools import groupby
+from unicodedata import category
+from statistics import median
+from pathlib import Path
+from threading import Lock
+
+import pdfplumber
+from pdfplumber.utils.exceptions import MalformedPDFException, PdfminerException
+from pdfminer.layout import LTChar, LTTextBox
+from pdfplumber.utils import extract_text
+from pdfminer.pdfdocument import PDFPasswordIncorrect
+from pdfminer.pdftypes import resolve1
+from PIL import Image, ImageOps
+
+from .common import ParseError, paragraphs, table
+from .ocr_language import choose_reader, layout_words
+from .pdf_ocr import bounds, scanned_page, union, words, review_fields, raster_grids
+from .scan_layout import paper_surface, scan_bands, separated_layout
+from .photo_ocr import graphic_regions, photo_elements, photographed
+
+
+# PDFium requires serialized access across threads.
+RENDER_LOCK = Lock()
+
+
+def ocr(image, options=(), *, languages="eng", directory=()):
+    exe = shutil.which("tesseract")
+    if not exe:
+        raise ParseError("dependency", "Local OCR needs Tesseract installed on PATH.")
+    with tempfile.TemporaryDirectory() as temporary:
+        path = Path(temporary) / "page.png"
+        image.save(path, "PNG")
+        try:
+            # Local model directories need no Tesseract config files.
+            if directory and options and options[-1] in {"tsv", "makebox"}:
+                config = "tessedit_create_tsv=1" if options[-1] == "tsv" else "tessedit_create_boxfile=1"
+                options = (*options[:-1], "-c", config)
+            result = subprocess.run([exe, str(path), "stdout", *directory, "-l", languages, *options], capture_output=True, timeout=45)
+        except subprocess.TimeoutExpired as exc:
+            raise ParseError("limit", "OCR exceeded the per-image time limit.") from exc
+        if result.returncode:
+            raise ParseError("ocr_failed", f"Tesseract could not read the image using {languages}.")
+        return result.stdout.decode("utf-8", "replace").strip()
+
+
+def ruled_image_tables(image, tokens):
+    """Assign OCR words to cells only when both horizontal and vertical ruling is visible."""
+    width, height = image.size
+    # Vertical strokes are detected in a bounded preview. Use unscaled cell coordinates
+    # and darkness profiles from the original scan when distinguishing row borders.
+    preview = image.convert("L")
+    preview.thumbnail((1400, 1800), Image.Resampling.LANCZOS)
+    gray = image.convert("L")
+    for grid in raster_grids(preview, (0, 0, width, height)):
+        left, top, right, bottom = map(round, grid.bbox)
+        if right-left < 48 or bottom-top < 25:
+            continue
+        band = gray.crop((left, top, right, bottom+1)).point(lambda v: 255 if v < 175 else 0)
+        projection = band.resize((1, band.height), Image.Resampling.BOX).tobytes()
+        borders = []
+        for dark, ys in groupby(range(len(projection)), lambda y: projection[y] >= 211):
+            if dark:
+                lines = list(ys)
+                borders.append(top + (lines[0] + lines[-1]) / 2)
+        if len(borders) < 3:
+            continue
+        inside_tokens = [t for t in tokens if center_in(t[1], grid.bbox)]
+        if not inside_tokens:
+            continue
+        rows, confidence, reviews = [], [], []
+        for row_index, (y0,y1) in enumerate(zip(borders,borders[1:])):
+            row, scores = [], []
+            for column, (x0,_,x1,_) in enumerate(grid.cells):
+                cell = [t for t in inside_tokens if center_in(t[1], (x0,y0,x1,y1))]
+                cell.sort(key=lambda t: (t[1][1],t[1][0]))
+                # OCR glyphs on one baseline can have different top extents.
+                lines = []
+                for t in cell:
+                    if not lines or t[1][1] >= max(v[1][3] for v in lines[-1]):
+                        lines.append([])
+                    lines[-1].append(t)
+                row.append("\n".join(" ".join(t[0] for t in sorted(line,key=lambda t:t[1][0])) for line in lines))
+                scores.append(min((t[2] for t in cell), default=None))
+                for text, rect, score, _ in cell:
+                    if score < 60:
+                        reviews.append({"row":row_index,"column":column,"text":text,"bbox":rect,"confidence":score})
+            rows.append(row)
+            confidence.append(scores)
+        if sum(any(row) for row in rows) >= 2:
+            yield table(rows,bbox=grid.bbox,cell_ocr_confidence=confidence,**({"ocr_review":reviews} if reviews else {}))
+
+
+def image_page(image, report, *, reader=None):
+    if reader is None:
+        reader = choose_reader(image, ocr, report)
+    groups = {}
+    tokens, conflicts = layout_words(image, reader)
+    if not tokens and image.width > 2*image.height:
+        tokens = list(words(image, reader, 7))
+    tables = list(ruled_image_tables(image, tokens)) if tokens else []
+    if tables:
+        tokens = [t for t in tokens if not any(center_in(t[1], grid["bbox"]) for grid in tables)]
+    for text, box, confidence, group in tokens:
+        groups.setdefault(group, []).append((text, box, confidence))
+    width, height = image.size
+    blocks = []
+    for tokens in groups.values():
+        word_height = median(t[1][3]-t[1][1] for t in tokens)
+        first, rect, score = tokens[0]
+        if (len(tokens) > 4 and len(first) == 1 and not first.isalnum()
+                and rect[3]-rect[1] > 1.5*word_height and tokens[1][0].isalpha()):
+            crop = ImageOps.expand(image.crop(rect), border=10, fill="white")
+            initial = reader(crop, ("--psm", "10"))
+            if len(initial) == 1 and initial.isupper() and reader(crop, ("--psm", "13")) == initial:
+                tokens[0] = (initial, rect, score)
+        box = union(t[1] for t in tokens)
+        a,b,c,d = box
+        confidence = median(t[2] for t in tokens)
+        if (a > width*.965 or c < width*.035) and c-a < width*.015 and d-b > height*.12 and confidence < 55:
+            continue
+        blocks.append({"type":"paragraph", "text":" ".join(t[0] for t in tokens), "bbox":box,
+                       "ocr_confidence":round(confidence),
+                       **review_fields([{"text":t,"bbox":r,"confidence":c,
+                                         **({"reason":"conflicting_readings"} if r in conflicts else {})} for t,r,c in tokens]),
+                       "word_height":word_height})
+    if reader is not ocr:
+        blocks.sort(key=lambda block: (block["bbox"][1], block["bbox"][0]))
+    # Reassemble large headings split across columns by the layout engine.
+    # A short inset crossing the gutter above the main body is often the deck
+    # or byline. Keep the two body columns in their original paragraph order.
+    tall = [p for p in blocks if p["bbox"][3]-p["bbox"][1] > .2*height]
+    left = [p for p in tall if p["bbox"][2] < width*.55]
+    right = [p for p in tall if p["bbox"][0] > width*.42]
+    if left and right:
+        l_end = max(p["bbox"][2] for p in left)
+        r_start = min(p["bbox"][0] for p in right)
+        body_top = min(p["bbox"][1] for p in left+right)
+        body_size = median(p["word_height"] for p in left+right)
+        if 0 < r_start-l_end < .12*width:
+            heads = sorted((p for p in blocks if p["bbox"][3] < body_top and p["word_height"] > 1.6*body_size),
+                           key=lambda p:p["bbox"][1])
+            inset = [p for p in blocks if p["bbox"][0] < l_end and p["bbox"][2] > r_start
+                     and body_top-body_size <= p["bbox"][1] < body_top+.16*height
+                     and p["bbox"][3]-p["bbox"][1] < .13*height]
+            foot = sorted((p for p in blocks if p["bbox"][1] > .95*height), key=lambda p:p["bbox"][0])
+            picked = {id(p) for p in heads+inset+foot}
+            merged = []
+            for p in heads:
+                if merged and p["bbox"][1] < merged[-1]["bbox"][3] and p["bbox"][0] >= merged[-1]["bbox"][2]:
+                    merged[-1]["text"] += " " + p["text"]
+                    merged[-1]["bbox"] = union([merged[-1]["bbox"],p["bbox"]])
+                    if p.get("ocr_review"):
+                        merged[-1].setdefault("ocr_review", []).extend(p["ocr_review"])
+                else:
+                    merged.append(dict(p,type="heading",level=1))
+            blocks = merged + sorted(inset,key=lambda p:p["bbox"][1]) + [p for p in blocks if id(p) not in picked] + foot
+    for grid in tables:
+        pos = next((i for i, block in enumerate(blocks) if block["bbox"][1] > grid["bbox"][1]), len(blocks))
+        blocks.insert(pos,grid)
+    for block in blocks:
+        block.pop("word_height", None)
+        yield block
+
+
+def image_elements(data, report, *, skip_solid_background=False, embedded=False):
+    if data[4:8] == b"ftyp":
+        try:
+            from pillow_heif import register_heif_opener
+        except ImportError as exc:
+            raise ParseError("dependency", "Local HEIC decoding requires pillow-heif.") from exc
+        register_heif_opener()
+    with Image.open(io.BytesIO(data)) as image:
+        count = getattr(image, "n_frames", 1)
+        indices = range(min(count, 100))
+        if image.format == "HEIF":
+            brand_end = min(len(data), int.from_bytes(data[:4], "big"))
+            brands = {data[i:i+4] for i in (8, *range(16, brand_end-3, 4))}
+            if not brands.intersection({b"msf1", b"hevc", b"hevx", b"hevm", b"hevs"}):
+                # libheif selects the primary item on open. Other top-level items in a
+                # still collection may be alternate views rather than animation frames.
+                indices, count = (image.tell(),), 1
+        if count > 100:
+            report.skip("Only the first 100 image frames were processed.")
+        for page_number, index in enumerate(indices, 1):
+            try:
+                image.seek(index)
+                if image.width * image.height > 40_000_000:
+                    raise ParseError("limit", "Image exceeds 40 megapixels.")
+                oriented = ImageOps.exif_transpose(image)
+                if oriented.mode in {"I;16","I;16B","I;16L"}:
+                    # Pillow's direct 8-bit conversion clips all samples greater than 255.
+                    oriented = oriented.convert("I").point(lambda value: value / 257).convert("L")
+                oriented = oriented.convert("RGBA")
+                aspect = image.info.get("pixel_aspect_ratio") if image.format == "HEIF" else None
+                if aspect and 0 < aspect[0] != aspect[1] and aspect[1] > 0:
+                    width = max(1, round(oriented.width * aspect[0] / aspect[1]))
+                    if width * oriented.height > 40_000_000:
+                        raise ParseError("limit", "Displayed image exceeds 40 megapixels.")
+                    oriented = oriented.resize((width, oriented.height), Image.Resampling.LANCZOS)
+                bg = Image.new("RGB", oriented.size, "white")
+                bg.paste(oriented, mask=oriented.getchannel("A"))
+                if skip_solid_background or not embedded:
+                    extrema = bg.getextrema()
+                    solid = all(lo == hi for lo, hi in extrema)
+                    if skip_solid_background and count == 1 and solid:
+                        return
+                    blank = solid
+                    if not embedded and image.format == "WEBP" and count > 1 and min(lo for lo, _ in extrema) >= 240:
+                        # Lossy animation coding can leave near-white pixels from an earlier frame.
+                        white = bg.convert("L").histogram()[255]
+                        blank |= white >= .995 * bg.width * bg.height
+                    if blank and not embedded:
+                        report.skip(f"No OCR text on image frame {page_number}.")
+                        continue
+                elements = read_scan(bg, report, image_fallback=True)
+                if not elements and embedded:
+                    elements = photo_elements(bg)
+                if not elements:
+                    regions = graphic_regions(bg) if embedded else None
+                    if regions is not None:
+                        yield {"type":"image", "text":"", "page":page_number, "pixel_size":list(bg.size),
+                               "image_sha256":hashlib.sha256(data).hexdigest(),
+                               "ocr_status":"no_text_recognized" if regions else "no_text_detected",
+                               **({"unrecognized_regions":regions} if regions else {})}
+                        continue
+                    report.skip(f"No OCR text on image frame {page_number}.")
+                for el in elements:
+                    yield dict(el, page=page_number, method="ocr")
+            except (ValueError, OSError) as exc:
+                if count == 1:
+                    raise
+                report.skip(f"Skipped image frame {index + 1}: {exc}")
+
+
+def render_regions(page):
+    resolution = min(175, 72 * 3000 / max(page.width, page.height))
+    with RENDER_LOCK:
+        return page.to_image(resolution=resolution)
+
+
+def full_page_scan(page):
+    if (len(page.images) != 1 or page.cropbox != page.mediabox
+            or set(page.objects) - {"figure", "image"}):
+        return None
+    source = page.images[0]
+    if any(abs(a-b) > .01 for a, b in zip(bounds(source), page.bbox)):
+        return None
+    width, height = source["srcsize"]
+    if min(width, height) <= 0:
+        return None
+    if abs(width / height - page.width / page.height) > .01 * page.width / page.height:
+        return None
+    # OCR the single scan at its sampling density, preserving the displayed orientation.
+    return 72 * min(width / page.width, 12000 / max(page.width, page.height),
+                    (4200**2 / (page.width*page.height)) ** .5)
+
+
+def enhance_faint_lines(image):
+    """Deepen pale ink on white paper without changing neighboring dark lines."""
+    gray = image.convert("L")
+    _, ink_rows = gray.point(lambda value: 255 if value < 240 else 0).getprojection()
+    output = None
+    for occupied, indices in groupby(range(gray.height), ink_rows.__getitem__):
+        if not occupied:
+            continue
+        rows = list(indices)
+        if len(rows) < 4:
+            continue
+        box = (0, rows[0], gray.width, rows[-1]+1)
+        band = gray.crop(box)
+        low, high = band.getextrema()
+        if 100 <= low <= 215 and high >= 245 and sum(band.histogram()[245:]) >= .75 * band.width * band.height:
+            if output is None:
+                output = image.copy()
+            output.paste(ImageOps.autocontrast(band), box)
+    return output
+
+
+def lighten_reversed_bands(image):
+    gray = image.convert("L")
+    if sum(gray.histogram()[245:]) < .5 * gray.width * gray.height:
+        return image
+    edges = [gray.crop((x,0,x+1,gray.height)).tobytes() for x in (0,gray.width-1)]
+    dark = [max(a,b) < 55 for a,b in zip(*edges)]
+    changed = None
+    for occupied, indices in groupby(range(gray.height),dark.__getitem__):
+        if not occupied:
+            continue
+        ys = list(indices)
+        if len(ys) < 12:
+            continue
+        box = (0,ys[0],gray.width,ys[-1]+1)
+        band = gray.crop(box)
+        if sum(band.histogram()[:60]) < .80 * band.width * band.height or band.getextrema()[1] < 200:
+            continue
+        if changed is None:
+            changed = image.copy()
+        changed.paste(ImageOps.autocontrast(ImageOps.invert(band)), box)
+    return changed if changed is not None else image
+
+
+def scan_blocks(bitmap, report, *, image_fallback=False, native_raster=False):
+    if photographed(bitmap):
+        _, shaded = paper_surface(bitmap)
+        if not shaded:
+            photo = photo_elements(bitmap, enhance=native_raster, line_reader=ocr)
+            if photo:
+                return photo
+    if native_raster:
+        bitmap = lighten_reversed_bands(bitmap)
+    enhanced = enhance_faint_lines(bitmap)
+    if enhanced is not None:
+        bitmap = enhanced
+    # Use the image reader where its language, cell or reverse-video analysis
+    # applies. The PDF reader handles ordinary columns, panels and fine print.
+    reader = choose_reader(bitmap, ocr, report)
+    preview = bitmap.convert("L")
+    preview.thumbnail((1400, 1800), Image.Resampling.LANCZOS)
+    dark_band = preview.resize((1, preview.height), Image.Resampling.BOX).getextrema()[0] < 60
+    use_image_layout = reader is not ocr or dark_band
+    ruled = any(raster_grids(preview, (0, 0, *bitmap.size)))
+    if not use_image_layout and not ruled:
+        items = separated_layout(bitmap, reader)
+        if not items and image_fallback:
+            items = list(image_page(bitmap, report, reader=reader))
+    else:
+        items = list(image_page(bitmap, report, reader=reader))
+        if not use_image_layout and not any(item["type"] == "table" for item in items):
+            items = separated_layout(bitmap, reader) or (items if image_fallback else [])
+    return items
+
+
+def read_scan(bitmap, report, *, image_fallback=False):
+    bands = scan_bands(bitmap)
+    result = []
+    for start, end in bands:
+        part = bitmap.crop((0,start,bitmap.width,end)) if len(bands)>1 else bitmap
+        items = scan_blocks(part, report, image_fallback=image_fallback or len(bands)>1, native_raster=image_fallback)
+        if not items:
+            return []
+        if start:
+            for item in items:
+                for entry in [item, *item.get("ocr_review", [])]:
+                    left, top, right, bottom = entry["bbox"]
+                    entry["bbox"] = (left,top+start,right,bottom+start)
+        result.extend(items)
+    return result
+
+
+def scan_elements(page, resolution, report):
+    with RENDER_LOCK:
+        bitmap = page.to_image(resolution=resolution, antialias=True).original
+    x, y = page.bbox[:2]
+    sx, sy = page.width / bitmap.width, page.height / bitmap.height
+    for item in read_scan(bitmap, report):
+        for entry in [item, *item.get("ocr_review", [])]:
+            a,b,c,d = entry["bbox"]
+            entry["bbox"] = (x+a*sx,y+b*sy,x+c*sx,y+d*sy)
+        yield item
+
+
+def region_elements(rendered, bbox, cache, report):
+    left, top = rendered.bbox[:2]
+    x0, y0, x1, y1 = bbox
+    scale = rendered.scale
+    rect = (max(0, int((x0-left)*scale)), max(0, int((y0-top)*scale)),
+            min(rendered.original.width, int((x1-left)*scale)),
+            min(rendered.original.height, int((y1-top)*scale)))
+    if rect[2] <= rect[0] or rect[3] <= rect[1]:
+        return
+    with rendered.original.crop(rect) as crop:
+        key = (crop.size, hashlib.sha256(crop.tobytes()).digest())
+        if key not in cache:
+            if len(cache) >= 1024:
+                del cache[next(iter(cache))]
+            cache[key] = list(image_page(crop, report))
+        def page_box(box):
+            return tuple((left if i % 2 == 0 else top) + (rect[i % 2] + value)/scale for i,value in enumerate(box))
+        for block in cache[key]:
+            item = dict(block, bbox=page_box(block["bbox"]), method="ocr")
+            if "ocr_review" in block:
+                item["ocr_review"] = [dict(w, bbox=page_box(w["bbox"])) for w in block["ocr_review"]]
+            yield item
+
+
+def center_in(bbox, container):
+    x0, y0, x1, y1 = bbox
+    a, b, c, d = container
+    return a <= (x0 + x1) / 2 <= c and b <= (y0 + y1) / 2 <= d
+
+
+def native_line_covers(block, native_lines):
+    """A searchable line and its rendered glyphs describe one physical occurrence."""
+    left, top, right, bottom = block["bbox"]
+    area = (right - left) * (bottom - top)
+    if area <= 0:
+        return False
+    for (x0, y0, x1, y1), text in native_lines:
+        overlap = max(0, min(right, x1) - max(left, x0)) * max(0, min(bottom, y1) - max(top, y0))
+        if overlap >= .85 * area and (
+            block["text"].casefold() in text.casefold()
+            or (block.get("ocr_confidence", 100) < 60 and overlap >= .60 * (x1-x0) * (y1-y0))
+        ):
+            return True
+    return False
+
+
+def flate_streams(page):
+    # PDFMiner discards compressed bytes during parsing and tolerates decode errors.
+    for entry in page.page_obj.contents:
+        stream = resolve1(entry)
+        if getattr(stream, "rawdata", None) and not stream.decipher:
+            filters = [getattr(f, "name", None) for f, _ in stream.get_filters()]
+            if filters in (["FlateDecode"], ["Fl"]):
+                yield stream, stream.rawdata
+
+
+def damaged_empty_stream(streams):
+    for stream, raw in streams:
+        if stream.data == b"":
+            decoder = zlib.decompressobj()
+            try:
+                decoder.decompress(raw, 1)
+            except zlib.error:
+                return True
+            if not decoder.eof:
+                return True
+    return False
+
+
+def repair_fragmented_text(page, items, glyphs):
+    """Reassemble neighboring native boxes when punctuation was painted separately."""
+    punctuation = {i for i, item in enumerate(items)
+                   if item["text"].strip() and all(category(c).startswith("P") or c.isspace() for c in item["text"])}
+    if not punctuation:
+        return items
+    parents = list(range(len(items)))
+
+    def root(i):
+        while parents[i] != i:
+            parents[i] = parents[parents[i]]
+            i = parents[i]
+        return i
+
+    active = []
+    for i in sorted(range(len(items)), key=lambda k: items[k]["bbox"][1]):
+        left, top, right, _ = items[i]["bbox"]
+        active = [j for j in active if items[j]["bbox"][3] > top + 1]
+        for j in active:
+            a, _, b, _ = items[j]["bbox"]
+            # Bridge a word-sized gap, while keeping separate columns independent.
+            gap = min(glyphs[i][0].height, glyphs[j][0].height) if glyphs[i] and glyphs[j] else 0
+            if max(left - b, a - right) <= gap:
+                parents[root(i)] = root(j)
+        active.append(i)
+    groups = {}
+    for i in range(len(items)):
+        groups.setdefault(root(i), []).append(i)
+    result = []
+    for indices in groups.values():
+        if len(indices) > 1 and punctuation.intersection(indices) and all(
+                glyphs[i] and all(c.upright for c in glyphs[i]) for i in indices):
+            chars = [page.process_object(c) for i in indices for c in glyphs[i]]
+            chars.sort(key=lambda c: (c["top"], c["x0"], c["text"]))
+            result.append((indices[0], {"type": "paragraph", "text": extract_text(chars),
+                                       "bbox": union([items[i]["bbox"] for i in indices])}))
+        else:
+            result.extend((i, items[i]) for i in indices)
+    return [item for _, item in sorted(result, key=lambda pair: pair[0])]
+
+
+def pdf(data, report):
+    try:
+        document = pdfplumber.open(io.BytesIO(data), laparams={"boxes_flow": 0.5})
+    except (PDFPasswordIncorrect, PdfminerException) as exc:
+        if not isinstance(exc, PDFPasswordIncorrect) and not isinstance(exc.__context__, PDFPasswordIncorrect):
+            raise
+        raise ParseError("encrypted", "This PDF requires a password.", "pdf") from exc
+    with document:
+        previous_table = None
+        # Exact rendered pixels account for scaling, clipping and overlays.
+        ocr_cache = {}
+        for page in document.pages:
+            number = page.page_number
+            try:
+                compressed = list(flate_streams(page))
+                tables = page.find_tables()
+                cropped = page.cropbox != page.mediabox
+                if cropped:
+                    tables = [t for t in tables if center_in(t.bbox, page.cropbox)]
+                if not page.chars and page.images:
+                    resolution = full_page_scan(page)
+                    scanned = list(scan_elements(page, resolution, report)) if resolution else []
+                    if not scanned:
+                        with RENDER_LOCK:
+                            bitmap = page.to_image(resolution=min(300, 72 * 4200 / max(page.width, page.height)),
+                                                   antialias=True).original
+                        scanned = scanned_page(page, bitmap, tables, choose_reader(bitmap, ocr, report), report)
+                    if not scanned:
+                        report.skip(f"No readable content on PDF page {number}.")
+                        yield {"type": "page", "text": "", "page": number, "page_status": "no_readable_text"}
+                    for item in scanned:
+                        yield {"method": "ocr", **item, "page": number}
+                    previous_table = None
+                    continue
+                regions = [t.bbox for t in tables]
+                items = []
+                glyphs = []
+                native_lines = []
+                # PDFMiner's text boxes follow inferred column reading order.
+                for box in page.layout:
+                    if not isinstance(box, LTTextBox):
+                        continue
+                    lines = []
+                    bounds = []
+                    box_chars = []
+                    for line in box:
+                        bbox = (line.x0, page.height - line.y1, line.x1, page.height - line.y0)
+                        if cropped and not center_in(bbox, page.cropbox):
+                            continue
+                        text = line.get_text().strip()
+                        if text:
+                            native_lines.append((bbox, text))
+                            if any(center_in(bbox, region) for region in regions):
+                                continue
+                            lines.append(text)
+                            bounds.append(bbox)
+                            box_chars.extend(c for c in line if isinstance(c, LTChar))
+                    if lines:
+                        glyphs.append(box_chars)
+                        x0, y0, x1, y1 = zip(*bounds)
+                        items.append({"type": "paragraph", "text": "\n".join(lines),
+                                      "bbox": (min(x0), min(y0), max(x1), max(y1))})
+                items = repair_fragmented_text(page, items, glyphs)
+                if not items and not tables and page.chars:
+                    source = page.crop(page.cropbox, strict=False) if cropped else page
+                    items.extend(paragraphs(source.extract_text() or ""))
+                last_table = None
+                extras = []
+                for i, found in enumerate(tables, 1):
+                    rows = [[str(c or "") for c in r] for r in found.extract()]
+                    if not rows:
+                        continue
+                    item = table(rows, bbox=found.bbox, table_ref=f"p{number}-t{i}")
+                    if (previous_table and rows[0] == previous_table[0] and
+                            found.bbox[1] < page.height * .3):
+                        item["possible_continuation_of"] = previous_table[1]
+                    if found.bbox[3] > page.height * .7:
+                        last_table = (rows[0], item["table_ref"])
+                    extras.append(item)
+                previous_table = last_table
+                if page.chars:
+                    image_boxes = list(dict.fromkeys((im["x0"], im["top"], im["x1"], im["bottom"]) for im in page.images))
+                elif page.objects:
+                    image_boxes = [page.bbox]
+                else:
+                    image_boxes = []
+                rendered = None
+                ocr_locations = set()
+                for box in image_boxes:
+                    try:
+                        if rendered is None:
+                            rendered = render_regions(page)
+                        for el in region_elements(rendered, box, ocr_cache, report):
+                            location = (el["text"], tuple(round(v) for v in el["bbox"]))
+                            if location not in ocr_locations and not native_line_covers(el, native_lines):
+                                extras.append(el)
+                                ocr_locations.add(location)
+                    except (ValueError, OSError, RuntimeError, MalformedPDFException) as exc:
+                        report.skip(f"Page {number}: skipped OCR region {tuple(round(x) for x in box)}: {exc}")
+                for extra in sorted(extras, key=lambda e: e["bbox"][1]):
+                    pos = next((i for i, e in enumerate(items) if e.get("bbox") and e["bbox"][1] > extra["bbox"][1]), len(items))
+                    items.insert(pos, extra)
+                if not items:
+                    state = "blank"
+                    if page.objects:
+                        state = "no_readable_text"
+                        report.skip(f"No readable content on PDF page {number}.")
+                    elif damaged_empty_stream(compressed):
+                        state = "unreadable"
+                        report.skip(f"Unreadable content stream on PDF page {number}.")
+                    yield {"type": "page", "text": "", "page": number, "page_status": state}
+                for item in items:
+                    yield dict(item, page=number)
+            except (ValueError, OSError, RuntimeError, IndexError, KeyError, PdfminerException, MalformedPDFException) as exc:
+                previous_table = None
+                report.skip(f"Skipped PDF page {number}: {exc}")
+                yield {"type": "page", "text": "", "page": number, "page_status": "unreadable"}
+            finally:
+                page.close()

@@ -1,0 +1,2146 @@
+{
+  "source": "https://huggingface.co/datasets/naver-clova-ix/cord-v2/resolve/7f0115a4b758a71d6473b8d085751692da2fef98/data/test-00000-of-00001-9c204eb3f4e11791.parquet",
+  "archive_sha256": "51c65f1788faff392abe2a0b55b023eb23e9be551c509138eaa3a832514224e7",
+  "license": "CC BY 4.0",
+  "attribution": "CORD v2, NAVER CLOVA and the CORD authors",
+  "adaptation": "Independent receipts re-encoded into the requested formats. Ground truth derives from publisher annotations.",
+  "label_corrections": {
+    "GIF-200": {
+      "replacements": [
+        {
+          "row": 2155951,
+          "publisher_text": "IVANGGO",
+          "text": "MANGGO"
+        },
+        {
+          "row": 2155952,
+          "publisher_text": "IVINERAL",
+          "text": "MINERAL"
+        }
+      ],
+      "evidence": "The original receipt shows one M glyph at the start of both product names. See the original anchor review in .runtime/parity/open-raster-qualification."
+    },
+    "PDF-200": {
+      "replacements": [
+        {
+          "row": 2108208,
+          "publisher_text": "Total,",
+          "text": "Total."
+        }
+      ],
+      "evidence": "The mark in receipt 24 matches the printed periods in the prices and sits at the same baseline as the end of Total. The embedded PDF image shows the same mark."
+    },
+    "PNG-200": {
+      "replacements": [
+        {
+          "row": 2085415,
+          "publisher_text": "ABURA",
+          "text": ":-ABURA"
+        }
+      ],
+      "evidence": "The source prints the same :- prefix before ABURA and KAKE on adjacent lines. The same word location is used for the prefixed token."
+    },
+    "WEBP-194": {
+      "row_order": [2200338, 2200337],
+      "evidence": "Pay Cash is printed on the left of Change on the same physical line. The original row IDs list Change before Pay."
+    }
+  },
+  "cases": {
+    "BMP-193": {
+      "receipt": 3,
+      "image_sha256": "8f73f0c4803ea8815040a50e3389d4f3fa15e8c28cb6d50ea9854f6f6c22bd63",
+      "anchors": [
+        {
+          "text": "@11000",
+          "bbox": [
+            388,
+            646,
+            493,
+            689
+          ],
+          "owner": "menu.unitprice",
+          "row": 2156639
+        }
+      ]
+    },
+    "BMP-194": {
+      "receipt": 11,
+      "image_sha256": "d92479ab212713e7a65e56aacc5e68c0713597476608cbc394d997971043010b",
+      "anchors": [
+        {
+          "text": "CHANGE",
+          "bbox": [
+            126,
+            464,
+            235,
+            504
+          ],
+          "owner": "total.changeprice",
+          "row": 2105730
+        },
+        {
+          "text": "0",
+          "bbox": [
+            390,
+            458,
+            412,
+            486
+          ],
+          "owner": "total.changeprice",
+          "row": 2105730
+        }
+      ]
+    },
+    "BMP-195": {
+      "receipt": 76,
+      "image_sha256": "bebf2e07acd27c26005e459e6cb5f0dc8af8eb5f202808ef0f82e803c7f2f8d5",
+      "anchors": [
+        {
+          "text": "BASO",
+          "bbox": [
+            168,
+            494,
+            268,
+            542
+          ],
+          "owner": "menu.nm",
+          "row": 2245461
+        },
+        {
+          "text": "BASO",
+          "bbox": [
+            166,
+            610,
+            266,
+            658
+          ],
+          "owner": "menu.nm",
+          "row": 2245463
+        }
+      ]
+    },
+    "BMP-196": {
+      "receipt": 12,
+      "image_sha256": "b5f8a3a9a5431b8e38a8e5a16011d6a5a457f7ae4c4ef31da77e589c0b1ad882",
+      "anchors": [
+        {
+          "text": "0571-1854",
+          "bbox": [
+            70,
+            354,
+            185,
+            386
+          ],
+          "owner": "menu.num",
+          "row": 2248071
+        }
+      ]
+    },
+    "BMP-197": {
+      "receipt": 21,
+      "image_sha256": "f4ec833b7b577f39211046770ae40e89f24c2486fe425898a06849384dea5c0f",
+      "anchors": [
+        {
+          "text": "NASI",
+          "bbox": [
+            227,
+            581,
+            296,
+            620
+          ],
+          "owner": "menu.nm",
+          "row": 844530
+        },
+        {
+          "text": "TEH",
+          "bbox": [
+            280,
+            665,
+            326,
+            696
+          ],
+          "owner": "menu.nm",
+          "row": 844532
+        },
+        {
+          "text": "***TOTAL",
+          "bbox": [
+            232,
+            750,
+            354,
+            784
+          ],
+          "owner": "total.total_price",
+          "row": 844533
+        },
+        {
+          "text": "CASH",
+          "bbox": [
+            228,
+            790,
+            310,
+            826
+          ],
+          "owner": "total.cashprice",
+          "row": 844534
+        },
+        {
+          "text": "CHANGE",
+          "bbox": [
+            228,
+            830,
+            326,
+            868
+          ],
+          "owner": "total.changeprice",
+          "row": 844535
+        }
+      ]
+    },
+    "BMP-198": {
+      "receipt": 18,
+      "image_sha256": "88c35bbd2e2a634e89f2c5bfd30f7b530b1082c1f4e6e7cb3cb913f0b46c3868",
+      "anchors": [
+        {
+          "text": "Tunai",
+          "bbox": [
+            20,
+            492,
+            80,
+            514
+          ],
+          "owner": "total.cashprice",
+          "row": 2175860
+        }
+      ]
+    },
+    "BMP-199": {
+      "receipt": 55,
+      "image_sha256": "07ae62e2d56b156014acc0f4e0b701b8d0890b36b4a7a934852429418f743d7b",
+      "anchors": [
+        {
+          "text": "22,000",
+          "bbox": [
+            611,
+            539,
+            701,
+            569
+          ],
+          "owner": "menu.price",
+          "row": 2092113
+        },
+        {
+          "text": "32,000",
+          "bbox": [
+            613,
+            571,
+            705,
+            601
+          ],
+          "owner": "menu.price",
+          "row": 2092114
+        }
+      ]
+    },
+    "BMP-200": {
+      "receipt": 4,
+      "image_sha256": "8f3eee7068c96e86cdb2e4b5c53085cb5e1439462edd55c373548cb1962801ad",
+      "anchors": [
+        {
+          "text": "ICE",
+          "bbox": [
+            106,
+            546,
+            156,
+            578
+          ],
+          "owner": "menu.nm",
+          "row": 1859647
+        },
+        {
+          "text": "AVOCADO",
+          "bbox": [
+            104,
+            584,
+            222,
+            622
+          ],
+          "owner": "menu.nm",
+          "row": 1859648
+        },
+        {
+          "text": "CHIKEN",
+          "bbox": [
+            102,
+            626,
+            202,
+            658
+          ],
+          "owner": "menu.nm",
+          "row": 1859649
+        },
+        {
+          "text": "SUB_TOTAL",
+          "bbox": [
+            249,
+            757,
+            400,
+            801
+          ],
+          "owner": "sub_total.subtotal_price",
+          "row": 1859651
+        },
+        {
+          "text": "DISCOUNT",
+          "bbox": [
+            248,
+            800,
+            380,
+            836
+          ],
+          "owner": "sub_total.discount_price",
+          "row": 1859652
+        }
+      ],
+      "conditions": [
+        145,
+        1
+      ],
+      "adaptation": "Clockwise 3-degree rotation and declared native representation"
+    },
+    "GIF-193": {
+      "receipt": 54,
+      "image_sha256": "d29880f5c28ce8e8ab6ba2783231ecf216a71a3c8d61245183f66299b739065d",
+      "anchors": [
+        {
+          "text": "KACANG",
+          "bbox": [
+            211,
+            748,
+            312,
+            786
+          ],
+          "owner": "menu.nm",
+          "row": 2192669
+        }
+      ]
+    },
+    "GIF-194": {
+      "receipt": 80,
+      "image_sha256": "e37ed26e77e90f45a0ad33dcb9844c61808ad75e1f4f161debaeb1c45822c3f8",
+      "anchors": [
+        {
+          "text": "Kembalian",
+          "bbox": [
+            73,
+            501,
+            143,
+            526
+          ],
+          "owner": "total.changeprice",
+          "row": 1274867
+        },
+        {
+          "text": "0",
+          "bbox": [
+            380,
+            490,
+            392,
+            514
+          ],
+          "owner": "total.changeprice",
+          "row": 1274867
+        }
+      ]
+    },
+    "GIF-195": {
+      "receipt": 0,
+      "image_sha256": "8612d04b70f430f3aef07fbbd5200e382dcc4152b344cc2eff9f735f05a257c8",
+      "anchors": [
+        {
+          "text": "TOTAL",
+          "bbox": [
+            146,
+            460,
+            188,
+            480
+          ],
+          "owner": "sub_total.discount_price",
+          "row": 2028660
+        },
+        {
+          "text": "TOTAL",
+          "bbox": [
+            44,
+            536,
+            122,
+            556
+          ],
+          "owner": "total.total_price",
+          "row": 2028665
+        }
+      ]
+    },
+    "GIF-196": {
+      "receipt": 79,
+      "image_sha256": "027f8ee65ccc34bad7908f1b5624b5128014e3a799499053fbf0d7f95fdfae16",
+      "anchors": [
+        {
+          "text": "1001-Choco",
+          "bbox": [
+            14,
+            368,
+            149,
+            406
+          ],
+          "owner": "menu.nm",
+          "row": 3805397
+        }
+      ]
+    },
+    "GIF-197": {
+      "receipt": 90,
+      "image_sha256": "ccff186ccabcd127b9ce54bb470c8a060abaaaea6db0de0c8493bc05e80ceec4",
+      "anchors": [
+        {
+          "text": "CIRENG",
+          "bbox": [
+            323,
+            710,
+            446,
+            743
+          ],
+          "owner": "menu.nm",
+          "row": 331677
+        },
+        {
+          "text": "Subtotal",
+          "bbox": [
+            500,
+            796,
+            627,
+            834
+          ],
+          "owner": "sub_total.subtotal_price",
+          "row": 331678
+        },
+        {
+          "text": "Pb1",
+          "bbox": [
+            568,
+            842,
+            623,
+            878
+          ],
+          "owner": "sub_total.tax_price",
+          "row": 331679
+        },
+        {
+          "text": "CASH",
+          "bbox": [
+            520,
+            935,
+            626,
+            980
+          ],
+          "owner": "total.cashprice",
+          "row": 331681
+        },
+        {
+          "text": "Item",
+          "bbox": [
+            557,
+            986,
+            628,
+            1018
+          ],
+          "owner": "total.menutype_cnt",
+          "row": 331682
+        }
+      ]
+    },
+    "GIF-198": {
+      "receipt": 47,
+      "image_sha256": "568bd64dc2b183936b66699327edb7f74878d6a6fed434f920945f55a1015c9b",
+      "anchors": [
+        {
+          "text": "CARD",
+          "bbox": [
+            294,
+            1158,
+            352,
+            1190
+          ],
+          "owner": "total.creditcardprice",
+          "row": 2142447
+        }
+      ]
+    },
+    "GIF-199": {
+      "receipt": 61,
+      "image_sha256": "d353b8f5a91a1fb031bbde6b91b2143b7282067cd0f8569000b901de79487bf6",
+      "anchors": [
+        {
+          "text": "8000",
+          "bbox": [
+            280,
+            357,
+            312,
+            375
+          ],
+          "owner": "menu.unitprice",
+          "row": 1808897
+        },
+        {
+          "text": "9000",
+          "bbox": [
+            279,
+            428,
+            312,
+            444
+          ],
+          "owner": "menu.unitprice",
+          "row": 1808901
+        }
+      ]
+    },
+    "GIF-200": {
+      "receipt": 16,
+      "image_sha256": "eef326565b3945217a69afd84c893afdffd03a2f487943661c2423e6d6ec0d7d",
+      "anchors": [
+        {
+          "text": "[LG]",
+          "bbox": [
+            134,
+            638,
+            188,
+            666
+          ],
+          "owner": "menu.nm",
+          "row": 2155948
+        },
+        {
+          "text": "LONGAN",
+          "bbox": [
+            134,
+            666,
+            246,
+            692
+          ],
+          "owner": "menu.sub.nm",
+          "row": 2155949
+        },
+        {
+          "text": "ROASTED",
+          "bbox": [
+            131,
+            695,
+            261,
+            721
+          ],
+          "owner": "menu.sub.nm",
+          "row": 2155950
+        },
+        {
+          "text": "IVANGGO",
+          "bbox": [
+            130,
+            726,
+            256,
+            752
+          ],
+          "owner": "menu.sub.nm",
+          "row": 2155951
+        },
+        {
+          "text": "IVINERAL",
+          "bbox": [
+            130,
+            756,
+            252,
+            782
+          ],
+          "owner": "menu.nm",
+          "row": 2155952
+        }
+      ],
+      "conditions": [
+        145,
+        57
+      ],
+      "adaptation": "Clockwise 3-degree rotation and declared native representation"
+    },
+    "HEIC-193": {
+      "receipt": 65,
+      "image_sha256": "dda62a3fee5393ff52b18d3ea0dedd847ffcc711ae2543f7d38b9a51b70a1698",
+      "anchors": [
+        {
+          "text": "Bubur",
+          "bbox": [
+            149,
+            818,
+            268,
+            868
+          ],
+          "owner": "menu.nm",
+          "row": 820117
+        }
+      ]
+    },
+    "HEIC-194": {
+      "receipt": 15,
+      "image_sha256": "f1cd67a7d67d04ba8d5b685553b1b5addbf2039d5954ab08c92139c0ad88a796",
+      "anchors": [
+        {
+          "text": "CHANGED",
+          "bbox": [
+            16,
+            720,
+            110,
+            752
+          ],
+          "owner": "total.changeprice",
+          "row": 2224075
+        },
+        {
+          "text": "7.000",
+          "bbox": [
+            438,
+            724,
+            504,
+            754
+          ],
+          "owner": "total.changeprice",
+          "row": 2224075
+        }
+      ]
+    },
+    "HEIC-195": {
+      "receipt": 17,
+      "image_sha256": "4322ab5ec4f0b1365e08af0c31288e65e8cbd2c8eb5241adfb329244acbbb30b",
+      "anchors": [
+        {
+          "text": "14,000",
+          "bbox": [
+            571,
+            667,
+            618,
+            685
+          ],
+          "owner": "menu.price",
+          "row": 463683
+        },
+        {
+          "text": "14,000",
+          "bbox": [
+            571,
+            701,
+            619,
+            719
+          ],
+          "owner": "menu.price",
+          "row": 463685
+        }
+      ]
+    },
+    "HEIC-196": {
+      "receipt": 5,
+      "image_sha256": "0b63b666b54ea615d1d05733ee2c6fc24f20e1a6c77b333872fa80fff28b2c48",
+      "anchors": [
+        {
+          "text": "PB-1",
+          "bbox": [
+            684,
+            2084,
+            834,
+            2158
+          ],
+          "owner": "sub_total.tax_price",
+          "row": 2072311
+        }
+      ]
+    },
+    "HEIC-197": {
+      "receipt": 93,
+      "image_sha256": "fa9b5f2a3fd62199e328487d1b7408d6f57846083b2efb082492fc9113321af4",
+      "anchors": [
+        {
+          "text": "THAI",
+          "bbox": [
+            142,
+            696,
+            206,
+            726
+          ],
+          "owner": "menu.nm",
+          "row": 2160630
+        },
+        {
+          "text": "Jumlah",
+          "bbox": [
+            139,
+            813,
+            234,
+            846
+          ],
+          "owner": "total.menuqty_cnt",
+          "row": 2160632
+        },
+        {
+          "text": "Sub",
+          "bbox": [
+            142,
+            856,
+            190,
+            886
+          ],
+          "owner": "sub_total.subtotal_price",
+          "row": 2160633
+        },
+        {
+          "text": "Pajak",
+          "bbox": [
+            138,
+            896,
+            220,
+            930
+          ],
+          "owner": "sub_total.tax_price",
+          "row": 2160634
+        },
+        {
+          "text": "Grand",
+          "bbox": [
+            141,
+            935,
+            222,
+            968
+          ],
+          "owner": "total.total_price",
+          "row": 2160635
+        }
+      ]
+    },
+    "HEIC-198": {
+      "receipt": 67,
+      "image_sha256": "973f21ee745adfd47d11fdcc1574afa54612f6f57dfbcda09c58aa32c1d5225a",
+      "anchors": [
+        {
+          "text": "Tendered:",
+          "bbox": [
+            95,
+            526,
+            152,
+            540
+          ],
+          "owner": "total.cashprice",
+          "row": 1246181
+        }
+      ]
+    },
+    "HEIC-199": {
+      "receipt": 1,
+      "image_sha256": "5852cbe48df03646524e717e987eb3d0ac329a52fd192070b5fda1222a053789",
+      "anchors": [
+        {
+          "text": "17500",
+          "bbox": [
+            685,
+            675,
+            824,
+            712
+          ],
+          "owner": "menu.price",
+          "row": 5872
+        },
+        {
+          "text": "27500",
+          "bbox": [
+            682,
+            776,
+            824,
+            815
+          ],
+          "owner": "menu.price",
+          "row": 5874
+        }
+      ]
+    },
+    "HEIC-200": {
+      "receipt": 19,
+      "image_sha256": "b076921ed83bdf900cab539f219cac8dddfaa4a99c13f7d66d7303d9f8c4c8c7",
+      "anchors": [
+        {
+          "text": "DBL",
+          "bbox": [
+            218,
+            430,
+            270,
+            464
+          ],
+          "owner": "menu.nm",
+          "row": 1506033
+        },
+        {
+          "text": "BUR",
+          "bbox": [
+            274,
+            474,
+            324,
+            506
+          ],
+          "owner": "menu.nm",
+          "row": 1506034
+        },
+        {
+          "text": "NET",
+          "bbox": [
+            114,
+            508,
+            165,
+            542
+          ],
+          "owner": "sub_total.subtotal_price",
+          "row": 1506035
+        },
+        {
+          "text": "TAX",
+          "bbox": [
+            112,
+            549,
+            163,
+            585
+          ],
+          "owner": "sub_total.tax_price",
+          "row": 1506036
+        },
+        {
+          "text": "AMOUNT",
+          "bbox": [
+            113,
+            590,
+            204,
+            630
+          ],
+          "owner": "total.total_price",
+          "row": 1506037
+        }
+      ],
+      "conditions": [
+        145,
+        25
+      ],
+      "adaptation": "Clockwise 3-degree rotation and declared native representation"
+    },
+    "JPEG-193": {
+      "receipt": 51,
+      "image_sha256": "d7bb9ae6973048a5fccafd2559315523040d6450e6bf678c42c42f58508b9d88",
+      "anchors": [
+        {
+          "text": "GRG",
+          "bbox": [
+            255,
+            695,
+            301,
+            718
+          ],
+          "owner": "menu.nm",
+          "row": 710963
+        }
+      ]
+    },
+    "JPEG-194": {
+      "receipt": 28,
+      "image_sha256": "d94cc999dbef6b8384afd158cf4757b4df2bd8fadfc8ba4f077b618dc9c32dc0",
+      "anchors": [
+        {
+          "text": "TOTAL",
+          "bbox": [
+            139,
+            1159,
+            318,
+            1213
+          ],
+          "owner": "total.total_price",
+          "row": 2091086
+        },
+        {
+          "text": "426,195",
+          "bbox": [
+            711,
+            1147,
+            914,
+            1211
+          ],
+          "owner": "total.total_price",
+          "row": 2091086
+        }
+      ]
+    },
+    "JPEG-195": {
+      "receipt": 26,
+      "image_sha256": "ca18f6b8a3b43f3d5b916d382fe2f8e482e318c023884dca8dca3ecc1ab5d562",
+      "anchors": [
+        {
+          "text": "Cap",
+          "bbox": [
+            107,
+            518,
+            159,
+            553
+          ],
+          "owner": "menu.etc",
+          "row": 538739
+        },
+        {
+          "text": "Cap",
+          "bbox": [
+            183,
+            556,
+            230,
+            584
+          ],
+          "owner": "menu.nm",
+          "row": 538740
+        }
+      ]
+    },
+    "JPEG-196": {
+      "receipt": 32,
+      "image_sha256": "1ff069117e26f1742907192475affdfb5b997e12dc6a1209156d1d10c1c9b94e",
+      "anchors": [
+        {
+          "text": "SUB-TOTAL",
+          "bbox": [
+            349,
+            1746,
+            626,
+            1814
+          ],
+          "owner": "sub_total.subtotal_price",
+          "row": 2112897
+        }
+      ]
+    },
+    "JPEG-197": {
+      "receipt": 27,
+      "image_sha256": "d7d49831952ad7b7b20b67fc306b73542ad8cf34c32f0e1e6cf99a0c81bc2cdd",
+      "anchors": [
+        {
+          "text": "PKT",
+          "bbox": [
+            100,
+            426,
+            164,
+            466
+          ],
+          "owner": "menu.nm",
+          "row": 1481554
+        },
+        {
+          "text": "GULAI",
+          "bbox": [
+            100,
+            474,
+            204,
+            514
+          ],
+          "owner": "menu.nm",
+          "row": 1481555
+        },
+        {
+          "text": "2.00",
+          "bbox": [
+            321,
+            519,
+            403,
+            561
+          ],
+          "owner": "total.menuqty_cnt",
+          "row": 1481556
+        },
+        {
+          "text": "SUBTOTAL",
+          "bbox": [
+            99,
+            568,
+            418,
+            617
+          ],
+          "owner": "sub_total.subtotal_price",
+          "row": 1481557
+        },
+        {
+          "text": "TAX",
+          "bbox": [
+            100,
+            626,
+            166,
+            666
+          ],
+          "owner": "sub_total.tax_price",
+          "row": 1481558
+        }
+      ]
+    },
+    "JPEG-198": {
+      "receipt": 71,
+      "image_sha256": "2c73d02e1528bd76ecdfeae8e3e56fa2eaee5997f0473be80a56738e59350dff",
+      "anchors": [
+        {
+          "text": "Tunai",
+          "bbox": [
+            8,
+            522,
+            74,
+            546
+          ],
+          "owner": "total.cashprice",
+          "row": 2241372
+        }
+      ]
+    },
+    "JPEG-199": {
+      "receipt": 6,
+      "image_sha256": "1c091eb7436b3e5a813eb6492c0350ef4eb14e3fdad78d42da35df669c757292",
+      "anchors": [
+        {
+          "text": "9,000",
+          "bbox": [
+            661,
+            651,
+            751,
+            685
+          ],
+          "owner": "menu.price",
+          "row": 2241786
+        },
+        {
+          "text": "4,000",
+          "bbox": [
+            578,
+            830,
+            752,
+            900
+          ],
+          "owner": "total.changeprice",
+          "row": 2241789
+        }
+      ]
+    },
+    "JPEG-200": {
+      "receipt": 20,
+      "image_sha256": "6213439292eb4c2ad7e04afab6bb5bc7d1d5925d18dc392c36f233d394ca7c19",
+      "anchors": [
+        {
+          "text": "cashew",
+          "bbox": [
+            197,
+            606,
+            298,
+            639
+          ],
+          "owner": "menu.nm",
+          "row": 2223168
+        },
+        {
+          "text": "garlic",
+          "bbox": [
+            198,
+            635,
+            299,
+            674
+          ],
+          "owner": "menu.nm",
+          "row": 2223169
+        },
+        {
+          "text": "red",
+          "bbox": [
+            200,
+            672,
+            252,
+            700
+          ],
+          "owner": "menu.nm",
+          "row": 2223170
+        },
+        {
+          "text": "phad",
+          "bbox": [
+            196,
+            701,
+            271,
+            739
+          ],
+          "owner": "menu.nm",
+          "row": 2223171
+        },
+        {
+          "text": "steamed",
+          "bbox": [
+            199,
+            733,
+            317,
+            768
+          ],
+          "owner": "menu.nm",
+          "row": 2223172
+        }
+      ],
+      "conditions": [
+        145,
+        1
+      ],
+      "adaptation": "Clockwise 3-degree rotation and declared native representation"
+    },
+    "PDF-193": {
+      "receipt": 56,
+      "image_sha256": "bd0f59b52e491495518284f614d567f839b31c27c6067e53c79557cd1cf8c387",
+      "anchors": [
+        {
+          "text": "AIR",
+          "bbox": [
+            250,
+            1051,
+            338,
+            1092
+          ],
+          "owner": "menu.nm",
+          "row": 2129536
+        }
+      ]
+    },
+    "PDF-194": {
+      "receipt": 2,
+      "image_sha256": "571ac6af26e75de8c06747a8c536c778f19a4562879090813571eddc74603d34",
+      "anchors": [
+        {
+          "text": "CHANGE",
+          "bbox": [
+            100,
+            974,
+            178,
+            1004
+          ],
+          "owner": "total.changeprice",
+          "row": 2042931
+        },
+        {
+          "text": "72,000",
+          "bbox": [
+            696,
+            964,
+            772,
+            996
+          ],
+          "owner": "total.changeprice",
+          "row": 2042931
+        }
+      ]
+    },
+    "PDF-195": {
+      "receipt": 31,
+      "image_sha256": "0052502fe9b8b69cb503076cce7b866101b6047ddbf9074660fb49954f90882c",
+      "anchors": [
+        {
+          "text": "SALMON",
+          "bbox": [
+            721,
+            1996,
+            938,
+            2073
+          ],
+          "owner": "menu.nm",
+          "row": 1824476
+        },
+        {
+          "text": "SALMON",
+          "bbox": [
+            721,
+            2077,
+            938,
+            2154
+          ],
+          "owner": "menu.nm",
+          "row": 1824477
+        }
+      ]
+    },
+    "PDF-196": {
+      "receipt": 46,
+      "image_sha256": "1e237ed0ae2f24fe952a86558cf1742c67527de3d2b249e0a2a13452017fcb2e",
+      "anchors": [
+        {
+          "text": "S-Bubble",
+          "bbox": [
+            246,
+            686,
+            344,
+            714
+          ],
+          "owner": "menu.nm",
+          "row": 2203479
+        }
+      ]
+    },
+    "PDF-197": {
+      "receipt": 41,
+      "image_sha256": "994b983a7f51670ca67b35bbaf9a11c8852abf1711651448d4ce39f8f8119d6f",
+      "anchors": [
+        {
+          "text": "Cappucino",
+          "bbox": [
+            124,
+            476,
+            206,
+            497
+          ],
+          "owner": "menu.nm",
+          "row": 67455
+        },
+        {
+          "text": "Naga",
+          "bbox": [
+            125,
+            497,
+            163,
+            516
+          ],
+          "owner": "menu.nm",
+          "row": 67456
+        },
+        {
+          "text": "Cafe",
+          "bbox": [
+            128,
+            519,
+            165,
+            535
+          ],
+          "owner": "menu.nm",
+          "row": 67457
+        },
+        {
+          "text": "Hot",
+          "bbox": [
+            126,
+            538,
+            154,
+            555
+          ],
+          "owner": "menu.nm",
+          "row": 67458
+        },
+        {
+          "text": "Cesar",
+          "bbox": [
+            194,
+            555,
+            237,
+            575
+          ],
+          "owner": "menu.nm",
+          "row": 67459
+        }
+      ]
+    },
+    "PDF-198": {
+      "receipt": 7,
+      "image_sha256": "810d3545f4105b19757c4b8b35934a477cde8cd1875302d9092315d2f960ef93",
+      "anchors": [
+        {
+          "text": "Cash",
+          "bbox": [
+            56,
+            758,
+            106,
+            782
+          ],
+          "owner": "total.cashprice",
+          "row": 2184926
+        }
+      ]
+    },
+    "PDF-199": {
+      "receipt": 14,
+      "image_sha256": "9dcf1f9f86c909b762767cb07d1cc0db30773d556154ce42e0210f65270ee39d",
+      "anchors": [
+        {
+          "text": "38,000",
+          "bbox": [
+            1244,
+            1088,
+            1390,
+            1139
+          ],
+          "owner": "menu.price",
+          "row": 2137450
+        },
+        {
+          "text": "35,000",
+          "bbox": [
+            1241,
+            1224,
+            1394,
+            1278
+          ],
+          "owner": "menu.price",
+          "row": 2137453
+        }
+      ]
+    },
+    "PDF-200": {
+      "receipt": 24,
+      "image_sha256": "57989ab2c73a37b1c80d1774a07ed3e8adfbc1145566d3f7efb683c1bfe48824",
+      "anchors": [
+        {
+          "text": "5001-Corn",
+          "bbox": [
+            56,
+            430,
+            162,
+            454
+          ],
+          "owner": "menu.nm",
+          "row": 2108201
+        },
+        {
+          "text": "5003-Chokoreto",
+          "bbox": [
+            54,
+            490,
+            218,
+            514
+          ],
+          "owner": "menu.nm",
+          "row": 2108203
+        },
+        {
+          "text": "6002-Plastic",
+          "bbox": [
+            54,
+            550,
+            194,
+            576
+          ],
+          "owner": "menu.nm",
+          "row": 2108205
+        },
+        {
+          "text": "Total",
+          "bbox": [
+            52,
+            642,
+            114,
+            666
+          ],
+          "owner": "total.menuqty_cnt",
+          "row": 2108207
+        },
+        {
+          "text": "Total,",
+          "bbox": [
+            50,
+            700,
+            122,
+            724
+          ],
+          "owner": "total.total_price",
+          "row": 2108208
+        }
+      ],
+      "conditions": [
+        145,
+        49
+      ],
+      "adaptation": "Clockwise 3-degree rotation and declared native representation"
+    },
+    "PNG-193": {
+      "receipt": 57,
+      "image_sha256": "5247f1a4f69149e499d849654335da75cb4a534539cd375b8606f96d2c8a983d",
+      "anchors": [
+        {
+          "text": "20,000",
+          "bbox": [
+            407,
+            577,
+            536,
+            613
+          ],
+          "owner": "menu.price",
+          "row": 2132538
+        }
+      ]
+    },
+    "PNG-194": {
+      "receipt": 13,
+      "image_sha256": "ca4bf89562b3f55c2c91968ca221a629e48386744a5322596d9c7345648ada13",
+      "anchors": [
+        {
+          "text": "KEMBALI",
+          "bbox": [
+            134,
+            842,
+            240,
+            868
+          ],
+          "owner": "total.changeprice",
+          "row": 1481453
+        },
+        {
+          "text": "700",
+          "bbox": [
+            645,
+            841,
+            693,
+            870
+          ],
+          "owner": "total.changeprice",
+          "row": 1481453
+        }
+      ]
+    },
+    "PNG-195": {
+      "receipt": 64,
+      "image_sha256": "ab257a9dfc56f9c33a30274351a42cfc82700f81ff1b80aef07e511b15570cc0",
+      "anchors": [
+        {
+          "text": "16.000",
+          "bbox": [
+            596,
+            930,
+            784,
+            1006
+          ],
+          "owner": "menu.price",
+          "row": 2211434
+        },
+        {
+          "text": "16.000",
+          "bbox": [
+            520,
+            1014,
+            848,
+            1090
+          ],
+          "owner": "total.total_price",
+          "row": 2211435
+        }
+      ]
+    },
+    "PNG-196": {
+      "receipt": 52,
+      "image_sha256": "37e9b779d3316249de7c622d77a46abf9ddc684f2cf55cd33bcecc311ee1cef7",
+      "anchors": [
+        {
+          "text": "SUB-TOTAL",
+          "bbox": [
+            115,
+            795,
+            262,
+            834
+          ],
+          "owner": "sub_total.subtotal_price",
+          "row": 2237049
+        }
+      ]
+    },
+    "PNG-197": {
+      "receipt": 42,
+      "image_sha256": "6918a74b515e404d304d33266638698b9054d531eef63689c5ab5f754ce8c94a",
+      "anchors": [
+        {
+          "text": "Chicken",
+          "bbox": [
+            435,
+            1339,
+            622,
+            1390
+          ],
+          "owner": "menu.nm",
+          "row": 2147506
+        },
+        {
+          "text": "Sub",
+          "bbox": [
+            700,
+            1465,
+            785,
+            1513
+          ],
+          "owner": "sub_total.subtotal_price",
+          "row": 2147507
+        },
+        {
+          "text": "P.Rest",
+          "bbox": [
+            656,
+            1638,
+            809,
+            1689
+          ],
+          "owner": "sub_total.tax_price",
+          "row": 2147509
+        },
+        {
+          "text": "16,500",
+          "bbox": [
+            1094,
+            1751,
+            1261,
+            1853
+          ],
+          "owner": "total.total_price",
+          "row": 2147510
+        },
+        {
+          "text": "Cash",
+          "bbox": [
+            819,
+            1849,
+            931,
+            1897
+          ],
+          "owner": "total.cashprice",
+          "row": 2147511
+        }
+      ]
+    },
+    "PNG-198": {
+      "receipt": 8,
+      "image_sha256": "58716693a6c0733358e66e64d7064a5a845424280bb55f9b5fa137b1af8c92fe",
+      "anchors": [
+        {
+          "text": "Sub",
+          "bbox": [
+            32,
+            774,
+            106,
+            808
+          ],
+          "owner": "sub_total.subtotal_price",
+          "row": 2137033
+        }
+      ]
+    },
+    "PNG-199": {
+      "receipt": 22,
+      "image_sha256": "707ccec39b2fc656f51ecc7294078228e727c10a9b6fbf417be86e7c58d70bb2",
+      "anchors": [
+        {
+          "text": "40,000",
+          "bbox": [
+            494,
+            650,
+            678,
+            714
+          ],
+          "owner": "total.total_price",
+          "row": 2217627
+        },
+        {
+          "text": "60,000",
+          "bbox": [
+            500,
+            744,
+            690,
+            810
+          ],
+          "owner": "total.changeprice",
+          "row": 2217629
+        }
+      ]
+    },
+    "PNG-200": {
+      "receipt": 29,
+      "image_sha256": "1f065c268473d727282005e57441c55c3249afe0da54f3bc08823d0cbe730610",
+      "anchors": [
+        {
+          "text": "COLD",
+          "bbox": [
+            38,
+            608,
+            128,
+            638
+          ],
+          "owner": "menu.nm",
+          "row": 2085413
+        },
+        {
+          "text": "BCA",
+          "bbox": [
+            36,
+            644,
+            106,
+            674
+          ],
+          "owner": "menu.nm",
+          "row": 2085414
+        },
+        {
+          "text": "ABURA",
+          "bbox": [
+            96,
+            680,
+            204,
+            706
+          ],
+          "owner": "menu.sub.nm",
+          "row": 2085415
+        },
+        {
+          "text": ":-KAKE",
+          "bbox": [
+            68,
+            714,
+            180,
+            742
+          ],
+          "owner": "menu.sub.nm",
+          "row": 2085416
+        },
+        {
+          "text": "SHUMAI",
+          "bbox": [
+            220,
+            750,
+            346,
+            778
+          ],
+          "owner": "menu.nm",
+          "row": 2085417
+        }
+      ],
+      "conditions": [
+        145,
+        1
+      ],
+      "adaptation": "Clockwise 3-degree rotation and declared native representation"
+    },
+    "TIFF-193": {
+      "receipt": 58,
+      "image_sha256": "0f6a25eb66f3aac732d270cb3bfc6e89c4d435eccd9a343d380b1c7799253886",
+      "anchors": [
+        {
+          "text": "PHO",
+          "bbox": [
+            465,
+            1557,
+            561,
+            1611
+          ],
+          "owner": "menu.nm",
+          "row": 2240266
+        }
+      ]
+    },
+    "TIFF-194": {
+      "receipt": 33,
+      "image_sha256": "c0561fcfa9cd1aea727ae12b63aaadf6e9d721e1bc9510686b53f8622e42a1d5",
+      "anchors": [
+        {
+          "text": "TOTAL",
+          "bbox": [
+            98,
+            834,
+            210,
+            860
+          ],
+          "owner": "total.total_price",
+          "row": 2072429
+        },
+        {
+          "text": "148,127",
+          "bbox": [
+            320,
+            834,
+            472,
+            860
+          ],
+          "owner": "total.total_price",
+          "row": 2072429
+        }
+      ]
+    },
+    "TIFF-195": {
+      "receipt": 84,
+      "image_sha256": "a4116bc24ae37dffbc8d2dff00b671651f39ce63f624247f84af886c3070ebe1",
+      "anchors": [
+        {
+          "text": "39.600",
+          "bbox": [
+            429,
+            771,
+            494,
+            796
+          ],
+          "owner": "total.total_price",
+          "row": 410179
+        },
+        {
+          "text": "39.600",
+          "bbox": [
+            430,
+            798,
+            495,
+            821
+          ],
+          "owner": "total.emoneyprice",
+          "row": 410180
+        }
+      ]
+    },
+    "TIFF-196": {
+      "receipt": 99,
+      "image_sha256": "250d56fd7a00f4eab720a28d1a5a20b741803b791d865d0bdc66511c0fa07b4a",
+      "anchors": [
+        {
+          "text": "FL-Xmas",
+          "bbox": [
+            244,
+            498,
+            325,
+            526
+          ],
+          "owner": "menu.nm",
+          "row": 2242935
+        }
+      ]
+    },
+    "TIFF-197": {
+      "receipt": 43,
+      "image_sha256": "8866ed24092f986e451e7a1bc7caac6c3deff6014376a08d445b25597311bb9c",
+      "anchors": [
+        {
+          "text": "Pcs",
+          "bbox": [
+            678,
+            2338,
+            772,
+            2397
+          ],
+          "owner": "menu.cnt",
+          "row": 2023297
+        },
+        {
+          "text": "Box",
+          "bbox": [
+            678,
+            2406,
+            772,
+            2466
+          ],
+          "owner": "menu.sub.nm",
+          "row": 2023298
+        },
+        {
+          "text": "Carrier",
+          "bbox": [
+            753,
+            2463,
+            948,
+            2527
+          ],
+          "owner": "menu.sub.nm",
+          "row": 2023299
+        },
+        {
+          "text": "Subtotal:",
+          "bbox": [
+            589,
+            2595,
+            839,
+            2672
+          ],
+          "owner": "sub_total.subtotal_price",
+          "row": 2023300
+        },
+        {
+          "text": "Total",
+          "bbox": [
+            588,
+            2666,
+            737,
+            2741
+          ],
+          "owner": "sub_total.tax_price",
+          "row": 2023301
+        }
+      ]
+    },
+    "TIFF-198": {
+      "receipt": 9,
+      "image_sha256": "0411c4d9beb9be65165fdb70c2b60f8bbf9035cc9661be2b8d4c73bbfcff7972",
+      "anchors": [
+        {
+          "text": "Tunai",
+          "bbox": [
+            28,
+            486,
+            90,
+            508
+          ],
+          "owner": "total.cashprice",
+          "row": 2140540
+        }
+      ]
+    },
+    "TIFF-199": {
+      "receipt": 23,
+      "image_sha256": "fd95d923b0bbed4f81238a7932b1088b4f12335689d333d455704404577c4490",
+      "anchors": [
+        {
+          "text": "9,000",
+          "bbox": [
+            574,
+            630,
+            644,
+            660
+          ],
+          "owner": "menu.price",
+          "row": 2106323
+        },
+        {
+          "text": "7,000",
+          "bbox": [
+            515,
+            772,
+            644,
+            826
+          ],
+          "owner": "total.changeprice",
+          "row": 2106326
+        }
+      ]
+    },
+    "TIFF-200": {
+      "receipt": 30,
+      "image_sha256": "52879816c28ebc3a7bc777c31685fb71f36bc4d1f7d7dc9c0b743fc5aced84de",
+      "anchors": [
+        {
+          "text": "Kupon",
+          "bbox": [
+            134,
+            864,
+            206,
+            896
+          ],
+          "owner": "menu.nm",
+          "row": 2117553
+        },
+        {
+          "text": "Subtotal",
+          "bbox": [
+            127,
+            941,
+            242,
+            975
+          ],
+          "owner": "sub_total.subtotal_price",
+          "row": 2117554
+        },
+        {
+          "text": "PB1",
+          "bbox": [
+            126,
+            982,
+            172,
+            1014
+          ],
+          "owner": "sub_total.tax_price",
+          "row": 2117555
+        },
+        {
+          "text": "Dine",
+          "bbox": [
+            120,
+            1064,
+            182,
+            1096
+          ],
+          "owner": "total.total_price",
+          "row": 2117556
+        },
+        {
+          "text": "Cash",
+          "bbox": [
+            120,
+            1146,
+            182,
+            1176
+          ],
+          "owner": "total.cashprice",
+          "row": 2117557
+        }
+      ],
+      "conditions": [
+        145,
+        33
+      ],
+      "adaptation": "Clockwise 3-degree rotation and declared native representation"
+    },
+    "WEBP-193": {
+      "receipt": 62,
+      "image_sha256": "bd0c6740660e5ca298761938570aed67136866eee672d92ca8e77a11d632ec36",
+      "anchors": [
+        {
+          "text": "XXI",
+          "bbox": [
+            118,
+            646,
+            176,
+            682
+          ],
+          "owner": "menu.nm",
+          "row": 2141014
+        }
+      ]
+    },
+    "WEBP-194": {
+      "receipt": 36,
+      "image_sha256": "d01a1be5ce3dac70b0ddddb246a17c32c077360cb00eee25b42a4dac7be13a8d",
+      "anchors": [
+        {
+          "text": "60,000",
+          "bbox": [
+            1827,
+            2502,
+            2162,
+            2618
+          ],
+          "owner": "total.changeprice",
+          "row": 2200337
+        },
+        {
+          "text": "Pay",
+          "bbox": [
+            170,
+            2535,
+            392,
+            2656
+          ],
+          "owner": "total.cashprice",
+          "row": 2200338
+        }
+      ]
+    },
+    "WEBP-195": {
+      "receipt": 87,
+      "image_sha256": "6fab317555c829586943f96fbfda8ec2021f4c2fcd60db666ca7ffac4521aaea",
+      "anchors": [
+        {
+          "text": "36,500",
+          "bbox": [
+            570,
+            678,
+            687,
+            721
+          ],
+          "owner": "menu.price",
+          "row": 2067500
+        },
+        {
+          "text": "36,500",
+          "bbox": [
+            576,
+            751,
+            695,
+            795
+          ],
+          "owner": "sub_total.subtotal_price",
+          "row": 2067501
+        }
+      ]
+    },
+    "WEBP-196": {
+      "receipt": 48,
+      "image_sha256": "d686ae743789cf4c8366f064c078527f814e50b7447d85442829aef9f3943708",
+      "anchors": [
+        {
+          "text": "S-Hazelnut",
+          "bbox": [
+            179,
+            351,
+            316,
+            383
+          ],
+          "owner": "menu.nm",
+          "row": 2161530
+        }
+      ]
+    },
+    "WEBP-197": {
+      "receipt": 49,
+      "image_sha256": "586d99b4bbdaed4f0aa9f9514eaa1bb0d306d270490eed8ddace08e6cdf804ac",
+      "anchors": [
+        {
+          "text": "Ptgs",
+          "bbox": [
+            170,
+            494,
+            220,
+            514
+          ],
+          "owner": "menu.nm",
+          "row": 2037405
+        },
+        {
+          "text": "Choco",
+          "bbox": [
+            168,
+            516,
+            230,
+            536
+          ],
+          "owner": "menu.nm",
+          "row": 2037406
+        },
+        {
+          "text": "SUBTOTAL",
+          "bbox": [
+            162,
+            564,
+            258,
+            586
+          ],
+          "owner": "sub_total.subtotal_price",
+          "row": 2037407
+        },
+        {
+          "text": "DUE",
+          "bbox": [
+            160,
+            590,
+            202,
+            612
+          ],
+          "owner": "total.total_price",
+          "row": 2037408
+        },
+        {
+          "text": "CASH",
+          "bbox": [
+            160,
+            616,
+            214,
+            640
+          ],
+          "owner": "total.cashprice",
+          "row": 2037409
+        }
+      ]
+    },
+    "WEBP-198": {
+      "receipt": 10,
+      "image_sha256": "2a5d18c199bdbb75010a54430429cf694b35bdca8bf560d1d0db1fbb090dedb8",
+      "anchors": [
+        {
+          "text": "3,000",
+          "bbox": [
+            460,
+            680,
+            522,
+            704
+          ],
+          "owner": "total.changeprice",
+          "row": 2115323
+        }
+      ]
+    },
+    "WEBP-199": {
+      "receipt": 25,
+      "image_sha256": "abad751ddbbe3188195a9f502110df589cd39ae49bdf394596bab6f69ff8d81c",
+      "anchors": [
+        {
+          "text": "10,000",
+          "bbox": [
+            672,
+            490,
+            788,
+            532
+          ],
+          "owner": "menu.price",
+          "row": 2077745
+        },
+        {
+          "text": "17,000",
+          "bbox": [
+            669,
+            535,
+            785,
+            577
+          ],
+          "owner": "menu.price",
+          "row": 2077746
+        }
+      ]
+    },
+    "WEBP-200": {
+      "receipt": 34,
+      "image_sha256": "09ad2a1a4d2275e69ba57b605ca2139679523303595f313f28a86566931a0b8b",
+      "anchors": [
+        {
+          "text": "Ash",
+          "bbox": [
+            6,
+            408,
+            26,
+            423
+          ],
+          "owner": "menu.nm",
+          "row": 313473
+        },
+        {
+          "text": "Jamur",
+          "bbox": [
+            5,
+            423,
+            35,
+            440
+          ],
+          "owner": "menu.nm",
+          "row": 313474
+        },
+        {
+          "text": "Subtotal",
+          "bbox": [
+            1,
+            456,
+            55,
+            470
+          ],
+          "owner": "sub_total.subtotal_price",
+          "row": 313475
+        },
+        {
+          "text": "Pajak",
+          "bbox": [
+            2,
+            470,
+            33,
+            488
+          ],
+          "owner": "sub_total.tax_price",
+          "row": 313476
+        },
+        {
+          "text": "Total",
+          "bbox": [
+            0,
+            505,
+            32,
+            521
+          ],
+          "owner": "total.total_price",
+          "row": 313477
+        }
+      ],
+      "conditions": [
+        145,
+        1
+      ],
+      "adaptation": "Clockwise 3-degree rotation and declared native representation"
+    }
+  }
+}

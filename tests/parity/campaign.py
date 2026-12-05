@@ -1,0 +1,82 @@
+"""Index the latest recorded observation per planned ID without counting retries twice."""
+
+import json
+import os
+import re
+from collections import Counter
+from hashlib import sha256
+from pathlib import Path
+
+from api_cases import PLANS, ROOT
+from fieldwork_track import ids as extension_ids
+from visual_track_holdout import MANIFEST, label_identity, reviewed_anchors
+
+BASE = ROOT / ".runtime/parity"
+VERDICTS = ["matched", "reference discrepancy", "source-only pass", "Folio mismatch", "blocked"]
+
+
+def main(reports=None, output=BASE):
+    planned = {}
+    for path in sorted(PLANS.glob("*.md")):
+        ids = re.findall(r"^\| ([A-Z0-9]+-\d{3}) \|", path.read_text(encoding="utf-8"), re.M)
+        if ids != [f"{path.stem.upper()}-{i:03}" for i in range(1, 201)]:
+            raise ValueError(f"Checklist is missing or repeating a row in {path}")
+        planned[path.stem.upper()] = ids
+    for key in sorted(extension_ids()):
+        fmt, number = key.split("-")
+        if fmt not in planned or int(number) != len(planned[fmt]) + 1:
+            raise ValueError(f"Extension is disconnected from the numbered checklist at {key}")
+        planned[fmt].append(key)
+    reviewed = {}
+    if reports is None and MANIFEST.is_file():
+        manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+        for key, review in manifest.get("label_corrections", {}).items():
+            spec = manifest["cases"][key]
+            anchors = reviewed_anchors(key, spec["anchors"], review)
+            reviewed[key] = label_identity(dict(spec, anchors=anchors))
+    latest = {}
+    for report in sorted((BASE / "runs").glob("*/report.json") if reports is None else reports):
+        for record in json.loads(report.read_text(encoding="utf-8"))["cases"]:
+            key = record["case"]
+            if key not in planned.get(key.split("-")[0], []):
+                raise ValueError(f"Unplanned case {key} in {report}")
+            verdict = record["verdict"]
+            if verdict not in VERDICTS:
+                raise ValueError(f"Unknown verdict {verdict} for {key}")
+            if key in reviewed:
+                gold_path = report.parent / key / "gold.json"
+                if not gold_path.is_file():
+                    continue
+                raw_gold = gold_path.read_bytes()
+                if sha256(raw_gold).hexdigest() != record.get("gold_sha256"):
+                    continue
+                gold = json.loads(raw_gold)
+                if gold["kind"] != "vision-holdout" or label_identity(gold["expected"]) != reviewed[key]:
+                    continue
+            latest[key] = {"verdict": verdict, "folio_pass": all(record["folio_source"].values()),
+                           "evidence": Path(os.path.relpath(report.parent / key / "score.json", output)).as_posix()}
+    description = ("Each row counts the latest completed observation for each numbered case across runs. "
+            "Receipts with source-reviewed annotations count observations that used those annotations. "
+            "Follow its evidence link in the JSON index for the exact software and fixture revision. "
+            "An integrated qualification requires a replay on the final candidate." if reports is None else
+            "Each row counts only the observations from this integration run. The JSON index links "
+            "each case to its assertions, fixture digest and parser evidence.")
+    rows = ["# Document benchmark coverage", "", description, "",
+            "| Format | Executed | Folio source pass | Matched | Reference discrepancy | Source-only pass | Folio mismatch | Blocked | Unrun | Held-out executed |",
+            "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    def row(name, keys):
+        seen = [k for k in keys if k in latest]
+        counts = Counter(latest[k]["verdict"] for k in seen)
+        numbers = [len(seen), sum(latest[k]["folio_pass"] for k in seen), *(counts[v] for v in VERDICTS),
+                   len(keys)-len(seen), sum(193 <= int(k[-3:]) <= 200 for k in seen)]
+        return "| " + " | ".join([name, *map(str,numbers)]) + " |"
+    rows.append(row("**Total**", [k for ids in planned.values() for k in ids]))
+    rows.extend(row(fmt, ids) for fmt,ids in planned.items())
+    (output / "campaign.md").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    index = {key: latest.get(key, {"verdict": "unrun"}) for ids in planned.values() for key in ids}
+    (output / "campaign.json").write_text(json.dumps(index, indent=2), encoding="utf-8")
+    print(rows[6])
+
+
+if __name__ == "__main__":
+    main()

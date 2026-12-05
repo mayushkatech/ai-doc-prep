@@ -1,0 +1,293 @@
+{
+  "IPYNB-193": {
+    "url": "https://raw.githubusercontent.com/jupyter/notebook/81d60e91a1aafe19c7477753e8f42288b278b7ae/docs/source/examples/Notebook/Notebook%20Basics.ipynb",
+    "sha256": "737e35d26b31dcfd83caf8e0b2e459052d923a31b1833be9885b3331c26d5162",
+    "name": "Notebook Basics.ipynb",
+    "kind": "heldout-anchors",
+    "reason": "Opening notebook title",
+    "anchors": [
+      {
+        "cell": 1,
+        "part": "cell_source",
+        "text": "Notebook Basics",
+        "fields": {
+          "cell_type": "markdown",
+          "type": "heading"
+        },
+        "occurrences": 1,
+        "position": 0
+      }
+    ]
+  },
+  "IPYNB-194": {
+    "url": "https://raw.githubusercontent.com/jupyter/notebook/81d60e91a1aafe19c7477753e8f42288b278b7ae/docs/source/examples/Notebook/Connecting%20with%20the%20Qt%20Console.ipynb",
+    "sha256": "6d105043816f5d59ea8a1fb7da9d44de2aba45b447834cc0851d440024388ad9",
+    "name": "Connecting with the Qt Console.ipynb",
+    "kind": "heldout-anchors",
+    "reason": "Last assignment and the following console magic occupy the final two elements exactly once.",
+    "anchors": [
+      {
+        "cell": 10,
+        "part": "cell_source",
+        "text": "a = 10",
+        "fields": {
+          "cell_type": "code",
+          "type": "code"
+        },
+        "occurrences": 1,
+        "position": -2
+      },
+      {
+        "cell": 11,
+        "part": "cell_source",
+        "text": "%qtconsole",
+        "fields": {
+          "cell_type": "code",
+          "type": "code"
+        },
+        "occurrences": 1,
+        "position": -1
+      }
+    ]
+  },
+  "IPYNB-195": {
+    "url": "https://raw.githubusercontent.com/jupyter/notebook/81d60e91a1aafe19c7477753e8f42288b278b7ae/docs/source/examples/Notebook/Running%20Code.ipynb",
+    "sha256": "29fb6234ed3bd6960433e7265b17922de509e62a3558ddab3926bdfb66fe1d73",
+    "name": "Running Code.ipynb",
+    "kind": "heldout-anchors",
+    "reason": "The stdout label is used in the print call and again in its saved stream.",
+    "anchors": [
+      {
+        "cell": 19,
+        "part": "cell_source",
+        "text": "print(\"hi, stdout\")",
+        "fields": {
+          "cell_type": "code",
+          "type": "code"
+        },
+        "occurrences": 1
+      },
+      {
+        "cell": 19,
+        "part": "cell_output",
+        "text": "hi, stdout",
+        "fields": {
+          "cell_type": "code",
+          "type": "code",
+          "stream": "stdout",
+          "output_type": "stream",
+          "output_index": 1
+        },
+        "occurrences": 1,
+        "contains": true
+      }
+    ]
+  },
+  "IPYNB-196": {
+    "url": "https://raw.githubusercontent.com/jupyter/nbconvert/3793bf8574408dc6c38266b8c9a80be015285386/tests/exporters/files/rawtest.ipynb",
+    "sha256": "b8c25eb6cd501c9fffb268339032b0ac1c926a696de10b6b96afce09d900e27f",
+    "name": "rawtest.ipynb",
+    "kind": "heldout-anchors",
+    "reason": "The triple-quoted raw Python docstring belongs to the definition with the punctuated identifier bar().",
+    "anchors": [
+      {
+        "cell": 4,
+        "part": "cell_source",
+        "text": "def bar():\n    \"\"\"raw python\"\"\"\n    pass",
+        "fields": {
+          "cell_type": "raw"
+        },
+        "occurrences": 1
+      }
+    ]
+  },
+  "IPYNB-197": {
+    "url": "https://raw.githubusercontent.com/jupyter/notebook/81d60e91a1aafe19c7477753e8f42288b278b7ae/docs/source/examples/Notebook/Importing%20Notebooks.ipynb",
+    "sha256": "0ca6cd7573ec9a0ef4276598ffed255ab43a49d3601bd3ef5a40d749910d1eec",
+    "name": "Importing Notebooks.ipynb",
+    "kind": "heldout-anchors",
+    "reason": "Follow the alternating Markdown headings and their Python definitions, then the registration call.",
+    "anchors": [
+      {
+        "cell": 7,
+        "part": "cell_source",
+        "text": "Notebook Loader",
+        "fields": {
+          "cell_type": "markdown",
+          "type": "heading"
+        },
+        "occurrences": 1
+      },
+      {
+        "cell": 9,
+        "part": "cell_source",
+        "text": "class NotebookLoader(object):",
+        "fields": {
+          "cell_type": "code",
+          "type": "code"
+        },
+        "occurrences": 1,
+        "contains": true
+      },
+      {
+        "cell": 10,
+        "part": "cell_source",
+        "text": "The Module Finder",
+        "fields": {
+          "cell_type": "markdown",
+          "type": "heading"
+        },
+        "occurrences": 1
+      },
+      {
+        "cell": 12,
+        "part": "cell_source",
+        "text": "class NotebookFinder(object):",
+        "fields": {
+          "cell_type": "code",
+          "type": "code"
+        },
+        "occurrences": 1,
+        "contains": true
+      },
+      {
+        "cell": 13,
+        "part": "cell_source",
+        "text": "Register the hook",
+        "fields": {
+          "cell_type": "markdown",
+          "type": "heading"
+        },
+        "occurrences": 1
+      },
+      {
+        "cell": 15,
+        "part": "cell_source",
+        "text": "sys.meta_path.append(NotebookFinder())",
+        "fields": {
+          "cell_type": "code",
+          "type": "code"
+        },
+        "occurrences": 1
+      }
+    ]
+  },
+  "IPYNB-198": {
+    "url": "https://raw.githubusercontent.com/jupyter/notebook/81d60e91a1aafe19c7477753e8f42288b278b7ae/docs/source/examples/Notebook/Typesetting%20Equations.ipynb",
+    "sha256": "c2acc0bfaac92a550f3bff7bf9c57582e05838a9239b8c01561770316e2f3352",
+    "name": "Typesetting Equations.ipynb",
+    "kind": "heldout-anchors",
+    "reason": "An equation-numbering availability note is owned by its section heading in the published MathJax tutorial.",
+    "anchors": [
+      {
+        "cell": 9,
+        "part": "cell_source",
+        "text": "Equation Numbering and References",
+        "fields": {
+          "cell_type": "markdown",
+          "type": "heading"
+        },
+        "occurrences": 1
+      },
+      {
+        "cell": 9,
+        "part": "cell_source",
+        "text": "Equation numbering and referencing will be available in a future version of the Jupyter notebook.",
+        "fields": {
+          "cell_type": "markdown",
+          "type": "paragraph"
+        },
+        "occurrences": 1
+      }
+    ]
+  },
+  "IPYNB-199": {
+    "url": "https://raw.githubusercontent.com/jupyter/notebook/81d60e91a1aafe19c7477753e8f42288b278b7ae/docs/source/examples/Notebook/Working%20With%20Markdown%20Cells.ipynb",
+    "sha256": "21c27aabbd9ce89397929b28dc73b3f42ce47783239aa5f8d1a6853db65ba050",
+    "name": "Working With Markdown Cells.ipynb",
+    "kind": "heldout-anchors",
+    "reason": "The off-diagonal cells swap the row and column digits. Both headers and both coordinates are labelled.",
+    "anchors": [
+      {
+        "cell": 19,
+        "part": "cell_source",
+        "text": "Header 1",
+        "fields": {
+          "cell_type": "markdown",
+          "type": "table"
+        },
+        "occurrences": 1,
+        "contains": true,
+        "cells": [
+          [
+            0,
+            0,
+            "Header 1"
+          ],
+          [
+            0,
+            1,
+            "Header 2"
+          ],
+          [
+            1,
+            1,
+            "row 1, cell 2"
+          ],
+          [
+            2,
+            0,
+            "row 2, cell 1"
+          ]
+        ]
+      }
+    ]
+  },
+  "IPYNB-200": {
+    "url": "https://raw.githubusercontent.com/jupyter/nbconvert/3793bf8574408dc6c38266b8c9a80be015285386/tests/files/notebook1.ipynb",
+    "sha256": "dbf285d6967c16bbe40f03ec630bb71b2b2e4dc90de502a88919ad6a34b92cec",
+    "name": "notebook1.ipynb",
+    "kind": "heldout-anchors",
+    "reason": "IPYNB-137: the sibling prompts First, Create and Here appear in nonalphabetical order in cells 2, 4 and 6. IPYNB-105: the code between the first two prompts retains its internal blank line.",
+    "anchors": [
+      {
+        "cell": 2,
+        "part": "cell_source",
+        "text": "First we import SymPy and initialize printing:",
+        "fields": {
+          "cell_type": "markdown"
+        },
+        "occurrences": 1
+      },
+      {
+        "cell": 3,
+        "part": "cell_source",
+        "text": "from sympy import *\nfrom sympy import init_printing\n\ninit_printing()",
+        "fields": {
+          "cell_type": "code",
+          "type": "code"
+        },
+        "occurrences": 1,
+        "count": 2
+      },
+      {
+        "cell": 4,
+        "part": "cell_source",
+        "text": "Create a few symbols:",
+        "fields": {
+          "cell_type": "markdown"
+        },
+        "occurrences": 1
+      },
+      {
+        "cell": 6,
+        "part": "cell_source",
+        "text": "Here is a basic expression:",
+        "fields": {
+          "cell_type": "markdown"
+        },
+        "occurrences": 1
+      }
+    ]
+  }
+}

@@ -1,0 +1,192 @@
+{
+  "EML-193": {
+    "url": "https://raw.githubusercontent.com/apache/commons-email/961b59840f893af7d981413c3e2223816902c684/commons-email2-core/src/test/resources/eml/simple.eml",
+    "sha256": "afbc8a6f27dc0e0f65a5da3d73cdc8ef5cdc734e310c84e36ee9483ab5503054",
+    "name": "simple.eml",
+    "kind": "heldout-anchors",
+    "subject": "Test HTML Send #1 Subject (wo charset)",
+    "reason": "The first body paragraph belongs to the outer message.",
+    "anchors": [
+      {
+        "text": "Test message",
+        "position": 0,
+        "occurrences": 1,
+        "quoted": false
+      }
+    ]
+  },
+  "EML-194": {
+    "url": "https://raw.githubusercontent.com/apache/commons-email/961b59840f893af7d981413c3e2223816902c684/commons-email2-core/src/test/resources/eml/multipart-text-attachment.eml",
+    "sha256": "94417d9ff4548659c4a6ad3d94e7289e8ac4d62515d0e7cbf2e19be51ec25a41",
+    "name": "multipart-text-attachment.eml",
+    "kind": "heldout-anchors",
+    "subject": "test",
+    "reason": "The last body paragraph precedes the contents of the named text attachment. Each is present once.",
+    "anchors": [
+      {
+        "text": "This is my content",
+        "position": -2,
+        "occurrences": 1
+      },
+      {
+        "text": "test",
+        "path": [
+          "test.txt"
+        ],
+        "position": -1,
+        "occurrences": 1
+      }
+    ]
+  },
+  "EML-195": {
+    "url": "https://raw.githubusercontent.com/apache/commons-email/961b59840f893af7d981413c3e2223816902c684/commons-email2-core/src/test/resources/eml/simple-reply.eml",
+    "sha256": "252ce862343a1519c76ea74e4535c2faddf11eba9a9d663b8b6f46fa020e94c6",
+    "name": "simple-reply.eml",
+    "kind": "heldout-anchors",
+    "subject": "Re: java.lang.NoClassDefFoundError: org/bouncycastle/asn1/pkcs/PrivateKeyInfo",
+    "reason": "The quoted list footer and the newer list footer contain the same unsubscribe address.",
+    "anchors": [
+      {
+        "text": "> To unsubscribe, e-mail: dev-unsubscribe@ws.apache.org",
+        "contains": true,
+        "quoted": true,
+        "occurrences": 1
+      },
+      {
+        "text": "To unsubscribe, e-mail: dev-unsubscribe@ws.apache.org",
+        "contains": true,
+        "quoted": false,
+        "occurrences": 1
+      }
+    ]
+  },
+  "EML-196": {
+    "name": "msg_16.eml",
+    "url": "https://raw.githubusercontent.com/python/cpython/18be993e07281707b549c9e933700b6931d77d59/Lib/test/test_email/data/msg_16.txt",
+    "sha256": "fbb4ae9e31ddd26e43b7c051041bb3d9d6bebd418a858da67268920bc672afb9",
+    "kind": "heldout-anchors",
+    "subject": "Delivery Notification: Delivery has failed",
+    "reason": "The human-readable delivery notice quotes the original Message-id. The angle brackets, leading zeros and dollar signs belong to that quoted field.",
+    "anchors": [
+      {
+        "text": "Message-id: <002001c144a6$8752e060$56104586@oxy.edu>",
+        "contains": true,
+        "occurrences": 1
+      }
+    ]
+  },
+  "EML-197": {
+    "url": "https://raw.githubusercontent.com/jstedfast/MimeKit/bffb61618214f1b7407a66f34d8705912bfb8aa0/UnitTests/TestData/messages/disposition-notification.anonymized.eml",
+    "sha256": "fdcb46b2589c2b1c5ff54289da71ecb5b4af69ba9bb3d3ba3fb5bbaeb43ae862",
+    "name": "disposition-notification.anonymized.eml",
+    "kind": "heldout-anchors",
+    "subject": "xxxxxxxxxxx xxxxxxxxxxxx",
+    "reason": "Fresh MimeKit specimen after repairing the Commons Email receipt. Read the outer explanation, five fields in wire order (including the separate recipient labels), and the enclosed original message.",
+    "anchors": [
+      {
+        "text": "xxx xxxxxxx xxxx xx xxxx xxx xx xx xxxxxxxx xxxxx xxxxx xx xxx",
+        "contains": true
+      },
+      {
+        "text": "Reporting-UA: xxxxxxxxxxxxxxxxxxxxxxx xxxxxxx xxxx",
+        "contains": true,
+        "same_element": true
+      },
+      {
+        "text": "Original-Recipient: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "contains": true,
+        "same_element": true
+      },
+      {
+        "text": "Final-Recipient: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "contains": true,
+        "same_element": true
+      },
+      {
+        "text": "Original-Message-ID: <xxxxxxxxxxxx.xxxxx@xxxxxxx.xxx>",
+        "contains": true,
+        "same_element": true
+      },
+      {
+        "text": "Disposition: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxx",
+        "contains": true,
+        "same_element": true
+      },
+      {
+        "text": "x xxxx",
+        "nested": true,
+        "occurrences": 1
+      }
+    ]
+  },
+  "EML-198": {
+    "name": "msg_01.eml",
+    "url": "https://raw.githubusercontent.com/python/cpython/18be993e07281707b549c9e933700b6931d77d59/Lib/test/test_email/data/msg_01.txt",
+    "sha256": "c15a3a17f6b65e9c51c58ed3a79d12bc517f867321ed118e5dc7b5c3a1ed7d4b",
+    "kind": "heldout-anchors",
+    "subject": "This is a test message",
+    "reason": "The author signs the outer plain-text note with a hyphenated signature after the closing question.",
+    "anchors": [
+      {
+        "text": "Do you like this message?",
+        "position": -2,
+        "occurrences": 1
+      },
+      {
+        "text": "-Me",
+        "position": -1,
+        "occurrences": 1
+      }
+    ]
+  },
+  "EML-199": {
+    "name": "msg_06.eml",
+    "url": "https://raw.githubusercontent.com/python/cpython/18be993e07281707b549c9e933700b6931d77d59/Lib/test/test_email/data/msg_06.txt",
+    "sha256": "0c4e8456a424135a4dda4829050de77b05c7fb56ef716841bdfe1371af2eb695",
+    "kind": "heldout-anchors",
+    "subject": "forwarded message from Barry A. Warsaw",
+    "reason": "The outer and forwarded Date headers are fourteen seconds apart on the same day and in the same time zone.",
+    "anchors": [
+      {
+        "text": "Thu, 13 Sep 2001 17:28:42 -0400",
+        "header": "Date"
+      },
+      {
+        "text": "Thu, 13 Sep 2001 17:28:28 -0400",
+        "header": "Date",
+        "nested": true
+      }
+    ]
+  },
+  "EML-200": {
+    "name": "msg_02.eml",
+    "url": "https://raw.githubusercontent.com/python/cpython/18be993e07281707b549c9e933700b6931d77d59/Lib/test/test_email/data/msg_02.txt",
+    "sha256": "05d5e533f5e590d9ee2c7692d26dc87ccbf381f4831cca3362baf596691a55bb",
+    "kind": "heldout-anchors",
+    "subject": "Ppp digest, Vol 1 #2 - 5 msgs",
+    "reason": "EML-081: distinguish the digest subject from its body heading. EML-049: attribute identical greetings to the first and fifth encapsulated messages by their individual subjects, in order, before the outer footer.",
+    "anchors": [
+      {
+        "text": "Today's Topics:",
+        "occurrences": 1
+      },
+      {
+        "text": "hello",
+        "nested": true,
+        "owner_subject": "[Ppp] testing #1",
+        "occurrences": 1
+      },
+      {
+        "text": "hello",
+        "nested": true,
+        "owner_subject": "[Ppp] testing #5",
+        "occurrences": 1
+      },
+      {
+        "text": "Ppp mailing list\nPpp@zzz.org",
+        "contains": true,
+        "occurrences": 1
+      }
+    ]
+  }
+}

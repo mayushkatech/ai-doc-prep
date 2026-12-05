@@ -1,0 +1,429 @@
+{
+  "ZIP-193": {
+    "url": "https://codeload.github.com/datasets/language-codes/zip/4222c4e90283cc707fadc256338fc16b1bb6ec23",
+    "sha256": "32728a6672055f471d46b90e200f0610f1e3ae60c95442309fb7920a082b13d8",
+    "name": "language-codes.zip",
+    "kind": "heldout-anchors",
+    "reason": "The first non-directory member holds the complete repository line-ending rule. The attribution title follows under its own member.",
+    "anchors": [
+      {
+        "path": [
+          "language-codes-4222c4e90283cc707fadc256338fc16b1bb6ec23/.gitattributes"
+        ],
+        "text": "* text=auto eol=lf",
+        "role": "paragraph",
+        "occurrences": 1,
+        "position": 0
+      },
+      {
+        "path": [
+          "language-codes-4222c4e90283cc707fadc256338fc16b1bb6ec23/ATTRIBUTION.txt"
+        ],
+        "text": "Attribution for language-codes",
+        "role": "paragraph",
+        "occurrences": 1
+      }
+    ]
+  },
+  "ZIP-194": {
+    "url": "https://codeload.github.com/datasets/gdp/zip/6bf66ac75462918c55c895cc1968b17d8b541e1d",
+    "sha256": "b58ac478fa00a539fb4528d4a168de5bfd2aaa434d6df121c1a3e2b3d2d6146f",
+    "name": "gdp.zip",
+    "kind": "heldout-anchors",
+    "reason": "The script entry point and the pinned requests version are the final two passages in the central directory. Both must occur once and keep their final character.",
+    "anchors": [
+      {
+        "path": [
+          "gdp-6bf66ac75462918c55c895cc1968b17d8b541e1d/scripts/process.py"
+        ],
+        "text": "if __name__ == '__main__':\n    process()",
+        "role": "paragraph",
+        "occurrences": 1,
+        "position": -2
+      },
+      {
+        "path": [
+          "gdp-6bf66ac75462918c55c895cc1968b17d8b541e1d/scripts/requirements.txt"
+        ],
+        "text": "requests==2.32.3",
+        "role": "paragraph",
+        "occurrences": 1,
+        "position": -1
+      }
+    ]
+  },
+  "ZIP-195": {
+    "url": "https://codeload.github.com/datasets/gdp-uk/zip/86947a2c933fa3575e565f20603431ca648bfbeb",
+    "sha256": "64791b99839d5cf80d7e603969c1dad01ad385bc3d2e75acdffc4f092b04f784",
+    "name": "gdp-uk.zip",
+    "kind": "heldout-anchors",
+    "reason": "GDP occurs in the UK description and as a CSV column. Distinguish the current table from the same-basename archive and retain the 1948 observation in both.",
+    "anchors": [
+      {
+        "path": [
+          "gdp-uk-86947a2c933fa3575e565f20603431ca648bfbeb/README.md"
+        ],
+        "text": "UK Real GDP since 1948 from the Office of National Statistics.",
+        "role": "paragraph",
+        "occurrences": 1
+      },
+      {
+        "path": [
+          "gdp-uk-86947a2c933fa3575e565f20603431ca648bfbeb/archive/data.csv"
+        ],
+        "text": "422621",
+        "role": "table",
+        "occurrences": 1,
+        "contains": true,
+        "cells": [
+          [
+            8,
+            0,
+            "1948"
+          ],
+          [
+            8,
+            1,
+            "422621"
+          ]
+        ]
+      },
+      {
+        "path": [
+          "gdp-uk-86947a2c933fa3575e565f20603431ca648bfbeb/data/data.csv"
+        ],
+        "text": "GDP",
+        "role": "table",
+        "occurrences": 1,
+        "contains": true,
+        "cells": [
+          [
+            0,
+            1,
+            "GDP"
+          ],
+          [
+            1,
+            0,
+            "1948-12-31"
+          ],
+          [
+            1,
+            1,
+            "468350"
+          ]
+        ]
+      }
+    ]
+  },
+  "ZIP-196": {
+    "url": "https://codeload.github.com/datasets/currency-codes/zip/31cfa1380316ecc8a213fd6e17ec46cea49a3991",
+    "sha256": "7b993e2d370a885856dc71df8afeb5f364c60d79e7a36678e766bb5bf77880e0",
+    "name": "currency-codes.zip",
+    "kind": "heldout-anchors",
+    "reason": "The Albanian lek numeric identifier has two leading zeros. Capture its alphabetic identifier, numeric code and column label under the CSV member.",
+    "anchors": [
+      {
+        "path": [
+          "currency-codes-31cfa1380316ecc8a213fd6e17ec46cea49a3991/data/codes-all.csv"
+        ],
+        "text": "ALBANIA",
+        "role": "table",
+        "occurrences": 1,
+        "contains": true,
+        "cells": [
+          [
+            0,
+            3,
+            "NumericCode"
+          ],
+          [
+            3,
+            0,
+            "ALBANIA"
+          ],
+          [
+            3,
+            2,
+            "ALL"
+          ],
+          [
+            3,
+            3,
+            "008"
+          ]
+        ]
+      }
+    ]
+  },
+  "ZIP-197": {
+    "name": "transit-sample-feed.zip",
+    "url": "https://developers.google.com/static/transit/gtfs/examples/sample-feed.zip",
+    "sha256": "46404f91b8f852bf1037f7901abc215d91d1bbe2a4362c5b02a3f9ced53c8d65",
+    "kind": "heldout-anchors",
+    "reason": "The GTFS files cross-reference one another. Follow the physical archive order from calendar exception to fare rule, frequency, stop time, and trip, retaining their native keys and cell positions.",
+    "anchors": [
+      {
+        "path": [
+          "calendar_dates.txt"
+        ],
+        "text": "20070604",
+        "role": "table",
+        "occurrences": 1,
+        "contains": true,
+        "cells": [
+          [
+            1,
+            0,
+            "FULLW"
+          ],
+          [
+            1,
+            1,
+            "20070604"
+          ],
+          [
+            1,
+            2,
+            "2"
+          ]
+        ]
+      },
+      {
+        "path": [
+          "fare_rules.txt"
+        ],
+        "text": "STBA",
+        "role": "table",
+        "occurrences": 1,
+        "contains": true,
+        "cells": [
+          [
+            2,
+            0,
+            "p"
+          ],
+          [
+            2,
+            1,
+            "STBA"
+          ]
+        ]
+      },
+      {
+        "path": [
+          "frequencies.txt"
+        ],
+        "text": "STBA",
+        "role": "table",
+        "occurrences": 1,
+        "contains": true,
+        "cells": [
+          [
+            1,
+            0,
+            "STBA"
+          ],
+          [
+            1,
+            3,
+            "1800"
+          ]
+        ]
+      },
+      {
+        "path": [
+          "stop_times.txt"
+        ],
+        "text": "STAGECOACH",
+        "role": "table",
+        "occurrences": 1,
+        "contains": true,
+        "cells": [
+          [
+            1,
+            0,
+            "STBA"
+          ],
+          [
+            1,
+            3,
+            "STAGECOACH"
+          ],
+          [
+            1,
+            4,
+            "1"
+          ]
+        ]
+      },
+      {
+        "path": [
+          "trips.txt"
+        ],
+        "text": "Shuttle",
+        "role": "table",
+        "occurrences": 1,
+        "contains": true,
+        "cells": [
+          [
+            3,
+            0,
+            "STBA"
+          ],
+          [
+            3,
+            1,
+            "FULLW"
+          ],
+          [
+            3,
+            2,
+            "STBA"
+          ],
+          [
+            3,
+            3,
+            "Shuttle"
+          ]
+        ]
+      }
+    ]
+  },
+  "ZIP-198": {
+    "name": "uci-iris.zip",
+    "url": "https://archive.ics.uci.edu/static/public/53/iris.zip",
+    "sha256": "d11fe30213d36434a0879aab7cb00ce3c812eb7ba2495874438abff7b7b762e9",
+    "kind": "heldout-anchors",
+    "reason": "The UCI Iris dataset ends with a numbered annotation about class distribution. Freeze the complete annotation and its documentation member.",
+    "anchors": [
+      {
+        "path": [
+          "iris.names"
+        ],
+        "text": "9. Class Distribution: 33.3% for each of 3 classes.",
+        "role": "paragraph",
+        "occurrences": 1,
+        "position": -1
+      }
+    ]
+  },
+  "ZIP-199": {
+    "url": "https://codeload.github.com/datasets/s-and-p-500/zip/7c9b5917d33c49f282456357583f9a96749ecf6e",
+    "sha256": "bf105706a924f7c1329381a2bfda0947fae11eb9a055e9f22a1e1be3084cc18d",
+    "name": "s-and-p-500.zip",
+    "kind": "heldout-anchors",
+    "reason": "The Real Price column holds two close monthly values. Retain both dates, both real prices, and the corresponding nominal SP500 values in the same rows.",
+    "anchors": [
+      {
+        "path": [
+          "s-and-p-500-7c9b5917d33c49f282456357583f9a96749ecf6e/data/data.csv"
+        ],
+        "text": "120.91",
+        "role": "table",
+        "occurrences": 1,
+        "contains": true,
+        "cells": [
+          [
+            0,
+            1,
+            "SP500"
+          ],
+          [
+            0,
+            6,
+            "Real Price"
+          ],
+          [
+            1,
+            0,
+            "1871-01-01"
+          ],
+          [
+            1,
+            1,
+            "4.44"
+          ],
+          [
+            1,
+            6,
+            "120.91"
+          ],
+          [
+            2,
+            0,
+            "1871-02-01"
+          ],
+          [
+            2,
+            1,
+            "4.5"
+          ],
+          [
+            2,
+            6,
+            "118.91"
+          ]
+        ]
+      }
+    ]
+  },
+  "ZIP-200": {
+    "url": "https://codeload.github.com/datasets/population/zip/89691a9bf36a2fb049eecedd6414d6324413d4c9",
+    "sha256": "dd379c1f57cee9d66b97e7d28cf2507d20bfbde89247caa3e6db7b93b1eb7e10",
+    "name": "population.zip",
+    "kind": "heldout-anchors",
+    "reason": "ZIP-033: explicit directory entries precede their files and must emit no records. ZIP-153: a 561541-byte population CSV is immediately followed by a smaller metadata document. Preserve the last Zimbabwe observation and the final status field in sequence, followed by the last requirements file.",
+    "anchors": [
+      {
+        "path": [
+          "population-89691a9bf36a2fb049eecedd6414d6324413d4c9/data/population.csv"
+        ],
+        "text": "16950795",
+        "role": "table",
+        "occurrences": 1,
+        "contains": true,
+        "cells": [
+          [
+            17460,
+            0,
+            "Zimbabwe"
+          ],
+          [
+            17460,
+            1,
+            "ZWE"
+          ],
+          [
+            17460,
+            2,
+            "2025"
+          ],
+          [
+            17460,
+            3,
+            "16950795"
+          ]
+        ]
+      },
+      {
+        "path": [
+          "population-89691a9bf36a2fb049eecedd6414d6324413d4c9/datapackage.json"
+        ],
+        "text": "status: \"monitored\"",
+        "role": "record",
+        "occurrences": 1
+      },
+      {
+        "path": [
+          "population-89691a9bf36a2fb049eecedd6414d6324413d4c9/scripts/requirements.txt"
+        ],
+        "text": "requests==2.32.3",
+        "role": "paragraph",
+        "occurrences": 1,
+        "position": -1
+      }
+    ],
+    "no_directory_records": true
+  }
+}

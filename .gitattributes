@@ -1,0 +1,3 @@
+# Preserve upstream fixture bytes and notice formatting.
+tests/fixtures/**/*.rtf binary
+tests/fixtures/tika/*.txt -text whitespace=-blank-at-eol

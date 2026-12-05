@@ -1,0 +1,56 @@
+# Running the Folio parser benchmark
+
+Run commands from the project root on Windows. The benchmark starts its own loopback HTTP server on an available port. It submits the original fixture bytes to Folio and runs Unstructured in a separate Python process. The first 200 IDs per format are listed in the [format checklists](checklists). IDs 201–204 use the source-labelled recipes under `fieldwork_track.py` and its per-format modules.
+
+## Environment
+
+Install the project test dependencies into the Folio environment. For comparable Windows PDF results, use Python 3.12 for the isolated reference. The recorded reference environment uses Python 3.12.13, Unstructured 0.27.39 and unstructured-inference 1.6.19. The reference lock includes the Windows libmagic binaries. PDF inference also requires Poppler and Tesseract on PATH. Folio's OCR setup supplies the local language data.
+
+~~~powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-test.txt
+uv venv --python 3.12 .runtime/parity/ref312
+uv pip sync --python .runtime/parity/ref312/Scripts/python.exe tests/parity/reference.lock
+~~~
+
+On a fresh machine, populate the model cache with the recorded model revisions before using offline mode. The reference PDF strategy uses the YOLOX layout model and table recognition for the two table cases. The English pilot uses the English Tesseract data in the project runtime. Every run's environment.json records installed Python packages, tool versions, source hashes, language pack hashes and available model hashes. The recorded model revisions can be downloaded with the reference environment's huggingface_hub client.
+
+~~~powershell
+.\.runtime\parity\ref312\Scripts\python.exe -c "from huggingface_hub import snapshot_download as get; get('unstructuredio/yolo_x_layout', revision='7680d6f857780bcf8d49916aa2e8881bd49dee3e', allow_patterns=['yolox_l0.05.onnx']); get('microsoft/table-transformer-structure-recognition',revision='f4d4bdc85c3fe4b1fa49658882a5d38bbdd0f343',allow_patterns=['config.json','preprocessor_config.json','model.safetensors'])"
+~~~
+
+The default HF loader resolves the cached main revision when offline. If using a different cache, confirm the hashes in the new environment.json against the recorded run before comparing snapshots. Run the existing project setup for additional required language models and the legacy Java dependencies when qualifying the full public corpus.
+
+## Run a batch
+
+~~~powershell
+$env:HF_HUB_OFFLINE = '1'
+.\.venv\Scripts\python.exe tests/parity/run.py --calibrate
+.\.venv\Scripts\python.exe tests/parity/run.py --pilot
+.\.venv\Scripts\python.exe tests/parity/run.py --case PDF-009
+.\.venv\Scripts\python.exe tests/parity/run.py --format csv --range 161-184
+.\.venv\Scripts\python.exe tests/parity/run.py --format csv --range 201-204
+.\.venv\Scripts\python.exe tests/parity/run.py --extension
+.\.venv\Scripts\python.exe tests/parity/run.py --authored
+~~~
+
+Calibration succeeds when the four cases produce evidence and all negative controls behave as expected. Comparison batches return a nonzero exit code for a reference discrepancy, a blocked comparison or a Folio mismatch. The `--pilot` option selects the original 60 IDs. Format and range selectors execute the authored cases within the interval. `--extension` selects the 140 added cases. Coverage spans 7,140 IDs across 35 formats, with held-out cases counted at IDs 193–200.
+
+## Inspect and resume
+
+The first printed line gives the evidence directory under .runtime/parity/runs. Each case directory contains the frozen input, gold.json, the Folio response with HTTP status, timing and assertion results. Comparable cases also have reference.json containing the observed automatic route, direct partition options, raw elements or error, and duration. Source-only cases cover ZIP behavior and the HTTP failure contract. Report.json gives per-case verdicts and comparator fault checks. Environment.json identifies the software and assets used.
+
+Pass --resume and the printed run directory with the original selection to reuse completed observations after interruption. The runner verifies the source, environment, selection, fixture bytes and expected results. Use a fresh run when diagnosing a changed parser, changed label or reference error. The earlier evidence is preserved.
+
+Run cases without `--frozen-from` to use the current source annotations. `--frozen-from` verifies and replays the exact inputs and annotations in the selected index, including superseded publisher readings from historical runs. The top-level coverage index uses the current source-reviewed receipt annotations. An individual integration report reflects the annotations used in that run.
+
+## Replay all 7,140 cases
+
+~~~powershell
+$env:PYTHONUTF8 = '1'
+$env:HF_HUB_OFFLINE = '1'
+.\.venv\Scripts\python.exe tests/parity/run.py --all --report
+~~~
+
+Each of the two workers runs one format at a time and submits its fixtures to the public HTTP endpoint. The runner reuses a successful reference extraction only when the case and specimen, original filename, bytes and recorded reference environment agree. It scores both outputs again. Reference errors are retried.
+
+The integration directory under `.runtime/parity/integrations` contains one log per format and a `campaign.md` and `campaign.json` for that replay. Each entry in the JSON index points to its score and the surrounding evidence directory. The top-level campaign index also includes earlier runs. A completed replay can return a nonzero status when it records a mismatch. Check the unrun and blocked columns separately from either parser’s extraction results.

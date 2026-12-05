@@ -1,0 +1,163 @@
+"""Serialize source formatting as text runs and a self-contained semantic document."""
+import json
+from html import escape
+from urllib.parse import urlsplit
+
+TAGS = {"bold": "strong", "italic": "em", "strikethrough": "s", "double_strikethrough": "s",
+        "underline": "u", "highlight": "mark", "subscript": "sub", "superscript": "sup",
+        "insertion": "ins", "deletion": "del", "code": "code", "hidden": "span", "small_caps": "span", "all_caps": "span"}
+
+
+def run(text, marks=(), **extra):
+    return {"text": text, **({"marks": sorted(set(marks))} if marks else {}), **extra}
+
+
+def formatted(runs):
+    """The text field always projects the same characters as the ordered runs."""
+    return {"text": "".join(r["text"] for r in runs),
+            **({"runs": runs} if any(len(r) > 1 for r in runs) else {})}
+
+
+def data_attrs(fields, keys, prefix=""):
+    attrs = []
+    for key in keys:
+        value = fields.get(key)
+        if value is None or value == {}:
+            continue
+        if isinstance(value, (dict, list, tuple)):
+            value = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+        name = key.replace("_", "-")
+        attrs.append(f' data-{prefix}{name}="{escape(str(value), quote=True)}"')
+    return "".join(attrs)
+
+
+def inline_html(runs):
+    parts = []
+    for r in runs:
+        value = escape(r["text"])
+        for mark in r.get("marks", ()):
+            tag = TAGS.get(mark)
+            if tag:
+                attr = ' data-style="double-strikethrough"' if mark == "double_strikethrough" else ""
+                if mark in {"small_caps", "all_caps"}:
+                    attr = f' data-style="{mark}"'
+                elif mark == "hidden":
+                    attr = " hidden"
+                value = f"<{tag}{attr}>{value}</{tag}>"
+        for change in reversed(r.get("revisions", [])):
+            attrs = data_attrs(change, ("type", "id", "author", "date"), "revision-")
+            value = f"<span{attrs}>{value}</span>"
+        attrs = data_attrs(r, ("role", "title", "comment_ids"))
+        if attrs:
+            value = f"<span{attrs}>{value}</span>"
+        href = r.get("href")
+        if href:
+            linked = False
+            try:
+                if href.startswith("#") or urlsplit(href).scheme.lower() in {"http", "https", "mailto"}:
+                    value = f'<a href="{escape(href, quote=True)}">{value}</a>'
+                    linked = True
+            except ValueError:
+                pass
+            if not linked:
+                value = f'<span data-href="{escape(href, quote=True)}">{value}</span>'
+        parts.append(value)
+    return "".join(parts)
+
+
+def html_blocks(elements):
+    blocks = []
+    lists = []
+
+    def close_list():
+        _, tag = lists.pop()
+        blocks.append(f"</li></{tag}>")
+
+    for e in elements:
+        kind = e["type"]
+        if kind == "list_continuation":
+            while lists and lists[-1][0] > e["list_level"]:
+                close_list()
+        elif kind == "list_item":
+            level = e.get("list_level", 0)
+            tag = "ol" if e.get("list_kind") == "ol" else "ul"
+            while lists and lists[-1][0] > level:
+                close_list()
+            if lists and lists[-1][0] == level:
+                if lists[-1][1] == tag:
+                    blocks.append("</li>")
+                else:
+                    close_list()
+            if not lists or lists[-1][0] < level:
+                blocks.append(f"<{tag}>")
+                lists.append((level, tag))
+        else:
+            while lists:
+                close_list()
+        attrs = "".join(f' data-{key}="{escape(str(e[key]), quote=True)}"' for key in
+                        ("id", "page", "sheet", "slide", "part", "row", "cell", "author",
+                         "table_depth", "source_row", "source_column", "list_level") if key in e)
+        if e.get("source_path"):
+            attrs += f' data-source-path="{escape(" / ".join(e["source_path"]), quote=True)}"'
+        attrs += data_attrs(e, ("bbox", "ocr_confidence", "method", "note_id", "comment_id", "date",
+                                "comment_ids", "footnote_ids", "endnote_ids", "repeated_rows", "sheet_state",
+                                "table_ref", "possible_continuation_of", "pointer", "xml_path", "attributes",
+                                "shape", "source_format", "spine_index", "line", "notebook_cell", "cell_type",
+                                "cell_id", "execution_count", "output_index", "output_type", "mime_type"))
+        if kind not in {"paragraph", "heading", "table", "list_item", "code"}:
+            attrs += data_attrs({"kind": kind}, ("kind",))
+        if kind == "table":
+            rich = {(c["row"], c["column"]): c["runs"] for c in e.get("formatted_cells", [])}
+            cell_attrs = {(c["row"], c["column"]): dict(c) for c in e.get("cell_structure", [])}
+            records = e.get("cells", [])
+            confidence = e.get("cell_ocr_confidence", [])
+            for span in e.get("spans", []):
+                if span["kind"] == "gridSpan" and span["value"].isdecimal():
+                    cell_attrs.setdefault((span["row"]-1, span["cell"]-1), {})["colspan"] = int(span["value"])
+            blocks.append(f"<table{attrs}>")
+            for i, row in enumerate(e["rows"]):
+                cells = []
+                for j, value in enumerate(row):
+                    info = cell_attrs.get((i, j), {})
+                    cell_tag = "th" if info.get("header") else "td"
+                    spans = "".join(f' {key}="{int(info[key])}"' for key in ("rowspan", "colspan") if key in info)
+                    if i == 0 and j < len(records):
+                        spans += data_attrs(records[j], ("cell", "value_type", "raw_value", "number_format",
+                                            "duration_seconds", "formula", "formula_attributes", "cached", "currency",
+                                            "repeated_columns", "number-columns-spanned", "number-rows-spanned"))
+                    if i < len(confidence) and j < len(confidence[i]):
+                        spans += data_attrs({"ocr_confidence": confidence[i][j]}, ("ocr_confidence",))
+                    content = inline_html(rich[i, j]) if (i, j) in rich else escape(value)
+                    cells.append(f"<{cell_tag}{spans}>{content}</{cell_tag}>")
+                blocks.append("<tr>" + "".join(cells) + "</tr>")
+            blocks.append("</table>")
+        else:
+            tag = {"list_item": "li", "code": "pre", "quoted_reply": "blockquote"}.get(kind, "p")
+            if kind == "heading":
+                tag = f'h{min(6, max(1, e["level"]))}'
+            value = inline_html(e["runs"]) if "runs" in e else escape(e["text"])
+            end = "" if kind == "list_item" else f"</{tag}>"
+            blocks.append(f"<{tag}{attrs}>{value}{end}")
+        yield from blocks
+        blocks.clear()
+    while lists:
+        close_list()
+    yield from blocks
+
+
+def html_parts(name, elements, status, warnings):
+    metadata = f'<meta name="folio-status" content="{escape(status, quote=True)}">'
+    metadata += "".join(f'<meta name="folio-warning" content="{escape(warning, quote=True)}">' for warning in warnings)
+    yield ('<!doctype html>\n<html><head><meta charset="utf-8">' + metadata + '<title>' + escape(name)
+            + '</title><style>body{font:16px/1.55 system-ui;color:#192d32;margin:1.5rem}'
+            'h1,h2,h3,h4,h5,h6,p,li,td,blockquote,pre{white-space:pre-wrap;overflow-wrap:anywhere}'
+            'table{border-collapse:collapse;margin:1em 0}th,td{border:1px solid #aab9b5;padding:.3em .6em}'
+            '[data-style="double-strikethrough"]{text-decoration-style:double}[data-style="small_caps"]{font-variant:small-caps}[data-style="all_caps"]{text-transform:uppercase}</style></head><body>\n'
+            )
+    for block in html_blocks(elements):
+        yield block + "\n"
+    yield "</body></html>"
+
+
+def document_html(name, elements, status, warnings):
+    return "".join(html_parts(name, elements, status, warnings))

@@ -1,0 +1,172 @@
+import io
+import shutil
+import unittest
+from unittest.mock import patch
+
+from PIL import Image, ImageDraw, ImageFont, features
+from reportlab.lib.utils import ImageReader
+
+from converter import convert
+from parsers.common import Report
+from parsers.ocr_language import choose_reader, language_data, merge_readings
+from parsers.pdf_ocr import RasterGrid, grid_element, review_fields
+from test_formats import pdf_bytes
+
+
+class MultilingualOCR(unittest.TestCase):
+    def test_different_confident_spellings_at_the_same_position_need_review(self):
+        box = (10,10,51,28)
+        words = [("படி", box, 82, ("1","1"))]
+        conflicts = set()
+        merge_readings(words, [("பனி",box,84,("2","2"))], conflicts)
+        self.assertEqual(conflicts, {0})
+        self.assertEqual(words[0][0], "படி")
+
+    def test_uncertain_word_survives_grouping_in_a_table(self):
+        tokens = [{"text":"clear", "confidence":96, "bbox":(0,0,20,10)},
+                  {"text":"सभी", "confidence":34, "bbox":(40,0,60,10)}]
+        grid = RasterGrid((0,0,80,15), [(0,0,40,15), (40,0,80,15)])
+        result = grid_element(tokens, grid, grid.bbox, "t1")
+        self.assertEqual(result["rows"], [["clear","सभी"]])
+        self.assertEqual(result["ocr_review"], [dict(tokens[1], row=0, column=1)])
+
+    def test_word_confidence_after_strip_correction(self):
+        word = {"text":"code", "bbox":(1,2,15,11), "confidence":95}
+        uncertain = {"text":"7X", "bbox":(17,2,30,11), "confidence":40}
+        strip = {"text":"code 7X", "bbox":(1,2,30,11), "word_readings":[word, uncertain]}
+        self.assertEqual(review_fields([strip])["ocr_review"], [uncertain])
+        strip["text"] = "code 7K"
+        self.assertEqual(review_fields([strip])["ocr_review"], [
+            {"text":"7K", "bbox":uncertain["bbox"], "reason":"revised_reading"}])
+
+    def test_missing_models_are_reported(self):
+        report = Report()
+        with patch("parsers.ocr_language.language_data", return_value=((), ())):
+            reader = lambda *_: ""
+            self.assertIs(choose_reader(Image.new("L",(40,30)), reader, report), reader)
+        self.assertIn("setup_ocr.py", report.warnings[0])
+
+    def test_mixed_pdf_review_boxes_follow_the_image_position(self):
+        image = Image.new("RGB",(160,40),"white")
+        ImageDraw.Draw(image).text((4,5),"embedded words", fill="black")
+        def draw(c):
+            for x in (20, 92):
+                c.drawString(10,450,"Digital heading")
+                c.drawImage(ImageReader(image), x,200,width=160,height=40)
+                c.showPage()
+        block = {"type":"paragraph", "text":"clear faint", "bbox":(0,0,90,24), "ocr_confidence":85,
+                 "ocr_review":[{"text":"faint","bbox":(50,1,90,23),"confidence":38}]}
+        with patch("parsers.visual.image_page", return_value=[block]):
+            doc = convert("mixed.pdf",pdf_bytes(draw),preview=False)
+        marked = [e for e in doc["elements"] if e.get("ocr_review")]
+        self.assertEqual([e["page"] for e in marked], [1,2])
+        x1, x2 = [e["ocr_review"][0]["bbox"][0] for e in marked]
+        self.assertAlmostEqual(x2-x1, 72, delta=.5)
+        self.assertTrue(any("ocr_review" in msg for msg in doc["warnings"]))
+
+    @unittest.skipUnless(shutil.which("tesseract") and features.check_feature("raqm"), "requires local OCR and complex text shaping")
+    def test_mixed_language_image_and_pdf(self):
+        if len(language_data()[0]) != 2:
+            self.skipTest("install Tamil and Hindi OCR models")
+        try:
+            font = ImageFont.truetype("Nirmala.ttc", 44)
+        except OSError:
+            self.skipTest("requires a font covering Tamil and Devanagari")
+        img = Image.new("RGB",(900,290),"white")
+        draw = ImageDraw.Draw(img)
+        for y, line in enumerate(["தமிழ் மொழி தகவல்", "भारत सरकार विभाग", "English sample"]):
+            draw.text((30,15+82*y), line, font=font, fill="black")
+        png = io.BytesIO()
+        img.save(png,"PNG")
+        pdf = pdf_bytes(lambda c:c.drawImage(ImageReader(img), 8, 250, width=385, height=124))
+        for name, payload in [("sample.png",png.getvalue()),("sample.pdf",pdf)]:
+            with self.subTest(name=name):
+                doc = convert(name, payload, preview=False)
+                text = " ".join(e["text"] for e in doc["elements"])
+                for anchor in ["தமிழ்", "தகவல்", "भारत", "सरकार", "English", "sample"]:
+                    self.assertIn(anchor, text)
+class PhotographicPrintTests(unittest.TestCase):
+    def test_receipt_initial_reread_requires_visible_ink_and_retains_punctuation(self):
+        from unittest.mock import patch
+        from parsers.receipt_initials import _WORD, _reread
+
+        text = "ubur Polos + Telur"
+        first = _WORD.match(text)
+        crop = Image.new("L", (120, 24), 255)
+        with patch("parsers.receipt_initials._read_line", side_effect=[
+                ["Bubur", "Polos", "Telur"], ["Bubur", "Polos", "Telur"], ["Ubur", "Polos", "Telur"]]):
+            self.assertEqual(_reread(text, first, crop, 8, {"polos", "telur"}, None), "Bubur Polos + Telur")
+        with patch("parsers.receipt_initials._read_line", return_value=["Bubur", "Polos", "Telur"]):
+            self.assertEqual(_reread(text, first, crop, 8, {"polos", "telur"}, None), text)
+        with patch("parsers.receipt_initials._read_line", side_effect=[
+                ["Bubur", "Polos", "Telur"], ["Bubur", "Palas", "Telur"]]):
+            self.assertEqual(_reread(text, first, crop, 8, {"polos", "telur"}, None), text)
+
+    def test_midline_marker_and_decimal_point(self):
+        from PIL import Image, ImageDraw
+        from parsers.photo_detail import separate_number_marker
+
+        quad = [(0,0), (78,0), (78,39), (0,39)]
+        for y, expected in [(17, ". 125"), (28, ".125")]:
+            with self.subTest(y=y):
+                image = Image.new("L", (79,40), 255)
+                ink = ImageDraw.Draw(image)
+                ink.rectangle((5,y,9,y+4), fill=0)
+                for x in (22,41,60):
+                    ink.rectangle((x,8,x+8,31), fill=0)
+                self.assertEqual(separate_number_marker(image, ".125", quad), expected)
+
+    def test_receipt_amount_spacing_preserves_non_amount_fields(self):
+        from types import SimpleNamespace
+        import numpy as np
+        from parsers.receipt_ocr import refine_receipt
+
+        texts = ("12,000", "23,000", "Change:60,000", "Time:12:30", "Order:1024")
+        quad = np.array([[10, 10], [80, 10], [80, 40], [10, 40]])
+        output = SimpleNamespace(txts=texts, boxes=[quad] * len(texts), scores=[.99] * len(texts))
+        image = Image.new("L", (100, 60), 255)
+
+        lines, revisions = refine_receipt(image, output, None, lambda: None, None)
+
+        self.assertEqual([line[0] for line in lines], ["12,000", "23,000", "Change: 60,000", "Time:12:30", "Order:1024"])
+        self.assertEqual(revisions, set())
+
+    def test_receipt_item_reread_preserves_quantity_and_rejects_ties(self):
+        from unittest.mock import patch
+        import numpy as np
+        from parsers.receipt_ocr import _ITEM, _item_text
+
+        text = "2 NANGO DRINK"
+        quad = np.zeros((4, 2))
+        crop = np.zeros((32, 200), dtype=np.uint8)
+        readings = ("2 MANGO DRINK", "2 MANGO DRINK", "7 MANGO DRINK", "2 NANGO DRINK")
+        tied = ("2 MANGO DRINK", "2 MANGO DRINK", "2 VANGO DRINK", "2 VANGO DRINK", "7 MANGO DRINK")
+        with patch("parsers.receipt_ocr._crop", return_value=crop):
+            for views, expected in ((readings, "2 MANGO DRINK"), (tied, text)):
+                with self.subTest(readings=views), patch("parsers.receipt_ocr._tesseract", side_effect=views):
+                    self.assertEqual(_item_text(text, _ITEM.match(text), [crop] * 4, quad, None), expected)
+
+    def test_unit_price_repair_requires_matching_arithmetic_and_visual_evidence(self):
+        from unittest.mock import patch
+        import numpy as np
+        from parsers.receipt_prices import discounted_unit_prices
+
+        rows = [("1X", "3000"), ("RICE CAKE", "8,000"), ("DISC ITEM", "-40.000%"), ("AMOUNT", "-3,200")]
+        variants = (
+            (rows, True, {1: "8000"}),
+            (rows, False, {}),
+            ([*rows[:3], ("AMOUNT", "-3,100")], True, {}),
+            ([("2X", "3000"), *rows[1:]], True, {}),
+            ([*rows[:2], ("SALES TAX", "-40.000%"), rows[-1]], True, {}),
+            ([*rows[:3], ("AMOUNT", "3,200")], True, {}),
+        )
+        for printed, visible, expected in variants:
+            with self.subTest(rows=printed, visible=visible):
+                lines = []
+                for index, pair in enumerate(printed):
+                    top = index * 25
+                    for left, text in zip((10, 130), pair, strict=True):
+                        quad = np.array([[left, top], [left+45, top], [left+45, top+21], [left, top+21]])
+                        lines.append((text, quad, .99))
+                with patch("parsers.receipt_prices._matches_visible_digit", return_value=visible):
+                    self.assertEqual(discounted_unit_prices(None, lines), expected)

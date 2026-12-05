@@ -1,0 +1,272 @@
+{
+  "WPD-193": {
+    "name": "testWordPerfect_6_61.wpd",
+    "url": "https://raw.githubusercontent.com/openpreserve/format-corpus/366f068cec399d0cdfd61fa473de3ab6dc858098/office/wordprocessing/WordPerfect6/testWordPerfect_6_61.wpd",
+    "sha256": "6426ad50113880de454ecfaaf6b8070a0b82b5eda4475a71796e22d325d6fd3a",
+    "kind": "heldout-anchors",
+    "reason": "The opening body paragraph in the independent Writer import contains the Dutch tongue twister without terminal punctuation.",
+    "anchors": [
+      {
+        "text": "Sluwe Sjaantje sloeg de slome slager",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "position": 0
+      }
+    ]
+  },
+  "WPD-194": {
+    "name": "201790.wpd",
+    "url": "https://www.justice.gov/atr/case-document/file/496301/dl",
+    "source_page": "https://www.justice.gov/atr/case-document/plaintiffs-exhibit-list",
+    "sha256": "d8155d2b4d886dbc136815a7b29d9f3116a0944d6ac569ad2577ad3ec7bacb5e",
+    "kind": "heldout-anchors",
+    "reason": "The native signature table places the address at the end of its second cell. The filing date follows the table.",
+    "anchors": [
+      {
+        "text": "Washington, D.C. 20530",
+        "contains": true,
+        "cells": [[0, 1, "FOR PLAINTIFF UNITED STATES:\n________/s/_______________\nAaron D. Hoag, Esq.\nAntitrust Division\nU.S. Department of Justice\n600 E Street, N.W., Suite 9500\nWashington, D.C. 20530"]],
+        "owner": {
+          "type": "table",
+          "part": "body"
+        },
+        "occurrences": 1,
+        "position": -2
+      },
+      {
+        "text": "Dated: December 11, 2003",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "position": -1
+      }
+    ]
+  },
+  "WPD-195": {
+    "name": "209839.wpd",
+    "url": "https://www.justice.gov/atr/case-document/file/507806/dl",
+    "source_page": "https://www.justice.gov/atr/case-document/proposed-final-judgment-207",
+    "sha256": "8ab2a72ac6157184009d3c9f9eb628112ceff3c5e93acfc9e3df370576f32f74",
+    "kind": "heldout-anchors",
+    "reason": "The word Jurisdiction occurs in two distinct section titles. Their Roman numerals and different section names distinguish the owners.",
+    "anchors": [
+      {
+        "text": "I. Jurisdiction",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "layout_spaces": true
+      },
+      {
+        "text": "VII. Retention of Jurisdiction",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "layout_spaces": true
+      }
+    ]
+  },
+  "WPD-196": {
+    "name": "229561.wpd",
+    "url": "https://www.justice.gov/atr/case-document/file/507301/dl",
+    "source_page": "https://www.justice.gov/atr/case-document/complaint-180",
+    "sha256": "e764ac0ed19e7975c5e5794a8a4e54d2dcdabd1cd7c12388e2df854404fbb580",
+    "kind": "heldout-anchors",
+    "reason": "The caption of the Pearson complaint gives its punctuated, zero-padded civil case number after CASE NO.",
+    "anchors": [
+      {
+        "text": "CASE NO.: 1:08-cv-00143",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "layout_spaces": true,
+        "contains": true
+      }
+    ]
+  },
+  "WPD-197": {
+    "name": "200451.wpd",
+    "url": "https://www.justice.gov/atr/case-document/file/504046/dl",
+    "source_page": "https://www.justice.gov/atr/case-document/third-revised-proposed-final-judgment",
+    "sha256": "1826b8534a9de4f2a62e110cfb6dd244302d5406789c2b598312f07abbc7a002",
+    "kind": "heldout-anchors",
+    "reason": "The authors numbered eight top-level sections in Roman numerals. The sections contain nested sections, lists and repeated legal terms.",
+    "anchors": [
+      {
+        "text": "I. Jurisdiction",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "layout_spaces": true
+      },
+      {
+        "text": "II. Applicability",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "layout_spaces": true
+      },
+      {
+        "text": "III. Prohibited Conduct",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "layout_spaces": true
+      },
+      {
+        "text": "IV. Compliance and Enforcement Procedures",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "layout_spaces": true
+      },
+      {
+        "text": "V. Termination",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "layout_spaces": true
+      },
+      {
+        "text": "VI. Definitions",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "layout_spaces": true
+      },
+      {
+        "text": "VII. Further Elements",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "layout_spaces": true
+      },
+      {
+        "text": "VIII. Third Party Rights",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "layout_spaces": true
+      }
+    ]
+  },
+  "WPD-198": {
+    "name": "218768.wpd",
+    "url": "https://www.justice.gov/atr/case-document/file/493436/dl",
+    "source_page": "https://www.justice.gov/atr/case-document/memorandum-support-plaintiffs-motion-leave-file-amended-complaint",
+    "sha256": "ff65c7bdc5c81e8da6ce11495c85f87728f654300e83067a64e848b84872be5b",
+    "kind": "heldout-anchors",
+    "reason": "The first footnote belongs to the paragraph describing the original complaint. The note gives the revised number of districts.",
+    "anchors": [
+      {
+        "text": "In its original complaint, the United States described",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "contains": true,
+        "layout_spaces": true
+      },
+      {
+        "text": "Based on information obtained after the filing of the original Complaint, two districts",
+        "owner": {
+          "part": "footnote"
+        },
+        "occurrences": 1,
+        "contains": true,
+        "layout_spaces": true
+      }
+    ]
+  },
+  "WPD-199": {
+    "name": "TOPOPREC.WPD",
+    "url": "https://raw.githubusercontent.com/openpreserve/format-corpus/366f068cec399d0cdfd61fa473de3ab6dc858098/office/wordprocessing/WordPerfect6/TOPOPREC.WPD",
+    "sha256": "3417815c24d7227a1dd3fc5b95cb3e84f895a1e608a58432cb5ffcaebb4cae90",
+    "kind": "heldout-anchors",
+    "reason": "In the first precipitation-regression table, row four contains the coefficient and its standard error in adjacent cells. Both decimal commas and the distinct labels are significant.",
+    "anchors": [
+      {
+        "text": "0,000648",
+        "contains": true,
+        "owner": {
+          "type": "table",
+          "part": "body"
+        },
+        "cells": [
+          [
+            3,
+            0,
+            "x-coëfficiënt=0,000648 (β')"
+          ],
+          [
+            3,
+            1,
+            "standaardfout x-coëfficiënt=0,000175"
+          ]
+        ],
+        "occurrences": 1
+      }
+    ]
+  },
+  "WPD-200": {
+    "name": "230166.wpd",
+    "url": "https://www.justice.gov/atr/case-document/file/488491/dl",
+    "source_page": "https://www.justice.gov/atr/case-document/competitive-impact-statement-43",
+    "sha256": "51ab203a4ecf0ecd69ae35d0c734bdc56cf84c32de39c58282c3930f9b3846c0",
+    "kind": "heldout-anchors",
+    "reason": "The court title and district occupy successive short body paragraphs. A later statutory discussion contains a genuine footnote with its own text block.",
+    "anchors": [
+      {
+        "text": "IN THE UNITED STATES DISTRICT COURT",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "position": 0
+      },
+      {
+        "text": "FOR THE DISTRICT OF COLUMBIA",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "position": 1
+      },
+      {
+        "text": "15 U.S.C. § 16(e)(1)(A) & (B).",
+        "owner": {
+          "part": "body"
+        },
+        "occurrences": 1,
+        "contains": true,
+        "layout_spaces": true
+      },
+      {
+        "text": "The 2004 amendments substituted",
+        "owner": {
+          "part": "footnote"
+        },
+        "occurrences": 1,
+        "contains": true
+      }
+    ],
+    "conditions": [
+      "WPD-025",
+      "WPD-097"
+    ]
+  }
+}

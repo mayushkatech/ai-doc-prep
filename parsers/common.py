@@ -1,0 +1,107 @@
+import csv
+import io
+import re
+import zipfile
+from dataclasses import dataclass, field
+from pathlib import PurePosixPath
+
+
+class ParseError(ValueError):
+    def __init__(self, code, message, fmt=None):
+        super().__init__(message)
+        self.code = code
+        self.fmt = fmt
+
+
+@dataclass
+class Report:
+    warnings: list = field(default_factory=list)
+    partial: bool = False
+    format: str = ""
+    parser: str = ""
+
+    def skip(self, reason):
+        self.partial = True
+        if reason not in self.warnings and len(self.warnings) < 200:
+            self.warnings.append(reason)
+
+
+def archive(data, *, large_workbook=False):
+    try:
+        z = zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile as exc:
+        raise ParseError("damaged", "The ZIP directory is missing or damaged.") from exc
+    entries = z.infolist()
+    expanded = sum(i.file_size for i in entries)
+    if large_workbook and "xl/workbook.xml" in z.NameToInfo:
+        # Worksheets are read incrementally. Keep the existing limit on parts
+        # materialized in memory, including shared strings and styles.
+        streamed = sum(i.file_size for i in entries if re.fullmatch(r"xl/worksheets/[^/]+\.xml", i.filename))
+        if expanded > 1024**3:
+            z.close()
+            raise ParseError("limit", "Workbook exceeds 1 GiB expanded.")
+        expanded -= streamed
+    if len(entries) > 3000 or expanded > 80 * 1024 * 1024:
+        z.close()
+        raise ParseError("limit", "Archive exceeds 3,000 entries or 80 MB expanded.")
+    return z
+
+
+def extension(name):
+    return PurePosixPath(name.replace("\\", "/")).suffix.lower().lstrip(".")
+
+
+def paragraphs(text, markdown=False):
+    pending = []
+    for line in [*text.splitlines(), ""]:
+        line = line.strip()
+        heading = markdown and re.match(r"^(#{1,6})\s+(.+)$", line)
+        item = markdown and re.match(r"^(?:[-*+] |\d+[.)] )(.+)$", line)
+        if pending and (heading or item or not line):
+            yield {"type": "paragraph", "text": " ".join(pending)}
+            pending.clear()
+        if heading:
+            yield {"type": "heading", "level": len(heading[1]), "text": heading[2]}
+        elif item:
+            yield {"type": "list_item", "text": item[1]}
+        elif line:
+            pending.append(line)
+
+
+def table(rows, **meta):
+    return {"type": "table", "text": "\n".join(" | ".join(row) for row in rows),
+            "rows": rows, **meta}
+
+
+def decode(data):
+    for bom, encoding in [(b"\xff\xfe\0\0", "utf-32"), (b"\0\0\xfe\xff", "utf-32"),
+                          (b"\xff\xfe", "utf-16"), (b"\xfe\xff", "utf-16")]:
+        if data.startswith(bom):
+            return data.decode(encoding), encoding
+    sample = data[:8192]
+    if b"\0" in sample:
+        # Excel and Windows tools sometimes omit the BOM from UTF-16 text.
+        for parity, encoding in [(1, "utf-16-le"), (0, "utf-16-be")]:
+            lane = sample[parity::2]
+            if len(lane) >= 3 and lane.count(0) >= len(lane) * .8 and not sample[1-parity::2].count(0):
+                decoded = data.decode(encoding)
+                if all(ch.isprintable() or ch.isspace() for ch in decoded):
+                    return decoded, encoding
+        raise ParseError("unsupported", "This binary format has no registered document reader.")
+    try:
+        text, encoding = data.decode("utf-8-sig"), "utf-8"
+    except UnicodeDecodeError:
+        text, encoding = data.decode("cp1252"), "windows-1252"
+    if any(ord(c) < 32 and c not in "\t\n\r\f" for c in text[:8192]):
+        raise ParseError("unsupported", "The file contains unrecognized binary data.")
+    return text, encoding
+
+
+def delimiter(text, default=None):
+    try:
+        return csv.Sniffer().sniff(text[:8192], delimiters=",;\t|").delimiter
+    except csv.Error:
+        # Ragged rows can defeat Sniffer. Use the first nonempty line as a hint.
+        first = next((line for line in text.splitlines() if line.strip()), "")
+        choices = sorted(",;\t|", key=first.count, reverse=True)
+        return choices[0] if first.count(choices[0]) else default

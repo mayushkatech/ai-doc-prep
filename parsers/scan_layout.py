@@ -1,0 +1,329 @@
+"""Read separated columns and captions on a paper-backed scan."""
+from itertools import groupby
+from math import cos, radians, sin
+from statistics import median
+
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
+
+from .ocr_language import LanguageReader, MODEL_DIR, SCRIPTS, words
+from .pdf_ocr import line_groups, review_fields, union
+from .printed_text import verified_line
+
+
+def spans(profile, gap=0):
+    runs = []
+    for ink, positions in groupby(range(len(profile)), profile.__getitem__):
+        if ink:
+            positions = list(positions)
+            if runs and positions[0] - runs[-1][1] <= gap:
+                runs[-1] = (runs[-1][0], positions[-1]+1)
+            else:
+                runs.append((positions[0], positions[-1]+1))
+    return runs
+
+
+def paper_surface(image):
+    gray = image.convert("L")
+    # A shaded page can have a different paper white across its width.
+    top = gray.crop((0, 0, gray.width, 1))
+    bottom = gray.crop((0, gray.height-1, gray.width, gray.height))
+    lo, hi = top.getextrema()
+    shaded = (lo >= 105 and hi-lo > 40 and
+              ImageChops.difference(top, bottom).getextrema()[1] < 10)
+    if shaded:
+        gray = ImageOps.invert(ImageChops.subtract(top.resize(gray.size), gray))
+    elif lo == hi and 245 <= hi < 255 and bottom.getextrema() == (hi, hi):
+        # Quantization can map paper white to the lightest entry in a palette.
+        gray = gray.point(lambda value: min(255, value + 255 - hi))
+    return gray, shaded
+
+
+def ink_under_colored_outline(image, gray):
+    """Read dark print crossing a light, closed stamp outline on white paper."""
+    if image.mode != "RGB" or sum(gray.histogram()[247:]) < .85 * gray.width * gray.height:
+        return gray
+    sample = image.resize((64,64),Image.Resampling.BOX)
+    if not any(max(p)-min(p)>12 for p in sample.getdata()):
+        return gray
+    red,green,blue = image.split()
+    chroma = ImageChops.subtract(ImageChops.lighter(red,ImageChops.lighter(green,blue)),
+                                 ImageChops.darker(red,ImageChops.darker(green,blue)))
+    region = chroma.point(lambda v:255 if v>40 else 0)
+    box = region.getbbox()
+    if not box:
+        return gray
+    cropped = region.crop(box)
+    w,h = cropped.size
+    if min(w,h)<40 or not .65<w/h<1.65 or sum(cropped.histogram()[1:])>.13*w*h:
+        return gray
+    ring = Image.new("L",(w,h),0)
+    draw = ImageDraw.Draw(ring)
+    draw.ellipse((-1,-1,w,h), fill=255)
+    pad = max(3,round(min(w,h)*.075))
+    draw.ellipse((pad,pad,w-pad-1,h-pad-1),fill=0)
+    if ImageChops.subtract(cropped,ring).histogram()[255] > .06*cropped.histogram()[255]:
+        return gray
+    silhouette = gray.point(lambda v:0 if v<120 else 255)
+    if silhouette.crop(box).getextrema()[0] == 0:
+        result = gray.copy()
+        # Lossy chroma subsampling can leave a gray edge just outside the
+        # detected color. Include that fringe while preserving ink off the rim.
+        radius = max(1,min(4,round(min(w,h)*.02)))
+        result.paste(silhouette,mask=region.filter(ImageFilter.MaxFilter(2*radius+1)))
+        return result
+    return gray
+
+
+def scan_rows(gray, mask):
+    rows = []
+    graphics = False
+    for top, bottom in spans(mask.getprojection()[1], gap=1):
+        band = mask.crop((0, top, gray.width, bottom))
+        height = bottom-top
+        boxes = []
+        for left, right in spans(band.getprojection()[0], gap=max(16, round(height*1.6))):
+            box = (left, top, right, bottom)
+            patch = gray.crop(box)
+            if min(patch.size) > 45 and patch.histogram()[255] < .02*patch.width*patch.height:
+                # A continuous-tone rectangular illustration sitting apart from the text.
+                if sum(bool(n) for n in patch.histogram()[:220]) > 64:
+                    graphics = True
+                    continue
+            boxes.append(box)
+        if boxes:
+            rows.append(boxes)
+    return rows, graphics
+
+
+def field_interiors(gray, mask):
+    """Remove thin, closed field outlines while retaining the ink inside them."""
+    output = None
+    for top, bottom in spans(mask.getprojection()[1]):
+        if bottom-top < 18:
+            continue
+        band = mask.crop((0, top, mask.width, bottom))
+        for left, right in spans(band.getprojection()[0]):
+            if right-left < 18:
+                continue
+            area = band.crop((left,0,right,band.height))
+            _, y0, _, y1 = area.getbbox()
+            area = area.crop((0,y0,area.width,y1))
+            w,h = area.size
+            if h < 18 or w > 10*h:
+                continue
+            sides = [(0,0,w,2),(0,h-2,w,h),(0,0,2,h),(w-2,0,w,h)]
+            if any(sum(area.crop(side).getprojection()[axis]) < .94 * length
+                   for side,axis,length in zip(sides,(0,0,1,1),(w,w,h,h))):
+                continue
+            # An inset white margin distinguishes rules from graphical panels or a solid fill.
+            border = None
+            for pad in range(1,min(7,h//4,w//4)):
+                ring = [(pad,pad,w-pad,pad+1),(pad,h-pad-1,w-pad,h-pad),
+                        (pad,pad,pad+1,h-pad),(w-pad-1,pad,w-pad,h-pad)]
+                if all(area.crop(side).getextrema()[1] == 0 for side in ring):
+                    border = pad
+                    break
+            if border:
+                if output is None:
+                    output = gray.copy()
+                ImageDraw.Draw(output).rectangle((left,top+y0,right-1,top+y1-1), outline=255,width=border)
+    return output
+
+
+def parallel_rows(first, following):
+    if len(first) < 2 or len(first) != len(following):
+        return False
+    height = max(b[3]-b[1] for b in first + following)
+    return (following[0][1]-first[0][3] <= 4*height and
+            all(abs(a[0]-b[0]) < height for a,b in zip(first, following)))
+
+
+def scan_bands(image):
+    """Keep a change in layout out of the preceding column of repeated text lines."""
+    if image.height <= 2*image.width or image.height < 1800:
+        return [(0, image.height)]
+    mask = image.convert("L").point(lambda value: 255 if value < 215 else 0)
+    rows = spans(mask.getprojection()[1], gap=1)
+    if len(rows) < 20:
+        return [(0,image.height)]
+    top, bottom = rows[0]
+    anchor = mask.crop((0,top,mask.width,bottom)).getbbox()
+    step = rows[1][0]-top
+    boundaries = [0]
+    for i, (a,b) in enumerate(rows[1:],1):
+        box = mask.crop((0,a,mask.width,b)).getbbox()
+        similar = (abs((b-a)-(bottom-top)) <= max(2,.2*(bottom-top)) and
+                   abs(box[0]-anchor[0]) <= bottom-top and abs(a-rows[i-1][0]-step) <= .2*step)
+        if not similar and i < 16:
+            return [(0,image.height)]
+        if not similar or i%24 == 0:
+            boundaries.append((rows[i-1][1]+a)//2)
+        if not similar:
+            break
+    boundaries.append(image.height)
+    return list(zip(boundaries,boundaries[1:]))
+
+
+def text_angle(mask):
+    sample = mask.copy()
+    sample.thumbnail((1100,1100),Image.Resampling.BOX)
+    def strength(angle):
+        turned = sample.rotate(angle,Image.Resampling.BILINEAR,expand=True)
+        profile = turned.resize((1,turned.height),Image.Resampling.BOX).tobytes()
+        return sum((a-b)**2 for a,b in zip(profile,profile[1:]))*turned.width**2
+    base = strength(0)
+    best, angle = max((strength(a),a) for a in (-5,-4,-3,-2,-1,0,1,2,3,4,5))
+    if not angle or best < 1.65*base:
+        return 0
+    return max((strength(a),a) for a in (angle-.25,angle,angle+.25))[1]
+
+
+def unrotate(box, angle, source, rotated):
+    theta = radians(angle)
+    x0,y0,x1,y1 = box
+    points = [(x-rotated.width/2,y-rotated.height/2) for x in (x0,x1) for y in (y0,y1)]
+    xs = [source.width/2 + x*cos(theta)-y*sin(theta) for x,y in points]
+    ys = [source.height/2 + x*sin(theta)+y*cos(theta) for x,y in points]
+    return (max(0,min(xs)),max(0,min(ys)),min(source.width,max(xs)),min(source.height,max(ys)))
+
+
+def ordered_boxes(rows):
+    i = 0
+    while i < len(rows):
+        end = i+1
+        while end < len(rows) and parallel_rows(rows[end-1], rows[end]):
+            end += 1
+        for column in zip(*rows[i:end]):
+            yield from column
+        i = end
+
+
+def script_line(crop, reader):
+    scripts = {**SCRIPTS, "ara": ("\u0600","\u06ff")}
+    installed = [lang for lang in scripts if (MODEL_DIR / (lang+".traineddata")).is_file()]
+    if not installed:
+        return []
+    recognize = getattr(reader,"recognize",reader)
+    directory = ("--tessdata-dir", str(MODEL_DIR))
+    probe = LanguageReader(recognize, ["eng", *installed], directory, False)
+    observed = list(words(crop,probe,7))
+    for lang in installed:
+        low, high = scripts[lang]
+        def supported(text):
+            return sum(low <= ch <= high and ch.isalnum() for ch in text) >= 2
+        anchors = {text for text, _, conf, _ in observed if conf >= 80 and supported(text)}
+        if anchors:
+            confirm = LanguageReader(recognize,[lang,"eng"],directory,False)
+            readings = list(words(crop,confirm,7))
+            if anchors <= {text for text, _, conf, _ in readings if conf >= 80}:
+                return readings
+    return []
+
+
+def read_line(gray, box, reader):
+    left, top, right, bottom = box
+    height = bottom-top
+    scale = min(40/height, 3600/(right-left))
+    crop = gray.crop(box).resize((max(1,round((right-left)*scale)), max(1,round(height*scale))),
+                                 Image.Resampling.LANCZOS)
+    padding = 16
+    raster = ImageOps.expand(crop, border=padding, fill=255)
+    tokens = []
+    for text, (a,b,c,d), conf, _ in words(raster, reader, 7):
+        rect = (max(left, left+(a-padding)/scale), max(top, top+(b-padding)/scale),
+                min(right, left+(c-padding)/scale), min(bottom, top+(d-padding)/scale))
+        if rect[2] > rect[0] and rect[3] > rect[1]:
+            tokens.append({"text":text, "bbox":rect, "confidence":conf})
+    if tokens:
+        verified = verified_line(gray, box, tokens)
+        guessed = " ".join(t["text"] for t in tokens)
+        if verified and verified != guessed and all(w.isalpha() for w in guessed.split()):
+            # A lossy scan can close the counter of a lowercase letter. Two
+            # readings at different scales can corroborate its original spelling.
+            native = list(words(ImageOps.expand(gray.crop(box),border=padding,fill=255),reader,7))
+            if " ".join(t[0] for t in native)==guessed and all(t[2]>=85 for t in native):
+                verified = guessed
+        if not verified and scale != 1 and height >= 14:
+            native = list(words(ImageOps.expand(gray.crop(box),border=padding,fill=255), reader, 7))
+            if native:
+                alternative = [{"text":s,"bbox":(left+a-padding,top+b-padding,left+c-padding,top+d-padding),
+                                "confidence":conf} for s,(a,b,c,d),conf,_ in native]
+                checked = verified_line(gray,box,alternative)
+                if checked or min(t["confidence"] for t in alternative) > min(t["confidence"] for t in tokens)+3:
+                    tokens, verified = alternative, checked
+        if not verified and (min(t["confidence"] for t in tokens)<80 or
+                             len(tokens)==1 and len(tokens[0]["text"])<=3):
+            readings = script_line(ImageOps.expand(gray.crop(box),border=padding,fill=255), reader)
+            if readings:
+                tokens = [{"text":s, "bbox":(left+a-padding,top+b-padding,left+c-padding,top+d-padding),
+                           "confidence":conf} for s,(a,b,c,d),conf,_ in readings]
+                verified = " ".join(t["text"] for t in tokens)
+        return {"type":"paragraph", "text":verified or " ".join(t["text"] for t in tokens),
+                "bbox":union(t["bbox"] for t in tokens),
+                "ocr_confidence":round(median(t["confidence"] for t in tokens)), **review_fields(tokens)}, bool(verified)
+
+
+def separated_layout(image, reader):
+    gray, shaded = paper_surface(image)
+    if not shaded:
+        gray = ink_under_colored_outline(image,gray)
+    if gray.histogram()[255] < .60 * gray.width * gray.height:
+        return []
+    mask = gray.point(lambda value: 255 if value < 208 else 0)
+    angle = text_angle(mask)
+    if angle:
+        gray = gray.rotate(angle,Image.Resampling.BICUBIC,expand=True,fillcolor=255)
+        mask = gray.point(lambda value: 255 if value < 208 else 0)
+    interiors = field_interiors(gray, mask)
+    if interiors is not None:
+        gray = interiors
+        mask = gray.point(lambda value: 255 if value < 208 else 0)
+    rows, graphics = scan_rows(gray, mask)
+    # A border, photograph or interleaved columns can connect many printed
+    # lines into one projection band. Let the full-page engine segment it.
+    if any(bottom-top > max(100, gray.height*.16) and bottom-top > (right-left)*.45
+           for row in rows for left,top,right,bottom in row):
+        return []
+    columns = any(parallel_rows(a,b) for a,b in zip(rows,rows[1:]))
+    layout_evidence = columns or graphics or shaded or interiors is not None or bool(angle)
+    if (not layout_evidence and len(rows)>=2 and all(len(row)==1 for row in rows)
+            and max(row[0][0] for row in rows)-min(row[0][0] for row in rows)<gray.width*.04):
+        tokens = [{"text":text,"bbox":box,"confidence":conf} for text,box,conf,_ in words(gray,reader,6)]
+        lines = line_groups(tokens)
+        if len(lines)==len(rows) and all(row[0][1]-2 <= (line[0]["bbox"][1]+line[0]["bbox"][3])/2 <= row[0][3]+2
+                                         for row,line in zip(rows,lines)):
+            grouped = []
+            for row,line in zip(rows,lines):
+                box = row[0]
+                verified = verified_line(gray,box,line)
+                if not verified and (min(t["confidence"] for t in line)<88 or
+                                     len(line)==1 and len(line[0]["text"])<=3):
+                    reading = read_line(gray,box,reader)
+                    if reading and (reading[1] or
+                                    reading[0]["ocr_confidence"] > median(t["confidence"] for t in line)+4):
+                        grouped.append(reading[0])
+                        continue
+                    if min(t["confidence"] for t in line)<65:
+                        break
+                grouped.append({"type":"paragraph","text":verified or " ".join(t["text"] for t in line),
+                                "bbox":union(t["bbox"] for t in line),
+                                "ocr_confidence":round(median(t["confidence"] for t in line)),**review_fields(line)})
+            else:
+                return grouped
+    if sum(map(len, rows)) > (96 if layout_evidence else 12):
+        return []
+    result = []
+    boxes = (box for row in rows for box in row) if interiors is not None else ordered_boxes(rows)
+    for box in boxes:
+        reading = read_line(gray, box, reader)
+        if not reading:
+            return []
+        line, verified = reading
+        if not verified and not layout_evidence:
+            return []
+        if angle:
+            line["bbox"] = unrotate(line["bbox"],angle,image,gray)
+            for word in line.get("ocr_review",[]):
+                word["bbox"] = unrotate(word["bbox"],angle,image,gray)
+        result.append(line)
+    return result

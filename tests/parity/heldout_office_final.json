@@ -1,0 +1,677 @@
+{
+  "DOC-195": {
+    "name": "simple-table2.doc",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/document/simple-table2.doc",
+    "sha256": "8aea59b70c19a150d657065f254c5e10db08a51518d1c7fce33fc8f75ab6c6cc",
+    "kind": "heldout-anchors",
+    "reason": "The repeated word Cell occurs with different row and column predecessors in a three-by-three Word table. Check all nine labels at the independently transcribed positions.",
+    "anchors": [
+      {
+        "text": "Row 1/Cell 1",
+        "owner": {
+          "type": "table"
+        },
+        "contains": true,
+        "cells": [
+          [
+            0,
+            0,
+            "Row 1/Cell 1"
+          ],
+          [
+            0,
+            1,
+            "Row 1/Cell 2"
+          ],
+          [
+            0,
+            2,
+            "Row 1/Cell 3"
+          ],
+          [
+            1,
+            0,
+            "Row 2/Cell 1"
+          ],
+          [
+            1,
+            1,
+            "Row 2/Cell 2"
+          ],
+          [
+            1,
+            2,
+            "Row 2/Cell 3"
+          ],
+          [
+            2,
+            0,
+            "Row 3/Cell 1"
+          ],
+          [
+            2,
+            1,
+            "Row 3/Cell 2"
+          ],
+          [
+            2,
+            2,
+            "Row 3/Cell 3"
+          ]
+        ]
+      }
+    ]
+  },
+  "DOC-198": {
+    "name": "endingnote.doc",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/document/endingnote.doc",
+    "sha256": "f170880d7ff9820a56c252f14286dc99c1c658d8e157bacf0e5f0166d5a714be",
+    "kind": "heldout-anchors",
+    "reason": "The single endnote callout follows the second text in the body; note 1 contains the trailing annotation.",
+    "anchors": [
+      {
+        "text": "Text, text",
+        "owner": {
+          "endnote_ids": [
+            "1"
+          ]
+        },
+        "contains": true
+      },
+      {
+        "text": "Ending note text",
+        "owner": {
+          "part": "endnote",
+          "note_id": "1"
+        },
+        "occurrences": 1
+      }
+    ]
+  },
+  "DOC-200": {
+    "name": "test-fields.doc",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/document/test-fields.doc",
+    "sha256": "28bdbdddc080402133bc5267133962ff99415bf060bd966b7b3cf8a847633ca3",
+    "kind": "heldout-anchors",
+    "reason": "The body opens with the displayed CREATEDATE. The next paragraphs reference endnote 1 and footnote 1 respectively. Each note has a different field result.",
+    "anchors": [
+      {
+        "text": "19/11/2010 14:49:00",
+        "contains": true,
+        "occurrences": 1
+      },
+      {
+        "text": "Here is a link to an endnote",
+        "owner": {
+          "endnote_ids": [
+            "1"
+          ]
+        },
+        "contains": true
+      },
+      {
+        "text": "Here is a link to a footnote",
+        "owner": {
+          "footnote_ids": [
+            "1"
+          ]
+        },
+        "contains": true
+      }
+    ],
+    "conditions": [
+      "DOC-041",
+      "DOC-017"
+    ],
+    "independent_anchors": [
+      {
+        "text": "Field in EndNote. File size: 0",
+        "owner": {
+          "part": "endnote",
+          "note_id": "1"
+        },
+        "contains": true
+      },
+      {
+        "text": "Footnote with field: Fridrich Strba",
+        "owner": {
+          "part": "footnote",
+          "note_id": "1"
+        },
+        "contains": true
+      }
+    ]
+  },
+  "DOCX-197": {
+    "name": "ComplexNumberedLists.docx",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/document/ComplexNumberedLists.docx",
+    "sha256": "297a085a7d433af2eeee7661e8db21539452cb585096484774a1e9f5f258b0b6",
+    "kind": "heldout-anchors",
+    "reason": "The author numbered the parent entries and named their children 2-a, 2-b and 2-c. Their labels disambiguate depth-first order at the second entry.",
+    "anchors": [
+      {
+        "text": "Entry #1",
+        "contains": true
+      },
+      {
+        "text": "Entry #2, with children",
+        "contains": true
+      },
+      {
+        "text": "2-a",
+        "contains": true
+      },
+      {
+        "text": "2-b",
+        "contains": true
+      },
+      {
+        "text": "2-c",
+        "contains": true
+      },
+      {
+        "text": "Entry #3",
+        "contains": true
+      }
+    ]
+  },
+  "DOCX-199": {
+    "name": "table_footnotes.docx",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/document/table_footnotes.docx",
+    "sha256": "69666500a7dd00600da64cc7676f8939c84df8804967ec2fc75567fad41f21a9",
+    "kind": "heldout-anchors",
+    "reason": "Adjacent fields in the first Word table label poles 1 and 2. Its two runs in the first cell and three in the second reconstruct the complete labels.",
+    "anchors": [
+      {
+        "text": "Pole 1",
+        "owner": {
+          "type": "table"
+        },
+        "contains": true,
+        "cells": [
+          [
+            0,
+            0,
+            "Pole 1"
+          ],
+          [
+            0,
+            1,
+            "Pole 2"
+          ]
+        ]
+      }
+    ]
+  },
+  "DOCX-200": {
+    "name": "Sample_07_TemplateCloneRow.docx",
+    "url": "https://raw.githubusercontent.com/PHPOffice/PHPWord/63339365b9b0c9e3d99b16e8107fc9779c3e0d21/samples/resources/Sample_07_TemplateCloneRow.docx",
+    "sha256": "bfe96383d59625f3dca07edf3ba56693c413c1c1418522d67014fb1d9d550623",
+    "kind": "heldout-anchors",
+    "reason": "A two-cell template table precedes a one-line caption. In the following table the user ID starts a three-row vertical merge and the right columns give name, first name and phone.",
+    "anchors": [
+      {
+        "text": "${rowValue}",
+        "owner": {
+          "type": "table"
+        },
+        "contains": true,
+        "cells": [
+          [
+            0,
+            0,
+            "Value ${rowNumber}:"
+          ],
+          [
+            0,
+            1,
+            "${rowValue}"
+          ]
+        ]
+      },
+      {
+        "text": "Or you can use complex tables like these:",
+        "occurrences": 1
+      },
+      {
+        "text": "${userId}",
+        "owner": {
+          "type": "table",
+          "spans": [
+            {
+              "row": 1,
+              "cell": 1,
+              "kind": "vMerge",
+              "value": "restart"
+            },
+            {
+              "row": 2,
+              "cell": 1,
+              "kind": "vMerge",
+              "value": "continue"
+            },
+            {
+              "row": 3,
+              "cell": 1,
+              "kind": "vMerge",
+              "value": "continue"
+            }
+          ]
+        },
+        "contains": true,
+        "cells": [
+          [
+            0,
+            0,
+            "${userId}"
+          ],
+          [
+            1,
+            0,
+            ""
+          ],
+          [
+            2,
+            0,
+            ""
+          ],
+          [
+            2,
+            1,
+            "Phone"
+          ],
+          [
+            2,
+            2,
+            "${userPhone}"
+          ]
+        ]
+      }
+    ],
+    "conditions": [
+      "DOCX-137",
+      "DOCX-073"
+    ]
+  },
+  "MSG-199": {
+    "name": "cyrillic_message.msg",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/hsmf/cyrillic_message.msg",
+    "sha256": "8378273915639c4affdbe74a07105a653e3da752cd61882444deb5df771562c8",
+    "kind": "heldout-anchors",
+    "reason": "The plain MAPI message body lists four attachment identifiers. The first and second have the same numeric prefix and different two-digit suffixes, followed by two more identifiers in a different numerical order.",
+    "anchors": [
+      {
+        "text": "10595000.58B",
+        "owner": {
+          "part": "body"
+        },
+        "contains": true,
+        "same_element": true
+      },
+      {
+        "text": "10595000.56B",
+        "owner": {
+          "part": "body"
+        },
+        "contains": true,
+        "same_element": true
+      },
+      {
+        "text": "10595000.59B",
+        "owner": {
+          "part": "body"
+        },
+        "contains": true,
+        "same_element": true
+      },
+      {
+        "text": "10595000.57B",
+        "owner": {
+          "part": "body"
+        },
+        "contains": true,
+        "same_element": true
+      }
+    ]
+  },
+  "ODT-197": {
+    "name": "twolevellist.odt",
+    "url": "https://raw.githubusercontent.com/eea/odfpy/7db707ff9568e88b10b166bf87a184d101004a86/tests/examples/twolevellist.odt",
+    "sha256": "68b5e4954379febf63e2e4a23d73183ac30e78a83639e06e435f43a47750a730",
+    "kind": "heldout-anchors",
+    "reason": "The author labelled a nested list A, B, B.1, B.2 and C. B.1 and B.2 belong to the second item before the outer list resumes.",
+    "anchors": [
+      {
+        "text": "Item A",
+        "owner": {
+          "type": "list_item"
+        }
+      },
+      {
+        "text": "Item B",
+        "owner": {
+          "type": "list_item"
+        }
+      },
+      {
+        "text": "Subitem B.1",
+        "owner": {
+          "type": "list_item"
+        }
+      },
+      {
+        "text": "Subitem B.2 (bold)",
+        "owner": {
+          "type": "list_item"
+        }
+      },
+      {
+        "text": "Item C",
+        "owner": {
+          "type": "list_item"
+        }
+      }
+    ]
+  },
+  "ODT-199": {
+    "name": "simpletable.odt",
+    "url": "https://raw.githubusercontent.com/eea/odfpy/7db707ff9568e88b10b166bf87a184d101004a86/tests/examples/simpletable.odt",
+    "sha256": "267768eee0718f2df8faa26ae6e817d381e02a7b5aabbbc00b770058b266b15d",
+    "kind": "heldout-anchors",
+    "reason": "The second row of table Tabel1 distinguishes neighbouring values 3 and 4. Each has a different parenthetical label.",
+    "anchors": [
+      {
+        "text": "Cell 3 (bold)",
+        "owner": {
+          "type": "table"
+        },
+        "contains": true,
+        "cells": [
+          [
+            1,
+            0,
+            "Cell 3 (bold)"
+          ],
+          [
+            1,
+            1,
+            "Cell 4 (italic)"
+          ]
+        ]
+      }
+    ]
+  },
+  "ODT-200": {
+    "name": "testODFwithOOo3.odt",
+    "url": "https://raw.githubusercontent.com/apache/tika/b85a0ae69c2cf852976045a675822f6bd21279a6/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-miscoffice-module/src/test/resources/test-documents/testODFwithOOo3.odt",
+    "sha256": "b6cd74b570a98fcb6d838dd85ab869604e0711812d9533d5ecde0000b24ba7ef",
+    "kind": "heldout-anchors",
+    "reason": "Note citation 1, ID ftn0, interrupts the words rather and difficult. Later the link labelled Lucene website points to the Apache Lucene URL.",
+    "anchors": [
+      {
+        "text": "This is a rather",
+        "owner": {
+          "footnote_ids": [
+            "ftn0"
+          ]
+        },
+        "contains": true
+      },
+      {
+        "text": "difficult test document",
+        "contains": true,
+        "same_element": true
+      },
+      {
+        "text": "Lucene website",
+        "occurrences": 1
+      }
+    ],
+    "conditions": [
+      "ODT-041",
+      "ODT-129"
+    ],
+    "independent_anchors": [
+      {
+        "text": "This is of course a simple footnote",
+        "owner": {
+          "part": "footnote",
+          "note_id": "ftn0"
+        },
+        "occurrences": 1
+      }
+    ]
+  },
+  "PPT-200": {
+    "name": "SampleShow.ppt",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/slideshow/SampleShow.ppt",
+    "sha256": "64275a6685b8f267827178037dcc59de927475e56385725916f4c6039c7ce7f6",
+    "kind": "heldout-anchors",
+    "reason": "Slide two has a TextBytesAtom title in shape 5122 and a TextCharsAtom body in shape 5123. Curly apostrophes identify the Unicode passage.",
+    "anchors": [
+      {
+        "text": "This is the second slide",
+        "owner": {
+          "slide": 2
+        },
+        "occurrences": 1
+      },
+      {
+        "text": "It has bullet points on it",
+        "owner": {
+          "slide": 2
+        },
+        "contains": true
+      },
+      {
+        "text": "They’re fun, aren’t they?",
+        "owner": {
+          "slide": 2
+        },
+        "contains": true,
+        "same_element": true
+      }
+    ],
+    "conditions": [
+      "PPT-081",
+      "PPT-009"
+    ]
+  },
+  "PPTX-194": {
+    "name": "ececapstonespring2012.pptx",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/slideshow/ececapstonespring2012.pptx",
+    "sha256": "dfbe5d5ba7ca5f718858250dedb30c1da3e3a28cb1ecfebd9ca96d4e58fa7051",
+    "kind": "heldout-anchors",
+    "reason": "The deck ends on slide 24 with the question and the closing thanks in its second shape. No notes follow.",
+    "anchors": [
+      {
+        "text": "Any Questions?",
+        "owner": {
+          "slide": 24
+        },
+        "contains": true,
+        "occurrences": 1
+      },
+      {
+        "text": "Thanks everyone for your time!",
+        "owner": {
+          "slide": 24
+        },
+        "contains": true,
+        "same_element": true,
+        "occurrences": 1,
+        "position": -1
+      }
+    ]
+  },
+  "PPTX-196": {
+    "name": "Sample_12.pptx",
+    "url": "https://raw.githubusercontent.com/PHPOffice/PHPPresentation/6192084e7da02a841e721081f9c94c0a6d30e3d1/samples/resources/Sample_12.pptx",
+    "sha256": "a0c574008569425d4a555a006f32b18ee99e94e004a3273cb94dcec89f074ec6",
+    "kind": "heldout-anchors",
+    "reason": "Slide four gives the exact case-sensitive GitHub project URL following its introductory line.",
+    "anchors": [
+      {
+        "text": "Check the project site on GitHub:",
+        "owner": {
+          "slide": 4
+        },
+        "contains": true
+      },
+      {
+        "text": "https://github.com/PHPOffice/PHPPresentation/",
+        "owner": {
+          "slide": 4
+        },
+        "contains": true,
+        "same_element": true,
+        "occurrences": 1
+      }
+    ]
+  },
+  "PPTX-197": {
+    "name": "table-with-different-font-colors.pptx",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/slideshow/table-with-different-font-colors.pptx",
+    "sha256": "fb0245f28e32e5137da6f9c2a9c35c5a8694a71c35d675ab671a595c1b93d72d",
+    "kind": "heldout-anchors",
+    "reason": "The author numbered the four-by-four grid. On the first slide the intended reading order crosses from the end of row one to the beginning of row two.",
+    "anchors": [
+      {
+        "text": "Text 1",
+        "owner": {
+          "slide": 1,
+          "type": "table"
+        },
+        "contains": true,
+        "same_element": true,
+        "cells": [
+          [
+            0,
+            0,
+            "Text 1"
+          ]
+        ]
+      },
+      {
+        "text": "Text 2",
+        "owner": {
+          "slide": 1,
+          "type": "table"
+        },
+        "contains": true,
+        "same_element": true,
+        "cells": [
+          [
+            0,
+            1,
+            "Text 2"
+          ]
+        ]
+      },
+      {
+        "text": "Text 3",
+        "owner": {
+          "slide": 1,
+          "type": "table"
+        },
+        "contains": true,
+        "same_element": true,
+        "cells": [
+          [
+            0,
+            2,
+            "Text 3"
+          ]
+        ]
+      },
+      {
+        "text": "Text 4",
+        "owner": {
+          "slide": 1,
+          "type": "table"
+        },
+        "contains": true,
+        "same_element": true,
+        "cells": [
+          [
+            0,
+            3,
+            "Text 4"
+          ]
+        ]
+      },
+      {
+        "text": "Text 5",
+        "owner": {
+          "slide": 1,
+          "type": "table"
+        },
+        "contains": true,
+        "same_element": true,
+        "cells": [
+          [
+            1,
+            0,
+            "Text 5"
+          ]
+        ]
+      },
+      {
+        "text": "Text 6",
+        "owner": {
+          "slide": 1,
+          "type": "table"
+        },
+        "contains": true,
+        "same_element": true,
+        "cells": [
+          [
+            1,
+            1,
+            "Text 6"
+          ]
+        ]
+      }
+    ]
+  },
+  "PPTX-199": {
+    "name": "aascu.org_hbcu_leadershipsummit_cooper_.pptx",
+    "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/slideshow/aascu.org_hbcu_leadershipsummit_cooper_.pptx",
+    "sha256": "0089e34825a40c63c3001b866a0f769fceaae7f0748a8f444db513305d9baa70",
+    "kind": "heldout-anchors",
+    "reason": "Slide four contrasts a presidential target year of 2020 with the foundation’s target year of 2025. Each is tied to its own speaker and goal.",
+    "anchors": [
+      {
+        "text": "Obama Administration’s Education Goal:",
+        "owner": {
+          "slide": 4
+        },
+        "contains": true
+      },
+      {
+        "text": "college graduates in the world by 2020.",
+        "owner": {
+          "slide": 4
+        },
+        "contains": true,
+        "same_element": true
+      },
+      {
+        "text": "The Lumina Foundation for Education:",
+        "owner": {
+          "slide": 4
+        },
+        "contains": true,
+        "same_element": true
+      },
+      {
+        "text": "from 37.9% to 60% by 2025",
+        "owner": {
+          "slide": 4
+        },
+        "contains": true,
+        "same_element": true
+      }
+    ]
+  }
+}

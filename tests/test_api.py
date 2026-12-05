@@ -1,0 +1,108 @@
+import http.client
+import json
+import threading
+import unittest
+from email import policy
+from email.parser import BytesParser
+from jsonschema import Draft202012Validator
+from bs4 import BeautifulSoup
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+
+from app import Handler
+
+
+class QuietHandler(Handler):
+    def log_message(self, *_):
+        pass
+
+
+class ConversionAPI(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler)
+        cls.thread = threading.Thread(target=cls.server.serve_forever)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        cls.thread.join()
+        cls.server.server_close()
+
+    def post(self, name, data, content_type="application/octet-stream", route="convert"):
+        connection = http.client.HTTPConnection(*self.server.server_address, timeout=20)
+        try:
+            connection.request("POST", f"/api/{route}?name=" + name, data, {"Content-Type": content_type})
+            res = connection.getresponse()
+            return res.status, json.loads(res.read())
+        finally:
+            connection.close()
+
+    def test_complete_partial_and_failed(self):
+        code, data = self.post("wrong.pdf", b"# Hello\n\nWorld")
+        self.assertEqual(code, 200)
+        self.assertEqual((data["format"], data["status"]), ("md", "complete"))
+        self.assertNotIn("chunks", data)
+        self.assertIn('<h1 data-id="e1">Hello</h1>', data["document_html"])
+        self.assertIn('<p data-id="e2">World</p>', data["document_html"])
+        code, data = self.post("ragged.csv", b'id,x\n1,"unfinished')
+        self.assertEqual((code, data["status"]), (200, "partial"))
+        self.assertEqual(data["elements"][0]["rows"], [["id", "x"]])
+        dom = BeautifulSoup(data["document_html"], "html.parser")
+        self.assertEqual(dom.select_one('meta[name="folio-status"]')["content"], "partial")
+        self.assertEqual([m["content"] for m in dom.select('meta[name="folio-warning"]')], data["warnings"])
+        for name, content, error in [("file", b"", "empty"), ("bad.png", b"MZ\x00", "unsupported"),
+                                     ("broken.zip", b"PK\x03\x04broken", "damaged")]:
+            with self.subTest(name=name):
+                code, data = self.post(name, content)
+                self.assertEqual((code, data["status"], data["code"]), (422, "failed", error))
+
+    def test_encrypted_office_package(self):
+        data = (Path(__file__).parent / "fixtures/tika/encrypted.xlsx").read_bytes()
+        code, response = self.post("unknown", data)
+        self.assertEqual((code, response["code"]), (422, "encrypted"))
+
+    def test_canonical_document_schema_and_partial_records(self):
+        code, doc = self.post("records.ndjson", b'{"v":3}\r\ninvalid\r\n\r\n{"v":1.234567890123456789}', route="document")
+        self.assertEqual((code, doc["format"], doc["status"]), (200, "jsonl", "partial"))
+        self.assertEqual([(e["id"], e["line"], e["text"]) for e in doc["elements"]], [
+            ("e1", 1, '{"v":3}'), ("e2", 4, '{"v":1.234567890123456789}')])
+        self.assertIn("line 2", doc["warnings"][0])
+        connection = http.client.HTTPConnection(*self.server.server_address)
+        try:
+            connection.request("GET", "/schemas/folio-document-v1.json")
+            response = connection.getresponse()
+            self.assertEqual(response.status, 200)
+            schema = json.loads(response.read())
+        finally:
+            connection.close()
+        Draft202012Validator.check_schema(schema)
+        Draft202012Validator(schema).validate(doc)
+
+    def test_invalid_parameters(self):
+        code, data = self.post("data.txt&chunk_size=100", b"hello")
+        self.assertEqual(code, 200)
+        self.assertNotIn("chunk_size", data)
+        code, data = self.post("data.txt", b"hello", "text/plain")
+        self.assertEqual((code, data["code"]), (415, "invalid_request"))
+
+    def test_workspace_sample_and_downloads_share_one_conversion(self):
+        payload = b'{"index":1}\n' * 130 + b'{"index":131}'
+        connection = http.client.HTTPConnection(*self.server.server_address)
+        try:
+            connection.request("POST", "/api/workspace?name=rows.ndjson", payload,
+                               {"Content-Type":"application/octet-stream"})
+            response = connection.getresponse()
+            self.assertEqual(response.status, 200)
+            mime = b"Content-Type: " + response.getheader("Content-Type").encode() + b"\r\n\r\n"
+            msg = BytesParser(policy=policy.default).parsebytes(mime + response.read())
+            files = {p.get_filename(): p.get_payload(decode=True) for p in msg.iter_parts()}
+        finally:
+            connection.close()
+        preview = json.loads(files["preview"])
+        self.assertEqual((len(preview["elements"]), preview["element_count"]), (120, 131))
+        _, doc = self.post("rows.ndjson", payload, route="document")
+        self.assertEqual(json.loads(files["document"]), doc)
+        _, full = self.post("rows.ndjson", payload)
+        self.assertEqual(files["html"].decode(), full["document_html"])

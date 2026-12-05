@@ -1,0 +1,150 @@
+"""Local script selection and sparse text recovery for raster documents."""
+from functools import lru_cache
+from pathlib import Path
+import csv
+import io
+import shutil
+import subprocess
+import unicodedata
+
+from PIL import Image, ImageChops, ImageFilter
+
+from .common import ParseError
+
+MODEL_DIR = Path(__file__).resolve().parent.parent / ".runtime" / "tessdata"
+SCRIPTS = {"tam": ("\u0b80", "\u0bff"), "hin": ("\u0900", "\u097f")}
+REVIEW_THRESHOLD = 60
+
+
+def words(image, reader, mode):
+    result = reader(image, ("--psm", str(mode), "tsv"))
+    for record in csv.DictReader(io.StringIO(result), delimiter="\t", quoting=csv.QUOTE_NONE):
+        if record["level"] == "5" and record["text"] and record["text"].strip():
+            x, y, w, h = (int(record[k]) for k in ("left", "top", "width", "height"))
+            yield record["text"].strip(), (x, y, x+w, y+h), float(record["conf"]), (record["block_num"], record["par_num"])
+
+
+@lru_cache(maxsize=1)
+def language_data():
+    if all((MODEL_DIR / (lang + ".traineddata")).is_file() for lang in ("eng", *SCRIPTS)):
+        return ("tam", "hin"), ("--tessdata-dir", str(MODEL_DIR))
+    exe = shutil.which("tesseract")
+    if not exe:
+        raise ParseError("dependency", "Local OCR requires Tesseract on PATH.")
+    result = subprocess.run([exe, "--list-langs"], capture_output=True, timeout=15)
+    available = result.stdout.decode("utf-8", "replace").splitlines()
+    return tuple(lang for lang in SCRIPTS if lang in available), ()
+
+
+def preview(image, limit=1600):
+    sample = image.convert("L")
+    sample.thumbnail((limit, limit), Image.Resampling.LANCZOS)
+    return sample
+
+
+def remove_background(gray):
+    # Subtract local illumination to isolate dark ink on patterned cards.
+    return ImageChops.subtract(gray.filter(ImageFilter.GaussianBlur(10)), gray).point(
+        lambda value: 0 if value > 13 else 255)
+
+
+def script_support(tokens, langs):
+    scores = {}
+    for lang in langs:
+        lo, hi = SCRIPTS[lang]
+        hits = [(sum(lo <= c <= hi and c.isalpha() for c in text), conf) for text, _, conf, _ in tokens]
+        reliable = [n for n, conf in hits if n >= 2 and conf >= 70]
+        if len(reliable) >= 2 or any(n >= 3 and conf >= 92 for n, conf in hits):
+            scores[lang] = sum(reliable)
+    return scores
+
+
+class LanguageReader:
+    def __init__(self, recognize, langs, directory, textured):
+        self.recognize = recognize
+        self.langs = "+".join(langs)
+        self.directory = directory
+        self.textured = textured
+
+    def __call__(self, image, options=()):
+        return self.recognize(image, options, languages=self.langs, directory=self.directory)
+
+
+def choose_reader(image, recognize, report):
+    langs, directory = language_data()
+    if len(langs) < len(SCRIPTS):
+        warning = "Some OCR language models are unavailable. Run setup_ocr.py to enable English, Tamil and Hindi."
+        if warning not in report.warnings:
+            report.warnings.append(warning)
+    if not langs or min(image.size) < 10:
+        return recognize
+    sample = preview(image)
+    probe = LanguageReader(recognize, ("eng", *langs), directory, False)
+    support = script_support(list(words(sample, probe, 11)), langs)
+    textured = False
+    if not support and sum(sample.histogram()[40:222]) > sample.width * sample.height * .15:
+        support = script_support(list(words(remove_background(sample), probe, 11)), langs)
+        textured = bool(support)
+    if not support:
+        return recognize
+    langs = sorted(support, key=support.get, reverse=True)
+    return LanguageReader(recognize, (*langs, "eng"), directory, textured)
+
+
+def sparse_words(image, reader, limit):
+    sample = preview(image, limit)
+    if reader.textured:
+        sample = remove_background(sample)
+    sparse = words(sample, reader, 11)
+    sx, sy = image.width / sample.width, image.height / sample.height
+    return [(text, (round(a*sx), round(b*sy), round(c*sx), round(d*sy)), conf, ("sparse", limit, *group))
+            for text, (a,b,c,d), conf, group in sparse]
+
+
+def spelling(text):
+    return "".join(c for c in unicodedata.normalize("NFC", text.casefold())
+                   if unicodedata.category(c)[0] in {"L", "M", "N"})
+
+
+def merge_readings(primary, candidates, conflicts):
+    for text, box, conf, group in candidates:
+        if not any(c.isalnum() for c in text):
+            continue
+        a,b,c,d = box
+        area = (c-a)*(d-b)
+        matches = []
+        for i, (_, (x,y,z,w), _, _) in enumerate(primary):
+            overlap = max(0, min(c,z)-max(a,x)) * max(0, min(d,w)-max(b,y))
+            old_area = (z-x)*(w-y)
+            if overlap and overlap >= .45*min(area, old_area):
+                matches.append((i, overlap/max(area, old_area)))
+        if not matches:
+            primary.append((text, box, conf, group))
+        elif len(matches) == 1:
+            i, overlap = matches[0]
+            old_text, _, old_conf, old_group = primary[i]
+            if (overlap >= .55 and min(conf, old_conf) >= 55 and abs(conf-old_conf) <= 15
+                    and spelling(text) != spelling(old_text)):
+                conflicts.add(i)
+            # An alternate scale can resolve a faint Indic label read as Latin.
+            if overlap >= .55 and conf >= old_conf+12 and any(
+                    lo <= ch <= hi and ch.isalpha() for ch in text for lo,hi in SCRIPTS.values()):
+                primary[i] = (text, box, conf, old_group)
+
+
+def layout_words(image, reader):
+    if not isinstance(reader, LanguageReader):
+        return list(words(image, reader, 3)), set()
+    sparse = sparse_words(image, reader, 1600)
+    dense = list(words(image, reader, 3))
+    primary, extra = (sparse, dense) if reader.textured else (dense, sparse)
+    def page_artifact(word):
+        text, (a,b,c,d), conf, _ = word
+        return (conf < 60 and not any(ch.isalnum() for ch in text) and
+                c-a > .5*image.width and d-b > .25*image.height)
+    primary = [word for word in primary if not page_artifact(word)]
+    conflicts = set()
+    merge_readings(primary, extra, conflicts)
+    if max(image.size) > 1440:
+        merge_readings(primary, sparse_words(image, reader, 1440), conflicts)
+    return primary, {primary[i][1] for i in conflicts}

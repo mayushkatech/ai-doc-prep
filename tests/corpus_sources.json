@@ -1,0 +1,217 @@
+{
+  "upstream.ipynb": {
+    "url": "https://raw.githubusercontent.com/jupyter/nbformat/2b47b4bd5ed70799a2ea8fcf390fa680ee120910/tests/test4.ipynb",
+    "sha256": "5dc37eeddb491f410e21ad561c4811425bda0b04920f7e71e40c76bcc756f4be"
+  },
+  "people.jsonl": {
+    "url": "https://raw.githubusercontent.com/apache/spark/d2f4f30b12f99358953e2781957468e2cfe3c916/examples/src/main/resources/people.json",
+    "sha256": "31ed904598e21077fd8f473497bc76ee78fa2426715a98b0868233a7def9a8dc"
+  },
+  "annotation-formatting.docx": {
+    "url": "https://raw.githubusercontent.com/LibreOffice/core/086550313260d9fa45b91dc705b21bb9b51ce0b8/sw/qa/extras/ooxmlexport/data/annotation-formatting.docx",
+    "sha256": "82cf50dc33a937a4173e9fb9a95533c2f10094c5aa7fef6753175e343a680272"
+  },
+  "014760.docx": {
+    "url": "https://raw.githubusercontent.com/apache/tika/3.2.3/tika-grpc/src/test/resources/test-files/014760.docx",
+    "sha256": "f538e934e60c77ff561cbf91876dc2a252da283d2fe83b5fe620268fe27dcce6"
+  },
+  "LibreOfficeImpress_odp_1.3.odp": {
+    "url": "https://raw.githubusercontent.com/apache/tika/3.2.3/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-miscoffice-module/src/test/resources/test-documents/versions/LibreOfficeImpress_odp_1.3.odp",
+    "sha256": "ecc8129a5b22c77b378504d87774ef26245d9e4146e8b15ec30a2f58fd0ebb93"
+  },
+  "SimpleWithComments.xlsx": {
+    "url": "https://raw.githubusercontent.com/apache/poi/581ef079709644be1419f05a08cb71b06b0dcc32/test-data/spreadsheet/SimpleWithComments.xlsx",
+    "sha256": "d7d337b3436e863487d26439a57ef749950c599862325d7bce7e830acf1df0ba"
+  },
+  "accessible.epub": {
+    "url": "https://github.com/IDPF/epub3-samples/releases/download/20230704/accessible_epub_3.epub",
+    "sha256": "67f75b8e3cd1abe4bb143d91d5424191d5af3115c9d26ff029a38e19f8d16feb"
+  },
+  "bar-chart.pptx": {
+    "url": "https://raw.githubusercontent.com/apache/poi/581ef079709644be1419f05a08cb71b06b0dcc32/test-data/slideshow/bar-chart.pptx",
+    "sha256": "79e1d218bfb2903e8dc8425a6b1997d9c1976f5a5f025bada85b0c47b5777969"
+  },
+  "currencies.zip": {
+    "url": "https://codeload.github.com/datasets/currency-codes/zip/refs/heads/main",
+    "sha256": "d30c3a2dd043730fcbc2bbec70adf52c87f21803594dc4a9128b840204bd158b"
+  },
+  "deep-table-cell.docx": {
+    "url": "https://raw.githubusercontent.com/apache/poi/581ef079709644be1419f05a08cb71b06b0dcc32/test-data/document/deep-table-cell.docx",
+    "sha256": "31c5bfe1f68c98699cb356891de2e02fe223f633706d666c430ca79fd2cdf6bb"
+  },
+  "feyn.bmp": {
+    "derived_from": "feyn.tiff",
+    "transform": "Pillow grayscale re-encoding of the same scanned page",
+    "sha256": "c2c486d870cbfff74a4f9504b37928a8ca84912e0182026d9aa62af76683ed90"
+  },
+  "feyn.gif": {
+    "derived_from": "feyn.tiff",
+    "transform": "Pillow grayscale re-encoding of the same scanned page",
+    "sha256": "69ac46db7d7869a7a065d3282a331c2ae5c4a4a97e18112771525d46d36c0e17"
+  },
+  "feyn.jpeg": {
+    "derived_from": "feyn.tiff",
+    "transform": "Pillow grayscale re-encoding of the same scanned page",
+    "sha256": "0b521bf8e25df3773ebf4b72ebe56a256e4bf3798807f0f908946a7aeb4b5321"
+  },
+  "feyn.png": {
+    "derived_from": "feyn.tiff",
+    "transform": "Pillow grayscale re-encoding of the same scanned page",
+    "sha256": "b1ecb45a0ae8397f6dc8712c61ca49e2d19c03880612a0a35a1c7676b32ea746"
+  },
+  "feyn.tiff": {
+    "url": "https://raw.githubusercontent.com/DanBloomberg/leptonica/1.84.1/prog/feyn.tif",
+    "sha256": "3d64590834da81c4bf14cd915b1fc6bd7b7c9391337b12548a329e0d71946a91"
+  },
+  "feyn.webp": {
+    "derived_from": "feyn.tiff",
+    "transform": "Pillow grayscale re-encoding of the same scanned page",
+    "sha256": "e6ae1f9c9897b07d2f3078312bcdb62836219ab0e76fc6055a8b53c8c3a2dec8"
+  },
+  "formatting.rtf": {
+    "url": "https://raw.githubusercontent.com/jgm/pandoc/359c3c12be84496c948c564ab3947af45f09ae02/test/rtf/formatting.rtf",
+    "sha256": "abca13508e29e97fc13609e1143b2a705e3fc8b0a35ef0cf6196588339d6f14c"
+  },
+  "fosdem.odp": {
+    "url": "https://archive.fosdem.org/2024/events/attachments/fosdem-2024-2127-crash-consistent-group-snapshots-in-cephfs-for-k8s-csi-and-you-/slides/22182/FOSDEM_CephFS_Snapshot_Consistency_sv6bmfe.odp",
+    "sha256": "4db402dd5d72e5a5426aadb232e4ad859a81a8ec12374ef6e4fdca2ebb213f26"
+  },
+  "gov-000001.doc": {
+    "local": "tests/fixtures/govdocs/gov-000001.doc",
+    "member": "000/000001.doc",
+    "url": "https://digitalcorpora.s3.amazonaws.com/corpora/files/govdocs1/zipfiles/000.zip",
+    "sha256": "67199cf7b2b122139acc0e6cf4ce652112327bed53ae47e1da239b494cf3ba99"
+  },
+  "gov-000035.xls": {
+    "local": "tests/fixtures/govdocs/gov-000035.xls",
+    "member": "000/000035.xls",
+    "url": "https://digitalcorpora.s3.amazonaws.com/corpora/files/govdocs1/zipfiles/000.zip",
+    "sha256": "bdfc9535cf285422cf4e2e1b8d6e35b3f9e067eee2ff738dede41896cdb24650"
+  },
+  "gov-000117.rtf": {
+    "local": "tests/fixtures/govdocs/gov-000117.rtf",
+    "member": "000/000117.rtf",
+    "url": "https://digitalcorpora.s3.amazonaws.com/corpora/files/govdocs1/zipfiles/000.zip",
+    "sha256": "8e8be6586bedba58f431474b61810c653e31a17ae31dfd63932546a2106617f3"
+  },
+  "gov-000290.ppt": {
+    "local": "tests/fixtures/govdocs/gov-000290.ppt",
+    "member": "000/000290.ppt",
+    "url": "https://digitalcorpora.s3.amazonaws.com/corpora/files/govdocs1/zipfiles/000.zip",
+    "sha256": "f4426e1c4711fd1851d5bac4989a83bf2e091f9a89c3f1e0c2c687226f5714dd"
+  },
+  "iris.csv": {
+    "url": "https://raw.githubusercontent.com/mwaskom/seaborn-data/master/iris.csv",
+    "sha256": "9cc1c345c71bcc9b486b74cbf6063fa66f4bb5e0f603a4b3c3471ec2e5e8e355"
+  },
+  "odf-spec.odt": {
+    "url": "https://raw.githubusercontent.com/oasis-tcs/odf-tc/master/docs/odf1.3/os/part1-introduction/OpenDocument-v1.3-os-part1-introduction.odt",
+    "sha256": "e37860536569fd394150fd4e5c124305d357d416be5e3cd9a8b57718d370a512"
+  },
+  "package.json": {
+    "url": "https://raw.githubusercontent.com/vega/vega-lite/v5.20.1/package.json",
+    "sha256": "8b3de14eeb1611f06239530d11a3f7aa572aa5d5a65547988506b5a9f7ed621c"
+  },
+  "pandas.md": {
+    "url": "https://raw.githubusercontent.com/pandas-dev/pandas/v2.2.3/README.md",
+    "sha256": "64fb571ac2f0c3441bbc42aa11911f2a7c6da761b2ce6bc509de0f150267dc80"
+  },
+  "population.xlsb": {
+    "derived_from": "population.xlsx",
+    "local": "tests/fixtures/census/population.xlsb",
+    "transform": "Microsoft Excel SaveAs, binary workbook format 50",
+    "sha256": "b4cf187da23c1e1cb70945702820df86e2486d6fe22d2cee44ec2fccde341267"
+  },
+  "population.xlsx": {
+    "url": "https://www2.census.gov/programs-surveys/popest/tables/2020-2023/state/totals/NST-EST2023-POP.xlsx",
+    "sha256": "aec49456a006a06bdaba1ec90f032e0412617da40cdda26709074fbc6bb528e6"
+  },
+  "release.eml": {
+    "url": "https://github.com/python/cpython/commit/0fb18b02c8ad56299d6a2910be0bab8ad601ef24.patch",
+    "sha256": "ce6f8b0569bc0edf9d124fc96db46b2a6cb485c9b8c343dfd5ca1ae7250b56be"
+  },
+  "rfc4180.txt": {
+    "url": "https://www.rfc-editor.org/rfc/rfc4180.txt",
+    "sha256": "5d9ec035aa40c0108362cb767c9e2d08c30f7225cb2a4715f484cb13c29b5f21"
+  },
+  "rfc8259.html": {
+    "url": "https://www.rfc-editor.org/rfc/rfc8259.html",
+    "sha256": "5302d6ccb6cf221817bdd1f8cd7221661d4519372e0ac0b4cf641e11e8037de7"
+  },
+  "rfc9457.pdf": {
+    "url": "https://www.rfc-editor.org/rfc/rfc9457.pdf",
+    "sha256": "9e556f5dcbf7dd780928cfe03ec7f2080a635e1bcb41ddbeecbe8141c67d09ed"
+  },
+  "rfc9651.xml": {
+    "url": "https://www.rfc-editor.org/rfc/rfc9651.xml",
+    "sha256": "b8812a558d46b69b521fa0dbcb6f685be0b0958ed727ce2346ff2f61c4250cab"
+  },
+  "scatter-chart.pptx": {
+    "url": "https://raw.githubusercontent.com/apache/poi/581ef079709644be1419f05a08cb71b06b0dcc32/test-data/slideshow/scatter-chart.pptx",
+    "sha256": "946d17760f23822950d97a02aeeedbac773fe8ba5afd61bb26a9ee5fd8db53be"
+  },
+  "stock.ods": {
+    "url": "https://raw.githubusercontent.com/apache/openoffice/trunk/main/odk/examples/basic/stock_quotes_updater/stock.ods",
+    "sha256": "2c1f6a80c880a07b52984db251c2ea1eca268f1e30d3857aa797c29a158fb2fa"
+  },
+  "test-columnar.ods": {
+    "url": "https://raw.githubusercontent.com/apache/tika/3.2.3/tika-parsers/tika-parsers-standard/tika-parsers-standard-package/src/test/resources/test-documents/test-columnar.ods",
+    "sha256": "12f39e34411b0d760a3e3db962ca669f621309d289cca54c6634cd5b12c1a8b1"
+  },
+  "test-columnar.xlsb": {
+    "url": "https://raw.githubusercontent.com/apache/tika/3.2.3/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/test-columnar.xlsb",
+    "sha256": "653e17a2a9e77eda56aaeadcd164ed1eae0ae8897dbefecfb8d96d97878af74e"
+  },
+  "test-outlook.msg": {
+    "url": "https://raw.githubusercontent.com/apache/tika/3.2.3/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/test-outlook.msg",
+    "sha256": "ba546a434638c46fc6f1edd802c9084b95752afef2fa0aee8301388ab1f8131e"
+  },
+  "testAltChunkHTML.docx": {
+    "local": "tests/fixtures/tika/testAltChunkHTML.docx",
+    "url": "https://raw.githubusercontent.com/apache/tika/3.2.3/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testAltChunkHTML.docx",
+    "sha256": "4e69425bf505c9b439be04f6cbb10271e5ea8ec2fbec820fe459a0f74db2fb7b"
+  },
+  "testEXCEL.xls": {
+    "local": "tests/fixtures/tika/testEXCEL.xls",
+    "sha256": "8f279fb44b131070347d82320c5e7900b0e4d77ead38371b1f26ce95092b211b"
+  },
+  "testMSChart-govdocs-428996.ppt": {
+    "local": "tests/fixtures/tika/testMSChart-govdocs-428996.ppt",
+    "url": "https://raw.githubusercontent.com/apache/tika/3.2.3/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testMSChart-govdocs-428996.ppt",
+    "sha256": "6c44c2fad90688a99d45f806db9c34fb04dfe60368bfd966656f0f7cf18c10cc"
+  },
+  "testMSChart-govdocs-428996.pptx": {
+    "local": "tests/fixtures/tika/testMSChart-govdocs-428996.pptx",
+    "url": "https://raw.githubusercontent.com/apache/tika/3.2.3/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testMSChart-govdocs-428996.pptx",
+    "sha256": "4eef2f71094586d84e8b37a07d9d6b6b981d0532a2d1d5a217d3734abff77b91"
+  },
+  "testRFC822_multipart_attachments.eml": {
+    "url": "https://raw.githubusercontent.com/apache/tika/c5468fd72eb634eed85357fc0337f4d631741288/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-mail-module/src/test/resources/test-documents/testRFC822_multipart_attachments.eml",
+    "sha256": "86e5feb18e16178359d6aaa704bd74ceebe7a41f302df5b656f5e6fe0ea34cc5"
+  },
+  "testRTFTableCellSeparation.rtf": {
+    "local": "tests/fixtures/tika/testRTFTableCellSeparation.rtf",
+    "url": "https://raw.githubusercontent.com/apache/tika/3.2.3/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testRTFTableCellSeparation.rtf",
+    "sha256": "87eeb5be0d8fa43514279e83a31cf80df3077e5f725747f151b4469e53813047"
+  },
+  "testThunderbirdEml.eml": {
+    "url": "https://raw.githubusercontent.com/apache/tika/3.2.3/tika-parsers/tika-parsers-standard/tika-parsers-standard-package/src/test/resources/test-documents/testThunderbirdEml.eml",
+    "sha256": "4a8c263fefb76311314f961d3733b9f8859a717626e089f47e6d682bbd12bac5"
+  },
+  "testWORD.doc": {
+    "local": "tests/fixtures/tika/testWORD.doc",
+    "sha256": "5ca19b67876f284a0e04ed06df44a004f850629a871fe522d014e1fdff912799"
+  },
+  "unemployment.tsv": {
+    "url": "https://raw.githubusercontent.com/vega/vega-datasets/main/data/unemployment.tsv",
+    "sha256": "f82bff0a9745cc9e9997c0b83a02ecc77cea7b1d6acbbc4b404bff293e95bb6e"
+  },
+  "unicode.msg": {
+    "url": "https://raw.githubusercontent.com/TeamMsgExtractor/msg-extractor/master/example-msg-files/unicode.msg",
+    "sha256": "3c67dc70854b994e469fc14496d23bf778e718831806ebafc72436c840439f9c"
+  },
+  "wordperfect.wpd": {
+    "local": "tests/fixtures/tika/wordperfect.wpd",
+    "sha256": "45ec5771e60fc55c07f398ddec80e9463f3cd7b80bfadacf93743dcfcef866e7"
+  }
+}

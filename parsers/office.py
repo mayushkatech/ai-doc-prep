@@ -1,0 +1,603 @@
+import io
+import posixpath
+import re
+import struct
+
+from defusedxml import ElementTree as ET
+from openpyxl.styles.numbers import BUILTIN_FORMATS, is_date_format, is_timedelta_format
+from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter
+from openpyxl.utils.datetime import MAC_EPOCH, WINDOWS_EPOCH, from_excel
+from pptx import Presentation
+from pptx.shapes.picture import Picture
+from pptx.enum.shapes import MSO_SHAPE_TYPE
+
+from .common import ParseError, Report, archive, table
+from .formatting import formatted, run
+from .word_format import FALSE, WordStyles, REVISIONS, apply, revision_info
+from .graph import graph_table
+from .legacy import tika
+from .publications import member_path
+from .visual import image_elements
+
+
+def xml(z, part):
+    if z.getinfo(part).file_size > 80 * 1024 * 1024:
+        raise ParseError("limit", "Office metadata part exceeds 80 MB.")
+    return ET.fromstring(z.read(part))
+
+
+def tag(element):
+    return element.tag.rsplit("}", 1)[-1]
+
+
+def attr(element, name, default=""):
+    return next((v for k, v in element.attrib.items() if k.rsplit("}", 1)[-1] == name), default)
+
+
+def header_row(row):
+    flag = row.find("./{*}trPr/{*}tblHeader")
+    return flag is not None and attr(flag, "val", "1").lower() not in FALSE
+
+
+def table_children(parent, *kinds):
+    """Look through content controls without crossing nested table boundaries."""
+    pending = list(reversed(parent))
+    while pending:
+        node = pending.pop()
+        kind = tag(node)
+        if kind in kinds:
+            yield node
+        elif kind in {"sdt", "sdtContent", "customXml"}:
+            pending.extend(reversed(node))
+
+
+def simple_word_table(n, part, styles, revisions, links, comments):
+    rows, spans, rich, headers = [], [], [], []
+    for ri, row in enumerate(table_children(n, "tr"), 1):
+        values = []
+        is_header = header_row(row)
+        for ci, cell in enumerate(table_children(row, "tc"), 1):
+            if is_header:
+                headers.append({"row": ri-1, "column": ci-1, "header": True})
+            runs = []
+            for index, p in enumerate(table_children(cell, "p")):
+                if index:
+                    runs.append(run("\n"))
+                runs.extend(styles.paragraph(p, revisions, links, comments))
+            content = formatted(runs)
+            values.append(content["text"])
+            if "runs" in content:
+                rich.append({"row": ri-1, "column": ci-1, "runs": runs})
+            for prop in cell.findall("./{*}tcPr/*"):
+                if tag(prop) in {"gridSpan", "vMerge"}:
+                    spans.append({"row": ri, "cell": ci, "kind": tag(prop), "value": attr(prop, "val", "continue")})
+        rows.append(values)
+    if rows:
+        yield table(rows, part=part, spans=spans, **({"formatted_cells": rich} if rich else {}),
+                    **({"cell_structure": headers} if headers else {}))
+
+
+def word_tables(root, part, styles, revisions, links, comments):
+    # A nested table occurs between ordinary paragraphs in its containing
+    # cell. An explicit stack supports deeply nested, otherwise valid files.
+    def entries(node, depth):
+        nested = any(True for row in table_children(node, "tr") for cell in table_children(row, "tc")
+                     for _ in table_children(cell, "tbl"))
+        if not nested:
+            for item in simple_word_table(node, part, styles, revisions, links, comments):
+                yield dict(item, table_depth=depth) if depth else item
+            return
+        for ri, row in enumerate(table_children(node, "tr"), 1):
+            for ci, cell in enumerate(table_children(row, "tc"), 1):
+                runs = []
+                props = cell.findall("./{*}tcPr/*")
+                spans = [{"row": 1, "cell": 1, "kind": tag(p), "value": attr(p, "val", "continue")}
+                         for p in props if tag(p) in {"gridSpan", "vMerge"}]
+
+                def fragment():
+                    content = formatted(runs)
+                    rich = [{"row": 0, "column": 0, "runs": runs}] if "runs" in content else []
+                    return table([[content["text"]]], part=part, table_depth=depth,
+                                 source_row=ri, source_column=ci, spans=spans, formatted_cells=rich,
+                                 **({"cell_structure": [{"row": 0, "column": 0, "header": True}]}
+                                    if header_row(row) else {}))
+
+                for block in table_children(cell, "p", "tbl"):
+                    if tag(block) == "p":
+                        if runs:
+                            runs.append(run("\n"))
+                        runs.extend(styles.paragraph(block, revisions, links, comments))
+                    elif tag(block) == "tbl":
+                        if runs:
+                            yield fragment()
+                            runs = []
+                        yield block
+                if runs:
+                    yield fragment()
+
+    stack = [entries(root, 0)]
+    while stack:
+        item = next(stack[-1], None)
+        if item is None:
+            stack.pop()
+        elif isinstance(item, dict):
+            yield item
+        else:
+            stack.append(entries(item, len(stack)))
+
+
+def word_nodes(parent, part, report, styles, import_part=None, revisions=(), links=None, comments=None):
+    if comments is None:
+        comments = {}
+    for n in parent:
+        kind = tag(n)
+        if kind == "p":
+            content = formatted(styles.paragraph(n, revisions, links, comments))
+            if not content["text"]:
+                continue
+            style = n.find("./{*}pPr/{*}pStyle")
+            name = attr(style, "val") if style is not None else ""
+            heading = re.fullmatch(r"Heading\s*([1-9])", name, re.I)
+            numbered = n.find("./{*}pPr/{*}numPr")
+            el = {"type": "paragraph", **content, "part": part}
+            if heading or name.lower() == "title":
+                el.update(type="heading", level=int(heading[1]) if heading else 1)
+            elif numbered is not None:
+                level = numbered.find("{*}ilvl")
+                el.update(type="list_item", list_level=int(attr(level, "val", "0")) if level is not None else 0)
+                numbering_id = numbered.find("{*}numId")
+                if numbering_id is not None:
+                    el["list_id"] = attr(numbering_id, "val")
+            for ref in ("footnote", "endnote", "comment"):
+                ids = [attr(r, "id") for r in n.findall(".//{*}" + ref + "Reference")]
+                if ids:
+                    el[ref + "_ids"] = ids
+            yield el
+        elif kind == "tbl":
+            yield from word_tables(n, part, styles, revisions, links, comments)
+        elif kind == "altChunk":
+            if import_part:
+                yield from import_part(attr(n, "id"))
+            else:
+                report.skip(f"Skipped an imported document in {part}.")
+        elif kind in {"body", "sdt", "sdtContent", "customXml"} or kind in REVISIONS:
+            yield from word_nodes(n, part, report, styles, import_part,
+                                  (*revisions, revision_info(n)) if kind in REVISIONS else revisions, links, comments)
+
+
+def word(data, report, child):
+    with archive(data) as z:
+        rels_name = "word/_rels/document.xml.rels"
+        rels = {n.get("Id"): n for n in xml(z, rels_name)} if rels_name in z.namelist() else {}
+
+        def import_part(rid):
+            try:
+                rel = rels[rid]
+                if rel.get("TargetMode") == "External":
+                    raise ValueError("External relationship")
+                path = member_path("word/document.xml", rel.attrib["Target"])
+                yield from child(path, z.read(path))
+            except (ValueError, KeyError) as exc:
+                report.skip(f"Cannot read Word import {rid}: {exc}")
+
+        styles = WordStyles(xml(z, "word/styles.xml") if "word/styles.xml" in z.namelist() else None)
+        image_cache = {}
+        def drawing_reader(owner, relationships):
+            def read(drawing, marks):
+                descriptions = [n.get("descr") or n.get("title") for n in drawing.findall(".//{*}docPr")]
+                if tag(drawing) == "pict":
+                    for shape in drawing.findall(".//{*}shape"):
+                        image = shape.find("{*}imagedata")
+                        label = shape.get("alt") or (attr(image, "title") if image is not None else "")
+                        if label:
+                            descriptions.append(label)
+                            yield run(label, marks, role="image_description")
+                images = [n for n in drawing.iter() if tag(n) in {"blip", "imagedata"}]
+                native_text = any(descriptions) or any(n.text for n in drawing.findall(".//{*}t"))
+                if not images and not native_text:
+                    report.skip(f"Word drawing in {owner} may contain unextracted image text.")
+                for image in images:
+                    rid = attr(image, "embed") if tag(image) == "blip" else attr(image, "id")
+                    rel = relationships.get(rid)
+                    if rel is None or rel.get("TargetMode") == "External" or not rel.get("Type","").endswith("/image"):
+                        report.skip(f"Unavailable Word image relationship {rid} in {owner}.")
+                        continue
+                    try:
+                        path = member_path(owner, rel.attrib["Target"])
+                        if path not in image_cache:
+                            image_report = Report()
+                            image_cache[path] = list(image_elements(z.read(path), image_report)), image_report
+                        elements, image_report = image_cache[path]
+                        for warning in image_report.warnings:
+                            if not (native_text and warning.startswith("No OCR text on image frame ")):
+                                if image_report.partial:
+                                    report.skip(warning)
+                                elif warning not in report.warnings:
+                                    report.warnings.append(warning)
+                        for el in elements:
+                            yield run(el["text"], marks, image=path, frame=el["page"], method="ocr",
+                                      **({"ocr_review":el["ocr_review"]} if el.get("ocr_review") else {}))
+                    except (OSError, KeyError, ValueError) as exc:
+                        report.skip(f"Cannot read Word image {rid} in {owner}: {exc}")
+            return read
+
+        styles.drawing_runs = drawing_reader("word/document.xml", rels)
+        links = {rid: rel.get("Target") for rid, rel in rels.items() if rel.get("Type", "").endswith("/hyperlink")}
+        document = xml(z, "word/document.xml")
+        yield from word_nodes(document, "body", report, styles, import_part, links=links)
+        section_refs = {}
+        body = document.find("{*}body")
+        if body is not None:
+            sections = [*body.findall(".//{*}p/{*}pPr/{*}sectPr"), *body.findall("{*}sectPr")]
+            for index, section in enumerate(sections, 1):
+                title_page = section.find("{*}titlePg")
+                first = title_page is not None and attr(title_page, "val", "1").lower() not in FALSE
+                for ref in section:
+                    if tag(ref) not in {"headerReference", "footerReference"}:
+                        continue
+                    rel = rels.get(attr(ref, "id"))
+                    role = tag(ref).removesuffix("Reference")
+                    if (rel is None or rel.get("TargetMode") == "External"
+                            or not rel.get("Type", "").endswith("/" + role)):
+                        continue
+                    try:
+                        target = member_path("word/document.xml", rel.get("Target", ""))
+                    except ValueError:
+                        continue
+                    section_refs.setdefault(target, []).append({"section": index, "variant": attr(ref, "type"),
+                                                               "different_first_page": first})
+        for part in sorted(z.namelist()):
+            if part not in section_refs and not re.fullmatch(r"word/(?:comments|footnotes|endnotes|header\d+|footer\d+)\.xml", part):
+                continue
+            try:
+                root = xml(z, part)
+                sidecar = posixpath.join("word/_rels", posixpath.basename(part) + ".rels")
+                part_rels = {r.get("Id"):r for r in xml(z, sidecar)} if sidecar in z.namelist() else {}
+                styles.drawing_runs = drawing_reader(part, part_rels)
+                part_links = {rid:r.get("Target") for rid,r in part_rels.items()
+                              if r.get("Type", "").endswith("/hyperlink")}
+                if tag(root) in {"comments", "footnotes", "endnotes"}:
+                    for note in root:
+                        if attr(note, "type") in {"separator", "continuationSeparator"}:
+                            continue
+                        for el in word_nodes(note, part, report, styles, links=part_links):
+                            if tag(note) == "comment":
+                                yield dict(el, comment_id=attr(note, "id"), author=attr(note, "author"),
+                                           date=attr(note, "date"))
+                            else:
+                                yield dict(el, note_id=attr(note, "id"))
+                else:
+                    for el in word_nodes(root, part, report, styles, links=part_links):
+                        if part in section_refs:
+                            el["section_references"] = section_refs[part]
+                            el["story_role"] = {"hdr": "header", "ftr": "footer"}.get(tag(root), tag(root))
+                        yield el
+            except (ValueError, KeyError, ET.ParseError) as exc:
+                report.skip(f"Skipped unreadable Word part {part}: {exc}")
+
+
+def spreadsheet_runs(string, base):
+    runs = []
+    for child in string:
+        if tag(child) == "t":
+            runs.append(run(child.text or "", base))
+        elif tag(child) == "r":
+            marks = base.copy()
+            apply(child.find("{*}rPr"), marks)
+            runs.append(run(child.findtext("{*}t") or "", marks))
+    return runs
+
+
+def worksheet_comments(z, path, sheet):
+    sidecar = posixpath.join(posixpath.dirname(path), "_rels", posixpath.basename(path) + ".rels")
+    if sidecar not in z.namelist():
+        return
+    for rel in xml(z, sidecar):
+        if not rel.get("Type", "").endswith("/comments") or rel.get("TargetMode") == "External":
+            continue
+        root = xml(z, member_path(path, rel.attrib["Target"]))
+        authors = [n.text or "" for n in root.findall("./{*}authors/{*}author")]
+        for comment in root.findall("./{*}commentList/{*}comment"):
+            text = comment.find("{*}text")
+            if text is not None:
+                index = int(comment.get("authorId", "0"))
+                yield {"type": "comment", "sheet": sheet, "cell": comment.get("ref"),
+                       "author": authors[index] if 0 <= index < len(authors) else "",
+                       **formatted(spreadsheet_runs(text, set()))}
+
+
+def worksheet_rows(z, path, merges):
+    # A populated sheet can expand to hundreds of thousands of XML nodes.
+    # Discard each row after the caller has consumed its cells.
+    with z.open(path) as stream:
+        parents = []
+        for event, node in ET.iterparse(stream, events=("start", "end")):
+            if event == "start":
+                if not parents and tag(node) != "worksheet":
+                    raise ValueError("tab is not a worksheet")
+                parents.append(node)
+                continue
+            parents.pop()
+            if parents and tag(node) == "row" and tag(parents[-1]) == "sheetData":
+                yield node
+                parents[-1].remove(node)
+            elif parents and tag(node) == "mergeCell" and tag(parents[-1]) == "mergeCells":
+                merges.append(node.attrib["ref"])
+
+
+def workbook(data, report, *, large_workbook=False):
+    with archive(data, large_workbook=large_workbook) as z:
+        book = xml(z, "xl/workbook.xml")
+        rels = {r.get("Id"): r.get("Target") for r in xml(z, "xl/_rels/workbook.xml.rels")
+                if r.get("TargetMode") != "External"}
+        shared = list(xml(z, "xl/sharedStrings.xml")) if "xl/sharedStrings.xml" in z.namelist() else []
+        styles, cell_fonts = [], []
+        if "xl/styles.xml" in z.namelist():
+            style = xml(z, "xl/styles.xml")
+            number_formats = dict(BUILTIN_FORMATS)
+            for num in style.findall("./{*}numFmts/{*}numFmt"):
+                number_formats[int(num.get("numFmtId"))] = num.get("formatCode")
+            fonts = []
+            for font in style.findall("./{*}fonts/{*}font"):
+                marks = set()
+                apply(font, marks)
+                fonts.append(marks)
+            for xf in style.findall("./{*}cellXfs/{*}xf"):
+                index = int(xf.get("fontId", "0"))
+                cell_fonts.append(fonts[index] if 0 <= index < len(fonts) else set())
+            styles = [number_formats.get(int(x.get("numFmtId", "0")), "") for x in style.findall("./{*}cellXfs/{*}xf")]
+        props = book.find("{*}workbookPr")
+        epoch = MAC_EPOCH if props is not None and props.get("date1904") in {"true", "1"} else WINDOWS_EPOCH
+        for sheet in book.findall("./{*}sheets/{*}sheet"):
+            title = sheet.get("name")
+            try:
+                target = rels[attr(sheet, "id")]
+                path = posixpath.normpath(posixpath.join("xl", target)).lstrip("/")
+                merges = []
+                row_number = 0
+                for row in worksheet_rows(z, path, merges):
+                    row_number = int(row.get("r", row_number + 1))
+                    cells, rich = [], []
+                    column = 0
+                    for c in row.findall("{*}c"):
+                        ref = c.get("r")
+                        column = coordinate_to_tuple(ref)[1] if ref else column + 1
+                        ref = ref or f"{get_column_letter(column)}{row_number}"
+                        raw = c.findtext("{*}v") or None
+                        formula = c.find("{*}f")
+                        value = raw
+                        kind = c.get("t", "n")
+                        idx = int(c.get("s", "0"))
+                        number_format = styles[idx] if 0 <= idx < len(styles) else ""
+                        base = cell_fonts[idx] if 0 <= idx < len(cell_fonts) else set()
+                        runs = []
+                        duration = None
+                        if kind == "s" and raw is not None:
+                            runs = spreadsheet_runs(shared[int(raw)], base)
+                            value = formatted(runs)["text"]
+                        elif kind == "inlineStr":
+                            string = c.find("{*}is")
+                            runs = spreadsheet_runs(string, base) if string is not None else []
+                            value = formatted(runs)["text"]
+                        elif kind == "b" and raw is not None:
+                            value = "TRUE" if raw == "1" else "FALSE"
+                        elif kind == "n" and raw is not None:
+                            if is_date_format(number_format):
+                                try:
+                                    if is_timedelta_format(number_format):
+                                        duration = from_excel(float(raw), epoch, timedelta=True)
+                                        value = str(duration)
+                                    else:
+                                        value = from_excel(float(raw), epoch).isoformat()
+                                except (ValueError, OverflowError):
+                                    report.skip(f"Kept the original date serial at {title}!{ref}.")
+                        if value is None and formula is None:
+                            continue
+                        cell = {"cell": ref, "value": value,
+                                "value_type": {"s": "string", "inlineStr": "string", "str": "string",
+                                               "b": "boolean", "n": "number", "d": "date", "e": "error"}.get(kind, kind)}
+                        if raw is not None and kind not in {"s", "inlineStr"}:
+                            cell["raw_value"] = raw
+                        if number_format and kind in {"n", "d"}:
+                            cell["number_format"] = number_format
+                        if duration is not None:
+                            cell["duration_seconds"] = duration.total_seconds()
+                        if formula is not None:
+                            cell.update(formula=formula.text, formula_attributes=formula.attrib, cached=raw)
+                        if kind == "e":
+                            cell["error"] = raw
+                        display = value if value is not None else "=" + (cell.get("formula") or "[shared formula]")
+                        marked = formatted(runs or [run(display, base)])
+                        if "runs" in marked:
+                            rich.append({"row": 0, "column": len(cells), "runs": marked["runs"]})
+                        cells.append(cell)
+                    if cells:
+                        values = [str(c["value"]) if c["value"] is not None else "=" + (c.get("formula") or "[shared formula]") for c in cells]
+                        yield table([values], sheet=title, row=str(row_number), cells=cells,
+                                    sheet_state=sheet.get("state", "visible"), **({"formatted_cells": rich} if rich else {}))
+                if merges:
+                    yield {"type": "merged_ranges", "sheet": title, "ranges": merges, "text": ", ".join(merges)}
+                yield from worksheet_comments(z, path, title)
+            except (KeyError, IndexError, OSError, ValueError, ET.ParseError) as exc:
+                report.skip(f"Stopped reading worksheet {title}: {exc}")
+
+
+def slide_runs(paragraph):
+    defaults = paragraph._p.find("./{*}pPr/{*}defRPr")
+    runs = []
+    for child in paragraph._p:
+        kind = tag(child)
+        if kind == "br":
+            runs.append(run("\n"))
+        elif kind in {"fld", "r"}:
+            props = dict(defaults.attrib) if defaults is not None else {}
+            style = child.find("{*}rPr")
+            if style is not None:
+                props.update(style.attrib)
+            marks = set()
+            for key, mark in (("b", "bold"), ("i", "italic")):
+                if props.get(key) in {"1", "true"}:
+                    marks.add(mark)
+            if props.get("strike") in {"sngStrike", "dblStrike"}:
+                marks.add("strikethrough" if props["strike"] == "sngStrike" else "double_strikethrough")
+            if props.get("u", "none") != "none":
+                marks.add("underline")
+            baseline = int(props.get("baseline", "0"))
+            if baseline:
+                marks.add("superscript" if baseline > 0 else "subscript")
+            if style is not None and style.find("{*}highlight") is not None:
+                marks.add("highlight")
+            link = style.find("{*}hlinkClick") if style is not None else None
+            rel = paragraph.part.rels.get(attr(link, "id")) if link is not None else None
+            href = rel.target_ref if rel is not None and rel.is_external else None
+            runs.append(run(child.findtext("{*}t") or "", marks, **({"href": href} if href else {})))
+    return runs
+
+
+def slide_frame_runs(frame):
+    runs = []
+    for index, paragraph in enumerate(frame.paragraphs):
+        if index:
+            runs.append(run("\n"))
+        runs.extend(slide_runs(paragraph))
+    return runs
+
+
+def chart_elements(chart, meta, report):
+    root = chart._chartSpace
+    for title in root.findall(".//{*}title"):
+        text = "".join(t.text or "" for t in title.iterfind(".//{*}t"))
+        if not text:
+            text = title.findtext(".//{*}pt/{*}v", "")
+        if text:
+            yield {"type": "paragraph", "text": text, "part": "chart_title", **meta}
+    for index, series in enumerate(root.findall(".//{*}ser"), 1):
+        name = series.findtext("./{*}tx/{*}v") or series.findtext("./{*}tx//{*}pt/{*}v") or ""
+        columns = []
+        for key, label in (("cat", "Category"), ("xVal", "X"), ("val", name or "Value"),
+                           ("yVal", name or "Y"), ("bubbleSize", "Bubble size")):
+            source = series.find("{*}" + key)
+            if source is None:
+                continue
+            levels = source.findall(".//{*}lvl")
+            for level in reversed(levels or [source]):
+                values = {int(pt.get("idx")): pt.findtext("{*}v", "") for pt in level.findall(".//{*}pt")}
+                columns.append((label, values))
+                if not values and source.find(".//{*}f") is not None:
+                    report.skip(f"Slide {meta['slide']}: a chart series has no cached {key} values.")
+        indices = sorted({i for _, values in columns for i in values})
+        if columns:
+            rows = [[label for label, _ in columns]]
+            rows.extend([values.get(i, "") for _, values in columns] for i in indices)
+            yield table(rows, part="chart_series", series=index, series_name=name,
+                        point_indices=indices, **meta)
+    if root.find(".//{*}ser") is None:
+        report.skip(f"Slide {meta['slide']}: no supported chart series found.")
+
+
+def presentation(data, report):
+    deck = Presentation(io.BytesIO(data))
+
+    def shapes(group, number, transform=(1, 1, 0, 0), inherited_from=None):
+        for shape in group:
+            if inherited_from and shape.is_placeholder:
+                continue
+            properties = shape._element.xpath("./*/p:cNvPr")
+            if properties and properties[0].get("hidden") in {"1", "true"}:
+                continue
+            meta = {"slide": number, "shape": shape.name}
+            if inherited_from:
+                meta["inherited_from"] = inherited_from
+            sx, sy, tx, ty = transform
+            if shape.is_placeholder:
+                from pptx.enum.shapes import PP_PLACEHOLDER
+                if shape.placeholder_format.type in {PP_PLACEHOLDER.TITLE, PP_PLACEHOLDER.CENTER_TITLE}:
+                    meta["slide_role"] = "title"
+            if shape.shape_type == MSO_SHAPE_TYPE.GROUP:
+                xfrm = shape._element.grpSpPr.xfrm
+                if xfrm is not None and xfrm.chOff is not None and xfrm.chExt is not None and xfrm.chExt.cx and xfrm.chExt.cy:
+                    gx, gy = shape.width / xfrm.chExt.cx, shape.height / xfrm.chExt.cy
+                    inner = (sx * gx, sy * gy, tx + sx * (shape.left - gx*xfrm.chOff.x),
+                             ty + sy * (shape.top - gy*xfrm.chOff.y))
+                else:
+                    inner = transform
+                yield from shapes(shape.shapes, number, inner, inherited_from)
+            elif shape.has_chart:
+                yield from chart_elements(shape.chart, meta, report)
+            elif shape.has_table:
+                rows, rich = [], []
+                for ri, row in enumerate(shape.table.rows):
+                    values = []
+                    for ci, cell in enumerate(row.cells):
+                        content = formatted(slide_frame_runs(cell.text_frame))
+                        values.append(content["text"])
+                        if "runs" in content:
+                            rich.append({"row": ri, "column": ci, "runs": content["runs"]})
+                    rows.append(values)
+                yield table(rows, **meta, **({"formatted_cells": rich} if rich else {}))
+            elif shape.has_text_frame:
+                for p in shape.text_frame.paragraphs:
+                    if p.text.strip():
+                        level = p.level
+                        if shape.is_placeholder and (p._p.pPr is None or p._p.pPr.get("lvl") is None):
+                            layout = shape.part.slide.slide_layout.placeholders.get(idx=shape.placeholder_format.idx)
+                            if layout is not None and layout.has_text_frame:
+                                level = layout.text_frame.paragraphs[0].level
+                        if transform != (1, 1, 0, 0) and shape.left is not None and shape.top is not None:
+                            meta["shape_center_emu"] = [round(tx + sx*(shape.left + shape.width/2)),
+                                                        round(ty + sy*(shape.top + shape.height/2))]
+                        yield {"type": "paragraph", **formatted(slide_runs(p)), "list_level": level, **meta}
+            elif isinstance(shape, Picture):
+                try:
+                    for el in image_elements(shape.image.blob, report, skip_solid_background=True, embedded=True):
+                        el.pop("page", None)
+                        yield dict(el, **meta)
+                except (KeyError, OSError, ValueError) as exc:
+                    report.skip(f"Slide {number}, picture {shape.name}: {exc}")
+            elif shape.shape_type == MSO_SHAPE_TYPE.LINE:
+                yield {**meta, "type":"connector", "text":"",
+                       "start_emu":[round(tx+sx*shape.begin_x),round(ty+sy*shape.begin_y)],
+                       "end_emu":[round(tx+sx*shape.end_x),round(ty+sy*shape.end_y)]}
+            elif shape.shape_type == MSO_SHAPE_TYPE.EMBEDDED_OLE_OBJECT:
+                extracted = False
+                if str(shape.ole_format.prog_id).startswith("MSGraph."):
+                    try:
+                        yield {**graph_table(shape.ole_format.blob), **meta}
+                        extracted = True
+                    except (KeyError, ValueError, OSError, struct.error) as exc:
+                        report.skip(f"Slide {number}: unreadable chart data: {exc}")
+                # Office includes a rendered preview for many embedded objects.
+                if extracted and any(n.get("showAsIcon") in {"1", "true"} for n in shape._element.xpath(".//p:oleObj")):
+                    continue
+                for blip in shape._element.xpath(".//a:blip"):
+                    rid = attr(blip, "embed")
+                    if not rid:
+                        continue
+                    try:
+                        picture = shape.part.related_part(rid)
+                        ext = picture.partname.ext.lower()
+                        stream = (tika(ext, picture.blob, report) if ext in {"emf", "wmf"}
+                                  else image_elements(picture.blob, report, skip_solid_background=True))
+                        for el in stream:
+                            yield {**el, **meta, "part": "object_preview"}
+                    except (KeyError, ValueError, OSError) as exc:
+                        report.skip(f"Slide {number}: unreadable object preview: {exc}")
+                if not extracted:
+                    report.skip(f"Slide {number}: embedded object data is unavailable for {shape.name}.")
+            else:
+                report.skip(f"Slide {number}: skipped {shape.name} ({shape.shape_type}).")
+
+    for number, slide in enumerate(deck.slides, 1):
+        try:
+            yield from shapes(slide.shapes, number)
+            if slide._element.get("showMasterSp") not in {"0", "false"}:
+                layout = slide.slide_layout
+                if layout._element.get("showMasterSp") not in {"0", "false"}:
+                    yield from shapes(layout.slide_master.shapes, number, inherited_from="slide_master")
+                yield from shapes(layout.shapes, number, inherited_from="slide_layout")
+            if slide.has_notes_slide:
+                notes = slide.notes_slide.notes_text_frame
+                if notes is not None and notes.text.strip():
+                    yield {"type": "speaker_notes", **formatted(slide_frame_runs(notes)), "slide": number}
+        except (KeyError, ValueError, OSError) as exc:
+            report.skip(f"Stopped reading slide {number}: {exc}")

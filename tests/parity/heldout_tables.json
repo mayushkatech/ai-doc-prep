@@ -1,0 +1,919 @@
+{
+  "CSV-193": {
+    "url": "https://raw.githubusercontent.com/mwaskom/seaborn-data/71e2436a092d714350de0fc409ca8a8714e7e78f/tips.csv",
+    "name": "tips.csv",
+    "sha256": "e54cc4d2ce1bff65d32ca60b3e4b802e06bde1d7e7caf6f796f6bf7370e863b0",
+    "reason": "First bill, tip, and owner fields in the first restaurant record.",
+    "anchors": [
+      [
+        0,
+        0,
+        "total_bill"
+      ],
+      [
+        0,
+        1,
+        "tip"
+      ],
+      [
+        0,
+        4,
+        "day"
+      ],
+      [
+        1,
+        0,
+        "16.99"
+      ],
+      [
+        1,
+        1,
+        "1.01"
+      ],
+      [
+        1,
+        4,
+        "Sun"
+      ]
+    ],
+    "row_count": 245,
+    "row_widths": {
+      "0": 7,
+      "1": 7
+    }
+  },
+  "CSV-194": {
+    "url": "https://raw.githubusercontent.com/vega/vega-datasets/664c6e41292e9f0338f2f56f19c251e5766d0c3f/data/stocks.csv",
+    "name": "stocks.csv",
+    "sha256": "f9953ac6693e587476b4ebf2f0b00d9bb95371ca8c39da4cc6155077b3e417cd",
+    "reason": "Last two stock observations, including both dates and closing prices.",
+    "anchors": [
+      [
+        0,
+        0,
+        "symbol"
+      ],
+      [
+        0,
+        1,
+        "date"
+      ],
+      [
+        0,
+        2,
+        "price"
+      ],
+      [
+        559,
+        0,
+        "AAPL"
+      ],
+      [
+        559,
+        1,
+        "Feb 1 2010"
+      ],
+      [
+        559,
+        2,
+        "204.62"
+      ],
+      [
+        560,
+        0,
+        "AAPL"
+      ],
+      [
+        560,
+        1,
+        "Mar 1 2010"
+      ],
+      [
+        560,
+        2,
+        "223.02"
+      ]
+    ],
+    "row_count": 561,
+    "row_widths": {
+      "0": 3,
+      "559": 3,
+      "560": 3
+    }
+  },
+  "CSV-195": {
+    "url": "https://raw.githubusercontent.com/mwaskom/seaborn-data/71e2436a092d714350de0fc409ca8a8714e7e78f/penguins.csv",
+    "name": "penguins.csv",
+    "sha256": "e07636bd8af74260099ea2f8678e2eabbf35def579940cc76f67061ee16c06c1",
+    "reason": "Two Adelie observations distinguished by bill length and sex.",
+    "anchors": [
+      [
+        0,
+        0,
+        "species"
+      ],
+      [
+        0,
+        2,
+        "bill_length_mm"
+      ],
+      [
+        0,
+        6,
+        "sex"
+      ],
+      [
+        1,
+        0,
+        "Adelie"
+      ],
+      [
+        1,
+        2,
+        "39.1"
+      ],
+      [
+        1,
+        6,
+        "MALE"
+      ],
+      [
+        2,
+        0,
+        "Adelie"
+      ],
+      [
+        2,
+        2,
+        "39.5"
+      ],
+      [
+        2,
+        6,
+        "FEMALE"
+      ]
+    ],
+    "row_count": 345,
+    "row_widths": {
+      "0": 7,
+      "1": 7,
+      "2": 7
+    }
+  },
+  "CSV-196": {
+    "url": "https://raw.githubusercontent.com/datasets/country-codes/2d84034a0cae19ea5444b78c2131304a5c7f4bb9/data/country-codes.csv",
+    "name": "country-codes.csv",
+    "sha256": "bb199ebc9636b9872705e8216f1f849359f136a7668ebfa23a3c58048462ab92",
+    "reason": "Afghanistan and its punctuated top-level-domain identifier .af.",
+    "anchors": [
+      [
+        0,
+        0,
+        "FIFA"
+      ],
+      [
+        0,
+        50,
+        "TLD"
+      ],
+      [
+        1,
+        0,
+        "AFG"
+      ],
+      [
+        1,
+        50,
+        ".af"
+      ]
+    ],
+    "row_count": 250,
+    "row_widths": {
+      "0": 56,
+      "1": 56
+    }
+  },
+  "CSV-197": {
+    "url": "https://raw.githubusercontent.com/fivethirtyeight/data/4c1ff5e3aef1816ae04af63218015066e186c147/bob-ross/elements-by-episode.csv",
+    "name": "elements-by-episode.csv",
+    "sha256": "42045c8b8aaa8296095d6b294927fb9d0f73a57259f59b560c375844c0fe01cf",
+    "reason": "The author's season/episode numbering orders five titles despite alphabetical and feature-column alternatives.",
+    "anchors": [
+      [
+        0,
+        0,
+        "EPISODE"
+      ],
+      [
+        0,
+        1,
+        "TITLE"
+      ],
+      [
+        1,
+        0,
+        "S01E01"
+      ],
+      [
+        1,
+        1,
+        "\"A WALK IN THE WOODS\""
+      ],
+      [
+        2,
+        0,
+        "S01E02"
+      ],
+      [
+        2,
+        1,
+        "\"MT. MCKINLEY\""
+      ],
+      [
+        3,
+        0,
+        "S01E03"
+      ],
+      [
+        3,
+        1,
+        "\"EBONY SUNSET\""
+      ],
+      [
+        4,
+        0,
+        "S01E04"
+      ],
+      [
+        4,
+        1,
+        "\"WINTER MIST\""
+      ],
+      [
+        5,
+        0,
+        "S01E05"
+      ],
+      [
+        5,
+        1,
+        "\"QUIET STREAM\""
+      ]
+    ],
+    "row_count": 404,
+    "row_widths": {
+      "0": 69,
+      "1": 69,
+      "2": 69,
+      "3": 69,
+      "4": 69,
+      "5": 69
+    }
+  },
+  "CSV-198": {
+    "url": "https://raw.githubusercontent.com/datasets/currency-codes/31cfa1380316ecc8a213fd6e17ec46cea49a3991/data/codes-all.csv",
+    "name": "codes-all.csv",
+    "sha256": "c4b6829a966f0564e77dc6c2d100d268cce61b30f7637bf3d5ec626b0393407f",
+    "reason": "WithdrawalDate annotation for Afghanistan's retired AFA currency.",
+    "anchors": [
+      [
+        0,
+        0,
+        "Entity"
+      ],
+      [
+        0,
+        1,
+        "Currency"
+      ],
+      [
+        0,
+        2,
+        "AlphabeticCode"
+      ],
+      [
+        0,
+        5,
+        "WithdrawalDate"
+      ],
+      [
+        281,
+        0,
+        "AFGHANISTAN"
+      ],
+      [
+        281,
+        1,
+        "Afghani"
+      ],
+      [
+        281,
+        2,
+        "AFA"
+      ],
+      [
+        281,
+        5,
+        "2003-01"
+      ]
+    ],
+    "row_count": 450,
+    "row_widths": {
+      "0": 6,
+      "281": 6
+    }
+  },
+  "CSV-199": {
+    "url": "https://raw.githubusercontent.com/vega/vega-datasets/664c6e41292e9f0338f2f56f19c251e5766d0c3f/data/seattle-weather.csv",
+    "name": "seattle-weather.csv",
+    "sha256": "0845078a290b48e3149ab8639966824110a251db4e06fc144c06ebb534af23be",
+    "reason": "Seattle precipitation 10.9 and maximum temperature 10.6 on January 2.",
+    "anchors": [
+      [
+        0,
+        0,
+        "date"
+      ],
+      [
+        0,
+        1,
+        "precipitation"
+      ],
+      [
+        0,
+        2,
+        "temp_max"
+      ],
+      [
+        2,
+        0,
+        "2012-01-02"
+      ],
+      [
+        2,
+        1,
+        "10.9"
+      ],
+      [
+        2,
+        2,
+        "10.6"
+      ]
+    ],
+    "row_count": 1462,
+    "row_widths": {
+      "0": 6,
+      "2": 6
+    }
+  },
+  "CSV-200": {
+    "url": "https://raw.githubusercontent.com/apache/commons-csv/e4e283337c8284782d64918b34b922bef70fca08/src/test/resources/org/apache/commons/csv/CSVFileParser/test.csv",
+    "sha256": "9ca58fc40d6213eafda5c78e8218e51eff34bdb5ef3f4eb5fc2ed4a19c0edf71",
+    "name": "test.csv",
+    "reason": "CSV-105 trailing separators in record 9, and CSV-049 the quoted empty record in record 11. Record 10 separates the two.",
+    "anchors": [
+      [
+        8,
+        0,
+        ""
+      ],
+      [
+        8,
+        1,
+        ""
+      ],
+      [
+        8,
+        2,
+        ""
+      ],
+      [
+        8,
+        3,
+        ""
+      ],
+      [
+        9,
+        0,
+        "# empty quoted values"
+      ],
+      [
+        10,
+        0,
+        ""
+      ],
+      [
+        10,
+        1,
+        ""
+      ],
+      [
+        10,
+        2,
+        ""
+      ],
+      [
+        10,
+        3,
+        ""
+      ]
+    ],
+    "row_count": 16,
+    "row_widths": {
+      "8": 4,
+      "9": 1,
+      "10": 4
+    }
+  },
+  "TSV-193": {
+    "url": "https://raw.githubusercontent.com/jennybc/gapminder/391b5a40d3574c3b89d889dd7d72f7f3fdb4a70c/inst/extdata/gapminder.tsv",
+    "name": "gapminder.tsv",
+    "sha256": "f74275b4a2f4a7c8e3a09a752f9d6e43d1759d78d5cbfdebaaa3e1a6efc68f78",
+    "reason": "The first Afghanistan survey year, life expectancy, population and GDP fields.",
+    "anchors": [
+      [
+        0,
+        0,
+        "country"
+      ],
+      [
+        0,
+        2,
+        "year"
+      ],
+      [
+        0,
+        3,
+        "lifeExp"
+      ],
+      [
+        0,
+        4,
+        "pop"
+      ],
+      [
+        0,
+        5,
+        "gdpPercap"
+      ],
+      [
+        1,
+        0,
+        "Afghanistan"
+      ],
+      [
+        1,
+        2,
+        "1952"
+      ],
+      [
+        1,
+        3,
+        "28.801"
+      ],
+      [
+        1,
+        4,
+        "8425333"
+      ],
+      [
+        1,
+        5,
+        "779.4453145"
+      ]
+    ],
+    "row_count": 1705,
+    "row_widths": {
+      "0": 6,
+      "1": 6
+    }
+  },
+  "TSV-194": {
+    "url": "https://raw.githubusercontent.com/fivethirtyeight/data/4c1ff5e3aef1816ae04af63218015066e186c147/male-flight-attendants/male-flight-attendants.tsv",
+    "name": "male-flight-attendants.tsv",
+    "sha256": "3cad7315c86873f99d2f24ca681698f263f41a59ebaab2fd744dfafb172d578f",
+    "reason": "The final two profession names and their reported percentages.",
+    "anchors": [
+      [
+        0,
+        0,
+        "Job Category"
+      ],
+      [
+        0,
+        1,
+        "Percentage Male"
+      ],
+      [
+        319,
+        0,
+        "Drillers of earth"
+      ],
+      [
+        319,
+        1,
+        "99.6"
+      ],
+      [
+        320,
+        0,
+        "Boilermakers"
+      ],
+      [
+        320,
+        1,
+        "99.8"
+      ]
+    ],
+    "row_count": 321,
+    "row_widths": {
+      "0": 2,
+      "319": 2,
+      "320": 2
+    }
+  },
+  "TSV-195": {
+    "url": "https://raw.githubusercontent.com/rfordatascience/tidytuesday/c608a60d1798bbcd73ac50bb573e470444a18c28/data/2020/2020-08-25/chopped.tsv",
+    "name": "chopped.tsv",
+    "sha256": "d5fbad9831f7dd66e6ab37dad1bbd47375f27c1ba6d025bba016d8df7de9d1c0",
+    "reason": "Marc Murphy appears as a judge in two different columns and episodes.",
+    "anchors": [
+      [
+        0,
+        2,
+        "series_episode"
+      ],
+      [
+        0,
+        4,
+        "episode_name"
+      ],
+      [
+        0,
+        7,
+        "judge1"
+      ],
+      [
+        0,
+        9,
+        "judge3"
+      ],
+      [
+        1,
+        2,
+        "1"
+      ],
+      [
+        1,
+        4,
+        "Octopus, Duck, Animal Crackers"
+      ],
+      [
+        1,
+        7,
+        "Marc Murphy"
+      ],
+      [
+        1,
+        9,
+        "Aar\u00f3n S\u00e1nchez"
+      ],
+      [
+        3,
+        2,
+        "3"
+      ],
+      [
+        3,
+        4,
+        "Avocado, Tahini, Bran Flakes"
+      ],
+      [
+        3,
+        7,
+        "Aar\u00f3n S\u00e1nchez"
+      ],
+      [
+        3,
+        9,
+        "Marc Murphy"
+      ]
+    ],
+    "row_count": 570,
+    "row_widths": {
+      "0": 21,
+      "1": 21,
+      "3": 21
+    }
+  },
+  "TSV-196": {
+    "url": "https://raw.githubusercontent.com/unicode-org/cldr/d978a8b89955a26137c33b799d87015f16c0da66/tools/cldr-code/src/main/resources/org/unicode/cldr/util/data/external/UnCodes.tsv",
+    "name": "UnCodes.tsv",
+    "sha256": "48918b4e320a786fbe2f2841dd7483718d4b5858bb659dd47f661d17a732640e",
+    "reason": "The first region and subregion's leading-zero numerical identifiers.",
+    "anchors": [
+      [
+        0,
+        0,
+        "Global Code"
+      ],
+      [
+        0,
+        2,
+        "Region Code"
+      ],
+      [
+        0,
+        4,
+        "Sub-region Code"
+      ],
+      [
+        1,
+        0,
+        "001"
+      ],
+      [
+        1,
+        2,
+        "002"
+      ],
+      [
+        1,
+        4,
+        "015"
+      ]
+    ],
+    "row_count": 249,
+    "row_widths": {
+      "0": 15,
+      "1": 12
+    }
+  },
+  "TSV-197": {
+    "url": "https://raw.githubusercontent.com/rfordatascience/tidytuesday/c608a60d1798bbcd73ac50bb573e470444a18c28/data/2020/2020-04-21/gdpr_text.tsv",
+    "name": "gdpr_text.tsv",
+    "sha256": "c0c0ffdfd960297733895517aaf56b7ef849de166ca44971352c35941df70ecf",
+    "reason": "Five published legal article/paragraph identifiers order the corresponding passages, including wrapped subparagraph text.",
+    "anchors": [
+      [
+        0,
+        2,
+        "article"
+      ],
+      [
+        0,
+        3,
+        "article_title"
+      ],
+      [
+        0,
+        4,
+        "sub_article"
+      ],
+      [
+        0,
+        5,
+        "gdpr_text"
+      ],
+      [
+        1,
+        2,
+        "1"
+      ],
+      [
+        1,
+        3,
+        "Subject-matter and objectives"
+      ],
+      [
+        1,
+        4,
+        "1"
+      ],
+      [
+        1,
+        5,
+        "This Regulation lays down rules relating to the protection of natural persons with regard to the processing of personal data and rules relating to the free movement of personal data."
+      ],
+      [
+        2,
+        2,
+        "1"
+      ],
+      [
+        2,
+        3,
+        "Subject-matter and objectives"
+      ],
+      [
+        2,
+        4,
+        "2"
+      ],
+      [
+        2,
+        5,
+        "This Regulation protects fundamental rights and freedoms of natural persons and in particular their right to the protection of personal data."
+      ],
+      [
+        3,
+        2,
+        "1"
+      ],
+      [
+        3,
+        3,
+        "Subject-matter and objectives"
+      ],
+      [
+        3,
+        4,
+        "3"
+      ],
+      [
+        3,
+        5,
+        "The free movement of personal data within the Union shall be neither restricted nor prohibited for reasons connected with the protection of natural persons with regard to the processing of personal data."
+      ],
+      [
+        4,
+        2,
+        "2"
+      ],
+      [
+        4,
+        3,
+        "Material scope"
+      ],
+      [
+        4,
+        4,
+        "1"
+      ],
+      [
+        4,
+        5,
+        "This Regulation applies to the processing of personal data wholly or partly by automated means and to the processing other than by automated means of personal data which form part of a filing system or are intended to form part of a filing system."
+      ],
+      [
+        5,
+        2,
+        "2"
+      ],
+      [
+        5,
+        3,
+        "Material scope"
+      ],
+      [
+        5,
+        4,
+        "2"
+      ],
+      [
+        5,
+        5,
+        "This Regulation does not apply to the processing of personal data\nin the course of an activity which falls outside the scope of Union law\nby the Member States when carrying out activities which fall within the scope of Chapter 2 of Title V of the TEU\nby a natural person in the course of a purely personal or household activity\nby competent authorities for the purposes of the prevention, investigation, detection or prosecution of criminal offences or the execution of criminal penalties, including the safeguarding against and the prevention of threats to public security."
+      ]
+    ],
+    "row_count": 426,
+    "row_widths": {
+      "0": 7,
+      "1": 7,
+      "2": 7,
+      "3": 7,
+      "4": 7,
+      "5": 7
+    }
+  },
+  "TSV-198": {
+    "url": "https://raw.githubusercontent.com/W3C/csvw/b3f461db0e86a68c019bc1f912e86f3555907e34/tests/tree-ops.tsv",
+    "name": "tree-ops.tsv",
+    "sha256": "67e101f19d676b3c18a12883d81cbb152d239818b7e6907ab26dee23cb7fb093",
+    "reason": "The trailing inventory date for the second individual street tree.",
+    "anchors": [
+      [
+        0,
+        0,
+        "GID"
+      ],
+      [
+        0,
+        1,
+        "On Street"
+      ],
+      [
+        0,
+        4,
+        "Inventory Date"
+      ],
+      [
+        2,
+        0,
+        "2"
+      ],
+      [
+        2,
+        1,
+        "EMERSON ST"
+      ],
+      [
+        2,
+        4,
+        "6/2/2010"
+      ]
+    ],
+    "row_count": 3,
+    "row_widths": {
+      "0": 5,
+      "2": 5
+    }
+  },
+  "TSV-199": {
+    "url": "https://raw.githubusercontent.com/fivethirtyeight/data/4c1ff5e3aef1816ae04af63218015066e186c147/march-madness-predictions-2015/mens/bracket-00.tsv",
+    "name": "bracket-00.tsv",
+    "sha256": "dfd601bfa87082ff3cb909f0af80f9df9a9fc074068e586d97f973cfca542ea0",
+    "reason": "Kentucky's similar first- and second-round probabilities stay aligned with the round headers.",
+    "anchors": [
+      [
+        0,
+        1,
+        "team_name"
+      ],
+      [
+        0,
+        6,
+        "rd1_win"
+      ],
+      [
+        0,
+        7,
+        "rd2_win"
+      ],
+      [
+        1,
+        1,
+        "Kentucky"
+      ],
+      [
+        1,
+        6,
+        "1"
+      ],
+      [
+        1,
+        7,
+        "0.996026152425"
+      ]
+    ],
+    "row_count": 69,
+    "row_widths": {
+      "0": 15,
+      "1": 15
+    }
+  },
+  "TSV-200": {
+    "url": "https://raw.githubusercontent.com/rfordatascience/tidytuesday/c608a60d1798bbcd73ac50bb573e470444a18c28/data/2022/2022-05-10/nyt_titles.tsv",
+    "sha256": "98c1acf73c3aa8d01be309296eddd30ad4e1f83be5ffbfd40642cc79c7940250",
+    "name": "nyt_titles.tsv",
+    "reason": "TSV-017 empty author at record 663, then TSV-049 leading space on the author in record 1609.",
+    "anchors": [
+      [
+        0,
+        1,
+        "title"
+      ],
+      [
+        0,
+        2,
+        "author"
+      ],
+      [
+        662,
+        1,
+        "EAST AND WEST,  by Somerset Maugham. (Doubleday, Doran.) "
+      ],
+      [
+        662,
+        2,
+        ""
+      ],
+      [
+        1608,
+        1,
+        "INVASION"
+      ],
+      [
+        1608,
+        2,
+        " Maxence van der Meersch"
+      ]
+    ],
+    "row_count": 7432,
+    "row_widths": {
+      "0": 8,
+      "662": 8,
+      "1608": 8
+    }
+  }
+}

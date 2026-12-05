@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Folio | Document workspace</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/workspace.js"></script>
+</head>
+<body>
+  <header><div class="shell mast"><span class="brand"><span class="mark" aria-hidden="true">≡</span> Folio</span><span class="local">Local workspace</span></div></header>
+  <main class="shell">
+    <h1>Document workspace</h1>
+    <p class="intro">Convert a file into one AI-ready document with its text, structure and formatting.</p>
+    <div class="layout">
+      <section class="panel source">
+        <h2>Source document</h2>
+        <label id="drop" class="drop">
+          <input id="file" type="file">
+          <span class="paper" aria-hidden="true">+</span>
+          <strong>Choose a document</strong>
+          <span>or drop it here</span>
+        </label>
+        <p class="hint">Format is detected automatically. PDFs, XLSX workbooks and images can be up to 256 MiB. Other files can be up to 20 MiB.</p>
+        <div class="selected"><span>Selected file</span><strong id="filename">No file selected</strong></div>
+        <button class="primary" id="convert" disabled>Convert document</button>
+        <button class="sample" id="sample">Try a Word sample</button>
+      </section>
+      <section class="panel output" aria-labelledby="outputTitle">
+        <div class="top"><h2 id="outputTitle">Conversion output</h2><div class="exports"><button id="download" disabled>Download AI-ready JSON</button><button id="downloadHtml" disabled>Save HTML preview</button></div></div>
+        <div class="views" aria-label="Output view"><button aria-pressed="true" data-view="document">Document</button><button aria-pressed="false" data-view="elements">Elements</button><button aria-pressed="false" data-view="json">JSON</button></div>
+        <p id="status" role="status"></p>
+        <div id="results"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

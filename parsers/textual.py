@@ -1,0 +1,511 @@
+import csv
+import io
+import json
+import re
+
+from bs4 import BeautifulSoup, NavigableString, Tag
+from defusedxml import ElementTree as ET
+from markdown_it import MarkdownIt
+from .rtf import rtf_elements
+
+from .common import ParseError, decode, delimiter, table
+from .formatting import formatted, run
+
+MARKDOWN = MarkdownIt("commonmark", {"html": True}).enable(["table", "strikethrough"])
+
+
+def html_run(node, text):
+    tags = {"b": "bold", "strong": "bold", "i": "italic", "em": "italic", "strike": "strikethrough",
+            "s": "strikethrough", "del": "deletion", "ins": "insertion", "u": "underline",
+            "sup": "superscript", "sub": "subscript", "mark": "highlight", "code": "code"}
+    marks = set()
+    extra = {}
+    for parent in reversed(list(node.parents)):
+        if parent.name in tags:
+            marks.add(tags[parent.name])
+        if parent.name == "a" and parent.get("href"):
+            extra["href"] = parent["href"]
+        style = parent.get("style", "").lower()
+        if re.search(r"font-weight\s*:\s*(?:bold(?:er)?|[6-9]00)\b", style):
+            marks.add("bold")
+        elif re.search(r"font-weight\s*:\s*(?:normal|[1-5]00)\b", style):
+            marks.discard("bold")
+        if re.search(r"font-style\s*:\s*(?:italic|oblique)\b", style):
+            marks.add("italic")
+        elif re.search(r"font-style\s*:\s*normal\b", style):
+            marks.discard("italic")
+        if re.search(r"text-decoration(?:-line)?\s*:[^;]*\bunderline\b", style):
+            marks.add("underline")
+        if re.search(r"text-decoration(?:-line)?\s*:[^;]*\bline-through\b", style):
+            marks.add("strikethrough")
+    return run(text, marks, **extra)
+
+
+def html_block(runs):
+    # Collapse HTML layout whitespace without shifting style boundaries.
+    clean = []
+    space = True
+    for r in runs:
+        if r.get("break"):
+            clean.append(run("\n"))
+            space = True
+            continue
+        text = re.sub(r"[ \t\r\n\f]+", " ", r["text"])
+        if space:
+            text = text.lstrip(" ")
+        if text:
+            clean.append({**r, "text": text})
+            space = text.endswith(" ")
+    if clean:
+        clean[-1]["text"] = clean[-1]["text"].rstrip(" ")
+        if not clean[-1]["text"]:
+            clean.pop()
+    return formatted(clean)
+
+
+def html_content(node, preserve_space=False):
+    runs = []
+    for child in node.descendants:
+        if type(child) is NavigableString:
+            runs.append(html_run(child, str(child)))
+        elif isinstance(child, Tag) and child.name == "br":
+            runs.append({"break": True})
+        elif isinstance(child, Tag) and child.name in {"p", "li", "td"} and runs:
+            runs.append(run(" "))
+    if preserve_space:
+        return formatted([run("\n") if r.get("break") else r for r in runs])
+    return html_block(runs)
+
+
+def restore_ppt_layout(body, layout, soup):
+    """Use native slide data to restore facts omitted from Tika's XHTML."""
+    def normalized(text):
+        return " ".join(text.split())
+
+    order = [normalized(text) for text in layout.get("groupedOrder", [])]
+    if order and len(set(order)) == len(order):
+        children = body.find_all(recursive=False)
+        rendered = {normalized(node.get_text()): node for node in children if node.name == "p"}
+        # Tika can emit top-level boxes ahead of all grouped boxes. Reorder only
+        # when the native labels identify every rendered block unambiguously.
+        if len(children) == len(rendered) == len(order) and rendered.keys() == set(order):
+            for text in order:
+                body.append(rendered[text].extract())
+
+    for lines in layout.get("wrapped", []):
+        siblings = body.find_all(recursive=False)
+        expected = [normalized(line) for line in lines]
+        matches = []
+        for i, first in enumerate(siblings):
+            if first.name != "p" or normalized(first.get_text()) != expected[0]:
+                continue
+            group = siblings[i:i+len(lines)]
+            if all(p.name == "p" for p in group) and [normalized(p.get_text()) for p in group] == expected:
+                matches.append(group)
+        if len(matches) == 1:
+            first, *rest = matches[0]
+            for paragraph in rest:
+                first.append(soup.new_tag("br"))
+                for child in list(paragraph.contents):
+                    first.append(child.extract())
+                paragraph.decompose()
+
+    title = normalized(layout["title"])
+    if title:
+        candidates = [p for p in body.find_all("p", recursive=False)
+                      if normalized(p.get_text()) == title]
+        if len(candidates) == 1:
+            candidates[0].name = "folio-slide-title"
+
+    tables = body.find_all("table")
+    if len(tables) != len(layout["tables"]):
+        return
+    for node, grid in zip(tables, layout["tables"]):
+        rows = node.find_all("tr")
+        if grid is None or len(rows) != len(grid):
+            continue
+        for row, values in zip(rows, grid):
+            cells = row.find_all(["td", "th"], recursive=False)
+            if len(cells) >= len(values):
+                continue
+            # HSLF's XHTML omits blank cells. Only insert them when the
+            # surviving values agree in order, preserving the original rich cells.
+            expected = [normalized(value) for value in values]
+            if [normalized(cell.get_text()) for cell in cells] != [v for v in expected if v]:
+                continue
+            position = 0
+            for value in expected:
+                if value:
+                    position += 1
+                elif position < len(cells):
+                    cells[position].insert_before(soup.new_tag("td"))
+                else:
+                    row.append(soup.new_tag("td"))
+
+
+def html_elements(markup, format_hint=None, *, slide_layout=None):
+    table_tag = b"<table" if isinstance(markup, bytes) else "<table"
+    parser = "html5lib" if not format_hint and table_tag in markup.lower() else "html.parser"
+    soup = BeautifulSoup(markup, parser)
+    for hidden in soup.find_all(["script", "style", "template", "head", "noscript"]):
+        hidden.decompose()
+    for hidden in soup.select("[hidden]"):
+        if hidden.parent is not None:
+            hidden.decompose()
+    if format_hint in {"org","rst"}:
+        for backlink in soup.select('a[role="doc-backlink"]'):
+            backlink.decompose()
+    # Make alternatives visible to every traversal, including table cells,
+    # nested links, and headings that collect descendant text in one operation.
+    for picture in soup.find_all("img"):
+        if format_hint == "doc" and picture.get("src", "").startswith("embedded:") and picture.get("alt") == picture["src"][9:]:
+            # Tika uses its generated attachment filename as the alternative text.
+            picture.decompose()
+            continue
+        if format_hint == "org" and picture.parent.name == "figure" and "alt" not in picture.attrs:
+            picture["alt"] = picture.parent.get("alt", "")
+        if picture.parent.name == "figure" and picture.get("alt"):
+            picture.name = "folio-image-description"
+            picture.string = picture["alt"]
+        else:
+            picture.replace_with(picture.get("alt", ""))
+    pending = []
+    slide = 0
+
+    def flush():
+        content = html_block(pending)
+        pending.clear()
+        if content["text"]:
+            yield {"type": "paragraph", **content}
+
+    def walk(node):
+        nonlocal slide
+        if isinstance(node, NavigableString):
+            if type(node) is NavigableString:
+                pending.append(html_run(node, str(node)))
+            return
+        if not isinstance(node, Tag):
+            return
+        tag = node.name
+        if format_hint == "doc" and tag == "div" and "package-entry" in node.get("class", []):
+            yield from flush()
+            for child in node.children:
+                for item in walk(child):
+                    yield dict(item, part="embedded_reference")
+            for item in flush():
+                yield dict(item, part="embedded_reference")
+            return
+        if format_hint == "ppt" and tag == "folio-slide-title":
+            yield from flush()
+            yield {"type": "paragraph", "slide_role": "title", **html_content(node)}
+            return
+        if format_hint == "ppt" and tag == "div":
+            classes = node.get("class", [])
+            if "slide-comments" in classes:
+                comments = (slide_layout or {}).get(slide, {}).get("comments", [])
+                paragraphs = node.find_all(recursive=False)
+                if comments and len(paragraphs) == len(comments):
+                    rendered = [" ".join(p.stripped_strings) for p in paragraphs]
+                    native = [f'{c["author"]} ({c["initials"]}) - {c["text"]}' for c in comments]
+                    if [t.split() for t in native] == [t.split() for t in rendered]:
+                        yield from flush()
+                        for comment in comments:
+                            yield {"type": "comment", "part": "comment", "author": comment["author"],
+                                   "text": comment["text"].replace("\r\n", "\n").replace("\r", "\n")}
+                        return
+            if "slide-content" in classes and slide_layout and slide in slide_layout:
+                restore_ppt_layout(node, slide_layout[slide], soup)
+            if "notes-content" in classes or "slide-master-content" in classes:
+                yield from flush()
+                is_note = "notes-content" in classes
+                native = (slide_layout or {}).get(slide, {}).get("noteLines")
+                if is_note and native:
+                    paragraphs = [p for p in node.find_all(recursive=False) if p.get_text(strip=True)]
+                    if (all(p.name == "p" for p in paragraphs)
+                            and [" ".join(p.get_text().split()) for p in paragraphs]
+                            == [" ".join(line["text"].split()) for line in native]):
+                        for paragraph, line in zip(paragraphs, native):
+                            if line["numberField"]:
+                                paragraph.decompose()
+                def contents():
+                    for child in node.children:
+                        yield from walk(child)
+                    yield from flush()
+                for el in contents():
+                    if is_note and el["type"] == "paragraph":
+                        el = dict(el, type="speaker_notes")
+                    yield dict(el, part="speaker_notes" if is_note else "slide_master")
+                return
+        if format_hint in {"org", "rst"}:
+            if tag == "p" and node.find("a", attrs={"role":"doc-noteref"}):
+                yield from flush()
+                refs = [a.get("href") for a in node.select('a[role="doc-noteref"]')]
+                yield {"type":"paragraph", **html_content(node), "note_ref":True, "note_targets":refs}
+                return
+            admonitions = {"note", "warning", "important", "tip", "attention", "caution", "danger", "error", "hint"}
+            kinds = admonitions.intersection(node.get("class", [])) if tag == "div" else set()
+            if kinds:
+                yield from flush()
+                for child in node.children:
+                    for el in walk(child):
+                        yield dict(el, admonition=sorted(kinds)[0])
+                yield from flush()
+                return
+        if tag in {"figcaption", "folio-image-description"}:
+            yield from flush()
+            content = html_content(node)
+            if content["text"]:
+                yield {"type": "caption" if tag == "figcaption" else "paragraph", **content,
+                       **({"image_alt": True} if tag == "folio-image-description" else {})}
+            return
+        if tag == "blockquote":
+            yield from flush()
+            for child in node.children:
+                for el in walk(child):
+                    yield dict(el, quote_depth=el.get("quote_depth", 0) + 1)
+            for el in flush():
+                yield dict(el, quote_depth=1)
+            return
+        if format_hint == "doc" and tag == "div":
+            story = next((p for p in ("header", "footer") if p in node.get("class", [])), None)
+            if story:
+                yield from flush()
+                for child in node.children:
+                    for el in walk(child):
+                        yield dict(el, part=story)
+                for el in flush():
+                    yield dict(el, part=story)
+                return
+        if format_hint == "ppt" and tag == "div" and "slide" in node.get("class", []):
+            yield from flush()
+            slide += 1
+            for child in node.children:
+                for el in walk(child):
+                    yield dict(el, slide=slide)
+            return
+        if format_hint in {"xls", "xlsb"} and tag == "div":
+            title = node.find("h1", recursive=False)
+            if title is not None:
+                yield from flush()
+                for child in node.children:
+                    for el in walk(child):
+                        yield dict(el, sheet=title.get_text(strip=True))
+                return
+        if tag == "dl":
+            yield from flush()
+            label = None
+            for item in node.find_all(["dt", "dd"]):
+                if item.find_parent("dl") is not node:
+                    continue
+                content = html_content(item)
+                if item.name == "dt":
+                    if label is not None:
+                        yield {"type": "definition_term", **label}
+                    label = content
+                else:
+                    value = content.get("runs", [run(content["text"])])
+                    if label is not None:
+                        value = label.get("runs", [run(label["text"])]) + [run(": ")] + value
+                    yield {"type": "field", "label": label["text"] if label else "", **formatted(value)}
+                    label = None
+            if label is not None:
+                yield {"type": "definition_term", **label}
+            return
+        if tag == "table":
+            yield from flush()
+            caption = node.find("caption", recursive=False)
+            if caption is not None:
+                yield {"type": "caption", **html_content(caption)}
+            rows = []
+            rich, structure, nested = [], [], []
+            for row in node.find_all("tr"):
+                if row.find_parent("table") is not node:
+                    continue
+                values = []
+                for cell in row.find_all(["td", "th"], recursive=False):
+                    info = {"header": True} if cell.name == "th" else {}
+                    for key in ("rowspan", "colspan"):
+                        value = cell.get(key, "")
+                        if value.isascii() and value.isdecimal() and len(value) <= 4:
+                            info[key] = int(value)
+                    if info:
+                        structure.append({"row": len(rows), "column": len(values), **info})
+                    for sub in cell.find_all("table"):
+                        if sub.find_parent("table") is node:
+                            for item in walk(sub):
+                                if item["type"] == "table":
+                                    nested.append({"row": len(rows), "column": len(values),
+                                                   **{k: val for k, val in item.items() if k not in {"text", "type"}}})
+                    content = html_content(cell, preserve_space=format_hint in {"xls", "xlsb"})
+                    if "runs" in content:
+                        rich.append({"row": len(rows), "column": len(values), "runs": content["runs"]})
+                    values.append(content["text"])
+                rows.append(values)
+            if rows:
+                yield table(rows, **({"formatted_cells": rich} if rich else {}),
+                            **({"cell_structure": structure} if structure else {}),
+                            **({"nested_tables": nested} if nested else {}))
+            return
+        if tag == "li":
+            yield from flush()
+            depth = len(node.find_parents("li"))
+            parent_list = node.find_parent(["ul", "ol"])
+            meta = {"list_level": depth, "list_kind": parent_list.name if parent_list else "ul"}
+            checkbox = node.find("input", attrs={"type":"checkbox"})
+            if checkbox is not None and checkbox.find_parent("li") is node:
+                meta["checked"] = checkbox.has_attr("checked")
+            if node.find_parent("section", attrs={"role": "doc-endnotes"}):
+                meta.update(note_body=True, note_id=node.get("id", ""))
+            kind = "list_item"
+            runs = []
+            for child in node.descendants:
+                if child.find_parent("li") is not node:
+                    continue
+                if isinstance(child, Tag) and child.name in {"ol", "ul"}:
+                    content = html_block(runs)
+                    if content["text"]:
+                        yield {"type": kind, **meta, **content}
+                        kind = "list_continuation"
+                    runs = []
+                    yield from walk(child)
+                elif type(child) is NavigableString:
+                    runs.append(html_run(child, str(child)))
+                elif isinstance(child, Tag) and child.name == "br":
+                    runs.append({"break": True})
+                elif isinstance(child, Tag) and child.name == "p":
+                    runs.append(run(" "))
+            content = html_block(runs)
+            if content["text"]:
+                yield {"type": kind, **meta, **content}
+            return
+        if tag in {"h1", "h2", "h3", "h4", "h5", "h6", "pre"}:
+            yield from flush()
+            if tag.startswith("h"):
+                properties = {k[5:]: v for k, v in node.attrs.items() if k.startswith("data-")} if format_hint == "org" else {}
+                yield {"type": "heading", "level": int(tag[1]), **html_content(node),
+                       **({"properties":properties} if properties else {}),
+                       **({"anchor":node["id"]} if format_hint == "org" and node.get("id") else {})}
+            else:
+                runs = [html_run(c, str(c)) if type(c) is NavigableString else run("\n")
+                        for c in node.descendants if type(c) is NavigableString or isinstance(c, Tag) and c.name == "br"]
+                yield {"type": "code", **formatted(runs)}
+            return
+        if tag == "br":
+            pending.append({"break": True})
+            return
+        block = tag in {"p", "div", "section", "article", "blockquote", "body"}
+        if block:
+            yield from flush()
+        for child in node.children:
+            yield from walk(child)
+        if block:
+            yield from flush()
+    yield from walk(soup)
+    yield from flush()
+
+
+def padded_quoted_fields(text, separator):
+    """Remove padding outside quoted fields in a whitespace-tolerant CSV dialect."""
+    sep = re.escape(separator)
+    field = re.compile(r'(?P<lead>\A|'+sep+r'|\r\n|\r|\n)[ \t]*(?P<quoted>"(?:[^"]|"")*")[ \t]*(?='+sep+r'|\r|\n|\Z)')
+    # Match from field boundaries so the scanner consumes quoted multiline values together.
+    return field.sub(lambda match:match["lead"]+match["quoted"],text)
+
+
+def delimited_rows(text, separator):
+    reader = csv.reader(io.StringIO(text, newline=""), delimiter=separator, strict=True)
+    rows = []
+    try:
+        rows.extend(reader)
+    except csv.Error as exc:
+        return rows, (reader.line_num, exc)
+    return rows, None
+
+
+def parse_text(fmt, data, report):
+    if fmt == "rtf":
+        yield from rtf_elements(data, report)
+        return
+    text, encoding = decode(data)
+    if fmt == "md":
+        yield from html_elements(MARKDOWN.render(text))
+    elif fmt == "txt":
+        newline = r"(?:\r\n|\r(?!\n)|(?<!\r)\n)"
+        for block in re.split(rf"{newline}(?:[ \t]*{newline})+|\f", text):
+            if block.strip():
+                yield {"type": "paragraph", "text": block.strip("\r\n")}
+    elif fmt in {"csv", "tsv"}:
+        directive = re.match(r"sep=([,;\t|])(?:\r\n|\r|\n)", text, re.I) if fmt == "csv" else None
+        if directive:
+            sep = directive[1]
+            text = text[directive.end():]
+        else:
+            sep = "\t" if fmt == "tsv" else delimiter(text, ",")
+        rows, error = delimited_rows(text, sep)
+        if error:
+            corrected = padded_quoted_fields(text, sep)
+            if corrected != text:
+                recovered, recovery_error = delimited_rows(corrected, sep)
+                if recovery_error is None or len(recovered) >= len(rows):
+                    rows, error = recovered, recovery_error
+        if error:
+            line, exc = error
+            line += bool(directive)
+            if not rows:
+                raise ParseError("damaged", f"Delimited text is malformed at line {line}: {exc}") from exc
+            report.skip(f"Stopped at malformed record ending on line {line}: {exc}.")
+        if rows:
+            if len({len(r) for r in rows}) > 1:
+                report.warnings.append("Rows have different cell counts. Original row lengths were retained.")
+            yield table(rows, delimiter=sep, encoding=encoding)
+    elif fmt == "html":
+        yield from html_elements(text)
+    elif fmt == "jsonl":
+        def invalid_constant(token):
+            raise ValueError(token)
+
+        for number, line in enumerate(io.StringIO(text, newline=None), 1):
+            line = line.rstrip("\r\n")
+            if not line.strip():
+                continue
+            try:
+                json.loads(line, parse_float=str, parse_int=str, parse_constant=invalid_constant)
+            except (ValueError, RecursionError):
+                report.skip(f"Skipped invalid JSON on source line {number}.")
+                continue
+            yield {"type": "record", "line": number, "text": line}
+    elif fmt == "json":
+        from .json_records import records
+        yield from records(text)
+    elif fmt == "xml":
+        # Expat accepts Unicode input but cannot decode UTF-32 from bytes.
+        root = ET.fromstring(text if encoding == "utf-32" else data)
+        yield from xml_fields(root)
+
+
+def xml_fields(root):
+    def enter(node, path, inherited_space):
+        preserve = node.get("{http://www.w3.org/XML/1998/namespace}space", inherited_space)
+        meta = {"type": "field", "tag": node.tag, "xml_path": path, "attributes": dict(node.attrib)}
+        if node.text and (node.text.strip() or preserve == "preserve"):
+            yield {**meta, "text": node.text, "xml_content": "text"}
+        elif node.attrib:
+            yield {**meta, "text": json.dumps(node.attrib, ensure_ascii=False), "xml_content": "attributes"}
+        elif not len(node):
+            yield {**meta, "text": "", "xml_content": "empty"}
+        counts = {}
+        for child in node:
+            counts[child.tag] = counts.get(child.tag, 0) + 1
+            yield enter(child, f"{path}/{child.tag}[{counts[child.tag]}]", preserve)
+            if child.tail and (child.tail.strip() or preserve == "preserve"):
+                yield {"type": "paragraph", "xml_path": path, "xml_content": "tail", "text": child.tail}
+
+    stack = [enter(root, f"/{root.tag}[1]", "default")]
+    while stack:
+        item = next(stack[-1], None)
+        if item is None:
+            stack.pop()
+        elif isinstance(item, dict):
+            yield item
+        else:
+            stack.append(item)
