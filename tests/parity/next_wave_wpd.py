@@ -1,9 +1,37 @@
 """Additional native WordPerfect text and story controls."""
 
+from struct import pack
+
 from fieldwork_track import fact
 from fixtures import PairedCase
 from wp_second_producer import controls, packet
 from wp_structure_track import Document, encode, function, word
+
+
+def box(document, label, content=None, *, alternate=False):
+    """Write a WPFF DF box and its 0x41 named template, plus optional text."""
+    def sized(raw):
+        return word(len(raw)) + raw
+
+    name = label.encode("utf-16le")
+    positioning = pack("<BBBhBBBhBHBH", 0, 1, 1, 0, 0, 0, 0, 1500, 0, 4100, 0, 1800)
+    body_type = int(content is not None)
+    rendering = b"\0\1" if content is not None else b""
+    template = b"".join(map(sized, (
+        b"\0\0" + word(len(name)) + name, b"\0", positioning,
+        bytes([0, body_type, 0]) + sized(rendering), b"\0\x03\x02" + bytes(6),
+        b"\0" + sized(word(0)), b"\0" + sized(word(0)), b"\0\x03", b"\0\0",
+    )))
+    ids = [document.packet(0x41, word(0) + sized(template))]
+    overrides = word(0)
+    if content is not None:
+        ids.append(document.packet(8, pack("<HII", 1, 10, len(content)) + content))
+        text_pid_override = sized(word(0x8000) + b"\1\1")
+        overrides = word(0x2000) + sized(word(0x2000) + text_pid_override)
+    width = 0xc000 if alternate else 0xffff
+    wrapping = word(1) + pack("<HHHH", 0, width, 0, 0xffff)
+    raw = bytes(14) + sized(sized(overrides) + wrapping)
+    return function(0xdf, 1, raw, refs=ids)
 
 
 def native(key, group, probe, marker, alternate=False):
@@ -11,6 +39,7 @@ def native(key, group, probe, marker, alternate=False):
 
     document = Document()
     outside = "Pending field ticket"
+    absent = []
     if probe == 1:
         document.paragraph("Immediately prior ticket 41")
     elif probe == 6:
@@ -61,6 +90,18 @@ def native(key, group, probe, marker, alternate=False):
         document.add(strong + encode(accented[:1]) + emphasis + encode(accented[1:]) + stop_emphasis
                      + encode(" " + marker) + stop_strong + b"\xcc", accented + " " + marker)
         document.paragraph("Independent release")
+    elif group == 7:
+        document.paragraph("Before attached schedule " + marker)
+        table = Document()
+        cells = ["Witness register", "Approved 058" if alternate else "Approved 047"]
+        table.table(cells)
+        start = b"\xd4\x2b"
+        define_end = table.body.index(start)
+        first_cell = define_end + int.from_bytes(table.body[define_end+2:define_end+4], "little")
+        table.body[first_cell:first_cell] = function(0xd0, 11, word(0))
+        document.body.extend(box(document, "Schedule layout", table.body, alternate=alternate))
+        document.gold.append({"text": None, "rows": [cells], "part": "text_box"})
+        document.paragraph("After attached schedule " + marker)
     elif group == 8:
         tab = function(0xe0, 2 if alternate else 0)
         document.add(encode(marker) + tab + encode("Reviewed ... terminal") + b"\xcc", marker + " Reviewed ... terminal")
@@ -68,6 +109,12 @@ def native(key, group, probe, marker, alternate=False):
         for value in ["0047", "0058" if not alternate else "0063"]:
             field = function(0xda, 4, flags=3) + encode(value) + function(0xda, 5, flags=3)
             document.add(encode("Page " + marker + " ") + field + b"\xcc", "Page " + marker + " " + value)
+    elif group == 10:
+        label = "Archived template 58" if alternate else "Archived template 47"
+        document.body.extend(box(document, label, alternate=alternate))
+        document.paragraph("Caption: completed witness " + marker)
+        document.paragraph("Next printed declaration")
+        absent.append(label)
     else:
         for n in range(8 if not alternate else 10):
             document.story(f"Registered packet {n}")
@@ -94,7 +141,7 @@ def native(key, group, probe, marker, alternate=False):
     list(controls(document.body))
     return specimen(key, document.finish(), f"WordPerfect native control group {group+1}",
                     "WordPerfect stream and verified archived function framing",
-                    facts=[fact(**item) for item in document.gold])
+                    facts=[fact(**item) for item in document.gold], absent=absent)
 
 
 def build(key):
@@ -109,6 +156,6 @@ def build(key):
     return original
 
 
-GROUPS = (1, 2, 3, 4, 5, 6, 8, 9, 11)
+GROUPS = range(1, 12)
 RECIPES = {f"WPD-{205 + 8 * group + probe}": build
            for offset in (0, 12) for group in (base + offset for base in GROUPS) for probe in range(8)}

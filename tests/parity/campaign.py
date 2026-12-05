@@ -17,6 +17,7 @@ VERDICTS = ["matched", "reference discrepancy", "source-only pass", "AIDocPrep m
 
 
 def main(reports=None, output=BASE):
+    output = output.resolve()
     planned = {}
     for path in sorted(PLANS.glob("*.md")):
         ids = re.findall(r"^\| ([A-Z0-9]+-\d{3}) \|", path.read_text(encoding="utf-8"), re.M)

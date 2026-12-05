@@ -159,10 +159,59 @@ def styled_paragraphs(raw, data, offset):
         records = []
 
 
-def layout(data, offset):
+def section(data, start):
+    """Read a length-prefixed WP6 box field without crossing its parent."""
+    size, = struct.unpack_from("<H", data, start)
+    end = start + 2 + size
+    if end > len(data):
+        raise ValueError("Incomplete WordPerfect box field")
+    return data[start+2:end], end
+
+
+def boxed_table(data, offset, record):
+    # DF01 references the 0x41 template followed by a 0x08 text packet when
+    # its explicit text-rendering override enables a content prefix ID.
+    if record[4] & 0xc0 != 0x80 or record[5] != 2:
+        return None
+    template_id, content_id = struct.unpack_from("<HH", record, 6)
+    try:
+        native, _ = section(record[:-3], 10)
+        override_wrap, _ = section(native, 14)
+        overrides, _ = section(override_wrap, 0)
+        if overrides[:2] != b"\0\x20":
+            return None
+        content, _ = section(overrides, 2)
+        if content[:2] != b"\0\x20":
+            return None
+        text_override, _ = section(content, 2)
+        if len(text_override) < 4 or text_override[:2] != b"\0\x80" or not text_override[2] & text_override[3] & 1:
+            return None
+        template = packet(data, offset, template_id, 0x41)
+        children, = struct.unpack_from("<H", template)
+        contents, _ = section(template, 2 + children * 2)
+        position = 0
+        for _ in range(3):
+            _, position = section(contents, position)
+        settings, _ = section(contents, position)
+        if len(settings) < 3 or settings[1] != 1:
+            return None
+        body = bytes(packet_text(data, offset, content_id))
+        if len(body) > 1024 * 1024 or b"\xd4\x2a" not in body:
+            return None
+        plan = layout(data[:offset] + body, offset, boxes=False)
+    except (ValueError, IndexError, struct.error):
+        return None
+    if plan:
+        spans, order, stories, metadata = plan
+        if len(order) == 3 and isinstance(order[1], list) and not (spans[order[0]] or spans[order[2]] or stories or metadata):
+            return content_id, [[spans[cell] for cell in row] for row in order[1]]
+    return None
+
+
+def layout(data, offset, *, boxes=True):
     body = data[offset:]
     style_codes = (b"\xdd\x0a", b"\xda\x0c", b"\xd4\x34")
-    if not any(key in body for key in (b"\xd4\x2a", b"\xd6", b"\xd7", *style_codes)):
+    if not any(key in body for key in (b"\xd4\x2a", b"\xd6", b"\xd7", b"\xdf\x01", *style_codes)):
         return None
     spans, order, stories = [], [], []
     start = 0
@@ -178,6 +227,13 @@ def layout(data, offset):
         return len(spans) - 1
 
     for pos, end, group, sub in groups(body):
+        if boxes and (group, sub) == (0xdf, 1) and rows is None and (pos == start or body[pos-1] == 0xcc):
+            nested = boxed_table(data, offset, body[pos:end])
+            if nested:
+                packet_id, raw_rows = nested
+                order.append(span(body[start:pos]))
+                order.append((packet_id, offset+pos, [[span(cell) for cell in row] for row in raw_rows]))
+                start = end
         if group in (0xd6, 0xd7):
             kind = ({0:"header", 1:"header", 2:"footer", 3:"footer"} if group == 0xd6
                     else {0:"footnote", 2:"endnote"}).get(sub)
@@ -242,7 +298,7 @@ def layout(data, offset):
                     metadata[idx] = meta
         else:
             styled_order.append(item)
-    if not stories and not metadata and not any(isinstance(i, list) for i in order):
+    if not stories and not metadata and all(isinstance(i, int) for i in order):
         return None
     return spans, styled_order, stories, metadata
 
@@ -415,14 +471,20 @@ def enrich_layout(data, offset, original, folder):
                 parts = [element]
             output.extend(parts)
         else:
-            grid = [["\n".join(e["text"] for e in decoded[cell]) for cell in row] for row in item]
-            output.append(table(grid))
-            transcript.extend(value for row in grid for value in row)
+            fields = {}
+            rows = item
+            if isinstance(item, tuple):
+                packet_id, source_offset, rows = item
+                fields = {"part": "text_box", "packet_id": packet_id, "source_offset": source_offset}
+            grid = [["\n".join(e["text"] for e in decoded[cell]) for cell in row] for row in rows]
+            output.append(dict(table(grid), **fields))
+            if not fields:
+                transcript.extend(value for row in grid for value in row)
     def words(values):
         return " ".join(" ".join(values).split())
     if words(transcript) != words(e["text"] for e in original):
         return original
-    if not metadata and not any(isinstance(item, list) for item in order):
+    if not metadata and all(isinstance(item, int) for item in order):
         output = list(original)
     for kind, packet_id, pos, i, number in stories:
         fields = {"part":kind, "packet_id":packet_id, "source_offset":offset+pos}

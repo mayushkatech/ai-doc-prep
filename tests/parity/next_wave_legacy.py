@@ -58,7 +58,8 @@ def odt(key, probe, alternate, marker="Issued regional permit"):
                     '<text:change-start text:change-id="issued-ledger"/>' + revision
                     + '<text:change-end text:change-id="issued-ledger"/> after review')
     body = track + "".join(para(s) for s in lines[:1]) + recorded + "".join(para(s) for s in lines[1:])
-    facts = [fact(lines[0]), fact(visible), *[fact(s) for s in lines[1:]]]
+    facts = [fact(lines[0], count=lines.count(lines[0])), fact(visible),
+             *[fact(s, count=lines.count(s)) for s in lines[1:]]]
     return specimen(key, package("ODT", body, "", {}), "ODT accepted revision and ordinary prose",
                     "Native OpenDocument track-change markup", facts=facts, shared=[marker],
                     absent=["Withdrawn unsafe route"])

@@ -73,13 +73,14 @@ def recipes():
     from next_wave_word_holdouts import RECIPES as word_holdouts
     from next_wave_worksheet_holdouts import RECIPES as worksheet_holdouts
     from next_wave_wpd import RECIPES as wpd
+    from next_wave_wpd_holdouts import RECIPES as wpd_holdouts
 
     families = (biff, bmp, containers, delimited, doc, structured, documents, epub, gif, heic, markup, msg,
                 visual, raster, jpeg, office, legacy, odf, pdf, ppt, pptx, webp, wpd, holdouts, epub_holdouts,
                 binary_document_holdouts, binary_sheet_holdouts, bitmap_holdouts, composite_holdouts, image_holdouts,
                 mailroom_holdouts, markup_holdouts,
                 odf_holdouts, pdf_holdouts, scan_holdouts, slide_holdouts,
-                word_holdouts, worksheet_holdouts)
+                word_holdouts, worksheet_holdouts, wpd_holdouts)
     result = {key: recipe for family in families for key, recipe in family.items()}
     if len(result) != sum(map(len, families)):
         raise ValueError("New fixture recipes must have distinct planned IDs")
