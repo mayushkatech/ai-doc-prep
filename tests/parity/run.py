@@ -66,7 +66,9 @@ SOURCE_FORMATS = {"ZIP", "IPYNB", "ODS", "ODP", "XLSB", "WPD", "GIF"}
 
 
 def comparable(case):
-    if case.kind in {"fieldwork", "next-wave", "wave-405"}:
+    if case.kind == "wave-405":
+        return case.gold["native_format"].upper() not in SOURCE_FORMATS and bool(case.gold["shared"])
+    if case.kind in {"fieldwork", "next-wave"}:
         return bool(case.gold["shared"])
     return case.kind not in SOURCE_KINDS and case.id.split("-")[0] not in SOURCE_FORMATS and case.id[-3:] not in {"191", "192"}
 
