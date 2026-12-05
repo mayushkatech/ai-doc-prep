@@ -197,8 +197,9 @@ def reference_runs(source, snapshot):
         return {}
     if source.is_file():
         index = json.loads(source.read_text(encoding="utf-8"))
+        selected = set(snapshot["case_ids"])
         runs = {key: (source.parent / record["evidence"]).parent.parent
-                for key, record in index.items() if "evidence" in record}
+                for key, record in index.items() if key in selected and "evidence" in record}
     else:
         prior = json.loads((source / "environment.json").read_text(encoding="utf-8"))
         runs = dict.fromkeys(prior["case_ids"], source)
@@ -749,10 +750,10 @@ def main():
         datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:8]
     )
     snapshot = environment(args.reference_python)
-    prior_runs = reference_runs(args.reuse_reference_from, snapshot)
     snapshot["case_ids"] = ids
     if unrun:
         snapshot["unrun_case_ids"] = unrun
+    prior_runs = reference_runs(args.reuse_reference_from, snapshot)
     if args.resume:
         if json.loads((run_dir / "environment.json").read_text()) != snapshot:
             parser.error(

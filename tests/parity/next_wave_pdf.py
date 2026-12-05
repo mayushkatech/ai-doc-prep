@@ -24,7 +24,7 @@ def scan(key, group, probe, alternate):
     owner = "FREIGHT TICKET"
     sequence = labels(probe)
     memory = BytesIO()
-    document = Canvas(memory,pagesize=(540,640),invariant=1)
+    document = Canvas(memory,pagesize=(540,640),invariant=1,pdfVersion=(1,7) if group == 21 else None)
     title = "Printed working record"
     expectations, excluded, edit = [], [], None
     page = 1
@@ -44,7 +44,7 @@ def scan(key, group, probe, alternate):
     if probe in {1,6}:
         prefix = "Similar freight record" if probe==1 else "Printer proof generation"
         line(prefix,y=603)
-        mark(prefix, contains=group == 3)
+        mark(prefix, contains=group in {3, 7, 23})
     if group == 1:
         line(title,y=570)
         document.setFillColorRGB(.12 if alternate else .04,.04,.04)
@@ -87,13 +87,17 @@ def scan(key, group, probe, alternate):
         document.beginForm("nameplate", 0, 0, 215, 72)
         line(owner,x=3,y=42)
         document.endForm()
+        if group == 4:
+            document.beginForm("stamped-record", 0, 0, 215, 72)
+            document.doForm("nameplate")
+            document.endForm()
         origins = [(50,485),(294,485)] if group==4 else [(90,308)]
         for index,(x,y) in enumerate(origins,1):
             document.saveState()
             document.translate(x,y)
             if group==5:
                 document.rotate(90 if not alternate else 270)
-            document.doForm("nameplate")
+            document.doForm("stamped-record" if group == 4 else "nameplate")
             document.restoreState()
         line("Ordinary summary",y=220)
         mark(owner,count=2 if group==4 else 1,contains=True)
@@ -118,7 +122,7 @@ def scan(key, group, probe, alternate):
         line("MARGIN COPY",x=0,y=0)
         document.restoreState()
         line("Ordinary horizontal copy",x=100,y=357)
-        mark(owner)
+        mark(owner, contains=probe in {1,6}, same_element=probe in {1,6})
         mark("Ordinary horizontal copy")
         mark("MARGIN COPY", contains=True)
     elif group == 8:
@@ -270,9 +274,11 @@ def scan(key, group, probe, alternate):
         from reportlab.pdfbase import pdfmetrics
         from reportlab.pdfbase.ttfonts import TTFont
 
-        name = "ParityFixtureArial"
+        name = "ParityFixtureTahoma"
         if name not in pdfmetrics.getRegisteredFontNames():
-            pdfmetrics.registerFont(TTFont(name, str(Path("C:/Windows/Fonts/arial.ttf"))))
+            font = TTFont(name, str(Path("C:/Windows/Fonts/tahoma.ttf")))
+            assert {0x2060, 0x2011, 0x2030} <= font.face.charToGlyph.keys()
+            pdfmetrics.registerFont(font)
         code = "Référence A\u2060‑047‰" if not alternate else "Référence A\u2060‑058‰"
         document.setFont(name, 22)
         document.drawString(45, 540, code)
@@ -311,7 +317,7 @@ def scan(key, group, probe, alternate):
             writer.root_object[NameObject("/PageLabels")] = writer._add_object(tree)
     else:
         line(owner,y=540)
-        mark(owner)
+        mark(owner, contains=probe in {1,6}, same_element=probe in {1,6})
         next_page()
         bleeds = Image.new("RGB",(720,940),(253,253,252))
         raster = ImageDraw.Draw(bleeds)
@@ -322,8 +328,8 @@ def scan(key, group, probe, alternate):
         mark("LEGIBLE NEXT LEAF")
     if probe in {2,4,5,6,7} and group not in {11,20}:
         tail = f"Independent note {probe}"
-        line(tail,x=45,y=236 if group!=5 else 120)
-        if group in {16,22}:
+        line(tail,x=45,y=120 if group in {4,5} else 236)
+        if group in {7,16,22}:
             expectations.insert(len(expectations) - 1, fact(tail, page=page))
         else:
             mark(tail)
@@ -348,7 +354,8 @@ def scan(key, group, probe, alternate):
         elif group == 21:
             assert inspected.root_object["/OutputIntents"] and inspected.root_object["/Lang"] == "fr"
     if group == 23:
-        expectations.insert(1, fact("", type="page", page=2, page_status="no_readable_text"))
+        next_leaf = next(i for i, item in enumerate(expectations) if item["fields"]["page"] == 3)
+        expectations.insert(next_leaf, fact("", type="page", page=2, page_status="no_readable_text"))
     case = specimen(key,data,f"PDF native source feature group {group+1}","ReportLab and independently checked PDF structures",
                     facts=expectations,absent=excluded,shared=[text for text in [owner] if any(label["text"]==text for label in expectations)])
     return replace(case, status="partial", warning="No readable content on PDF page 2.") if group == 23 else case

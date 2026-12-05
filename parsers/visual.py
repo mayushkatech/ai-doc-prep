@@ -387,7 +387,8 @@ def lighten_reversed_bands(image):
     if sum(histogram[:60]) > .8 * area and sum(histogram[200:]) > .001 * area:
         horizontal = [gray.crop((0, y, gray.width, y + 1)).tobytes() for y in (0, gray.height - 1)]
         if all(sum(value < 55 for value in edge) >= .95 * len(edge) for edge in [*edges, *horizontal]):
-            return ImageOps.invert(image)
+            # Dark insets on a negative print are part of the background too.
+            return ImageOps.invert(gray).point(lambda value: min(255, round(value * 255 / 200))).convert("RGB")
     if sum(histogram[245:]) < .5 * area:
         return image
     dark = [max(a,b) < 55 for a,b in zip(*edges)]

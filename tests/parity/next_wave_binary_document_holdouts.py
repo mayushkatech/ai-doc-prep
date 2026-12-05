@@ -1,6 +1,7 @@
 """Separately authored Word 97 and PowerPoint print/archive specimens."""
 
 from io import BytesIO
+from struct import pack, pack_into, unpack_from
 
 from fieldwork_track import fact
 from office_track_export import desktop_export
@@ -32,10 +33,10 @@ def doc(key, number):
                 r'\par Caption: float record no 031\par Ordinary memo continuation')
         facts = [fact('Approved floating label'),fact('Caption: float record no 031'),fact('Ordinary memo continuation')]
     elif number==401:
-        from next_wave_doc import native
-
-        original = native(key,8,6,'Independent custodial plan',True)
-        return original
+        clauses = [f"Schedule parcel {index:02d}" for index in range(1, 28)]
+        clauses += ["Authorised pickup corridor 041", "Custodian sign-off follows"]
+        body = r"\par ".join(clauses)
+        facts = [fact(text) for text in clauses]
     elif number==402:
         body = r'First closeout entry\par\par\sect\sectd\sbknone New section ending\par Final check follows'
         facts = [fact('First closeout entry'),fact('New section ending'),fact('Final check follows')]
@@ -53,6 +54,17 @@ def doc(key, number):
         absent = ['PAGEREF Registered']
     raw = (r'{\rtf1\ansi\ansicpg1252\uc1 '+body+'}').encode('ascii')
     data = desktop_export(raw,'rtf','doc')
+    if number == 401:
+        from doc_piece_track import read_text, replace_streams, streams
+
+        main, table, name = streams(data)
+        offset, size = unpack_from("<II", main, 0x1a2)
+        source = read_text(main, table[offset:offset+size])
+        first = source.index("corridor")
+        proofing = pack("<IIIIHHH", 0, first + 2, first + 6, len(source), 7, 0x1c, 7)
+        pack_into("<II", main, 0x9a + 55 * 8, len(table), len(proofing))
+        table.extend(proofing)
+        data = replace_streams(data, {"WordDocument": main, name: table})
     case = specimen(key,data,'Independent recovered Word memorandum','Microsoft Word export from hand-authored RTF',
                     facts=facts,story_facts=notes,absent=absent)
     if number==402:

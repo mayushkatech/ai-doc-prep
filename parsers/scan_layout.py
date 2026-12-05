@@ -95,6 +95,30 @@ def scan_rows(gray, mask):
     return rows, graphics
 
 
+def without_registration_bars(gray, mask):
+    """Remove isolated rows of uniformly spaced, solid printing bars from OCR."""
+    output = None
+    for top, bottom in spans(mask.getprojection()[1]):
+        height = bottom - top
+        if height < 12:
+            continue
+        band = mask.crop((0, top, mask.width, bottom))
+        bars = spans(band.getprojection()[0])
+        if len(bars) < 12 or any(right-left > .35 * height for left, right in bars):
+            continue
+        intervals = [b[0]-a[0] for a, b in zip(bars, bars[1:])]
+        widths = [right-left for left, right in bars]
+        if max(intervals)-min(intervals) > 1 or max(widths)-min(widths) > 1:
+            continue
+        if any(sum(band.crop((left,0,right,height)).histogram()[1:]) < .85 * height * (right-left)
+               for left, right in bars):
+            continue
+        if output is None:
+            output = gray.copy()
+        output.paste(255, (bars[0][0], top, bars[-1][1], bottom))
+    return output
+
+
 def field_interiors(gray, mask):
     """Remove thin, closed field outlines while retaining the ink inside them."""
     output = None
@@ -270,6 +294,10 @@ def separated_layout(image, reader):
     if gray.histogram()[255] < .60 * gray.width * gray.height:
         return []
     mask = gray.point(lambda value: 255 if value < 208 else 0)
+    without_bars = without_registration_bars(gray, mask)
+    if without_bars is not None:
+        gray = without_bars
+        mask = gray.point(lambda value: 255 if value < 208 else 0)
     angle = text_angle(mask)
     if angle:
         gray = gray.rotate(angle,Image.Resampling.BICUBIC,expand=True,fillcolor=255)
@@ -285,7 +313,7 @@ def separated_layout(image, reader):
            for row in rows for left,top,right,bottom in row):
         return []
     columns = any(parallel_rows(a,b) for a,b in zip(rows,rows[1:]))
-    layout_evidence = columns or graphics or shaded or interiors is not None or bool(angle)
+    layout_evidence = columns or graphics or shaded or interiors is not None or without_bars is not None or bool(angle)
     if (not layout_evidence and len(rows)>=2 and all(len(row)==1 for row in rows)
             and max(row[0][0] for row in rows)-min(row[0][0] for row in rows)<gray.width*.04):
         tokens = [{"text":text,"bbox":box,"confidence":conf} for text,box,conf,_ in words(gray,reader,6)]

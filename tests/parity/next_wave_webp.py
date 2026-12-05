@@ -97,13 +97,13 @@ def native(key,group,probe,alternate):
         elif group==6:
             foil=render([next_value],dimensions=size).convert("RGBA")
             alpha=Image.new("L",size,0)
-            ImageDraw.Draw(alpha).rectangle((15,10,560,115),fill=255)
+            ImageDraw.Draw(alpha).rectangle((15,10,725,115),fill=255)
             foil.putalpha(alpha)
             frame2=animation_frame(foil,lossless=True,delay=129,direct=True)
         elif group==7:
             frame2=animation_frame(render([next_value],dimensions=(700,120)),lossless=False,delay=101,x=20,y=100)
         else:
-            frame2=animation_frame(render([next_value],dimensions=(601,120)),lossless=True,delay=110,x=140,y=120)
+            frame2=animation_frame(render([next_value],dimensions=(601,120)),lossless=True,delay=110,x=140,y=270)
             expected[1:]=[[2," ".join([*lines,next_value])]]
         output=background(size,frame1,frame2,color=(235,240,247,105) if group==7 else (255,255,255,0))
         if group!=10:
