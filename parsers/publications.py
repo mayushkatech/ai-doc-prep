@@ -30,7 +30,16 @@ def epub(data, report):
         manifest = {i.get("id"): i for i in package.findall("./{*}manifest/{*}item")}
         for index, ref in enumerate(package.findall("./{*}spine/{*}itemref"), 1):
             try:
-                item = manifest[ref.get("idref")]
+                item_id = ref.get("idref")
+                visited = set()
+                while item_id not in visited:
+                    visited.add(item_id)
+                    item = manifest[item_id]
+                    if item.get("media-type") in {"application/xhtml+xml", "text/html"}:
+                        break
+                    item_id = item.get("fallback")
+                    if item_id is None:
+                        break
                 path = member_path(opf, item.attrib["href"])
                 if item.get("media-type") not in {"application/xhtml+xml", "text/html"}:
                     report.skip(f"Unsupported EPUB spine item {path}.")
@@ -54,6 +63,14 @@ O, T, S, D, P = (NS[k] for k in ("office", "text", "table", "draw", "presentatio
 STYLE = "{urn:oasis:names:tc:opendocument:xmlns:style:1.0}"
 FO = "{urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0}"
 HREF = "{http://www.w3.org/1999/xlink}href"
+
+
+def od_table_rows(node):
+    for child in node:
+        if child.tag == S + "table-row":
+            yield child
+        elif child.tag in {S + "table-header-rows", S + "table-rows", S + "table-row-group"}:
+            yield from od_table_rows(child)
 
 
 def od_runs(node, styles, inherited=None, href=None, frame_text=None):
@@ -303,7 +320,38 @@ def opendocument(fmt, data, report):
                 sources = ", ".join(image.get(HREF, "") for image in frame.findall(D + "image"))
                 report.skip(f"OpenDocument image {sources or '(inline)'} had no readable text or description.")
 
+        def nested_odt_table(rows, meta):
+            table_depth = meta.get("table_depth", 0)
+            for row_number, row in enumerate(rows, 1):
+                column = 1
+                for cell in row:
+                    if cell.tag not in {S + "table-cell", S + "covered-table-cell"}:
+                        continue
+                    positioning = dict(meta, table_depth=table_depth, source_row=row_number, source_column=column)
+                    column += int(cell.get(S + "number-columns-repeated", 1))
+                    paragraphs = []
+                    for block in cell:
+                        if block.tag == S + "table":
+                            if paragraphs:
+                                yield fragment(paragraphs, positioning)
+                                paragraphs.clear()
+                            yield from walk(block, dict(meta, table_depth=table_depth + 1))
+                        elif block.tag in {T + "p", T + "h"}:
+                            paragraphs.append(block)
+                    if paragraphs:
+                        yield fragment(paragraphs, positioning)
+
+        def fragment(paragraphs, meta):
+            content = od_cell(paragraphs, styles, frame_text)
+            runs = content.get("runs", [])
+            review = [dict(match, row=0, column=0) for value in runs for match in value.get("ocr_review", [])]
+            return table([[content["text"]]], **meta,
+                         **({"formatted_cells": [{"row": 0, "column": 0, "runs": runs}]} if runs else {}),
+                         **({"ocr_review": review} if review else {}))
+
         def walk(node, meta, depth=0, list_style=None):
+            if fmt == "odt" and node.tag == T + "tracked-changes":
+                return
             if node.tag == D + "frame" and node.find(D + "image") is not None:
                 native_table = node.find(S + "table")
                 if native_table is not None:
@@ -386,8 +434,12 @@ def opendocument(fmt, data, report):
                         yield from walk(body_node, note_meta)
                 return
             if node.tag == S + "table":
+                physical_rows = list(od_table_rows(node))
+                if fmt == "odt" and any(cell.find(S + "table") is not None for row in physical_rows for cell in row):
+                    yield from nested_odt_table(physical_rows, meta)
+                    return
                 rows, rich = [], []
-                for row in node.iter(S + "table-row"):
+                for row in physical_rows:
                     values = []
                     for cell in row:
                         if cell.tag in {S + "table-cell", S + "covered-table-cell"}:

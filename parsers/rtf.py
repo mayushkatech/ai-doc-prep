@@ -14,6 +14,7 @@ PROPERTIES = {
     "deleted": "deletion", "revised": "insertion",
 }
 CONTROL = re.compile(r"\\([A-Za-z]+)(-?\d+)? ?|\\(?:'[0-9a-fA-F]{2}|.)|[{}]", re.S)
+ALTERNATE_HEADER = re.compile(r"[ \t\r\n]*(\{)\\\*[ \t\r\n]*\\ud(?![A-Za-z0-9-]) ?")
 # Neither Latin-1 bytes nor an RTF UTF-16 code unit can produce these tokens.
 BASE = 0xF0000
 EVENTS = {name: chr(BASE+i) for i, name in enumerate(("par", "cell", "row", "trowd"))}
@@ -21,6 +22,39 @@ PART = {name: chr(0x100000+i) for i, name in enumerate(
     ("header", "headerl", "headerr", "headerf", "footer", "footerl", "footerr", "footerf", "footnote", "annotation"))}
 END_PART = chr(0x100010)
 PARAGRAPH_BASE = 0xF8000
+
+
+def unicode_alternatives(source):
+    wrappers = list(re.finditer(r"\{\\upr[ \t\r\n]*(?=\{)", source))
+    if not wrappers:
+        return source
+    stack, ends = [], {}
+    for match in CONTROL.finditer(source):
+        if match[0] == "{":
+            stack.append(match.start())
+        elif match[0] == "}" and stack:
+            ends[stack.pop()] = match.end()
+    edits = []
+    for wrapper in wrappers:
+        ansi_end = ends.get(wrapper.end())
+        wrapper_end = ends.get(wrapper.start())
+        if ansi_end is None or wrapper_end is None:
+            continue
+        alternate = ALTERNATE_HEADER.match(source, ansi_end, wrapper_end)
+        if alternate is None:
+            continue
+        unicode_end = ends.get(alternate.start(1))
+        if unicode_end is None or source[unicode_end:wrapper_end - 1].strip():
+            continue
+        edits.append((wrapper.start(), alternate.end(), "{"))
+        edits.append((unicode_end - 1, wrapper_end, "}"))
+    chunks, cursor = [], 0
+    for start, end, replacement in sorted(edits):
+        if start >= cursor:
+            chunks.extend((source[cursor:start], replacement))
+            cursor = end
+    chunks.append(source[cursor:])
+    return "".join(chunks)
 
 
 def annotated(source):
@@ -165,7 +199,7 @@ def rtf_elements(data, report):
     source = data.removeprefix(b"\xef\xbb\xbf").lstrip(b" \t\r\n").decode("latin-1")
     if re.search(r"\\(?:pict|object)\b", source):
         report.skip("Embedded RTF pictures or objects were skipped.")
-    decoded, states, paragraph_states = annotated(source)
+    decoded, states, paragraph_states = annotated(unicode_alternatives(source))
     names = {marker: name for name, marker in PART.items()}
     body = []
     stack = [body]

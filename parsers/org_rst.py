@@ -12,6 +12,8 @@ from .textual import html_elements
 def outline_document(fmt, data, report):
     text, _ = decode(data)
     if fmt == "org":
+        # Leave saved fixed-width results for the normal Org block reader.
+        text = re.sub(r"(?im)^[ \t]*#\+RESULTS(?:\[[^\]\r\n]*\])?:[^\r\n]*\r?\n(?=[ \t]*: )", "\n", text)
         # Pandoc discards Org planning lines. Keep their literal contents after the
         # optional drawer so the drawer remains attached to its original headline.
         text = re.sub(

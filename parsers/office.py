@@ -51,12 +51,18 @@ def table_children(parent, *kinds):
             pending.extend(reversed(node))
 
 
+def omitted_grid_slots(row, side):
+    element = row.find(f"./{{*}}trPr/{{*}}grid{side}")
+    value = attr(element, "val", "0") if element is not None else "0"
+    return min(int(value), 16384) if value.isascii() and value.isdecimal() and len(value) <= 5 else 0
+
+
 def simple_word_table(n, part, styles, revisions, links, comments):
     rows, spans, rich, headers = [], [], [], []
     for ri, row in enumerate(table_children(n, "tr"), 1):
-        values = []
+        values = [""] * omitted_grid_slots(row, "Before")
         is_header = header_row(row)
-        for ci, cell in enumerate(table_children(row, "tc"), 1):
+        for ci, cell in enumerate(table_children(row, "tc"), len(values) + 1):
             if is_header:
                 headers.append({"row": ri-1, "column": ci-1, "header": True})
             runs = []
@@ -71,6 +77,7 @@ def simple_word_table(n, part, styles, revisions, links, comments):
             for prop in cell.findall("./{*}tcPr/*"):
                 if tag(prop) in {"gridSpan", "vMerge"}:
                     spans.append({"row": ri, "cell": ci, "kind": tag(prop), "value": attr(prop, "val", "continue")})
+        values.extend([""] * omitted_grid_slots(row, "After"))
         rows.append(values)
     if rows:
         yield table(rows, part=part, spans=spans, **({"formatted_cells": rich} if rich else {}),
@@ -88,7 +95,7 @@ def word_tables(root, part, styles, revisions, links, comments):
                 yield dict(item, table_depth=depth) if depth else item
             return
         for ri, row in enumerate(table_children(node, "tr"), 1):
-            for ci, cell in enumerate(table_children(row, "tc"), 1):
+            for ci, cell in enumerate(table_children(row, "tc"), 1 + omitted_grid_slots(row, "Before")):
                 runs = []
                 props = cell.findall("./{*}tcPr/*")
                 spans = [{"row": 1, "cell": 1, "kind": tag(p), "value": attr(p, "val", "continue")}

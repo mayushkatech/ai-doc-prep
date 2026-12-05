@@ -157,6 +157,19 @@ class TextFormats(unittest.TestCase):
 
 
 class OfficeFormats(unittest.TestCase):
+    def test_word_table_keeps_omitted_grid_slots(self):
+        ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+        data = package({"word/document.xml": f'''<w:document {ns}><w:body><w:tbl>
+          <w:tr><w:trPr><w:gridBefore w:val="1"/><w:tblHeader/></w:trPr>
+          <w:tc><w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Shift</w:t></w:r></w:p></w:tc></w:tr>
+          <w:tr><w:trPr><w:gridAfter w:val="1"/></w:trPr>
+          <w:tc><w:p><w:r><w:t>Late</w:t></w:r></w:p></w:tc></w:tr>
+          </w:tbl></w:body></w:document>'''})
+        table, = convert("shift.docx", data)["elements"]
+        self.assertEqual(table["rows"], [["", "Shift"], ["Late", ""]])
+        self.assertEqual(table["cell_structure"], [{"row": 0, "column": 1, "header": True}])
+        self.assertEqual(table["formatted_cells"][0]["column"], 1)
+
     def test_filled_picture_placeholder_uses_the_embedded_image_reader(self):
         from pptx.enum.shapes import PP_PLACEHOLDER
 
@@ -441,6 +454,49 @@ Action: delayed
             with self.subTest(name=name, data=data), self.assertRaises(ParseError) as ctx:
                 convert(name, data)
             self.assertEqual(ctx.exception.code, code)
+
+
+class PublicationFormats(unittest.TestCase):
+    def test_rtf_unicode_alternatives_keep_the_chosen_destination(self):
+        data = br"{\rtf1\ansi Before {\upr{Retired {\upr{Other}{\*\ud Hidden}}}{\*\ud \uc1\u937? Released}} after}"
+        self.assertEqual([e["text"] for e in convert("alternate.rtf", data)["elements"]], ["Before Ω Released after"])
+
+    def test_epub_fallback_chain_keeps_spine_position(self):
+        data = package({"mimetype": "application/epub+zip",
+            "META-INF/container.xml": '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+            "book.opf": '<package><manifest><item id="a" href="a.bin" media-type="application/octet-stream" fallback="b"/>'
+                        '<item id="b" href="b.bin" media-type="application/octet-stream" fallback="c"/>'
+                        '<item id="c" href="c.xhtml" media-type="application/xhtml+xml"/>'
+                        '</manifest><spine><itemref idref="a"/></spine></package>',
+            "c.xhtml": '<html><body><p>Published item</p></body></html>'})
+        result = convert("alternate.epub", data)
+        self.assertEqual(result["status"], "complete")
+        self.assertEqual([(e["text"], e["part"], e["spine_index"]) for e in result["elements"]],
+                         [("Published item", "c.xhtml", 1)])
+
+    def test_odt_omits_revision_storage_and_orders_nested_table(self):
+        ns = ' '.join(f'xmlns:{name}="urn:oasis:names:tc:opendocument:xmlns:{name}:1.0"'
+                      for name in ('office', 'text', 'table'))
+        content = f'''<office:document-content {ns}><office:body><office:text>
+          <text:tracked-changes><text:changed-region><text:deletion><text:p>Withdrawn path</text:p>
+          </text:deletion></text:changed-region></text:tracked-changes>
+          <table:table><table:table-row><table:table-cell><text:p>First check</text:p>
+          <table:table><table:table-row><table:table-cell><text:p>Inner check</text:p></table:table-cell>
+          </table:table-row></table:table><text:p>Last check</text:p></table:table-cell></table:table-row></table:table>
+          </office:text></office:body></office:document-content>'''
+        result = convert("dispatch.odt", package({"mimetype": "application/vnd.oasis.opendocument.text", "content.xml": content}))
+        self.assertEqual([(e["text"], e["table_depth"]) for e in result["elements"]],
+                         [("First check", 0), ("Inner check", 1), ("Last check", 0)])
+
+    def test_org_saved_source_result_remains_visible(self):
+        data = b"#+BEGIN_SRC text\nSubmitted form\n#+END_SRC\n\n#+RESULTS:\n: Printed receipt\n"
+        self.assertEqual([(e["type"], e["text"]) for e in convert("result.org", data)["elements"]],
+                         [("code", "Submitted form\n"), ("code", "Printed receipt\n")])
+
+    def test_rst_figure_legend_stays_separate_from_the_caption(self):
+        data = b".. figure:: scan.svg\n   :alt: Panel\n\n   Filed diagram\n\n   Printed legend\n"
+        self.assertEqual([(e["type"], e["text"]) for e in convert("filing.rst", data)["elements"]],
+                         [("paragraph", "Panel"), ("caption", "Filed diagram"), ("paragraph", "Printed legend")])
 
 
 @unittest.skipUnless(JAR.exists() and shutil.which("java"), "Install the Apache Tika compatibility runtime")

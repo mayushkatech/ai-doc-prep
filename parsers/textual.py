@@ -253,10 +253,19 @@ def html_elements(markup, format_hint=None, *, slide_layout=None):
                 return
         if tag in {"figcaption", "aidocprep-image-description"}:
             yield from flush()
+            legend = []
+            if tag == "figcaption" and format_hint == "rst":
+                first_legend = node.find("p", recursive=False)
+                if first_legend and any(str(item).strip() for item in first_legend.previous_siblings):
+                    legend = [item.extract() for item in [first_legend, *first_legend.next_siblings]]
             content = html_content(node)
             if content["text"]:
                 yield {"type": "caption" if tag == "figcaption" else "paragraph", **content,
                        **({"image_alt": True} if tag == "aidocprep-image-description" else {})}
+            for item in legend:
+                yield from walk(item)
+            if legend:
+                yield from flush()
             return
         if tag == "blockquote":
             yield from flush()

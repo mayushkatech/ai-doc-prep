@@ -78,6 +78,13 @@ def outlook(data, child, report):
                     report.skip(f"Unable to open embedded Outlook message {name}.")
                     continue
             if blob is None:
+                properties_path = [folder, "__properties_version1.0"]
+                if ole.exists(properties_path):
+                    properties = ole.openstream(properties_path).read()
+                    entries = properties[8:8 + ((len(properties) - 8) // 16) * 16]
+                    if any(tag == 0x37050003 and value == 5 for tag, _, value, _ in struct.iter_unpack("<IIII", entries)):
+                        report.skip(f"Missing embedded Outlook message {name}.")
+                        continue
                 # Embedded MAPI objects remain available in Tika's recursive result.
                 yield {"tika_attachment":name}
                 continue
