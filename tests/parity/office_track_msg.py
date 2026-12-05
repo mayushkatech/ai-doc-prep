@@ -93,7 +93,7 @@ def verify_storage(data, storages, encoding):
 
 
 def message(subject,body,*,ansi=False,headers=None,html=None,attachments=(),recipients=(),extra=None,
-            reverse_storage=False, embedded=(), alternate=False, verify=False):
+            reverse_storage=False, embedded=(), alternate=False, verify=False, recipient_positions=None):
     t=0x1e if ansi else 0x1f
     cpid = 65001 if alternate else 1252
     encoding = "utf-8" if alternate else "cp1252"
@@ -107,13 +107,19 @@ def message(subject,body,*,ansi=False,headers=None,html=None,attachments=(),reci
     head = struct.pack("<QIIIIQ",0,len(recips),count,len(recips),count,0)
     storages = [("", head, props)]
     for i,(name,email) in enumerate(recips):
-        storages.append((f"__recip_version1.0_#{i:08X}", b"\0"*8,
-                         {0x3001001f:name,0x3002001f:"SMTP",0x3003001f:email,0x39fe001f:email,0x0c150003:1,0x30000003:i}))
+        pos = i if recipient_positions is None else recipient_positions[i]
+        storages.append((f"__recip_version1.0_#{pos:08X}", b"\0"*8,
+                         {0x3001001f:name,0x3002001f:"SMTP",0x3003001f:email,0x39fe001f:email,0x0c150003:1,0x30000003:pos}))
     order = list(enumerate(attachments))
     for i,att in (reversed(order) if reverse_storage else order):
         name,content,*extra_props=att
         ap={0x37050003:1,0x0e210003:i,0x3707001f:name,0x3704001f:name[:8],0x37010102:content,0x370e001f:"application/octet-stream"}
-        if extra_props:ap.update(extra_props[0])
+        if extra_props:
+            for tag, value in extra_props[0].items():
+                if value is None:
+                    ap.pop(tag,None)
+                else:
+                    ap[tag] = value
         storages.append((f"__attach_version1.0_#{i:08X}", b"\0"*8, ap))
     for i,(name, child_subject, child_body) in enumerate(embedded, len(attachments)):
         folder = f"__attach_version1.0_#{i:08X}"

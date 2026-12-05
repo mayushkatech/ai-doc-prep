@@ -9,6 +9,7 @@ from pathlib import Path
 
 from api_cases import PLANS, ROOT
 from fieldwork_track import ids as extension_ids
+import next_wave
 from visual_track_holdout import MANIFEST, label_identity, reviewed_anchors
 
 BASE = ROOT / ".runtime/parity"
@@ -22,7 +23,7 @@ def main(reports=None, output=BASE):
         if ids != [f"{path.stem.upper()}-{i:03}" for i in range(1, 201)]:
             raise ValueError(f"Checklist is missing or repeating a row in {path}")
         planned[path.stem.upper()] = ids
-    for key in sorted(extension_ids()):
+    for key in [*sorted(extension_ids()), *next_wave.planned()]:
         fmt, number = key.split("-")
         if fmt not in planned or int(number) != len(planned[fmt]) + 1:
             raise ValueError(f"Extension is disconnected from the numbered checklist at {key}")
@@ -35,7 +36,8 @@ def main(reports=None, output=BASE):
             anchors = reviewed_anchors(key, spec["anchors"], review)
             reviewed[key] = label_identity(dict(spec, anchors=anchors))
     latest = {}
-    for report in sorted((BASE / "runs").glob("*/report.json") if reports is None else reports):
+    history = (BASE / "runs").glob("*/report.json") if reports is None else reports
+    for report in sorted({path.resolve() for path in history}, key=lambda path: path.parent.name):
         for record in json.loads(report.read_text(encoding="utf-8"))["cases"]:
             key = record["case"]
             if key not in planned.get(key.split("-")[0], []):
@@ -56,7 +58,7 @@ def main(reports=None, output=BASE):
                 if gold["kind"] != "vision-holdout" or label_identity(gold["expected"]) != reviewed[key]:
                     continue
             checks = record["aidocprep_source"] if "aidocprep_source" in record else record["folio_source"]
-            latest[key] = {"verdict": verdict, "aidocprep_pass": all(checks.values()),
+            latest[key] = {"verdict": verdict, "aidocprep_pass": bool(checks) and all(checks.values()),
                            "evidence": Path(os.path.relpath(report.parent / key / "score.json", output)).as_posix()}
     description = ("Each row counts the latest completed observation for each numbered case across runs. "
             "Receipts with source-reviewed annotations count observations that used those annotations. "
@@ -65,13 +67,14 @@ def main(reports=None, output=BASE):
             "Each row counts only the observations from this integration run. The JSON index links "
             "each case to its assertions, fixture digest and parser evidence.")
     rows = ["# Document benchmark coverage", "", description, "",
-            "| Format | Executed | AIDocPrep source pass | Matched | Reference discrepancy | Source-only pass | AIDocPrep mismatch | Blocked | Unrun | Held-out executed |",
-            "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+            "| Format | Executed | AIDocPrep source pass | Matched | Reference discrepancy | Source-only pass | AIDocPrep mismatch | Blocked | Unrun | Original holdouts executed | New holdouts executed |",
+            "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     def row(name, keys):
         seen = [k for k in keys if k in latest]
         counts = Counter(latest[k]["verdict"] for k in seen)
         numbers = [len(seen), sum(latest[k]["aidocprep_pass"] for k in seen), *(counts[v] for v in VERDICTS),
-                   len(keys)-len(seen), sum(193 <= int(k[-3:]) <= 200 for k in seen)]
+                   len(keys)-len(seen), sum(193 <= int(k[-3:]) <= 200 for k in seen),
+                   sum(next_wave.HOLDOUT_FIRST <= int(k[-3:]) <= next_wave.LAST for k in seen)]
         return "| " + " | ".join([name, *map(str,numbers)]) + " |"
     rows.append(row("**Total**", [k for ids in planned.values() for k in ids]))
     rows.extend(row(fmt, ids) for fmt,ids in planned.items())

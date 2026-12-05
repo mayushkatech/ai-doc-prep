@@ -35,7 +35,33 @@ $env:HF_HUB_OFFLINE = '1'
 
 Calibration succeeds when the four cases produce evidence and all negative controls behave as expected. Comparison batches return a nonzero exit code for a reference discrepancy, a blocked comparison or a AIDocPrep mismatch. The `--pilot` option selects the original 60 IDs. Format and range selectors execute the authored cases within the interval. `--extension` selects the 140 added cases. Coverage spans 7,140 IDs across 35 formats, with held-out cases counted at IDs 193–200.
 
-## Inspect and resume
+## Select cases 205–404
+
+The follow-on campaign allocates 200 cases to each of the same 35 formats. IDs
+205–396 are development cases and IDs 397–404 are reserved holdouts. The earlier
+`--extension` selector still runs IDs 201–204. The source conditions and expected
+results are specified in the [205–404 checklists](next-checklists).
+
+~~~powershell
+.\.venv\Scripts\python.exe tests/parity/run.py --next-200 --list-cases
+.\.venv\Scripts\python.exe tests/parity/run.py --format csv --range 205-396
+.\.venv\Scripts\python.exe tests/parity/run.py --format csv --range 397-404
+~~~
+
+`--list-cases` prints the planned selection without preparing documents or starting the
+HTTP service. A planned ID without an authored fixture remains unrun. Format range
+runs retain the list of unrun IDs alongside their live observations.
+
+Each new observation records the upload filename and endpoint. Workspace observations
+retain the multipart response and score both full exports and the bounded preview.
+Frozen replay verifies input and source-label digests and uses the recorded request.
+A replay can be audited against its accepted source index.
+
+~~~powershell
+.\.venv\Scripts\python.exe tests/parity/audit_campaign.py <replay-campaign.json> <frozen-campaign.json>
+~~~
+
+## Evidence and resume
 
 The first printed line gives the evidence directory under .runtime/parity/runs. Each case directory contains the frozen input, gold.json, the AIDocPrep response with HTTP status, timing and assertion results. Comparable cases also have reference.json containing the observed automatic route, direct partition options, raw elements or error, and duration. Source-only cases cover ZIP behavior and the HTTP failure contract. Report.json gives per-case verdicts and comparator fault checks. Environment.json identifies the software and assets used.
 

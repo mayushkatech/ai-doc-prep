@@ -19,6 +19,8 @@ import traceback
 from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
+from email import policy
+from email.parser import BytesParser
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from urllib.error import HTTPError
@@ -42,6 +44,7 @@ import json_cases
 import notebook_cases
 import mail_track_native
 import holdouts
+import next_wave
 
 
 def additional_tracks():
@@ -62,7 +65,7 @@ SOURCE_FORMATS = {"ZIP", "IPYNB", "ODS", "ODP", "XLSB", "WPD", "GIF"}
 
 
 def comparable(case):
-    if case.kind == "fieldwork":
+    if case.kind in {"fieldwork", "next-wave"}:
         return bool(case.gold["shared"])
     return case.kind not in SOURCE_KINDS and case.id.split("-")[0] not in SOURCE_FORMATS and case.id[-3:] not in {"191", "192"}
 
@@ -151,7 +154,8 @@ def frozen_case(key, evidence):
     """Restore the recorded upload and label, including every paired request."""
     result = json.loads(evidence.read_bytes())
     parts = {}
-    artifacts = {"aidocprep.json", "folio.json", "reference.json", "observation.json", "gold.json", "score.json"}
+    artifacts = {"aidocprep.json", "folio.json", "reference.json", "observation.json",
+                 "gold.json", "score.json", "workspace.mime"}
     for label, scorecard in result.get("specimens", {"":result}).items():
         folder = evidence.parent / label
         saved = folder/"gold.json"
@@ -159,14 +163,22 @@ def frozen_case(key, evidence):
         if sha(saved) != scorecard["gold_sha256"] or sha(source) != scorecard["input_sha256"]:
             raise ValueError(f"Frozen input or label changed for {key}/{label}")
         gold = json.loads(saved.read_bytes())
+        request = scorecard.get("request", {"filename": source.name,
+                                           "endpoint": "convert" if label == "preview" else "document"})
+        if request["filename"] != source.name or request["endpoint"] not in {"document", "convert", "workspace"}:
+            raise ValueError(f"Frozen request is invalid for {key}/{label}")
+        if "request" in scorecard:
+            observation = json.loads((folder / "observation.json").read_bytes())
+            if observation.get("request") != request:
+                raise ValueError(f"Frozen request does not match the observation for {key}/{label}")
         parts[label] = Case(key, source.read_bytes(), gold["kind"], gold["expected"], gold["status"],
-                            gold["warning"], source.name, "convert" if label=="preview" else "document",
+                            gold["warning"], request["filename"], request["endpoint"],
                             gold.get("producer",""))
     return parts[""] if "" in parts else PairedCase(key, parts)
 
 
 def reference_identity(snapshot):
-    excluded = {"case_ids", "source_hashes", "aidocprep_photo_ocr", "folio_photo_ocr"}
+    excluded = {"case_ids", "unrun_case_ids", "source_hashes", "aidocprep_photo_ocr", "folio_photo_ocr"}
     identity = {k: v for k, v in snapshot.items() if k not in excluded}
     identity["source_hashes"] = {k: v for k, v in snapshot["source_hashes"].items()
                                  if k.endswith(("/reference.py", "/reference.lock", ".traineddata"))}
@@ -204,7 +216,7 @@ def service():
             thread.join()
 
 
-def submit(url, case):
+def submit(url, case, *, workspace_artifact=None):
     url = url.rsplit("/", 1)[0] + "/" + case.endpoint
     query = "?" + urlencode({"name": case.name})
     if case.kind == "api-error" and "length" in case.gold:
@@ -230,6 +242,24 @@ def submit(url, case):
     except HTTPError as exc:
         response = exc
     with response:
+        if case.endpoint == "workspace" and response.status == 200:
+            header = f"Content-Type: {response.headers['Content-Type']}\r\nMIME-Version: 1.0\r\n\r\n"
+            raw = header.encode("ascii") + response.read()
+            if workspace_artifact is not None:
+                workspace_artifact.write_bytes(raw)
+            message = BytesParser(policy=policy.default).parsebytes(raw)
+            parts = {}
+            for part in message.iter_parts():
+                name = part.get_param("name", header="content-disposition")
+                if name in parts:
+                    raise ValueError(f"Duplicate workspace part {name}")
+                parts[name] = part.get_payload(decode=True)
+            if parts.keys() != {"preview", "document", "html"}:
+                raise ValueError("The workspace did not return its three named parts")
+            return response.status, {
+                **json.loads(parts["document"]),
+                "workspace": {"preview": json.loads(parts["preview"]), "html": parts["html"].decode("utf-8")},
+            }
         return response.status, json.load(response)
 
 
@@ -283,6 +313,8 @@ def region(element, reference):
 
 def checks(case, data, reference=False):
     elements = data.get("elements", [])
+    if case.kind == "next-wave":
+        return next_wave.check(case, data, reference)
     if case.kind == "fieldwork":
         return fieldwork_track.check(case, elements, reference)
     if case.kind == "doc-story":
@@ -433,13 +465,16 @@ def checks(case, data, reference=False):
 def score(case, aidocprep, ref):
     local = checks(case, aidocprep)
     local["status"] = aidocprep.get("status") == case.status
-    if case.kind not in {"error", "api-error", "jsonl-error"}:
+    wave_error = case.kind == "next-wave" and "error" in case.gold
+    if case.kind not in {"error", "api-error", "jsonl-error"} and not wave_error:
         suffix = case.name.rsplit(".", 1)[-1]
-        if case.kind.startswith("heldout-") or case.kind == "fieldwork":
+        if case.kind.startswith("heldout-") or case.kind in {"fieldwork", "next-wave"}:
             suffix = case.id.split("-")[0].lower()
         expected_format = case.gold["format"] if case.kind in {"api-routing","api-depth"} else {"ndjson":"jsonl"}.get(suffix,suffix)
+        if case.kind == "next-wave":
+            expected_format = case.gold.get("format", expected_format)
         observed_format = aidocprep.get("format")
-        if case.id.startswith("WPD-") and case.kind not in {"api-routing","api-depth","wrapped"} and suffix!="zip":
+        if case.id.startswith("WPD-") and case.kind not in {"api-routing","api-depth","wrapped"} and expected_format != "zip":
             expected_format = "application/vnd.wordperfect"
             observed_format = (observed_format or "").split(";",1)[0]
         local["response"] = (
@@ -447,7 +482,8 @@ def score(case, aidocprep, ref):
             and observed_format == expected_format
         )
         local["schema"] = SCHEMA.is_valid(
-            {k: v for k, v in aidocprep.items() if k != "http_status" and not (case.endpoint == "convert" and k == "document_html")}
+            {k: v for k, v in aidocprep.items()
+             if k != "http_status" and (case.endpoint, k) not in {("convert", "document_html"), ("workspace", "workspace")}}
         )
         local["IDs"] = bool(aidocprep.get("elements")) and all(
             e.get("id") == f"e{i}" for i, e in enumerate(aidocprep["elements"], 1)
@@ -534,7 +570,9 @@ def main():
     select.add_argument("--calibrate", action="store_true")
     select.add_argument("--authored", action="store_true")
     select.add_argument("--all", action="store_true", help="Replay the full numbered campaign")
-    select.add_argument("--extension", action="store_true", help="Run all cases added beyond ID 200")
+    select.add_argument("--extension", action="store_true", help="Run the 201–204 expansion")
+    select.add_argument("--next-200", action="store_true", help="Select cases 205–404 across all formats")
+    parser.add_argument("--list-cases", action="store_true", help="Print selected IDs without preparing fixtures")
     parser.add_argument("--report", action="store_true", help="Write the coverage report after the run")
     parser.add_argument("--reuse-reference-from", type=Path,
                         help="Use successful reference outputs from an identically configured run on identical inputs")
@@ -561,6 +599,11 @@ def main():
     )
     args = parser.parse_args()
     frozen = json.loads(args.frozen_from.read_bytes()) if args.frozen_from else {}
+    planned_wave = set(next_wave.planned())
+    if args.all and args.list_cases:
+        original = {f"{fmt}-{number:03}" for fmt in api_cases.FORMATS for number in range(1, 205)}
+        print("\n".join(sorted(frozen or original | planned_wave)))
+        return 0
     if args.all:
         import campaign
         batch = BASE / "integrations" / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:8])
@@ -607,13 +650,15 @@ def main():
     tracks = {key: module for module in additional_tracks() for key in module.ids()}
     heldout = holdouts.annotations()
     available = frozen.keys() if args.frozen_from else (
-        cases.keys() | api_ids | literal_ids | export_ids | plain_ids | tracks.keys() | heldout.keys()
+        cases.keys() | api_ids | literal_ids | export_ids | plain_ids | tracks.keys() | heldout.keys() | next_wave.recipes().keys()
     )
     ids = args.case or (CALIBRATION if args.calibrate else sorted(available))
     if args.literals:
         ids = sorted(literal_ids)
     if args.extension:
         ids = sorted(fieldwork_track.ids())
+    if args.next_200:
+        ids = sorted(planned_wave & frozen.keys() if args.frozen_from else planned_wave)
     if args.exports:
         ids = sorted(export_ids)
     if args.api_boundaries:
@@ -627,6 +672,8 @@ def main():
     if args.interval and not args.format:
         parser.error("--range requires --format")
     if args.format:
+        if not args.frozen_from and (args.interval or args.list_cases):
+            ids = sorted(set(ids) | planned_wave)
         highest = max((int(key.rsplit("-", 1)[1]) for key in ids
                        if key.startswith(args.format + "-")), default=0)
         if not highest:
@@ -644,6 +691,20 @@ def main():
         ]
         if not ids:
             parser.error("No authored cases in that format and interval")
+    unknown = set(ids) - set(available) - planned_wave
+    if unknown:
+        parser.error("Unknown case: " + ", ".join(sorted(unknown)))
+    if len(set(ids)) != len(ids):
+        parser.error("A case may be selected only once")
+    if args.list_cases:
+        print("\n".join(ids))
+        return 0
+    unrun = sorted(set(ids) - set(available))
+    ids = [key for key in ids if key in available]
+    if unrun:
+        print(f"{len(unrun)} selected IDs have no authored fixture; they remain unrun.", flush=True)
+    if not ids:
+        return 1
     seeds, authoring_errors = {}, {}
     def prepare(key):
         if args.frozen_from:
@@ -662,6 +723,8 @@ def main():
             cases[key] = tracks[key].build(key)
         if key in heldout and key not in cases:
             cases[key] = holdouts.build(key,heldout[key])
+        if key in planned_wave:
+            cases[key] = next_wave.build(key)
     for key in ids:
         try:
             prepare(key)
@@ -677,6 +740,8 @@ def main():
     snapshot = environment(args.reference_python)
     prior_runs = reference_runs(args.reuse_reference_from, snapshot)
     snapshot["case_ids"] = ids
+    if unrun:
+        snapshot["unrun_case_ids"] = unrun
     if args.resume:
         if json.loads((run_dir / "environment.json").read_text()) != snapshot:
             parser.error(
@@ -710,6 +775,7 @@ def main():
             }
             if case.producer:
                 gold["producer"] = case.producer
+            request = {"filename": case.name, "endpoint": case.endpoint}
             if path.exists() and path.read_bytes() != case.data:
                 parser.error("Fixture changed for " + key)
             if (folder / "gold.json").exists() and json.loads(
@@ -719,9 +785,10 @@ def main():
             path.write_bytes(case.data)
             write_json(folder / "gold.json", gold)
             if (folder / "observation.json").exists():
-                seconds = json.loads((folder / "observation.json").read_text())[
-                    "aidocprep_seconds"
-                ]
+                observation = json.loads((folder / "observation.json").read_text())
+                if observation.get("request", request) != request:
+                    parser.error("Request changed for " + key)
+                seconds = observation["aidocprep_seconds"]
                 aidocprep = json.loads((folder / "aidocprep.json").read_text())
             else:
                 start = time.monotonic()
@@ -730,24 +797,32 @@ def main():
                 elif case.id == "HEIC-178":
                     from visual_track import submit_without_heic
                     code, aidocprep = submit_without_heic(case)
+                elif case.endpoint == "workspace":
+                    code, aidocprep = submit(url, case, workspace_artifact=folder / "workspace.mime")
                 else:
                     code, aidocprep = submit(url, case)
                 aidocprep["http_status"] = code
                 seconds = round(time.monotonic() - start, 3)
                 write_json(folder / "aidocprep.json", aidocprep)
-                write_json(folder / "observation.json", {"aidocprep_seconds": seconds})
+                write_json(folder / "observation.json", {"aidocprep_seconds": seconds, "request": request})
             results[key] = aidocprep
             outcomes[key] = {
                 "case": key,
                 "input_sha256": sha(path),
                 "gold_sha256": sha(folder / "gold.json"),
                 "aidocprep_seconds": seconds,
+                "request": request,
             }
             old = prior_runs.get(case.id)
             if old and comparable(case) and not (folder / "reference.json").exists():
                 prior_file = old / key / case.name
                 prior_result = old / key / "reference.json"
-                if prior_file.is_file() and prior_result.is_file() and sha(prior_file) == outcomes[key]["input_sha256"]:
+                prior_score = old / key / "score.json"
+                prior_request = {"filename": case.name, "endpoint": "convert" if key.endswith("/preview") else "document"}
+                if prior_score.is_file():
+                    prior_request = json.loads(prior_score.read_bytes()).get("request", prior_request)
+                if (prior_request == request and prior_file.is_file() and prior_result.is_file()
+                        and sha(prior_file) == outcomes[key]["input_sha256"]):
                     cached = json.loads(prior_result.read_text(encoding="utf-8"))
                     if "elements" in cached and not cached.get("error") and not cached.get("setup_error"):
                         shutil.copyfile(prior_result, folder / "reference.json")
@@ -805,11 +880,14 @@ def main():
         verdict = next(v for v in ("AIDocPrep mismatch", "blocked", "reference discrepancy", "matched", "source-only pass") if v in verdicts)
         combined = {"case": key, "verdict": verdict, "specimens": parts,
                     "aidocprep_source": {label: all(p["aidocprep_source"].values()) for label, p in parts.items()}}
-        if key.endswith("-192"):
+        if key.endswith("-192") or {"canonical", "convert"} <= parts.keys():
+            full = "preview" if key.endswith("-192") else "convert"
             first = results[f"{key}/canonical"]
-            second = dict(results[f"{key}/preview"])
+            second = dict(results[f"{key}/{full}"])
             html = second.pop("document_html", None)
-            combined["aidocprep_source"]["full exports agree"] = bool(html) and first == second
+            combined["aidocprep_source"]["full exports agree"] = first == second and (
+                bool(html) or first.get("status") == "failed"
+            )
             if not all(combined["aidocprep_source"].values()):
                 combined["verdict"] = "AIDocPrep mismatch"
         summary.append(combined)
@@ -819,6 +897,8 @@ def main():
         "fault_checks": controls,
         "environment": "environment.json",
     }
+    if unrun:
+        report["unrun"] = unrun
     write_json(run_dir / "report.json", report)
     if args.report:
         import campaign
@@ -835,7 +915,7 @@ def main():
         )
         return 0 if calibrated else 1
     return int(
-        bool(authoring_errors) or not all(controls.values())
+        bool(authoring_errors or unrun) or not all(controls.values())
         or any(
             v["verdict"] not in {"source-only pass", "matched"}
             for v in summary
