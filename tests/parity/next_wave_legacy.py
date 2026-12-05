@@ -253,7 +253,7 @@ def xlsb(key, probe, alternate, marker=None):
                     "SheetJS workbook with verified BIFF12 blank record", grid=grid.facts("XLSB"))
 
 
-def ppt(key, probe, alternate, marker="Receipt Final"):
+def ppt(key, probe, alternate, marker="Receipt Final", *, source_override=None, context=None):
     import olefile
     from doc_piece_track import replace_streams
     from markup_track_ppt import b64, encode
@@ -262,7 +262,7 @@ def ppt(key, probe, alternate, marker="Receipt Final"):
 
     stages = ["Receipt Alpha", "Receipt Bravo", marker]
     original = stages[0]
-    other_text = "Context area " + str(probe)
+    other_text = context or "Context area " + str(probe)
     shape = lambda value: "\np\t" + b64(value)
     recipe = "slide" + shape(original) + shape(other_text)
     if probe == 1:
@@ -277,7 +277,7 @@ def ppt(key, probe, alternate, marker="Receipt Final"):
         recipe = "slide" + "".join(shape(f"Storage register {i:02}") for i in range(1, 29)) + shape(original) + shape(other_text)
     elif probe == 7:
         recipe += "\nslide" + shape(original)
-    data = encode(recipe)
+    data = encode(recipe) if source_override is None else source_override
     with olefile.OleFileIO(BytesIO(data)) as compound:
         stream = bytearray(compound.openstream("PowerPoint Document").read())
         user = bytearray(compound.openstream("Current User").read())

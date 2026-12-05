@@ -121,13 +121,13 @@ def message(subject,body,*,ansi=False,headers=None,html=None,attachments=(),reci
                 else:
                     ap[tag] = value
         storages.append((f"__attach_version1.0_#{i:08X}", b"\0"*8, ap))
-    for i,(name, child_subject, child_body) in enumerate(embedded, len(attachments)):
+    for i,(name, child_subject, child_body, *details) in enumerate(embedded, len(attachments)):
         folder = f"__attach_version1.0_#{i:08X}"
         storages.append((folder, b"\0"*8, {0x37050003:5,0x0e210003:i,0x3707001f:name,
                                            0x3704001f:name,0x3701000d:0}))
         storages.append((folder+"/__substg1.0_3701000D", b"\0"*24,
                          {0x001a001f:"IPM.Note",0x0037001f:child_subject,0x1000001f:child_body,
-                          0x0c1a001f:"Ledger sender",0x0c1f001f:"ledger@example.org"}))
+                          0x0c1a001f:details[0] if details else "Ledger sender",0x0c1f001f:"ledger@example.org"}))
     data = poi_message(storages, encoding) if alternate else compound_message(storages)
     if verify:
         verify_storage(data, storages, encoding)

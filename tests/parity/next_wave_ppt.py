@@ -8,6 +8,38 @@ from office_track_export import desktop_export
 from pilot import stable_package
 
 
+def chart_deck(key, group, probe, marker, alternate):
+    from base64 import b64encode
+    from deck_native_track import bitmap, graph_object
+    from markup_track_ppt import b64, encode
+    from next_wave import specimen
+
+    native_slot = ("Hold" if alternate else "Dock") + marker.rsplit(" ",1)[-1]
+    chart, data = graph_object(native_slot)
+    object_label = data[1][0]
+    preview = "CLOSED PROOF 061"
+    recipe = ["slide"]
+    facts = []
+    if probe in {1, 6}:
+        lead = "Earlier register 041" if probe == 1 else "L" * 4040
+        recipe.append("p\t" + b64(lead))
+        facts.append(fact(lead, slide=1))
+    if group == 5:
+        facts.append(fact(preview, contains=True, slide=1, part="object_preview"))
+    attachment = bitmap(preview if group == 5 else None)
+    recipe.append("graph\t" + b64encode(chart).decode() + "\t" + b64encode(attachment).decode())
+    facts.append(fact(rows=data, part="chart_datasheet", slide=1))
+    recipe.extend(["slide", "title\t" + b64(object_label)])
+    facts.append(fact(object_label, slide=2))
+    if probe in {2,4,5,7}:
+        label = f"Regular handoff {probe}"
+        recipe.append("p\t" + b64(label))
+        facts.append(fact(label, slide=2))
+    encoded = encode("\n".join(recipe))
+    return specimen(key, encoded, "Legacy deck retains distinct chart and slide text", "HSLF native chart and labelled preview",
+                    facts=facts, shared=[object_label])
+
+
 def native(key, group, probe, marker, alternate=False):
     from PIL import Image, ImageDraw, ImageFont
     from pptx import Presentation
@@ -15,6 +47,8 @@ def native(key, group, probe, marker, alternate=False):
     from pptx.util import Inches
     from next_wave import specimen
 
+    if group in {1, 5}:
+        return chart_deck(key, group, probe, marker, alternate)
     deck = Presentation()
     blank = deck.slide_layouts[6]
     slide = deck.slides.add_slide(blank)
@@ -55,6 +89,22 @@ def native(key, group, probe, marker, alternate=False):
         following.placeholders[1].text = "Local body on slide two"
         facts.extend([fact(marker, slide=1), fact("Local body on slide two", slide=len(deck.slides)),
                       fact("General master routing", slide=len(deck.slides))])
+    elif group == 4:
+        from pptx.oxml import parse_xml
+
+        box(slide, marker, 1)
+        note = slide.notes_slide.notes_text_frame.paragraphs[0]
+        note.clear()
+        note.add_run().text = "Résumé "
+        xml = 'http://schemas.openxmlformats.org/drawingml/2006/main'
+        date_field = (2,"datetime2","May 13") if alternate else (2,"datetime1","13 May")
+        for identity, kind, value in [(1,"slidenum","1"),date_field]:
+            timestamp = (f'<a:fld xmlns:a="{xml}" id="{{00000000-0000-0000-0000-{identity:012d}}}" '
+                         f'type="{kind}"><a:rPr/><a:t>{value}</a:t></a:fld>')
+            note._p.append(parse_xml(timestamp))
+            note.add_run().text = " / " if identity == 1 else " restored"
+        facts += [fact(marker,slide=1), fact("Résumé",contains=True,slide=1,type="speaker_notes"),
+                  fact("restored",contains=True,same_element=True,slide=1,type="speaker_notes")]
     elif group == 6:
         table = slide.shapes.add_table(3, 2, Inches(.75), Inches(1.75), Inches(6), Inches(2)).table
         table.cell(0, 0).text = marker
@@ -135,6 +185,6 @@ def build(key):
     return original
 
 
-GROUPS = (2, 3, 6, 7, 8, 9, 10, 11)
+GROUPS = range(1, 12)
 RECIPES = {f"PPT-{205+8*(group + offset)+probe}": build
            for offset in (0, 12) for group in GROUPS for probe in range(8)}

@@ -9,7 +9,7 @@ from fixtures import PairedCase
 from office_track_sheets import Grid
 
 
-def biff8(key, group, probe, alternate, marker):
+def biff8(key, group, probe, alternate, marker, *, heldout_sheets=False):
     import olefile
     import xlrd
     import xlwt
@@ -108,6 +108,12 @@ def biff8(key, group, probe, alternate, marker):
         peer = workbook.add_sheet(linked_sheet)
         peer.write(1, 1, "Independent local control")
         expected.cell(linked_sheet, 2, 2, "Independent local control")
+        if heldout_sheets:
+            for index, (name, state) in enumerate((("Hidden review",1),("Restricted draft",2),("Final attachment",0)), 81):
+                category = workbook.add_sheet(name)
+                category.visibility = state
+                category.write(2,4,f"Reviewed amount {index}")
+                expected.cell(name,3,5,f"Reviewed amount {index}")
         # Write the native 3D token with xlwt, then attach it to an external book.
         formula = xlwt.Formula("'Archived source'!$B$2")
         workbook.add_sheet_reference(formula)

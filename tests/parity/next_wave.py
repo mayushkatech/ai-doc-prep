@@ -36,6 +36,9 @@ def planned():
 @cache
 def recipes():
     from next_wave_biff import RECIPES as biff
+    from next_wave_binary_document_holdouts import RECIPES as binary_document_holdouts
+    from next_wave_binary_sheet_holdouts import RECIPES as binary_sheet_holdouts
+    from next_wave_bitmap_holdouts import RECIPES as bitmap_holdouts
     from next_wave_bmp import RECIPES as bmp
     from next_wave_composite_holdouts import RECIPES as composite_holdouts
     from next_wave_containers import RECIPES as containers
@@ -46,14 +49,18 @@ def recipes():
     from next_wave_epub_holdouts import RECIPES as epub_holdouts
     from next_wave_gif import RECIPES as gif
     from next_wave_heic import RECIPES as heic
+    from next_wave_image_holdouts import RECIPES as image_holdouts
     from next_wave_holdouts import RECIPES as holdouts
     from next_wave_jpeg import RECIPES as jpeg
     from next_wave_legacy import RECIPES as legacy
     from next_wave_markup import RECIPES as markup
     from next_wave_markup_holdouts import RECIPES as markup_holdouts
+    from next_wave_mailroom_holdouts import RECIPES as mailroom_holdouts
     from next_wave_msg import RECIPES as msg
     from next_wave_odf import RECIPES as odf
+    from next_wave_odf_holdouts import RECIPES as odf_holdouts
     from next_wave_pdf import RECIPES as pdf
+    from next_wave_pdf_holdouts import RECIPES as pdf_holdouts
     from next_wave_ppt import RECIPES as ppt
     from next_wave_pptx import RECIPES as pptx
     from next_wave_office import RECIPES as office
@@ -69,7 +76,10 @@ def recipes():
 
     families = (biff, bmp, containers, delimited, doc, structured, documents, epub, gif, heic, markup, msg,
                 visual, raster, jpeg, office, legacy, odf, pdf, ppt, pptx, webp, wpd, holdouts, epub_holdouts,
-                composite_holdouts, markup_holdouts, scan_holdouts, slide_holdouts, word_holdouts, worksheet_holdouts)
+                binary_document_holdouts, binary_sheet_holdouts, bitmap_holdouts, composite_holdouts, image_holdouts,
+                mailroom_holdouts, markup_holdouts,
+                odf_holdouts, pdf_holdouts, scan_holdouts, slide_holdouts,
+                word_holdouts, worksheet_holdouts)
     result = {key: recipe for family in families for key, recipe in family.items()}
     if len(result) != sum(map(len, families)):
         raise ValueError("New fixture recipes must have distinct planned IDs")
