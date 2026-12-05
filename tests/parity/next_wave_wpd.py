@@ -18,12 +18,13 @@ def native(key, group, probe, marker, alternate=False):
 
     if group == 1:
         name = "Workorder" if not alternate else "Work-book"
-        raw = b"Work\x82order" if not alternate else b"Work\x86book"
+        raw = b"Work\x82order" if not alternate else b"Work-book"
         document.add(raw + encode(" " + marker) + b"\xcc", name + " " + marker)
         document.paragraph("Counter-signed ticket #37")
     elif group == 2:
         date = "2026-04-17" if not alternate else "2026-04-27"
-        document.add(encode(marker + " ") + b"\x84" + encode(date) + b"\xcc", marker + " " + date)
+        align = function(0xd3, 5, b"\x02\0")
+        document.add(encode(marker + " ") + align + encode(date) + b"\xcc", marker + " " + date)
         document.paragraph("Filed separately on 2026-05-04")
     elif group == 3:
         document.note("Routing " + marker, " accepted", "Source approval in register 83" if not alternate else "Archive register 86")
@@ -33,7 +34,7 @@ def native(key, group, probe, marker, alternate=False):
     elif group == 6:
         strong, stop_strong = b"\xf2\x0c\xf2", b"\xf3\x0c\xf3"
         emphasis, stop_emphasis = b"\xf2\x08\xf2", b"\xf3\x08\xf3"
-        word = "État" if not alternate else "Étage"
+        word = "état" if not alternate else "étage"
         document.add(strong + encode(word[:1]) + emphasis + encode(word[1:]) + stop_emphasis
                      + encode(" " + marker) + stop_strong + b"\xcc", word + " " + marker)
         document.paragraph("Independent release")

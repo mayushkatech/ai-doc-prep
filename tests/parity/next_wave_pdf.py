@@ -130,6 +130,21 @@ def scan(key, group, probe, alternate):
         line("Printed continuation",y=470)
         mark(text)
         mark("Printed continuation")
+    elif group == 9:
+        from pathlib import Path
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont
+
+        name = "ParityFixtureArial"
+        if name not in pdfmetrics.getRegisteredFontNames():
+            pdfmetrics.registerFont(TTFont(name, str(Path("C:/Windows/Fonts/arial.ttf"))))
+        latin = "A-047"
+        greek = "Α-058" if not alternate else "Α-062"
+        document.setFont(name, 22)
+        document.drawString(44, 520, latin)
+        document.drawString(44, 455, greek)
+        mark(latin)
+        mark(greek)
     elif group == 10:
         line(owner)
         line("Lower note",y=424)
@@ -174,6 +189,27 @@ def scan(key, group, probe, alternate):
             mark("47", contains=True)
             mark("58", contains=True)
             mark("Separate amount 62", contains=True)
+    elif group == 14:
+        from PIL import ImageFont
+
+        grid = Image.new("RGB", (850, 790), "white")
+        sheet = ImageDraw.Draw(grid)
+        header = Image.new("RGB", (250, 62), "white")
+        header_draw = ImageDraw.Draw(header)
+        font = ImageFont.truetype("arial.ttf", 40)
+        header_draw.text((12, 7), "BAY INDEX", fill="black", font=font)
+        grid.paste(header.rotate(90 if not alternate else 270, expand=True), (88, 83))
+        for x in (68, 210, 530, 776):
+            sheet.line((x, 42, x, 635), fill="black", width=3)
+        for y in (42, 349, 487, 635):
+            sheet.line((68, y, 776, y), fill="black", width=3)
+        values = ["CLEAR PANEL", "COUNT 047"]
+        for index, text in enumerate(values):
+            sheet.text((245, 372 + index * 139), text, fill="black", font=font)
+        document.drawImage(ImageReader(grid), 21, 115, width=498, height=454)
+        mark("BAY INDEX", contains=True, method="ocr")
+        mark(values[0], contains=True, method="ocr", same_element=True)
+        mark(values[1], contains=True, method="ocr", same_element=True)
     elif group == 15:
         image = render(["VISIBLE CODE 417"],dimensions=(740,390))
         brush = ImageDraw.Draw(image)
@@ -202,6 +238,23 @@ def scan(key, group, probe, alternate):
         line("NEXT RIGHT PANEL",x=434,y=374)
         mark("NEXT LEFT PANEL",contains=True)
         mark("NEXT RIGHT PANEL",contains=True,same_element=True)
+    elif group == 18:
+        line(owner, y=535)
+        document.addLiteral("/OC /DraftLayer BDC")
+        line("UNAPPROVED OVERLAY", y=480)
+        document.addLiteral("EMC")
+        line("Approved printed summary", y=426)
+        mark(owner)
+        mark("Approved printed summary")
+        excluded = ["UNAPPROVED OVERLAY"]
+
+        def edit(writer):
+            hidden = writer._add_object(dictionary(Type=NameObject("/OCG"), Name=TextStringObject("Draft"),
+                                                     Usage=dictionary(Print=dictionary(PrintState=NameObject("/OFF")))))
+            groups = ArrayObject([hidden])
+            writer.root_object[NameObject("/OCProperties")] = dictionary(OCGs=groups,
+                D=dictionary(BaseState=NameObject("/ON"), OFF=groups, Order=groups))
+            writer.pages[0]["/Resources"][NameObject("/Properties")] = dictionary(DraftLayer=hidden)
     elif group == 19:
         line(owner,y=560)
         image = render(["ORIGINAL SCAN REGION"],dimensions=(700,134))
@@ -210,6 +263,38 @@ def scan(key, group, probe, alternate):
         mark(owner)
         mark("ORIGINAL SCAN REGION",method="ocr")
         mark("Printed signoff")
+    elif group == 21:
+        from pathlib import Path
+        from PIL import ImageCms
+        from pypdf.generic import DecodedStreamObject
+        from reportlab.pdfbase import pdfmetrics
+        from reportlab.pdfbase.ttfonts import TTFont
+
+        name = "ParityFixtureArial"
+        if name not in pdfmetrics.getRegisteredFontNames():
+            pdfmetrics.registerFont(TTFont(name, str(Path("C:/Windows/Fonts/arial.ttf"))))
+        code = "Référence A\u2060‑047‰" if not alternate else "Référence A\u2060‑058‰"
+        document.setFont(name, 22)
+        document.drawString(45, 540, code)
+        document.drawString(45, 475, "Signed archival copy")
+        mark(code)
+        mark("Signed archival copy")
+
+        def edit(writer):
+            xml = ('<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>'
+                   '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+                   '<rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/" '
+                   'pdfaid:part="2" pdfaid:conformance="B"/></rdf:RDF></x:xmpmeta><?xpacket end="w"?>')
+            xmp = DecodedStreamObject()
+            xmp.update(dictionary(Type=NameObject("/Metadata"), Subtype=NameObject("/XML")))
+            xmp.set_data(xml.encode())
+            profile = DecodedStreamObject()
+            profile.set_data(ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes())
+            profile[NameObject("/N")] = NumberObject(3)
+            intent = dictionary(Type=NameObject("/OutputIntent"), S=NameObject("/GTS_PDFA1"),
+                                OutputConditionIdentifier=TextStringObject("sRGB"), DestOutputProfile=writer._add_object(profile))
+            writer.root_object.update(dictionary(Metadata=writer._add_object(xmp), Lang=TextStringObject("fr"),
+                                                 OutputIntents=ArrayObject([writer._add_object(intent)])))
     elif group == 22:
         line(owner,y=540)
         line("Page iii",y=58)
@@ -254,6 +339,14 @@ def scan(key, group, probe, alternate):
         inspected=PdfReader(stream)
         assert len(inspected.pages) >= 1
         assert all(len(p.get_contents().get_data()) for p in inspected.pages)
+        if group == 9:
+            maps = [f.get_object()["/ToUnicode"].get_data() for f in inspected.pages[0]["/Resources"]["/Font"].values()
+                    if "/ToUnicode" in f.get_object()]
+            assert any(b"<0041>" in mapping and b"<0391>" in mapping for mapping in maps)
+        elif group == 18:
+            assert inspected.root_object["/OCProperties"]["/D"]["/OFF"]
+        elif group == 21:
+            assert inspected.root_object["/OutputIntents"] and inspected.root_object["/Lang"] == "fr"
     if group == 23:
         expectations.insert(1, fact("", type="page", page=2, page_status="no_readable_text"))
     case = specimen(key,data,f"PDF native source feature group {group+1}","ReportLab and independently checked PDF structures",
@@ -261,7 +354,7 @@ def scan(key, group, probe, alternate):
     return replace(case, status="partial", warning="No readable content on PDF page 2.") if group == 23 else case
 
 
-GROUPS = (1,2,3,4,5,6,7,8,10,11,12,13,15,16,17,19,20,22,23)
+GROUPS = tuple(range(1, 24))
 
 
 def build(key):

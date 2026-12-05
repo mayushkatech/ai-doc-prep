@@ -1,7 +1,10 @@
 """HEIF relationships, colour properties and source-labelled camera documents."""
 
 from io import BytesIO
-from struct import pack
+from pathlib import Path
+from struct import pack, unpack_from
+import subprocess
+from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 import piexif
@@ -27,6 +30,66 @@ def assets(primary, other, *, selected=0, auxiliary=None):
         data=edit_container(data,prop=(2,atom(b"auxC",b"\0"*4+auxiliary+b"\0")),
                             relation=(b"auxl",2,1))
     return data
+
+
+def stored_extents(image, *, idat, alternate):
+    original = encode(image)
+    boxes = dict(atoms(original))
+    metadata = boxes[b"meta"]
+    old_location = dict(atoms(metadata[4:]))[b"iloc"]
+    assert len(old_location) == 26 and old_location[:10] == b"\0\0\0\0\x44\x40\0\x01\0\x01"
+    base, count, relative, length = unpack_from(">IHII", old_location, 12)
+    assert count == 1
+    source = original[base + relative:base + relative + length]
+    prefix = atom(b"ftyp", boxes[b"ftyp"]) + atom(b"free", bytes(len(metadata)))
+    split = len(source) * (2 if alternate else 1) // 3
+    slices = [source[:split], source[split:]]
+    if idat:
+        gap = bytes(15 if alternate else 7)
+        item_data = gap + source
+        extents = [(len(gap), len(source))]
+    else:
+        extents = []
+        for index, payload in enumerate(slices):
+            if index:
+                prefix += atom(b"free", bytes(251 if alternate else 137))
+            extents.append((len(prefix) + 8, len(payload)))
+            prefix += atom(b"mdat", payload)
+    method = 1 if idat else 0
+    location = pack(">IBBHHHHIH", 1 << 24, 0x44, 0x40, 1, 1, method, 0, 0, len(extents))
+    location += b"".join(pack(">II", *extent) for extent in extents)
+    children = [atom(name, location if name == b"iloc" else data) for name, data in atoms(metadata[4:])]
+    if idat:
+        children.append(atom(b"idat", item_data))
+    return prefix + atom(b"meta", metadata[:4] + b"".join(children))
+
+
+def add_motion_track(still, image, alternate):
+    temporary = BytesIO()
+    image.save(temporary, "PNG")
+    with TemporaryDirectory() as temp:
+        motion = Path(temp) / "motion.mp4"
+        subprocess.run(["ffmpeg", "-v", "error", "-framerate", "12", "-f", "image2pipe", "-vcodec", "png", "-i", "pipe:0",
+                        "-c:v", "libx265", "-preset", "ultrafast", "-x265-params", "pools=1:log-level=error",
+                        "-tag:v", "hvc1", "-pix_fmt", "yuv420p", str(motion)],
+                       input=temporary.getvalue() * (6 if alternate else 3), capture_output=True, check=True, timeout=20)
+        structure = list(atoms(motion.read_bytes()))
+    assert structure[0][0] == b"ftyp"
+    shift = len(still) - (len(structure[0][1]) + 8)
+
+    def shifted(kind, body):
+        if kind in {b"moov", b"trak", b"mdia", b"minf", b"stbl"}:
+            body = b"".join(shifted(name, child) for name, child in atoms(body))
+        elif kind in {b"stco", b"co64"}:
+            fmt = ">I" if kind == b"stco" else ">Q"
+            size = 4 if kind == b"stco" else 8
+            count, = unpack_from(">I", body, 4)
+            assert count and count * size == len(body) - 8
+            body = body[:8] + b"".join(pack(fmt, unpack_from(fmt, body, at)[0] + shift)
+                                      for at in range(8, len(body), size))
+        return atom(kind, body)
+
+    return still + b"".join(shifted(kind, value) for kind, value in structure[1:])
 
 
 def rotate_mirror(image, alternate):
@@ -68,6 +131,8 @@ def additional(key,group,probe,alternate):
         absent=["AUXILIARY EXPOSURE"]
         aux=render(absent,dimensions=(370,202))
         data=assets(image,aux,auxiliary=b"urn:com:apple:photo:2020:aux:hdrgainmap")
+    elif group in {4, 5}:
+        data = stored_extents(image, idat=group == 4, alternate=alternate)
     elif group==6:
         data=encode(image,save_nclx_profile=True,full_range_flag=0 if alternate else 1,matrix_coefficients=1)
         assert b"nclx" in data
@@ -86,6 +151,9 @@ def additional(key,group,probe,alternate):
         ImageDraw.Draw(image).text((47,332),absent[0],font_size=40,fill="black")
         image.putalpha(mask)
         data=encode(image)
+    elif group == 9:
+        absent = ["MOVING IMAGE ONLY"]
+        data = add_motion_track(encode(image), render(absent, dimensions=(720, 400)), alternate)
     elif group==10:
         absent=["DEPTH PREVIEW"]
         data=assets(image,render(absent,dimensions=size),auxiliary=b"urn:mpeg:hevc:2015:auxid:2")
@@ -116,7 +184,8 @@ def additional(key,group,probe,alternate):
         elif group==17:
             draw.arc((-22,28,48,364),-80,80,fill=(173,173,173),width=2)
         elif group==18:
-            tag=Image.new("RGBA",(360,69),(253,248,220,255))
+            left, top, right, bottom = font.getbbox(value)
+            tag=Image.new("RGBA",(right-left+30,bottom-top+28),(253,248,220,255))
             ImageDraw.Draw(tag).text((14,4),value,font=font,fill="black")
             rotated=tag.rotate(4 if not alternate else 359,expand=True)
             image.paste(rotated,(30,315),rotated)
@@ -144,7 +213,7 @@ def additional(key,group,probe,alternate):
                     page_text=[[1," ".join(lines)]],shared=lines,absent=absent)
 
 
-GROUPS=(1,2,3,6,7,8,10,11,*range(12,24))
+GROUPS=range(1,24)
 
 
 def build(key):

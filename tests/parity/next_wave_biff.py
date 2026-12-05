@@ -132,7 +132,6 @@ def biff12(key,group,probe,alternate,marker):
     main="Inventory receipts"
     row=probe+2
     cells.cell(main,row,2,marker)
-    second=main
     formula_error=group==7
     if group==1:
         cells.cell(main,row,4,"Status: independently styled")
@@ -165,7 +164,15 @@ def biff12(key,group,probe,alternate,marker):
         cells.cell(main,row,4,"Released \U0001f642")
         cells.cell(main,row,5,"Next stored string")
 
-    if group in {3,4}:
+    if group == 7 or group == 11:
+        book = load_workbook(BytesIO(xlsx(cells, False)))
+        target = book[main]
+        if group == 7:
+            target.cell(row, 5).data_type = "s"
+        serialized = BytesIO()
+        book.save(serialized)
+        data = desktop_export(stable_package(serialized.getvalue()), "xlsx", "xlsb")
+    elif group in {3,4}:
         book=load_workbook(BytesIO(xlsx(cells,False)))
         target=book[main]
         if group==3:
@@ -183,6 +190,11 @@ def biff12(key,group,probe,alternate,marker):
         data=desktop_export(stable_package(serialized.getvalue()),"xlsx","xlsb")
     else:
         data=legacy_encoder(cells,"XLSB",False)
+    if group == 11:
+        with ZipFile(BytesIO(data)) as inspection:
+            strings = inspection.read("xl/sharedStrings.bin")
+            assert "Released \U0001f642".encode("utf-16-le") in strings
+            assert "Next stored string".encode("utf-16-le") in strings
     selected={1,2,7,10}
     if group in selected:
         def edit(parts):

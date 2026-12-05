@@ -37,8 +37,10 @@ def planned():
 def recipes():
     from next_wave_biff import RECIPES as biff
     from next_wave_bmp import RECIPES as bmp
+    from next_wave_composite_holdouts import RECIPES as composite_holdouts
     from next_wave_containers import RECIPES as containers
     from next_wave_delimited import RECIPES as delimited
+    from next_wave_doc import RECIPES as doc
     from next_wave_documents import RECIPES as documents
     from next_wave_epub import RECIPES as epub
     from next_wave_epub_holdouts import RECIPES as epub_holdouts
@@ -51,16 +53,19 @@ def recipes():
     from next_wave_msg import RECIPES as msg
     from next_wave_odf import RECIPES as odf
     from next_wave_pdf import RECIPES as pdf
+    from next_wave_ppt import RECIPES as ppt
     from next_wave_pptx import RECIPES as pptx
     from next_wave_office import RECIPES as office
     from next_wave_raster import RECIPES as raster
+    from next_wave_scan_holdouts import RECIPES as scan_holdouts
     from next_wave_structured import RECIPES as structured
     from next_wave_visual import RECIPES as visual
     from next_wave_webp import RECIPES as webp
     from next_wave_wpd import RECIPES as wpd
 
-    families = (biff, bmp, containers, delimited, structured, documents, epub, gif, heic, markup, msg, visual,
-                raster, jpeg, office, legacy, odf, pdf, pptx, webp, wpd, holdouts, epub_holdouts)
+    families = (biff, bmp, containers, delimited, doc, structured, documents, epub, gif, heic, markup, msg,
+                visual, raster, jpeg, office, legacy, odf, pdf, ppt, pptx, webp, wpd, holdouts, epub_holdouts,
+                composite_holdouts, scan_holdouts)
     result = {key: recipe for family in families for key, recipe in family.items()}
     if len(result) != sum(map(len, families)):
         raise ValueError("New fixture recipes must have distinct planned IDs")
