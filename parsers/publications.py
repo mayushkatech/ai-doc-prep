@@ -41,11 +41,19 @@ def epub(data, report):
                     if item_id is None:
                         break
                 path = member_path(opf, item.attrib["href"])
-                if item.get("media-type") not in {"application/xhtml+xml", "text/html"}:
+                media_type = item.get("media-type")
+                if media_type not in {"application/xhtml+xml", "text/html"}:
                     report.skip(f"Unsupported EPUB spine item {path}.")
                     continue
                 readable = False
-                for el in html_elements(z.read(path)):
+                content = z.read(path)
+                encoding = None
+                if media_type == "application/xhtml+xml":
+                    # XHTML uses XML's UTF-8 default, including chapters handled by the HTML table parser.
+                    declaration = re.match(rb"<\?xml\s[^>]*\bencoding\s*=\s*['\"]([A-Za-z0-9._-]+)['\"]",
+                                           content[:1024].removeprefix(b"\xef\xbb\xbf"))
+                    encoding = declaration[1].decode("ascii") if declaration else "utf-8"
+                for el in html_elements(content, encoding=encoding):
                     readable |= bool(el["text"].strip())
                     yield dict(el, part=path, spine_index=index)
                 if not readable:

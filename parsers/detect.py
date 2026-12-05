@@ -138,9 +138,13 @@ def detect(name, data, *, large_workbook=False, large_input=False):
         return "md"
     if sample.startswith("#!") or hint in {"sh", "ps1", "py", "bash"}:
         return "txt"
-    if hint == "txt" and re.search(r"\r?\n[ \t]*\r?\n", sample) and "\t\t" in sample:
-        # Named prose and fixed-width code can align fields with tab stops in each paragraph.
-        return "txt"
+    if hint == "txt":
+        paragraphs = text[:8192].splitlines()
+        if any(not line.strip() for line in paragraphs[1:-1]) and (
+                "\t\t" in sample or all(line.startswith("  ") and "\t" in line
+                                       for line in paragraphs if line.strip())):
+            # Indented plain-text paragraphs can contain aligned tab stops.
+            return "txt"
     lines = [line for line in sample.splitlines() if line.strip()]
     sep = delimiter(sample)
     if sep and len(lines) >= 2 and lines[0].count(sep) and all(

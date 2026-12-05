@@ -117,6 +117,14 @@ class TextFormats(unittest.TestCase):
         self.assertEqual(result["format"], "xml")
         self.assertEqual(result["elements"][0]["xml_path"], "/registry[1]/entry[1]")
 
+    def test_indented_txt_paragraphs_keep_tab_stops(self):
+        for newline in ("\n", "\r", "\r\n"):
+            with self.subTest(newline=repr(newline)):
+                lines = ["  Delivery\tQuai été", "\t ", "  Account\t000087"]
+                result = convert("dispatch.log", newline.join(lines).encode("cp1252"))
+                self.assertEqual(result["format"], "txt")
+                self.assertEqual([e["text"] for e in result["elements"]], [lines[0], lines[2]])
+
     def test_tsv_content_without_suffix(self):
         r = convert("input", b"title\tcount\nhat\t3")
         self.assertEqual(r["format"], "tsv")
@@ -460,6 +468,25 @@ class VisualFormats(unittest.TestCase):
             result = convert("archive.pdf", pdf_bytes(draw))
         self.assertEqual([e["text"] for e in result["elements"]], ["Visible receipt", "Copied invoice"])
 
+    @unittest.skipUnless(shutil.which("tesseract"), "Tesseract required for searchable scan comparison")
+    def test_pdf_search_overlay_does_not_duplicate_the_same_printed_line(self):
+        def draw(canvas):
+            image = Image.new("L", (720, 192), 251)
+            font = ImageFont.truetype("arialbd.ttf", 43)
+            ImageDraw.Draw(image).text((46, 55), "STOCK POSTED", font=font, fill=19)
+            canvas.drawImage(ImageReader(image), 40, 260, width=476, height=127)
+            canvas.drawImage(ImageReader(image), 40, 110, width=476, height=127)
+            overlay = canvas.beginText(70, 331)
+            overlay.setFont("Helvetica-Bold", 22)
+            overlay.setTextRenderMode(3)
+            overlay.textOut("STOCK POSTED")
+            canvas.drawText(overlay)
+
+        result = convert("stock.pdf", pdf_bytes(draw))
+        copies = [e for e in result["elements"] if e["text"] == "STOCK POSTED"]
+        self.assertEqual([e.get("method") for e in copies], [None, "ocr"])
+        self.assertGreater(copies[1]["bbox"][1] - copies[0]["bbox"][1], 100)
+
     @unittest.skipUnless(shutil.which("tesseract"), "Tesseract required for image-only table extraction")
     def test_pdf_image_strips_in_unruled_rows(self):
         # The amounts are intentionally identical in separate columns. Paint
@@ -628,6 +655,19 @@ class PublicationFormats(unittest.TestCase):
         self.assertEqual(result["status"], "complete")
         self.assertEqual([(e["text"], e["part"], e["spine_index"]) for e in result["elements"]],
                          [("Published item", "c.xhtml", 1)])
+
+    def test_epub_xhtml_table_respects_xml_encoding(self):
+        for declaration, codec in [("", "utf-8"), ('<?xml version="1.0" encoding="windows-1250"?>', "cp1250"),
+                                   ('<?xml version="1.0" encoding="UTF-16"?>', "utf-16")]:
+            with self.subTest(codec=codec):
+                data = package({"mimetype": "application/epub+zip",
+                    "META-INF/container.xml": '<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>',
+                    "book.opf": '<package><manifest><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/>'
+                                '</manifest><spine><itemref idref="a"/></spine></package>',
+                    "a.xhtml": (declaration + '<html xmlns="http://www.w3.org/1999/xhtml"><body>'
+                                '<table><caption>Příjem</caption><tr><td>Žďár</td></tr></table></body></html>').encode(codec)})
+                result = convert("dispatch.epub", data)
+                self.assertEqual([e["text"] for e in result["elements"]], ["Příjem", "Žďár"])
 
     def test_odt_omits_revision_storage_and_orders_nested_table(self):
         ns = ' '.join(f'xmlns:{name}="urn:oasis:names:tc:opendocument:xmlns:{name}:1.0"'

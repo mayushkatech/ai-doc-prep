@@ -146,10 +146,10 @@ def restore_ppt_layout(body, layout, soup):
                     row.append(soup.new_tag("td"))
 
 
-def html_elements(markup, format_hint=None, *, slide_layout=None):
+def html_elements(markup, format_hint=None, *, slide_layout=None, encoding=None):
     table_tag = b"<table" if isinstance(markup, bytes) else "<table"
     parser = "html5lib" if not format_hint and table_tag in markup.lower() else "html.parser"
-    soup = BeautifulSoup(markup, parser)
+    soup = BeautifulSoup(markup, parser, from_encoding=encoding)
     for hidden in soup.find_all(["script", "style", "template", "head", "noscript", "iframe"]):
         hidden.decompose()
     for hidden in soup.select("[hidden]"):

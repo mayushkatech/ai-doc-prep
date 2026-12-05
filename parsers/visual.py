@@ -674,12 +674,21 @@ def native_line_covers(block, native_lines):
     area = (right - left) * (bottom - top)
     if area <= 0:
         return False
-    for (x0, y0, x1, y1), text in native_lines:
-        overlap = max(0, min(right, x1) - max(left, x0)) * max(0, min(bottom, y1) - max(top, y0))
+    for (x0, y0, x1, y1), text, overlay in native_lines:
+        width = max(0, min(right, x1) - max(left, x0))
+        height = max(0, min(bottom, y1) - max(top, y0))
+        overlap = width * height
         if overlap >= .85 * area and (
             block["text"].casefold() in text.casefold()
             or (block.get("ocr_confidence", 100) < 60 and overlap >= .60 * (x1-x0) * (y1-y0))
         ):
+            return True
+        # Scanners can stretch the invisible text to approximate the printed line.
+        # Require the entire line to match before accepting overlap of the smaller box.
+        if (overlay and width and height
+                and width >= .8 * min(right - left, x1 - x0)
+                and height >= .65 * min(bottom - top, y1 - y0)
+                and " ".join(block["text"].casefold().split()) == " ".join(text.casefold().split())):
             return True
     return False
 
@@ -825,12 +834,14 @@ def pdf(data, report):
                             continue
                         text = line.get_text().strip()
                         if text:
-                            native_lines.append((bbox, text))
+                            chars = [c for c in line if isinstance(c, LTChar)]
+                            overlay = bool(chars) and all(getattr(c, "unpainted", False) for c in chars)
+                            native_lines.append((bbox, text, overlay))
                             if any(center_in(bbox, region) for region in regions):
                                 continue
                             lines.append(text)
                             line_bounds.append(bbox)
-                            box_chars.extend(c for c in line if isinstance(c, LTChar))
+                            box_chars.extend(chars)
                     if lines:
                         glyphs.append(box_chars)
                         x0, y0, x1, y1 = zip(*line_bounds)
