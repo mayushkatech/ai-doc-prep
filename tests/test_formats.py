@@ -6,6 +6,7 @@ import zipfile
 from datetime import datetime
 from email.message import EmailMessage
 from pathlib import Path
+from struct import pack
 from unittest.mock import patch
 
 from openpyxl import Workbook
@@ -257,6 +258,39 @@ class OfficeFormats(unittest.TestCase):
 
 
 class VisualFormats(unittest.TestCase):
+    def test_packed_bmp_alpha_is_composited_against_white(self):
+        header = pack("<2sIHHI", b"BM", 74, 0, 0, 70)
+        dib = pack("<IiiHHIIiiII", 56, 2, 1, 1, 16, 3, 4, 0, 0, 0, 0)
+        masks = pack("<IIII", 0x0f00, 0x00f0, 0x000f, 0xf000)
+        samples = pack("<HH", 0x0f00, 0xf000)
+        seen = []
+
+        def recognize(image, report, **options):
+            seen.extend(image.getpixel((column, 0)) for column in range(image.width))
+            return [{"type": "paragraph", "text": "Recorded mark"}]
+
+        with patch("parsers.visual.read_scan", side_effect=recognize):
+            result = convert("overlay.bmp", header + dib + masks + samples)
+        self.assertEqual(result["elements"][0]["text"], "Recorded mark")
+        self.assertEqual(seen, [(255, 255, 255), (0, 0, 0)])
+
+    def test_pdf_native_form_text_repeats_and_retains_rotation(self):
+        data = io.BytesIO()
+        doc = canvas.Canvas(data, pagesize=(540, 640))
+        doc.beginForm("signature", 0, 0, 135, 26)
+        doc.drawString(0, 10, "Checked manifest")
+        doc.endForm()
+        for left, angle in ((52, 0), (350, 90)):
+            doc.saveState()
+            doc.translate(left, 400)
+            doc.rotate(angle)
+            doc.doForm("signature")
+            doc.restoreState()
+        doc.drawString(50, 210, "Filed copy")
+        doc.save()
+        result = convert("manifest.pdf", data.getvalue())
+        self.assertEqual([e["text"] for e in result["elements"]], ["Checked manifest", "Checked manifest", "Filed copy"])
+
     def test_big_endian_bigtiff_preserves_physical_page_order(self):
         from io import BytesIO
 

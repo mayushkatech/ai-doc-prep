@@ -502,10 +502,42 @@ def chart_elements(chart, meta, report):
         report.skip(f"Slide {meta['slide']}: no supported chart series found.")
 
 
+MARKUP_COMPATIBILITY = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
+SLIDE_MARKUP_NAMESPACES = {
+    "http://schemas.openxmlformats.org/drawingml/2006/main",
+    "http://schemas.openxmlformats.org/presentationml/2006/main",
+    "http://schemas.microsoft.com/office/powerpoint/2010/main",
+}
+
+
+def resolve_slide_alternatives(tree):
+    pending = list(reversed(tree))
+    while pending:
+        node = pending.pop()
+        if node.tag != MARKUP_COMPATIBILITY + "AlternateContent":
+            continue
+        branch = None
+        for choice in node.findall(MARKUP_COMPATIBILITY + "Choice"):
+            requirements = choice.get("Requires", "").split()
+            if requirements and all(choice.nsmap.get(prefix) in SLIDE_MARKUP_NAMESPACES for prefix in requirements):
+                branch = choice
+                break
+        if branch is None:
+            branch = node.find(MARKUP_COMPATIBILITY + "Fallback")
+        position = tree.index(node)
+        tree.remove(node)
+        if branch is not None:
+            children = list(branch)
+            for index, child in enumerate(children, position):
+                tree.insert(index, child)
+            pending.extend(reversed(children))
+
+
 def presentation(data, report):
     deck = Presentation(io.BytesIO(data))
 
     def shapes(group, number, transform=(1, 1, 0, 0), inherited_from=None):
+        resolve_slide_alternatives(group._spTree)
         for shape in group:
             if inherited_from and shape.is_placeholder:
                 continue

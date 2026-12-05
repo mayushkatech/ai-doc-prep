@@ -8,12 +8,13 @@ from contextlib import contextmanager
 from itertools import groupby, islice
 from unicodedata import category
 from statistics import median
+from struct import unpack_from
 from pathlib import Path
 from threading import Lock
 
 import pdfplumber
 from pdfplumber.utils.exceptions import MalformedPDFException, PdfminerException
-from pdfminer.layout import LTChar, LTTextBox
+from pdfminer.layout import LTChar, LTFigure, LTTextBox, LTTextBoxVertical
 from pdfplumber.utils import extract_text
 from pdfminer.pdfdocument import PDFPasswordIncorrect
 from pdfminer.pdftypes import resolve1
@@ -208,6 +209,42 @@ class BigEndianTiffFrames:
         return ImageOps.exif_transpose(image)
 
 
+def packed_bmp_with_alpha(data):
+    import numpy as np
+
+    offset, = unpack_from("<I", data, 10)
+    width, signed_height, planes = unpack_from("<iiH", data, 18)
+    height = abs(signed_height)
+    masks = unpack_from("<IIII", data, 54)
+    stride = ((width * 16 + 31) // 32) * 4
+    if (width <= 0 or height == 0 or planes != 1 or offset < 70
+            or offset + height * stride > len(data)):
+        raise OSError("Invalid packed BMP frame.")
+    if width * height > 40_000_000:
+        raise ParseError("limit", "Image exceeds 40 megapixels.")
+    if sum(masks) > 0xffff or sum(mask.bit_count() for mask in masks) != (masks[0] | masks[1] | masks[2] | masks[3]).bit_count():
+        raise OSError("Overlapping or out-of-range BMP masks.")
+    samples = np.ndarray((height, width), dtype="<u2", buffer=data, offset=offset, strides=(stride, 2))
+    if signed_height > 0:
+        samples = samples[::-1]
+    rgba = np.empty((height, width, 4), dtype=np.uint8)
+    for channel, mask in enumerate(masks):
+        if channel == 3 and not mask:
+            rgba[..., channel] = 255
+            continue
+        shift = (mask & -mask).bit_length() - 1
+        if shift < 0:
+            raise OSError("Missing BMP colour mask.")
+        maximum = mask >> shift
+        if maximum & (maximum + 1):
+            raise OSError("Non-contiguous BMP channel mask.")
+        values = ((samples & mask) >> shift).astype(np.uint32)
+        values *= 255
+        values //= maximum
+        rgba[..., channel] = values
+    return Image.fromarray(rgba)
+
+
 @contextmanager
 def open_image(data):
     if data.startswith(b"MM\0+\0\x08\0\0"):
@@ -215,6 +252,10 @@ def open_image(data):
 
         with TiffFile(io.BytesIO(data)) as tiff:
             yield BigEndianTiffFrames(tiff)
+    elif (len(data) >= 70 and data.startswith(b"BM") and data[14:18] == b"\x38\0\0\0"
+          and data[28:34] == b"\x10\0\x03\0\0\0"):
+        with packed_bmp_with_alpha(data) as image:
+            yield image
     else:
         with Image.open(io.BytesIO(data)) as image:
             yield image
@@ -528,9 +569,32 @@ def repair_fragmented_text(page, items, glyphs):
     return [item for _, item in sorted(result, key=lambda pair: pair[0])]
 
 
+def pdf_text_boxes(layout):
+    upright = [box for box in layout if isinstance(box, LTTextBox) and not isinstance(box, LTTextBoxVertical)]
+    margin = [box for box in layout if isinstance(box, LTTextBoxVertical)]
+    if margin:
+        upright.sort(key=lambda box: (-box.y1, box.x0))
+
+    # PDFMiner appends form figures after its top-level text boxes, even when
+    # the form's painting position precedes those boxes on the page.
+    figures = [obj for obj in layout if isinstance(obj, LTFigure)]
+    form_boxes = []
+    while figures:
+        figure = figures.pop()
+        for child in figure:
+            if isinstance(child, LTTextBox):
+                form_boxes.append(child)
+            elif isinstance(child, LTFigure):
+                figures.append(child)
+    for box in sorted(form_boxes, key=lambda box: (-box.y1, box.x0)):
+        position = next((i for i, before in enumerate(upright) if before.y1 < box.y1), len(upright))
+        upright.insert(position, box)
+    return [*upright, *margin]
+
+
 def pdf(data, report):
     try:
-        document = pdfplumber.open(io.BytesIO(data), laparams={"boxes_flow": 0.5})
+        document = pdfplumber.open(io.BytesIO(data), laparams={"boxes_flow": 0.5, "all_texts": True, "detect_vertical": True})
     except (PDFPasswordIncorrect, PdfminerException) as exc:
         if not isinstance(exc, PDFPasswordIncorrect) and not isinstance(exc.__context__, PDFPasswordIncorrect):
             raise
@@ -567,9 +631,7 @@ def pdf(data, report):
                 glyphs = []
                 native_lines = []
                 # PDFMiner's text boxes follow inferred column reading order.
-                for box in page.layout:
-                    if not isinstance(box, LTTextBox):
-                        continue
+                for box in pdf_text_boxes(page.layout):
                     lines = []
                     bounds = []
                     box_chars = []

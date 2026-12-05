@@ -154,11 +154,14 @@ def od_sheet(sheet, styles):
                         if value:
                             meta["author" if field == "creator" else "date"] = value
                     comments.append(dict(type="comment", **meta, **content))
-            content = od_cell(cell.findall(T + "p"), styles)
+            paragraphs = cell.findall(T + "p")
+            content = od_cell(paragraphs, styles)
             value = content["text"]
             raw = next((cell.get(O + key) for key in ("value", "string-value", "date-value",
                         "time-value", "boolean-value") if cell.get(O + key) is not None), None)
             formula = cell.get(S + "formula")
+            if formula and cell.get(O + "value-type") == "string" and raw is None and paragraphs and not value:
+                raw = ""
             if value or raw is not None or formula:
                 record = {"cell": ref, "value": value or raw, "cached": raw}
                 if cell.get(O + "value-type"):
