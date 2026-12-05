@@ -62,10 +62,11 @@ def bmp_holdout(key):
             raw = bytearray()
             for row in rows:
                 raw.extend((4,0x02))
-                row = row[4:]+b'\0'
+                row = row[4:]
                 for left in range(0,len(row),240):
                     section = row[left:left+240]
-                    values = bytes((a<<4)|b for a,b in zip(section[::2],section[1::2]))
+                    padded = section + b'\0'*(len(section)%2)
+                    values = bytes((a<<4)|b for a,b in zip(padded[::2],padded[1::2]))
                     if len(section)<3:
                         for value in section:
                             raw.extend((1,value<<4))

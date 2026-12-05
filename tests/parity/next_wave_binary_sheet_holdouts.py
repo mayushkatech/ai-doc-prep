@@ -56,7 +56,8 @@ def biff8_holdout(key, number):
 
         sheet.row(5).insert_cell(4,BooleanFormula(5,4,0,xlwt.Formula('2=2'),0))
         grid.cell(name,6,5,'TRUE',typed={'XLS':'boolean'},cached='TRUE')
-        write(6,6,True,typed={'XLS':'boolean'})
+        sheet.write(5,5,True)
+        grid.cell(name,6,6,'TRUE',typed={'XLS':'boolean'})
     elif number==401:
         sheet.protect = True
         write(2,4,'Opening balance')

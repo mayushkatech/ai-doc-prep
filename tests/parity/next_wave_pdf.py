@@ -211,9 +211,7 @@ def scan(key, group, probe, alternate):
         for index, text in enumerate(values):
             sheet.text((245, 372 + index * 139), text, fill="black", font=font)
         document.drawImage(ImageReader(grid), 21, 115, width=498, height=454)
-        mark("BAY INDEX", contains=True, method="ocr")
-        mark(values[0], contains=True, method="ocr", same_element=True)
-        mark(values[1], contains=True, method="ocr", same_element=True)
+        mark(None, rows=[["BAY INDEX", "", ""], ["", values[0], ""], ["", values[1], ""]], method="ocr")
     elif group == 15:
         image = render(["VISIBLE CODE 417"],dimensions=(740,390))
         brush = ImageDraw.Draw(image)
@@ -328,7 +326,8 @@ def scan(key, group, probe, alternate):
         mark("LEGIBLE NEXT LEAF")
     if probe in {2,4,5,6,7} and group not in {11,20}:
         tail = f"Independent note {probe}"
-        line(tail,x=45,y=120 if group in {4,5} else 236)
+        tail_y = 60 if group == 14 else 120 if group in {4,5} else 236
+        line(tail,x=45,y=tail_y)
         if group in {7,16,22}:
             expectations.insert(len(expectations) - 1, fact(tail, page=page))
         else:

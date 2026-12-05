@@ -20,11 +20,37 @@ def number(value):
     return str(int(value)) if isinstance(value,float) and value.is_integer() else str(value)
 
 
+def biff8_formula_cells(book, sheet_index):
+    """Read FORMULA record coordinates while xlrd supplies their stored values."""
+    if book.biff_version != 80:
+        return set()
+    found = set()
+    pos = book._sh_abs_posn[sheet_index]
+    limit = book.base + book.stream_len
+    depth = 0
+    while pos + 4 <= limit:
+        kind, length = struct.unpack_from("<HH", book.mem, pos)
+        pos += 4
+        if pos + length > limit:
+            break
+        if kind == 0x0809:
+            depth += 1
+        elif kind == 0x000a:
+            depth -= 1
+            if depth <= 0:
+                break
+        elif depth == 1 and kind == 0x0006 and length >= 22:
+            found.add(struct.unpack_from("<HH", book.mem, pos))
+        pos += length
+    return found
+
+
 def biff8(data):
     book=xlrd.open_workbook(file_contents=data,on_demand=True,formatting_info=True,ragged_rows=True)
     try:
-        for title in book.sheet_names():
+        for index, title in enumerate(book.sheet_names()):
             ws=book.sheet_by_name(title); cells=[]; meta=[]
+            formula_cells = biff8_formula_cells(book, index)
             for r in range(ws.nrows):
                 for c,cell in enumerate(ws.row(r)):
                     if cell.ctype in (xlrd.XL_CELL_EMPTY,xlrd.XL_CELL_BLANK):
@@ -43,6 +69,8 @@ def biff8(data):
                     elif kind=="number":
                         record["raw_value"]=number(value);value=number(value)
                     record["value"]=str(value)
+                    if (r,c) in formula_cells:
+                        record["cached"] = record["value"]
                     if kind in {"date","number"} and code:
                         record["number_format"]=code
                     cells.append(record)

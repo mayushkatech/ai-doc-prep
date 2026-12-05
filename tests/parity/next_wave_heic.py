@@ -100,15 +100,16 @@ def rotate_mirror(image, alternate):
     properties=[atom(b"irot",b"\x01"),atom(b"imir",b"\x00")]
     if alternate:
         properties.reverse()
-    target=np.asarray(image,dtype=np.int16)
+    target = np.asarray(image.convert("L")) < 128
     for operation in transformations:
         result=encode(image.transpose(operation))
         for prop in properties:
             result=edit_container(result,prop=(1,prop))
         opened=pillow_heif.open_heif(result)[0]
         if opened.size==image.size:
-            current=np.asarray(opened.to_pillow().convert("RGB"),dtype=np.int16)
-            if np.abs(target-current).mean()<11:
+            current = np.asarray(opened.to_pillow().convert("L")) < 128
+            union = np.count_nonzero(target | current)
+            if union and np.count_nonzero(target & current) >= .90 * union:
                 return result
     raise ValueError("The authored rotations and mirror flags did not render the expected labelled sides")
 

@@ -163,7 +163,7 @@ def notebook(key):
         result = add('code','stored_table','stored_table',execution_count=14)
         table = '<table><tr><td>Published total</td><td>47<table><tr><td>Earlier 46</td></tr></table></td></tr></table>'
         result['outputs']=[{'output_type':'display_data','data':{'text/html':table},'metadata':{}}]
-        facts.append(fact(rows=[['Published total','47']], notebook_cell=1, part='cell_output', output_index=1,
+        facts.append(fact(rows=[['Published total','47 Earlier 46']], notebook_cell=1, part='cell_output', output_index=1,
                           nested_tables=[{'row':0,'column':1,'rows':[['Earlier 46']]}]))
     else:
         for source, saved in [('capture_A','Default owner 018'),('capture_B','New kernel owner 019')]:

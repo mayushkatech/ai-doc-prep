@@ -99,6 +99,77 @@ def ruled_image_tables(image, tokens):
             yield table(rows,bbox=grid.bbox,cell_ocr_confidence=confidence,**({"ocr_review":reviews} if reviews else {}))
 
 
+def rotated_raster_table(image):
+    """Read a ruled raster label whose tall cells contain sideways print."""
+    preview = image.convert("L")
+    preview.thumbnail((700, 900), Image.Resampling.LANCZOS)
+    if min(preview.size) < 150:
+        return None
+    grids = list(raster_grids(preview, (0, 0, *preview.size)))
+    if len(grids) != 1:
+        return None
+    grid = grids[0]
+    left, top, right, bottom = map(round, grid.bbox)
+    rule_mask = preview.point(lambda value: 255 if value < 175 else 0)
+    extent = (max(0, left-3), max(0, top-3), min(preview.width, right+4), min(preview.height, bottom+4))
+    if rule_mask.crop(extent).histogram()[255] < .99 * rule_mask.histogram()[255]:
+        return None
+    band = rule_mask.crop((left, top, right, bottom+1))
+    darkness = band.resize((1, band.height), Image.Resampling.BOX).tobytes()
+    borders = []
+    for dark, ys in groupby(range(len(darkness)), lambda y: darkness[y] >= 215):
+        if dark:
+            lines = list(ys)
+            borders.append(top + (lines[0]+lines[-1])//2)
+    if len(borders) < 3 or (len(borders)-1)*len(grid.cells) > 24:
+        return None
+
+    def read_cell(crop, sideways):
+        turns = (90, 270) if sideways else (0,)
+        candidates = []
+        for angle in turns:
+            sample = ImageOps.expand(crop.rotate(angle, expand=True), border=12, fill=255)
+            tokens = list(words(sample, ocr, 7))
+            if tokens and all(any(c.isalnum() for c in t[0]) for t in tokens):
+                candidates.append((min(t[2] for t in tokens), " ".join(t[0] for t in tokens)))
+        candidates.sort(reverse=True)
+        if not candidates or candidates[0][0] < 82:
+            return None
+        if len(candidates) == 2 and candidates[0][1] != candidates[1][1] and candidates[0][0]-candidates[1][0] < 8:
+            return None
+        return candidates[0]
+
+    rows, confidences, orientations = [], [], set()
+    for top, bottom in zip(borders, borders[1:]):
+        row, scores = [], []
+        for left, _, right, _ in grid.cells:
+            rect = (round(left)+4, top+4, round(right)-4, bottom-4)
+            if rect[0] >= rect[2] or rect[1] >= rect[3]:
+                return None
+            crop = preview.crop(rect)
+            ink = crop.point(lambda value: 255 if value < 170 else 0).getbbox()
+            if ink is None:
+                row.append("")
+                scores.append(None)
+                continue
+            crop = crop.crop(ink)
+            sideways = crop.height >= 2.5 * crop.width
+            result = read_cell(crop, sideways)
+            if result is None:
+                return None
+            score, text = result
+            row.append(text)
+            scores.append(round(score))
+            orientations.add(sideways)
+        rows.append(row)
+        confidences.append(scores)
+    if orientations != {False, True}:
+        return None
+    dx, dy = image.width/preview.width, image.height/preview.height
+    box = tuple(value * scale for value, scale in zip(grid.bbox, (dx,dy,dx,dy)))
+    return table(rows, bbox=box, cell_ocr_confidence=confidences)
+
+
 def image_page(image, report, *, reader=None):
     if reader is None:
         reader = choose_reader(image, ocr, report)
@@ -246,6 +317,60 @@ def packed_bmp_with_alpha(data):
     return Image.fromarray(rgba)
 
 
+def bmp_rle(data):
+    """Decode skipped and wholly empty rows in a Windows RLE bitmap."""
+    offset, header, width, height, planes, bits, compression, size, _, _, colors = unpack_from("<IIiiHHIIiiI", data, 10)
+    count = colors or 1 << bits
+    palette_start = 14 + header
+    if (header < 40 or width <= 0 or height <= 0 or planes != 1 or (bits, compression) not in {(4, 2), (8, 1)}
+            or count > 1 << bits or not palette_start + count * 4 <= offset < len(data)):
+        raise ValueError("Invalid RLE bitmap header")
+    if width * height > 40_000_000:
+        raise ParseError("limit", "Image exceeds 40 megapixels.")
+    end = offset + size if size else len(data)
+    if end > len(data):
+        raise ValueError("Truncated RLE bitmap")
+    pixels = bytearray(width * height)
+    x = y = 0
+    while offset + 2 <= end:
+        length, code = data[offset:offset+2]
+        offset += 2
+        if not length and code == 1:
+            palette = data[palette_start:palette_start+count*4]
+            image = Image.frombytes("P", (width, height), bytes(pixels), "raw", "P", 0, -1)
+            image.putpalette(bytes(palette[i+channel] for i in range(0, len(palette), 4) for channel in (2, 1, 0)))
+            return image
+        if not length and code == 0 and y < height:
+            x, y = 0, y + 1
+            continue
+        if not length and code == 2:
+            if offset + 2 > end:
+                break
+            x += data[offset]
+            y += data[offset+1]
+            offset += 2
+            if x <= width and y < height:
+                continue
+            break
+        if length:
+            values = (bytes([code >> 4, code & 15]) * ((length+1)//2))[:length] if bits == 4 else bytes([code]) * length
+        else:
+            length = code
+            packed = (length+1)//2 if bits == 4 else length
+            past = offset + packed + packed % 2
+            if past > end:
+                break
+            raw = data[offset:offset+packed]
+            offset = past
+            values = bytes(item for byte in raw for item in (byte >> 4, byte & 15))[:length] if bits == 4 else raw
+        if x + length > width or y >= height or max(values, default=0) >= count:
+            break
+        start = y * width + x
+        pixels[start:start+length] = values
+        x += length
+    raise ValueError("Invalid or incomplete RLE bitmap")
+
+
 @contextmanager
 def open_image(data):
     if data.startswith(b"MM\0+\0\x08\0\0"):
@@ -259,6 +384,13 @@ def open_image(data):
             yield image
     else:
         with Image.open(io.BytesIO(data)) as image:
+            if image.format == "BMP" and image.info.get("compression") in {1, 2} and image.width * image.height <= 40_000_000:
+                try:
+                    image.load()
+                except (OSError, ValueError):
+                    with bmp_rle(data) as recovered:
+                        yield recovered
+                    return
             yield image
 
 
@@ -469,7 +601,7 @@ def scan_elements(page, resolution, report):
         yield item
 
 
-def region_elements(rendered, bbox, cache, report):
+def region_elements(rendered, bbox, cache, report, *, table_only=False):
     left, top = rendered.bbox[:2]
     x0, y0, x1, y1 = bbox
     scale = rendered.scale
@@ -479,11 +611,12 @@ def region_elements(rendered, bbox, cache, report):
     if rect[2] <= rect[0] or rect[3] <= rect[1]:
         return
     with rendered.original.crop(rect) as crop:
-        key = (crop.size, hashlib.sha256(crop.tobytes()).digest())
+        key = (crop.size, hashlib.sha256(crop.tobytes()).digest(), table_only)
         if key not in cache:
             if len(cache) >= 1024:
                 del cache[next(iter(cache))]
-            cache[key] = list(image_page(crop, report))
+            ruled = rotated_raster_table(crop)
+            cache[key] = [ruled] if ruled else ([] if table_only else list(image_page(crop, report)))
         def page_box(box):
             return tuple((left if i % 2 == 0 else top) + (rect[i % 2] + value)/scale for i,value in enumerate(box))
         for block in cache[key]:
@@ -627,9 +760,13 @@ def pdf(data, report):
                     scanned = list(scan_elements(page, resolution, report)) if resolution else []
                     if not scanned:
                         with RENDER_LOCK:
-                            bitmap = page.to_image(resolution=min(300, 72 * 4200 / max(page.width, page.height)),
-                                                   antialias=True).original
-                        scanned = scanned_page(page, bitmap, tables, choose_reader(bitmap, ocr, report), report)
+                            rendered = page.to_image(resolution=min(300, 72 * 4200 / max(page.width, page.height)),
+                                                     antialias=True)
+                        if len(page.images) == 1 and not (page.lines or page.rects or page.curves):
+                            scanned = list(region_elements(rendered, bounds(page.images[0]), ocr_cache, report, table_only=True))
+                        if not scanned:
+                            bitmap = rendered.original
+                            scanned = scanned_page(page, bitmap, tables, choose_reader(bitmap, ocr, report), report)
                     if not scanned:
                         report.skip(f"No readable content on PDF page {number}.")
                         yield {"type": "page", "text": "", "page": number, "page_status": "no_readable_text"}
@@ -644,7 +781,7 @@ def pdf(data, report):
                 # PDFMiner's text boxes follow inferred column reading order.
                 for box in pdf_text_boxes(page.layout):
                     lines = []
-                    bounds = []
+                    line_bounds = []
                     box_chars = []
                     for line in box:
                         bbox = (line.x0, page.height - line.y1, line.x1, page.height - line.y0)
@@ -656,11 +793,11 @@ def pdf(data, report):
                             if any(center_in(bbox, region) for region in regions):
                                 continue
                             lines.append(text)
-                            bounds.append(bbox)
+                            line_bounds.append(bbox)
                             box_chars.extend(c for c in line if isinstance(c, LTChar))
                     if lines:
                         glyphs.append(box_chars)
-                        x0, y0, x1, y1 = zip(*bounds)
+                        x0, y0, x1, y1 = zip(*line_bounds)
                         items.append({"type": "paragraph", "text": "\n".join(lines),
                                       "bbox": (min(x0), min(y0), max(x1), max(y1))})
                 items = repair_fragmented_text(page, items, glyphs)

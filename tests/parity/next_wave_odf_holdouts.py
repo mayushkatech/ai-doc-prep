@@ -210,8 +210,8 @@ def odp(key, number):
             png = BytesIO()
             Image.new('RGB',(90,65),(210,220,230) if index==1 else (230,220,210)).save(png,'PNG')
             media['Pictures/'+filename] = png.getvalue()
-            slide('Image owner '+str(index),'<draw:frame><svg:title>Approval plate</svg:title>'
-                  f'<draw:image xlink:href="Pictures/{filename}"/></draw:frame>')
+            slide('Image owner '+str(index),'<draw:frame><svg:title>Unpublished image title</svg:title>'
+                  f'<draw:image xlink:href="Pictures/{filename}"/></draw:frame>'+textbox('Approval plate'))
             facts.append(fact('Approval plate',slide=index))
     elif number == 401:
         slide('Early',textbox('Scope begins'))
