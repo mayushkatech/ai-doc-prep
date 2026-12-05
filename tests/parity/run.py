@@ -1,4 +1,4 @@
-"""Run the authored, source-labelled cases through Folio's public endpoint."""
+"""Run the authored, source-labelled cases through AIDocPrep's public endpoint."""
 
 import argparse
 import copy
@@ -55,7 +55,7 @@ BASE = ROOT / ".runtime/parity"
 LOCAL_OFFICE = BASE / "libreoffice/portable/program"
 CALIBRATION = ["CSV-001", "CSV-185", "ZIP-001", "PDF-009"]
 SCHEMA = Draft202012Validator(
-    json.loads((ROOT / "web/schemas/folio-document-v1.json").read_text())
+    json.loads((ROOT / "web/schemas/aidocprep-document-v1.json").read_text())
 )
 SOURCE_KINDS = {"error", "jsonl-error", "children", "wrapped-table", "wrapped"} | api_cases.API_KINDS
 SOURCE_FORMATS = {"ZIP", "IPYNB", "ODS", "ODP", "XLSB", "WPD", "GIF"}
@@ -85,7 +85,7 @@ def environment(reference_python):
         ROOT / "app.py",
         ROOT / "converter.py",
         ROOT / "requirements.txt",
-        ROOT / "web/schemas/folio-document-v1.json",
+        ROOT / "web/schemas/aidocprep-document-v1.json",
         *sorted((ROOT / "parsers").glob("*.py")),
         *sorted((ROOT / "parsers").glob("*.java")),
         *sorted(Path(__file__).parent.glob("*.py")),
@@ -98,13 +98,13 @@ def environment(reference_python):
     try:
         reader = distribution("rapidocr")
         directory = reader.locate_file("rapidocr/models")
-        result["folio_photo_ocr"] = {
+        result["aidocprep_photo_ocr"] = {
             "rapidocr": reader.version, "onnxruntime": distribution("onnxruntime").version,
             "models": {p.name: sha(p) for p in [*sorted(directory.glob("*.onnx")),
                                                 *sorted((ROOT/".runtime/photo-ocr").glob("*.onnx"))]},
         }
     except PackageNotFoundError:
-        result["folio_photo_ocr"] = None
+        result["aidocprep_photo_ocr"] = None
     soffice = LOCAL_OFFICE / "soffice.exe"
     if not soffice.exists() and (installed := shutil.which("soffice")):
         soffice = Path(installed)
@@ -151,7 +151,7 @@ def frozen_case(key, evidence):
     """Restore the recorded upload and label, including every paired request."""
     result = json.loads(evidence.read_bytes())
     parts = {}
-    artifacts = {"folio.json","reference.json","observation.json","gold.json","score.json"}
+    artifacts = {"aidocprep.json", "folio.json", "reference.json", "observation.json", "gold.json", "score.json"}
     for label, scorecard in result.get("specimens", {"":result}).items():
         folder = evidence.parent / label
         saved = folder/"gold.json"
@@ -166,7 +166,8 @@ def frozen_case(key, evidence):
 
 
 def reference_identity(snapshot):
-    identity = {k: v for k, v in snapshot.items() if k not in {"case_ids", "source_hashes", "folio_photo_ocr"}}
+    excluded = {"case_ids", "source_hashes", "aidocprep_photo_ocr", "folio_photo_ocr"}
+    identity = {k: v for k, v in snapshot.items() if k not in excluded}
     identity["source_hashes"] = {k: v for k, v in snapshot["source_hashes"].items()
                                  if k.endswith(("/reference.py", "/reference.lock", ".traineddata"))}
     return identity
@@ -388,7 +389,7 @@ def checks(case, data, reference=False):
         if "region" in case.gold:
             box, _ = region(elements[0], reference) if elements else ([], None)
             if reference and box and case.id == "PDF-017":
-                # Reference raster covers the rotated CropBox. Folio reports media coordinates.
+                # Reference raster covers the rotated CropBox. AIDocPrep reports media coordinates.
                 box = [
                     box[0] * 340 / 400 + 30,
                     box[1] * 440 / 500 + 20,
@@ -429,34 +430,34 @@ def checks(case, data, reference=False):
     raise ValueError("Unknown case kind " + case.kind)
 
 
-def score(case, folio, ref):
-    local = checks(case, folio)
-    local["status"] = folio.get("status") == case.status
+def score(case, aidocprep, ref):
+    local = checks(case, aidocprep)
+    local["status"] = aidocprep.get("status") == case.status
     if case.kind not in {"error", "api-error", "jsonl-error"}:
         suffix = case.name.rsplit(".", 1)[-1]
         if case.kind.startswith("heldout-") or case.kind == "fieldwork":
             suffix = case.id.split("-")[0].lower()
         expected_format = case.gold["format"] if case.kind in {"api-routing","api-depth"} else {"ndjson":"jsonl"}.get(suffix,suffix)
-        observed_format = folio.get("format")
+        observed_format = aidocprep.get("format")
         if case.id.startswith("WPD-") and case.kind not in {"api-routing","api-depth","wrapped"} and suffix!="zip":
             expected_format = "application/vnd.wordperfect"
             observed_format = (observed_format or "").split(";",1)[0]
         local["response"] = (
-            folio["http_status"] == 200
+            aidocprep["http_status"] == 200
             and observed_format == expected_format
         )
         local["schema"] = SCHEMA.is_valid(
-            {k: v for k, v in folio.items() if k != "http_status" and not (case.endpoint == "convert" and k == "document_html")}
+            {k: v for k, v in aidocprep.items() if k != "http_status" and not (case.endpoint == "convert" and k == "document_html")}
         )
-        local["IDs"] = bool(folio.get("elements")) and all(
-            e.get("id") == f"e{i}" for i, e in enumerate(folio["elements"], 1)
+        local["IDs"] = bool(aidocprep.get("elements")) and all(
+            e.get("id") == f"e{i}" for i, e in enumerate(aidocprep["elements"], 1)
         )
     if case.warning:
         local["warning identifies omission"] = any(
-            case.warning in w for w in folio.get("warnings", [])
+            case.warning in w for w in aidocprep.get("warnings", [])
         )
     result = {
-        "folio_source": local,
+        "aidocprep_source": local,
         "reference_source": None,
         "shared_fields": None,
         "automatic_route": ref.get("auto_route") if ref else None,
@@ -496,7 +497,7 @@ def score(case, folio, ref):
         result["reference_source"] = shared
         result["shared_fields"] = all(shared.values()) and all(local.values())
         verdict = "matched" if all(shared.values()) else "reference discrepancy"
-    result["verdict"] = verdict if all(local.values()) else "Folio mismatch"
+    result["verdict"] = verdict if all(local.values()) else "AIDocPrep mismatch"
     return result
 
 
@@ -719,28 +720,28 @@ def main():
             write_json(folder / "gold.json", gold)
             if (folder / "observation.json").exists():
                 seconds = json.loads((folder / "observation.json").read_text())[
-                    "folio_seconds"
+                    "aidocprep_seconds"
                 ]
-                folio = json.loads((folder / "folio.json").read_text())
+                aidocprep = json.loads((folder / "aidocprep.json").read_text())
             else:
                 start = time.monotonic()
                 if case.id in dependency_track.ids():
-                    code, folio = dependency_track.submit_without_java(case, submit)
+                    code, aidocprep = dependency_track.submit_without_java(case, submit)
                 elif case.id == "HEIC-178":
                     from visual_track import submit_without_heic
-                    code, folio = submit_without_heic(case)
+                    code, aidocprep = submit_without_heic(case)
                 else:
-                    code, folio = submit(url, case)
-                folio["http_status"] = code
+                    code, aidocprep = submit(url, case)
+                aidocprep["http_status"] = code
                 seconds = round(time.monotonic() - start, 3)
-                write_json(folder / "folio.json", folio)
-                write_json(folder / "observation.json", {"folio_seconds": seconds})
-            results[key] = folio
+                write_json(folder / "aidocprep.json", aidocprep)
+                write_json(folder / "observation.json", {"aidocprep_seconds": seconds})
+            results[key] = aidocprep
             outcomes[key] = {
                 "case": key,
                 "input_sha256": sha(path),
                 "gold_sha256": sha(folder / "gold.json"),
-                "folio_seconds": seconds,
+                "aidocprep_seconds": seconds,
             }
             old = prior_runs.get(case.id)
             if old and comparable(case) and not (folder / "reference.json").exists():
@@ -801,16 +802,16 @@ def main():
             continue
         parts = {label: outcomes[f"{key}/{label}"] for label in cases[key].specimens}
         verdicts = {part["verdict"] for part in parts.values()}
-        verdict = next(v for v in ("Folio mismatch", "blocked", "reference discrepancy", "matched", "source-only pass") if v in verdicts)
+        verdict = next(v for v in ("AIDocPrep mismatch", "blocked", "reference discrepancy", "matched", "source-only pass") if v in verdicts)
         combined = {"case": key, "verdict": verdict, "specimens": parts,
-                    "folio_source": {label: all(p["folio_source"].values()) for label, p in parts.items()}}
+                    "aidocprep_source": {label: all(p["aidocprep_source"].values()) for label, p in parts.items()}}
         if key.endswith("-192"):
             first = results[f"{key}/canonical"]
             second = dict(results[f"{key}/preview"])
             html = second.pop("document_html", None)
-            combined["folio_source"]["full exports agree"] = bool(html) and first == second
-            if not all(combined["folio_source"].values()):
-                combined["verdict"] = "Folio mismatch"
+            combined["aidocprep_source"]["full exports agree"] = bool(html) and first == second
+            if not all(combined["aidocprep_source"].values()):
+                combined["verdict"] = "AIDocPrep mismatch"
         summary.append(combined)
         write_json(run_dir / key / "score.json", combined)
     report = {
@@ -826,7 +827,7 @@ def main():
         # A measured reference disagreement can demonstrate a working comparator.
         calibrated = (
             not authoring_errors and all(controls.values())
-            and all(all(v["folio_source"].values()) for v in outcomes.values())
+            and all(all(v["aidocprep_source"].values()) for v in outcomes.values())
             and outcomes["CSV-001"]["verdict"] == "matched"
             and outcomes["CSV-185"]["verdict"] == "source-only pass"
             and outcomes["ZIP-001"]["verdict"] == "source-only pass"

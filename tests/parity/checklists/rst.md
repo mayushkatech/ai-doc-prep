@@ -2,7 +2,7 @@
 
 [Benchmark setup and execution](../README.md)
 
-**Reference** `partition_rst` in Unstructured 0.27.39. Run direct partitioning and record automatic routing separately. **Source location** Use section or directive. **Fixture construction** Use visible paragraphs or table cells around the target, escaped using the format's syntax. This is an expansion track. Track the current Folio result as a baseline and add a reader or routing only where the benchmark establishes a gap.
+**Reference** `partition_rst` in Unstructured 0.27.39. Run direct partitioning and record automatic routing separately. **Source location** Use section or directive. **Fixture construction** Use visible paragraphs or table cells around the target, escaped using the format's syntax. This is an expansion track. Track the current AIDocPrep result as a baseline and add a reader or routing only where the benchmark establishes a gap.
 
 Each row states the fixture and its source acceptance condition. Apply the linked comparison rules to every row. On paired rows label each input independently. On nested rows the reference sees the same inner bytes, and only the inner comparison is eligible for reference parity. Where a feature occupies the entire file, place interaction markers in the affected content. For a fixed root shape that cannot contain markers, use separately named sibling documents as carriers and record the comparison boundary.
 

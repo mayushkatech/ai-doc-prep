@@ -146,8 +146,8 @@ def html_blocks(elements):
 
 
 def html_parts(name, elements, status, warnings):
-    metadata = f'<meta name="folio-status" content="{escape(status, quote=True)}">'
-    metadata += "".join(f'<meta name="folio-warning" content="{escape(warning, quote=True)}">' for warning in warnings)
+    metadata = f'<meta name="aidocprep-status" content="{escape(status, quote=True)}">'
+    metadata += "".join(f'<meta name="aidocprep-warning" content="{escape(warning, quote=True)}">' for warning in warnings)
     yield ('<!doctype html>\n<html><head><meta charset="utf-8">' + metadata + '<title>' + escape(name)
             + '</title><style>body{font:16px/1.55 system-ui;color:#192d32;margin:1.5rem}'
             'h1,h2,h3,h4,h5,h6,p,li,td,blockquote,pre{white-space:pre-wrap;overflow-wrap:anywhere}'

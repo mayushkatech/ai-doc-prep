@@ -80,7 +80,7 @@ def build(key):
     directory.mkdir(parents=True,exist_ok=True)
     fmt=key.split("-")[0].lower()
     path=directory/f"{key}.{fmt}"
-    data=path.read_bytes() if path.exists() else urlopen(Request(info["url"],headers={"User-Agent":"Folio qualification"}),timeout=60).read()
+    data=path.read_bytes() if path.exists() else urlopen(Request(info["url"],headers={"User-Agent":"AIDocPrep qualification"}),timeout=60).read()
     if hashlib.sha256(data).hexdigest()!= info["sha256"]:
         raise ValueError("Holdout checksum mismatch: "+key)
     if not path.exists():

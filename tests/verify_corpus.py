@@ -1,4 +1,4 @@
-"""Verify the public document corpus against Folio's running local HTTP API."""
+"""Verify the public document corpus against AIDocPrep's running local HTTP API."""
 import argparse
 import csv
 import hashlib
@@ -24,7 +24,7 @@ from jsonschema import Draft202012Validator
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = json.loads((ROOT / "tests/corpus_sources.json").read_text())
 CACHE = ROOT / ".runtime/corpus/files"
-SCHEMA = Draft202012Validator(json.loads((ROOT / "web/schemas/folio-document-v1.json").read_text()))
+SCHEMA = Draft202012Validator(json.loads((ROOT / "web/schemas/aidocprep-document-v1.json").read_text()))
 CHART = [["", "2002", "2003", "2004", "2005"],
          ["Tech Partners", "4175", "3406", "3500", "2470"],
          ["R&D Partners", "7614", "6964", "6108", "5015"],
@@ -282,7 +282,7 @@ def main():
     parser.add_argument("--fetch", action="store_true", help="download missing public fixtures")
     parser.add_argument("--non-pdf", action="store_true", help="verify all corpus formats except PDF")
     parser.add_argument("--anonymous", action="store_true", help="upload every file with the same extensionless name")
-    parser.add_argument("--results", type=Path, help="verify saved responses instead of calling Folio")
+    parser.add_argument("--results", type=Path, help="verify saved responses instead of calling AIDocPrep")
     args = parser.parse_args()
 
     def verify(name):

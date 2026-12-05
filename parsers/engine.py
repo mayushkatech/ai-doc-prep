@@ -63,14 +63,14 @@ def iter_elements(name, data, report, budget=None, depth=0):
         if ext and ALIASES.get(ext, ext) != match_format:
             report.warnings.append(f"Detected {fmt.upper()} content in a file named .{ext}.")
         if fmt in CONTAINERS:
-            parser = "folio-container"
+            parser = "aidocprep-container"
             stream = CONTAINERS[fmt](data, report, child)
         elif fmt in {"org", "rst"}:
             from .org_rst import outline_document
             parser = "pandoc"
             stream = outline_document(fmt, data, report)
         elif fmt in TEXT:
-            parser = "folio-text"
+            parser = "aidocprep-text"
             stream = parse_text(fmt, data, report)
         elif fmt in IMAGES:
             parser = "tesseract"

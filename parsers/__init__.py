@@ -1,1 +1,1 @@
-"""Folio's document format readers."""
+"""AIDocPrep's document format readers."""

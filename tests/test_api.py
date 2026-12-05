@@ -43,6 +43,7 @@ class ConversionAPI(unittest.TestCase):
         code, data = self.post("wrong.pdf", b"# Hello\n\nWorld")
         self.assertEqual(code, 200)
         self.assertEqual((data["format"], data["status"]), ("md", "complete"))
+        self.assertEqual(data["parser"], "aidocprep-text")
         self.assertNotIn("chunks", data)
         self.assertIn('<h1 data-id="e1">Hello</h1>', data["document_html"])
         self.assertIn('<p data-id="e2">World</p>', data["document_html"])
@@ -50,8 +51,8 @@ class ConversionAPI(unittest.TestCase):
         self.assertEqual((code, data["status"]), (200, "partial"))
         self.assertEqual(data["elements"][0]["rows"], [["id", "x"]])
         dom = BeautifulSoup(data["document_html"], "html.parser")
-        self.assertEqual(dom.select_one('meta[name="folio-status"]')["content"], "partial")
-        self.assertEqual([m["content"] for m in dom.select('meta[name="folio-warning"]')], data["warnings"])
+        self.assertEqual(dom.select_one('meta[name="aidocprep-status"]')["content"], "partial")
+        self.assertEqual([m["content"] for m in dom.select('meta[name="aidocprep-warning"]')], data["warnings"])
         for name, content, error in [("file", b"", "empty"), ("bad.png", b"MZ\x00", "unsupported"),
                                      ("broken.zip", b"PK\x03\x04broken", "damaged")]:
             with self.subTest(name=name):
@@ -71,12 +72,17 @@ class ConversionAPI(unittest.TestCase):
         self.assertIn("line 2", doc["warnings"][0])
         connection = http.client.HTTPConnection(*self.server.server_address)
         try:
-            connection.request("GET", "/schemas/folio-document-v1.json")
+            connection.request("GET", "/schemas/aidocprep-document-v1.json")
             response = connection.getresponse()
             self.assertEqual(response.status, 200)
             schema = json.loads(response.read())
+            connection.request("GET", "/schemas/folio-document-v1.json")
+            response = connection.getresponse()
+            self.assertEqual(response.status, 200)
+            self.assertEqual(json.loads(response.read()), schema)
         finally:
             connection.close()
+        self.assertEqual(schema["title"], "AIDocPrep document v1")
         Draft202012Validator.check_schema(schema)
         Draft202012Validator(schema).validate(doc)
 

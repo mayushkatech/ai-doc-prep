@@ -188,7 +188,7 @@ def build(key):
         case = Case(key, data, "odf-native", gold)
         if int(number) % 8 == 0:
             verify_feature(fmt, group, data)
-            case.producer = "ODFPy" if alternate else "Folio native ODF fixture writer"
+            case.producer = "ODFPy" if alternate else "AIDocPrep native ODF fixture writer"
         return case
     return interact(key, writer)
 

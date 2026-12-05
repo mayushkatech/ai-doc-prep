@@ -76,7 +76,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
-        if path not in {"/", "/style.css", "/workspace.js", "/samples/payment-terms.docx", "/schemas/folio-document-v1.json"}:
+        if path == "/schemas/folio-document-v1.json":
+            path = "/schemas/aidocprep-document-v1.json"
+        if path not in {"/", "/style.css", "/workspace.js", "/samples/payment-terms.docx", "/schemas/aidocprep-document-v1.json"}:
             return self.send_error(404)
         file = STATIC / ("index.html" if path == "/" else path[1:])
         self.reply(200, file.read_bytes(), mimetypes.guess_type(file.name)[0] or "text/plain")

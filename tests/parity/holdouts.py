@@ -96,7 +96,7 @@ def anchor_check(case, elements, reference):
     fmt = case.id.split("-")[0]
     meta = case.gold
     tests = {}
-    # The reference attaches envelope fields to body records. Folio emits a
+    # The reference attaches envelope fields to body records. AIDocPrep emits a
     # separate header element. Body positions count the same units on both.
     envelope_elements = elements
     mail_subjects = {}

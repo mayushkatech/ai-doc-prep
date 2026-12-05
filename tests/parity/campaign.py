@@ -12,7 +12,7 @@ from fieldwork_track import ids as extension_ids
 from visual_track_holdout import MANIFEST, label_identity, reviewed_anchors
 
 BASE = ROOT / ".runtime/parity"
-VERDICTS = ["matched", "reference discrepancy", "source-only pass", "Folio mismatch", "blocked"]
+VERDICTS = ["matched", "reference discrepancy", "source-only pass", "AIDocPrep mismatch", "blocked"]
 
 
 def main(reports=None, output=BASE):
@@ -41,6 +41,8 @@ def main(reports=None, output=BASE):
             if key not in planned.get(key.split("-")[0], []):
                 raise ValueError(f"Unplanned case {key} in {report}")
             verdict = record["verdict"]
+            if verdict == "Folio mismatch":
+                verdict = "AIDocPrep mismatch"
             if verdict not in VERDICTS:
                 raise ValueError(f"Unknown verdict {verdict} for {key}")
             if key in reviewed:
@@ -53,7 +55,8 @@ def main(reports=None, output=BASE):
                 gold = json.loads(raw_gold)
                 if gold["kind"] != "vision-holdout" or label_identity(gold["expected"]) != reviewed[key]:
                     continue
-            latest[key] = {"verdict": verdict, "folio_pass": all(record["folio_source"].values()),
+            checks = record["aidocprep_source"] if "aidocprep_source" in record else record["folio_source"]
+            latest[key] = {"verdict": verdict, "aidocprep_pass": all(checks.values()),
                            "evidence": Path(os.path.relpath(report.parent / key / "score.json", output)).as_posix()}
     description = ("Each row counts the latest completed observation for each numbered case across runs. "
             "Receipts with source-reviewed annotations count observations that used those annotations. "
@@ -62,12 +65,12 @@ def main(reports=None, output=BASE):
             "Each row counts only the observations from this integration run. The JSON index links "
             "each case to its assertions, fixture digest and parser evidence.")
     rows = ["# Document benchmark coverage", "", description, "",
-            "| Format | Executed | Folio source pass | Matched | Reference discrepancy | Source-only pass | Folio mismatch | Blocked | Unrun | Held-out executed |",
+            "| Format | Executed | AIDocPrep source pass | Matched | Reference discrepancy | Source-only pass | AIDocPrep mismatch | Blocked | Unrun | Held-out executed |",
             "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     def row(name, keys):
         seen = [k for k in keys if k in latest]
         counts = Counter(latest[k]["verdict"] for k in seen)
-        numbers = [len(seen), sum(latest[k]["folio_pass"] for k in seen), *(counts[v] for v in VERDICTS),
+        numbers = [len(seen), sum(latest[k]["aidocprep_pass"] for k in seen), *(counts[v] for v in VERDICTS),
                    len(keys)-len(seen), sum(193 <= int(k[-3:]) <= 200 for k in seen)]
         return "| " + " | ".join([name, *map(str,numbers)]) + " |"
     rows.append(row("**Total**", [k for ids in planned.values() for k in ids]))

@@ -201,7 +201,7 @@ Each row states the fixture and its source acceptance condition. Apply the linke
 
 | Iteration | Fixture and distinguishing condition | Required result |
 | --- | --- | --- |
-| WEBP-177 | Put 101 distinct labelled frames in animated WebP | Folio returns partial, retains the first 100 frame labels and warns about the cap. |
+| WEBP-177 | Put 101 distinct labelled frames in animated WebP | AIDocPrep returns partial, retains the first 100 frame labels and warns about the cap. |
 | WEBP-178 | Use a recognized WebP header with no decodable image payload | The API returns a structured damaged failure. |
 | WEBP-179 | Place Tamil digits and an English identifier in adjacent columns | Both exact values belong to their original columns. |
 | WEBP-180 | Use uneven illumination across a photographed form | All four labelled corner fields and their values survive. |

@@ -35,7 +35,7 @@ def office_bytes(document):
     return out.getvalue()
 
 
-def scan(word="FOLIO SAMPLE"):
+def scan(word="AIDOCPREP SAMPLE"):
     image = Image.new("RGB", (530, 95), "white")
     draw = ImageDraw.Draw(image)
     draw.text((12, 13), word, fill="black", font=ImageFont.load_default(size=48))
@@ -240,7 +240,7 @@ class VisualFormats(unittest.TestCase):
     def test_pdf_mixed_ocr_and_digital_and_scan_only(self):
         def draw(c):
             c.drawString(20, 450, "Digital header")
-            c.drawImage(ImageReader(scan("FOLIO SAMPLE")), 25, 170, width=330, height=65)
+            c.drawImage(ImageReader(scan("AIDOCPREP SAMPLE")), 25, 170, width=330, height=65)
             c.showPage()
             c.drawImage(ImageReader(scan("SECOND SAMPLE")), 25, 170, width=330, height=65)
         r = convert("report.txt", pdf_bytes(draw))
@@ -397,24 +397,24 @@ class CompatibilityFormats(unittest.TestCase):
         self.assertIn("APPENDIX", body(r))
 
     def test_rtf_unicode(self):
-        r = convert("wrong.txt", br"{\rtf1\ansi Caf\u233? Folio\par Second paragraph}")
+        r = convert("wrong.txt", br"{\rtf1\ansi Caf\u233? AIDocPrep\par Second paragraph}")
         self.assertIn("Café", body(r))
         self.assertIn("Second paragraph", body(r))
 
     def test_opendocument_types_and_epub(self):
         for fmt, kind, content in [
-            ("odt", "text", "<text:p>Folio sample</text:p>"),
-            ("odp", "presentation", "<draw:page><draw:frame><draw:text-box><text:p>Folio sample</text:p></draw:text-box></draw:frame></draw:page>"),
-            ("ods", "spreadsheet", "<table:table><table:table-row><table:table-cell><text:p>Folio sample</text:p></table:table-cell></table:table-row></table:table>")]:
+            ("odt", "text", "<text:p>AIDocPrep sample</text:p>"),
+            ("odp", "presentation", "<draw:page><draw:frame><draw:text-box><text:p>AIDocPrep sample</text:p></draw:text-box></draw:frame></draw:page>"),
+            ("ods", "spreadsheet", "<table:table><table:table-row><table:table-cell><text:p>AIDocPrep sample</text:p></table:table-cell></table:table-row></table:table>")]:
             with self.subTest(fmt=fmt):
                 attrs = " ".join(f'xmlns:{p}="urn:oasis:names:tc:opendocument:xmlns:{uri}:1.0"' for p,uri in
                                  [("text","text"),("office","office"),("draw","drawing"),("table","table")])
                 doc = f"<office:document-content {attrs}><office:body><office:{kind}>{content}</office:{kind}></office:body></office:document-content>"
                 r = convert("input", package({"mimetype": "application/vnd.oasis.opendocument."+kind, "content.xml": doc}))
                 self.assertEqual(r["format"], fmt)
-                self.assertIn("Folio sample", body(r))
+                self.assertIn("AIDocPrep sample", body(r))
         epub = package({"mimetype": "application/epub+zip",
             "META-INF/container.xml": '<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>',
             "book.opf": '<package xmlns="http://www.idpf.org/2007/opf" version="2.0"><metadata/><manifest><item id="p" href="p.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="p"/></spine></package>',
-            "p.xhtml": '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>Folio chapter</p></body></html>'})
-        self.assertIn("Folio chapter", body(convert("input", epub)))
+            "p.xhtml": '<html xmlns="http://www.w3.org/1999/xhtml"><body><p>AIDocPrep chapter</p></body></html>'})
+        self.assertIn("AIDocPrep chapter", body(convert("input", epub)))

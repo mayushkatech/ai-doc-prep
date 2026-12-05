@@ -410,7 +410,7 @@ def pdf_cases(Case):
             c.drawString(0, 0, "Rotated 59")
             c.restoreState()
             # PDF /Rotate 90 maps source (x,y) into displayed (y,x).
-            # Full rotated media coordinates as used by Folio's PDF boxes.
+            # Full rotated media coordinates as used by AIDocPrep's PDF boxes.
             # Independent rendered ink bounds at 2x are (143,194,315,221).
             # Undo the crop offset (+30,+20) to express them on the rotated media.
             gold = {"pages": [[1, "Rotated 59"]], "region": [101.5, 117, 187.5, 130.5]}

@@ -101,7 +101,7 @@ def make_deck(key, units, alternate=False):
             line("After picture " + v, 3)
         elif n == 178:
             line("Object cover " + v)
-            shapes.add_ole_object(BytesIO(b"Private object " + v.encode()), "Folio.Sample",
+            shapes.add_ole_object(BytesIO(b"Private object " + v.encode()), "AIDocPrep.Sample",
                                   Inches(1), Inches(2), icon_file=BytesIO(bitmap()))
         elif n == 181:
             label = "Quarterly accounts"

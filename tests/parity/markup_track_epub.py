@@ -29,7 +29,7 @@ def book(key, chapters, resources=(), alternate=False, *, second_opf=False, miss
         members.append((prefix+name,payload))
     ncx = next((f' toc="r{i}"' for i,r in enumerate(resources) if r[2]=="application/x-dtbncx+xml"),"")
     opf = ('<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid">'
-           '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">urn:folio:fixture</dc:identifier>'
+           '<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">urn:aidocprep:fixture</dc:identifier>'
            '<dc:language>en</dc:language><dc:title>Ledger</dc:title></metadata>'
            '<manifest>'+''.join(manifest)+'</manifest><spine'+ncx+'>'+''.join(spine)+'</spine></package>')
     container = ('<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'

@@ -224,7 +224,7 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# Folio runtime, working files, and local conversion output
+# AIDocPrep runtime, working files, and local conversion output
 /.runtime/
 /.scratch/
 /output/

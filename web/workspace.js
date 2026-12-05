@@ -27,7 +27,7 @@ function refreshControls() {
   byId("downloadHtml").disabled = !result;
 }
 
-// Folio writes one complete element per line inside the JSON elements array.
+// AIDocPrep writes one complete element per line inside the JSON elements array.
 // Keep only the records the user has opened, even for multi-gigabyte exports.
 async function* readRemaining(file, alreadyShown) {
   const reader = file.stream().pipeThrough(new TextDecoderStream()).getReader();
@@ -188,7 +188,7 @@ async function convert() {
       method: "POST", headers: {"Content-Type": "application/octet-stream"}, body: selected
     });
     if (!res.ok) {
-      if (res.status === 404) throw new Error("This server is running an older Folio parser. Open the updated Folio server to convert this file.");
+      if (res.status === 404) throw new Error("This server is running an older AIDocPrep parser. Open the updated AIDocPrep server to convert this file.");
       const error = await res.json();
       throw new Error([error.format?.toUpperCase(), error.code, error.error || "Conversion failed."].filter(Boolean).join(" · "));
     }

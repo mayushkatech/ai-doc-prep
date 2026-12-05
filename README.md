@@ -1,6 +1,6 @@
-# Folio document workspace
+# AIDocPrep
 
-Folio runs locally. Drop in a document, inspect its detected format and extraction status, then choose **Download AI-ready JSON** to save the whole document in Folio's versioned JSON format. The HTML preview is available separately. Select **Source details** to inspect a page region, worksheet cell, slide, or attachment path.
+AIDocPrep prepares PDFs, Office documents, emails, and scans for AI workflows. It runs locally and preserves document structure and source references. Drop in a document, inspect its detected format and extraction status, then choose **Download AI-ready JSON** to save the whole document in a versioned JSON format. The HTML preview is available separately. Select **Source details** to inspect a page region, worksheet cell, slide, or attachment path.
 
 ## Run on Windows
 
@@ -18,7 +18,7 @@ py -3.14 -m venv .venv
 
 Open <http://127.0.0.1:8765>, select **Try a Word sample**, then choose **Download AI-ready JSON**.
 
-Run `setup_ocr.py` once to install the checksum-verified English, Tamil, Hindi, Arabic and Indonesian Tesseract models and the English photographic recognizer in the project runtime. Folio checks each scan for Tamil and Devanagari lettering and can read them alongside English. Folio also checks isolated lines for Arabic. Photographs use local RapidOCR detection and recognition. On standalone images it can reread faint print with local contrast adjustment and suppress the color of a red stamp when recovering black text. The additional reading must agree with the page orientation before Folio uses it. For Indonesian receipts, it can reread a clipped initial when visible ink and nearby words support the correction. Extraction runs locally. If the local model set is missing, Folio uses installed system languages and reports the missing coverage. The Apache Tika setup script downloads a pinned JAR and verifies its SHA-256 digest.
+Run `setup_ocr.py` once to install the checksum-verified English, Tamil, Hindi, Arabic and Indonesian Tesseract models and the English photographic recognizer in the project runtime. AIDocPrep checks each scan for Tamil and Devanagari lettering and can read them alongside English. AIDocPrep also checks isolated lines for Arabic. Photographs use local RapidOCR detection and recognition. On standalone images it can reread faint print with local contrast adjustment and suppress the color of a red stamp when recovering black text. The additional reading must agree with the page orientation before AIDocPrep uses it. For Indonesian receipts, it can reread a clipped initial when visible ink and nearby words support the correction. Extraction runs locally. If the local model set is missing, AIDocPrep uses installed system languages and reports the missing coverage. The Apache Tika setup script downloads a pinned JAR and verifies its SHA-256 digest.
 
 ## Detection and coverage
 
@@ -26,7 +26,7 @@ Binary signatures, ZIP package contents and compound-file streams take priority 
 
 | Input | Output and tested behavior |
 | --- | --- |
-| PDF | Text boxes in inferred reading order, ruled tables, page numbers and bounding boxes. English, Tamil and Hindi OCR reads image regions on mixed pages. For image-only PDFs, Folio uses OCR positions and available vector grid lines to recover table cells. Pages made of small text images retain one row per printed line, including empty cells and continuation lines. JSON includes row coordinates, column boundaries and cell OCR confidence. Repeated printed character shapes help resolve ambiguous codes. Folio rereads labelled IFSC codes and GST identifiers from the pixels and checks candidate formats. Small-print columns are reread at higher magnification. Recognized geometric emblems retain their page coordinates. OCR of unfamiliar fonts and blurred scans may still need visual review. Tables with matching headers at adjacent page boundaries can carry a possible-continuation reference. PDF inline typography and markup annotations are unavailable. |
+| PDF | Text boxes in inferred reading order, ruled tables, page numbers and bounding boxes. English, Tamil and Hindi OCR reads image regions on mixed pages. For image-only PDFs, AIDocPrep uses OCR positions and available vector grid lines to recover table cells. Pages made of small text images retain one row per printed line, including empty cells and continuation lines. JSON includes row coordinates, column boundaries and cell OCR confidence. Repeated printed character shapes help resolve ambiguous codes. AIDocPrep rereads labelled IFSC codes and GST identifiers from the pixels and checks candidate formats. Small-print columns are reread at higher magnification. Recognized geometric emblems retain their page coordinates. OCR of unfamiliar fonts and blurred scans may still need visual review. Tables with matching headers at adjacent page boundaries can carry a possible-continuation reference. PDF inline typography and markup annotations are unavailable. |
 | DOCX | Main-body paragraphs, headings, nested list levels, table cells and merge properties, headers, footers, footnotes and endnotes. Inserted and deleted text carry separate revision marks. Nested tables retain their position within surrounding cell text, including rows and cells inside Word content controls. Internal imported documents are parsed in place. Unreadable imports and embedded drawings can trigger partial status. |
 | XLSX | One element per populated row with sheet and cell addresses. Formula text, available cached values, formatted Excel dates, merged ranges and hidden sheet state are retained. Cell font marks and partially styled rich strings retain their text boundaries. Classic Excel notes retain their cell addresses, authors and formatted text. Sparse coordinates stay sparse. Formulas are never executed. |
 | PPTX | Slides in presentation order with text boxes, grouped shapes, tables, speaker notes and OCR for embedded raster pictures. Native chart series retain cached categories and values at their slide position. Direct run formatting is retained in text boxes, tables and notes. Legacy MS Graph objects retain numeric datasheet rows and available preview labels. Other unsupported shapes produce warnings. |
@@ -49,7 +49,7 @@ OCR elements can carry an `ocr_review` array. Each entry identifies a word in th
 
 ## API
 
-POST raw bytes as `application/octet-stream` to `/api/document`. A URL-encoded filename can resolve ambiguous text formats. This returns the same JSON as **Download AI-ready JSON**. The machine-readable [v1 schema](web/schemas/folio-document-v1.json) is served at `/schemas/folio-document-v1.json`.
+POST raw bytes as `application/octet-stream` to `/api/document`. A URL-encoded filename can resolve ambiguous text formats. This returns the same JSON as **Download AI-ready JSON**. The machine-readable [v1 schema](web/schemas/aidocprep-document-v1.json) is served at `/schemas/aidocprep-document-v1.json`.
 
 ```powershell
 curl.exe --fail-with-body -H "Content-Type: application/octet-stream" --data-binary "@report.pdf" "http://127.0.0.1:8765/api/document?name=report.pdf" -o report.json
@@ -67,7 +67,7 @@ For spreadsheet ingestion, use each cell's address to locate it in a sparse row.
 - **Partial** (HTTP 200) retains recovered content and explains skipped pages, parts, attachments or configured limits.
 - **Failed** returns a non-success HTTP status with a machine-readable code and explanation. Examples include `encrypted`, `damaged`, `unsupported`, `no_content`, `empty`, `limit` and `dependency`. Errors include the detected format when known.
 
-Folio processes every PDF page and every populated worksheet row in source order. A PDF page with no extracted text has a page element identifying it as blank, unreadable, or lacking readable text. The canonical API writes records incrementally to a temporary file and returns one JSON document when conversion finishes. The browser keeps a bounded inline preview and downloads the full JSON and HTML exports.
+AIDocPrep processes every PDF page and every populated worksheet row in source order. A PDF page with no extracted text has a page element identifying it as blank, unreadable, or lacking readable text. The canonical API writes records incrementally to a temporary file and returns one JSON document when conversion finishes. The browser keeps a bounded inline preview and downloads the full JSON and HTML exports.
 
 Standalone PDFs, XLSX workbooks and raster images can be up to 256 MiB. Other inputs and nested files can be up to 20 MiB each. Standalone XLSX worksheet XML is read row by row with a 1 GiB expanded package limit and an 80 MiB budget for other parts. Other ZIP packages have an 80 MiB expanded limit. All packages allow at most 3,000 entries. Nested processing has a four-level nesting limit, a 100-file budget and an 80 MiB aggregate input budget. Image readers process up to 100 frames. Up to two local conversions run concurrently. This service is intended for single-user use on loopback.
 
@@ -85,7 +85,7 @@ Tests generate synthetic PDFs, images, MIME messages, modern Office files and ma
 
 ### Public document corpus
 
-With Folio running, run `.\.venv\Scripts\python tests/verify_corpus.py --fetch` to download missing public samples, verify their hashes and test the HTTP API. Subsequent runs use the cached files. Use `--non-pdf` for the 48 non-PDF samples. Add `--anonymous` to submit all documents under the same extensionless filename. The live check validates each AI document against the v1 schema and compares its elements with the preview response. Each sample has a content or structure assertion in addition to format, completion and document-order checks. The [corpus manifest](tests/corpus_sources.json) records the source, any transformation and the expected digest.
+With AIDocPrep running, run `.\.venv\Scripts\python tests/verify_corpus.py --fetch` to download missing public samples, verify their hashes and test the HTTP API. Subsequent runs use the cached files. Use `--non-pdf` for the 48 non-PDF samples. Add `--anonymous` to submit all documents under the same extensionless filename. The live check validates each AI document against the v1 schema and compares its elements with the preview response. Each sample has a content or structure assertion in addition to format, completion and document-order checks. The [corpus manifest](tests/corpus_sources.json) records the source, any transformation and the expected digest.
 
 The corpus spans 49 files across 32 formats, including government documents, a conference deck, technical specifications, public datasets and upstream compatibility fixtures. A LibreOffice Word fixture checks the exact ranges and formatting of review comments. The six image encodings use the same published scan, and the binary Census workbook was exported from the source XLSX with Excel. Keeping the content fixed makes cross-format differences visible.
 
@@ -94,4 +94,4 @@ The initial implementation passed 26 of the 40 document checks. The updated read
 
 ## License
 
-Folio is available under the [MIT License](LICENSE). Third-party fixtures retain their upstream terms. See the [Apache Tika fixture notices](tests/fixtures/tika/SOURCES.md) and the [public corpus manifest](tests/corpus_sources.json) for source attribution.
+AIDocPrep is available under the [MIT License](LICENSE). Third-party fixtures retain their upstream terms. See the [Apache Tika fixture notices](tests/fixtures/tika/SOURCES.md) and the [public corpus manifest](tests/corpus_sources.json) for source attribution.

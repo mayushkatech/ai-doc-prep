@@ -115,7 +115,7 @@ def restore_ppt_layout(body, layout, soup):
         candidates = [p for p in body.find_all("p", recursive=False)
                       if normalized(p.get_text()) == title]
         if len(candidates) == 1:
-            candidates[0].name = "folio-slide-title"
+            candidates[0].name = "aidocprep-slide-title"
 
     tables = body.find_all("table")
     if len(tables) != len(layout["tables"]):
@@ -165,7 +165,7 @@ def html_elements(markup, format_hint=None, *, slide_layout=None):
         if format_hint == "org" and picture.parent.name == "figure" and "alt" not in picture.attrs:
             picture["alt"] = picture.parent.get("alt", "")
         if picture.parent.name == "figure" and picture.get("alt"):
-            picture.name = "folio-image-description"
+            picture.name = "aidocprep-image-description"
             picture.string = picture["alt"]
         else:
             picture.replace_with(picture.get("alt", ""))
@@ -195,7 +195,7 @@ def html_elements(markup, format_hint=None, *, slide_layout=None):
             for item in flush():
                 yield dict(item, part="embedded_reference")
             return
-        if format_hint == "ppt" and tag == "folio-slide-title":
+        if format_hint == "ppt" and tag == "aidocprep-slide-title":
             yield from flush()
             yield {"type": "paragraph", "slide_role": "title", **html_content(node)}
             return
@@ -251,12 +251,12 @@ def html_elements(markup, format_hint=None, *, slide_layout=None):
                         yield dict(el, admonition=sorted(kinds)[0])
                 yield from flush()
                 return
-        if tag in {"figcaption", "folio-image-description"}:
+        if tag in {"figcaption", "aidocprep-image-description"}:
             yield from flush()
             content = html_content(node)
             if content["text"]:
                 yield {"type": "caption" if tag == "figcaption" else "paragraph", **content,
-                       **({"image_alt": True} if tag == "folio-image-description" else {})}
+                       **({"image_alt": True} if tag == "aidocprep-image-description" else {})}
             return
         if tag == "blockquote":
             yield from flush()

@@ -201,7 +201,7 @@ Each row states the fixture and its source acceptance condition. Apply the linke
 
 | Iteration | Fixture and distinguishing condition | Required result |
 | --- | --- | --- |
-| DOC-177 | Disable the local Java compatibility runtime for a valid binary DOC in an isolated test process | Folio identifies a dependency failure and does not report a successful empty extraction. |
+| DOC-177 | Disable the local Java compatibility runtime for a valid binary DOC in an isolated test process | AIDocPrep identifies a dependency failure and does not report a successful empty extraction. |
 | DOC-178 | Use a malformed compound file with a named WordDocument stream but no usable document records | The API reports a structured failure and emits no fabricated paragraph. |
 | DOC-179 | Suppress the first-page header in the rendered document | The comparison attributes the first visible header to the correct section or page. |
 | DOC-180 | Place a footnote at the last character of a paragraph | The final body character, reference and note text survive separately. |

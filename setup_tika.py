@@ -1,4 +1,4 @@
-"""Install Folio's pinned Apache Tika parser in the project-local runtime."""
+"""Install AIDocPrep's pinned Apache Tika parser in the project-local runtime."""
 import hashlib
 from pathlib import Path
 from urllib.request import urlopen

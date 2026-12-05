@@ -40,7 +40,7 @@ def libreoffice_export(data, src, dest):
     global _lo_profile
     if not target.exists():
         if _lo_profile is None:
-            _lo_profile = TemporaryDirectory(prefix="folio-lo-")
+            _lo_profile = TemporaryDirectory(prefix="aidocprep-lo-")
         with TemporaryDirectory(dir=cache) as folder:
             work = Path(folder)
             source = work / ("source." + src)

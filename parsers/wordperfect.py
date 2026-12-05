@@ -269,7 +269,7 @@ def enrich(data, original, folder):
         if references:
             # Tika knows the legacy display fallback. Render a marked copy so the
             # Unicode reference can be restored at the same position in its XHTML.
-            marker = "FolioChar" + token_hex(16)
+            marker = "AIDocPrepChar" + token_hex(16)
             view = bytearray(data[:offset])
             source = memoryview(data)[offset:]
             last = 0
@@ -337,7 +337,7 @@ def enrich_layout(data, offset, original, folder):
     spans, order, stories, metadata = plan
     # Let the same Tika character decoder render every native span. A new
     # paragraph delimits each span, including empty cells and repeated values.
-    mark = "Folio" + token_hex(16)
+    mark = "AIDocPrep" + token_hex(16)
     separator = b"\xcc" + mark.encode("ascii") + b"\xcc"
     view = bytearray(data[:offset]) + separator.join(spans) + b"\xcc"
     if struct.unpack_from("<H", data, 14)[0] >= 24:

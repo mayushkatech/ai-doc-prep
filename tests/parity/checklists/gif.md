@@ -201,7 +201,7 @@ Each row states the fixture and its source acceptance condition. Apply the linke
 
 | Iteration | Fixture and distinguishing condition | Required result |
 | --- | --- | --- |
-| GIF-177 | Use 101 visually distinct GIF frames | Folio preserves the first 100 labelled frames and reports a partial frame-limit result. |
+| GIF-177 | Use 101 visually distinct GIF frames | AIDocPrep preserves the first 100 labelled frames and reports a partial frame-limit result. |
 | GIF-178 | Use a valid GIF signature with an incomplete logical screen descriptor | The API returns a structured damaged failure. |
 | GIF-179 | Place Tamil digits and an English identifier in adjacent columns | Both exact values belong to their original columns. |
 | GIF-180 | Use uneven illumination across a photographed form | All four labelled corner fields and their values survive. |

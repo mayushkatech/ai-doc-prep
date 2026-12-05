@@ -1,4 +1,4 @@
-"""Install Folio's pinned Tesseract language models in its local runtime."""
+"""Install AIDocPrep's pinned Tesseract language models in its local runtime."""
 import hashlib
 import tempfile
 from pathlib import Path
