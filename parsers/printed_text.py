@@ -91,7 +91,7 @@ def identify(mask, tokens):
     return None
 
 
-ALPHABET = ascii_letters + digits + punctuation + "–—−×÷±€£¥₹½¼¾°‰"
+ALPHABET = ascii_letters + digits + punctuation + "–—−×÷±€£¥₹½¼¾¹²³°‰ÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸàâäçéèêëîïôöùûüÿ"
 
 
 @lru_cache(maxsize=32)
@@ -104,7 +104,7 @@ def verified_word(mask, box, guessed, name, size, baseline):
     target = stamp.width, stamp.height, signature(stamp)
     choices = {guessed}
     # In a connected cluster an OCR engine can normalize typographic punctuation.
-    for variants in ("-–—−", "0Oo", "I1l|", ".,", "½¼¾%"):
+    for variants in ("-–—−", "0Oo", "I1l|", ".,", "½¼¾%", "123¹²³?", "EÉÈÊË", "eéèêë"):
         for index, char in enumerate(guessed):
             if char in variants:
                 choices.update(guessed[:index]+v+guessed[index+1:] for v in variants)

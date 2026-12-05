@@ -54,6 +54,10 @@ def ink_under_colored_outline(image, gray):
         return gray
     cropped = region.crop(box)
     w,h = cropped.size
+    if h <= 3 and w >= .25 * gray.width and cropped.histogram()[255] >= .5 * w * h:
+        result = gray.copy()
+        result.paste(255, mask=region)
+        return result
     if min(w,h)<40 or not .65<w/h<1.65 or sum(cropped.histogram()[1:])>.13*w*h:
         return gray
     ring = Image.new("L",(w,h),0)
@@ -77,7 +81,21 @@ def ink_under_colored_outline(image, gray):
 def scan_rows(gray, mask):
     rows = []
     graphics = False
-    for top, bottom in spans(mask.getprojection()[1], gap=1):
+    bands = spans(mask.getprojection()[1], gap=1)
+    joined = []
+    for top, bottom in bands:
+        if joined:
+            a, b = joined[-1]
+            height = bottom-top
+            if 3 <= b-a <= .35 * height and top-b <= .22 * height:
+                mark = mask.crop((0,a,gray.width,b)).getbbox()
+                print_ink = mask.crop((0,top,gray.width,bottom)).getprojection()[0]
+                left, _, right, _ = mark
+                if right-left <= .65 * height and all(print_ink[max(0,left-2):min(gray.width,right+2)]):
+                    joined[-1] = (a, bottom)
+                    continue
+        joined.append((top,bottom))
+    for top, bottom in joined:
         band = mask.crop((0, top, gray.width, bottom))
         height = bottom-top
         boxes = []
@@ -96,7 +114,7 @@ def scan_rows(gray, mask):
 
 
 def without_registration_bars(gray, mask):
-    """Remove isolated rows of uniformly spaced, solid printing bars from OCR."""
+    """Remove isolated rows of mechanically repeated printing marks from OCR."""
     output = None
     for top, bottom in spans(mask.getprojection()[1]):
         height = bottom - top
@@ -108,15 +126,142 @@ def without_registration_bars(gray, mask):
             continue
         intervals = [b[0]-a[0] for a, b in zip(bars, bars[1:])]
         widths = [right-left for left, right in bars]
-        if max(intervals)-min(intervals) > 1 or max(widths)-min(widths) > 1:
+        if max(widths)-min(widths) > 1:
             continue
-        if any(sum(band.crop((left,0,right,height)).histogram()[1:]) < .85 * height * (right-left)
-               for left, right in bars):
+        period = min(intervals)
+        samples = [band.crop((left,0,right,height)) for left,right in bars]
+        solid = max(intervals)-period <= 1 and all(
+            item.histogram()[255] >= .85 * item.width * height for item in samples)
+        repeating = (sum(abs(step-period) <= 1 for step in intervals) >= .7 * len(intervals)
+                     and all(min(abs(step-period), abs(step-2*period)) <= 1 for step in intervals))
+        if not solid and not (repeating and max(widths) <= .2 * height
+                              and len({sample.tobytes() for sample in samples}) <= 2
+                              and all(all(sample.getprojection()[1]) for sample in samples)):
             continue
         if output is None:
             output = gray.copy()
         output.paste(255, (bars[0][0], top, bars[-1][1], bottom))
     return output
+
+
+def without_margin_punches(gray, mask):
+    """Clear a regular column of hollow holes separated from the printed area."""
+    width = round(gray.width * .032)
+    if width < 10:
+        return None
+    output = None
+    for left, right in [(0,width), (gray.width-width,gray.width)]:
+        margin = mask.crop((left,0,right,mask.height))
+        bands = spans(margin.getprojection()[1])
+        if len(bands) < 4:
+            continue
+        boxes = []
+        for top, bottom in bands:
+            band = margin.crop((0,top,width,bottom))
+            x0,_,x1,_ = band.getbbox()
+            mark = band.crop((x0,0,x1,band.height))
+            w,h = mark.size
+            if (min(w,h) < 7 or not .75 <= w/h <= 1.25 or mark.getpixel((w//2,h//2))
+                    or not .2*w*h <= mark.histogram()[255] <= .65*w*h):
+                break
+            boxes.append((left+x0,top,left+x1,bottom))
+        if len(boxes) != len(bands):
+            continue
+        x0 = [box[0] for box in boxes]
+        pitch = [b[1]-a[1] for a,b in zip(boxes,boxes[1:])]
+        if max(x0)-min(x0) > 2 or max(pitch)-min(pitch) > 2:
+            continue
+        begin, end = (right, right+5) if left == 0 else (left-5, left)
+        if mask.crop((begin,0,end,mask.height)).getbbox():
+            continue
+        if output is None:
+            output = gray.copy()
+        for box in boxes:
+            output.paste(255, box)
+    return output
+
+
+def without_form_strokes(gray, mask):
+    """Separate long rules and sparse outlines from nearby printed glyphs."""
+    import cv2
+    import numpy as np
+
+    output = None
+    for top, bottom in spans(mask.getprojection()[1], gap=1):
+        height = bottom - top
+        if height < 34 or height * gray.width > 6_000_000:
+            continue
+        band = mask.crop((0,top,gray.width,bottom))
+        _, regions, stats, _ = cv2.connectedComponentsWithStats(np.asarray(band))
+        text_sizes = [int(h) for _,_,w,h,area in stats[1:] if 5 <= w <= 1.4*h and h >= 10 and area >= .18*w*h]
+        if len(text_sizes) < 5:
+            continue
+        letter_height = median(text_sizes)
+        removal = np.zeros(regions.shape, dtype="uint8")
+        pixels = np.asarray(gray.crop((0,top,gray.width,bottom)))
+        for index, (_,_,w,h,area) in enumerate(stats[1:], 1):
+            thin = w <= max(3,.12*letter_height) and h >= 1.7*letter_height and area >= .8*w*h
+            outline = w >= 3.5*letter_height and h >= 1.4*letter_height and area < .085*w*h
+            if thin or outline:
+                ink = regions == index
+                # Preserve darker print where it crosses a light decorative outline.
+                if outline and np.count_nonzero(ink & (pixels >= 95)) > .7 * area:
+                    ink &= pixels >= 95
+                removal[ink] = 255
+        if removal.any():
+            if output is None:
+                output = gray.copy()
+            output.paste(255, (0,top,gray.width,bottom), Image.fromarray(removal))
+    return output
+
+
+def without_color_symbols(image, gray):
+    """Separate filled status dots and printed arrow graphics from dark lettering."""
+    if image.mode != "RGB" or image.width * image.height > 3_000_000:
+        return None
+    import cv2
+    import numpy as np
+
+    rgb = np.asarray(image)
+    tone = np.asarray(gray)
+    mask = ((rgb.max(axis=2) - rgb.min(axis=2) > 55) & (tone < 165)).astype("uint8")
+    if not mask.any():
+        return None
+    _, tags, stats, _ = cv2.connectedComponentsWithStats(mask)
+    dots, arrows = [], []
+    for index, (x,y,w,h,area) in enumerate(stats[1:], 1):
+        if min(w,h) < 9 or not .34*w*h <= area <= .86*w*h or w > .2*gray.width:
+            continue
+        sample = Image.fromarray((tags[y:y+h,x:x+w] == index).astype("uint8")*255).resize((32,32))
+        template = Image.new("L", sample.size)
+        draw = ImageDraw.Draw(template)
+        if .8 <= w/h <= 1.2:
+            draw.ellipse((0,0,31,31), fill=255)
+            candidates = dots
+        elif 1.4 <= w/h <= 2.7 and w >= 35:
+            draw.polygon(((0,9),(18,9),(18,0),(31,15),(18,31),(18,22),(0,22)), fill=255)
+            if sum(ImageChops.difference(sample,template).histogram()[100:]) > .14 * 1024:
+                template = ImageOps.mirror(template)
+            candidates = arrows
+        else:
+            continue
+        if sum(ImageChops.difference(sample,template).histogram()[100:]) <= .14 * 1024:
+            candidates.append((index,x,y,w,h))
+    if not arrows and len(dots) != 2:
+        return None
+    output = gray.copy()
+    for tag,_,y,_,height in arrows:
+        # The pale printed field stays behind the text but can be normalized
+        # to paper white once we have found a separate colored symbol in it.
+        region = (0, max(0,y-4), image.width, min(image.height,y+height+4))
+        output.paste(output.crop(region).point(lambda value: 255 if value >= 215 else value), region)
+        fringe = Image.fromarray((tags == tag).astype("uint8")*255).filter(ImageFilter.MaxFilter(7))
+        output.paste(255, mask=fringe)
+    if len(dots) == 2:
+        (a,x,y,w,h), (b,u,v,ww,hh) = sorted(dots, key=lambda dot: dot[1])
+        if abs(y-v) <= 3 and abs(h-hh) <= 3 and u - x - w >= 4*max(w,ww):
+            output.paste(255, mask=Image.fromarray(((tags == a) | (tags == b)).astype("uint8")*255))
+    return output if ImageChops.difference(gray, output).getbbox() else None
 
 
 def field_interiors(gray, mask):
@@ -244,12 +389,30 @@ def script_line(crop, reader):
     return []
 
 
+def close_dot_matrix(crop):
+    if not (14 <= crop.height <= 100 and 80 <= crop.width <= 3600):
+        return None
+    import numpy as np
+
+    ink = np.asarray(crop) < 145
+    profiles = (ink.sum(axis=0), ink.sum(axis=1))
+    for period in (2,3,4):
+        phases = [[profile[phase::period].mean() for phase in range(period)] for profile in profiles]
+        if all(max(values) >= 2.1 * min(values) and min(values) > 0 for values in phases):
+            size = period//2*2+1
+            return crop.filter(ImageFilter.MinFilter(size)).filter(ImageFilter.MaxFilter(size))
+    return None
+
+
 def read_line(gray, box, reader):
     left, top, right, bottom = box
     height = bottom-top
     scale = min(40/height, 3600/(right-left))
-    crop = gray.crop(box).resize((max(1,round((right-left)*scale)), max(1,round(height*scale))),
-                                 Image.Resampling.LANCZOS)
+    source = gray.crop(box)
+    dot_matrix = close_dot_matrix(source)
+    if dot_matrix is not None:
+        source, scale = dot_matrix, 1
+    crop = source.resize((max(1,round((right-left)*scale)), max(1,round(height*scale))), Image.Resampling.LANCZOS)
     padding = 16
     raster = ImageOps.expand(crop, border=padding, fill=255)
     tokens = []
@@ -261,6 +424,8 @@ def read_line(gray, box, reader):
     if tokens:
         verified = verified_line(gray, box, tokens)
         guessed = " ".join(t["text"] for t in tokens)
+        if dot_matrix is not None and min(t["confidence"] for t in tokens) >= 78:
+            verified = guessed
         if verified and verified != guessed and all(w.isalpha() for w in guessed.split()):
             # A lossy scan can close the counter of a lowercase letter. Two
             # readings at different scales can corroborate its original spelling.
@@ -293,11 +458,17 @@ def separated_layout(image, reader):
         gray = ink_under_colored_outline(image,gray)
     if gray.histogram()[255] < .60 * gray.width * gray.height:
         return []
+    cleaner_surface = without_color_symbols(image, gray)
+    marks_removed = cleaner_surface is not None
+    if cleaner_surface is not None:
+        gray = cleaner_surface
     mask = gray.point(lambda value: 255 if value < 208 else 0)
-    without_bars = without_registration_bars(gray, mask)
-    if without_bars is not None:
-        gray = without_bars
-        mask = gray.point(lambda value: 255 if value < 208 else 0)
+    for tidy in (without_margin_punches, without_registration_bars, without_form_strokes):
+        cleaned = tidy(gray, mask)
+        if cleaned is not None:
+            marks_removed = True
+            gray = cleaned
+            mask = gray.point(lambda value: 255 if value < 208 else 0)
     angle = text_angle(mask)
     if angle:
         gray = gray.rotate(angle,Image.Resampling.BICUBIC,expand=True,fillcolor=255)
@@ -313,7 +484,7 @@ def separated_layout(image, reader):
            for row in rows for left,top,right,bottom in row):
         return []
     columns = any(parallel_rows(a,b) for a,b in zip(rows,rows[1:]))
-    layout_evidence = columns or graphics or shaded or interiors is not None or without_bars is not None or bool(angle)
+    layout_evidence = columns or graphics or shaded or interiors is not None or marks_removed or bool(angle)
     if (not layout_evidence and len(rows)>=2 and all(len(row)==1 for row in rows)
             and max(row[0][0] for row in rows)-min(row[0][0] for row in rows)<gray.width*.04):
         tokens = [{"text":text,"bbox":box,"confidence":conf} for text,box,conf,_ in words(gray,reader,6)]
