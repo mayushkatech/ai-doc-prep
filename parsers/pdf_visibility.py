@@ -1,6 +1,7 @@
 """Apply rectangular clipping and default optional-content visibility in PDF layout."""
 
 from pdfminer.pdfinterp import PDFPageInterpreter
+from pdfminer.layout import LTFigure, LTImage
 from pdfminer.pdftypes import PDFObjRef, dict_value, list_value
 from pdfminer.psparser import PSLiteral, literal_name
 from pdfminer.utils import apply_matrix_pt
@@ -11,6 +12,15 @@ from pdfplumber.utils.exceptions import PdfminerException
 class VisiblePageLayout(PDFPageAggregatorWithMarkedContent):
     clip = None
     hidden = False
+    unpainted = False
+    has_unpainted = False
+
+    def render_string(self, textstate, *args, **kwargs):
+        self.unpainted = textstate.render == 3
+        try:
+            return super().render_string(textstate, *args, **kwargs)
+        finally:
+            self.unpainted = False
 
     def render_char(self, *args, **kwargs):
         advance = super().render_char(*args, **kwargs)
@@ -21,7 +31,28 @@ class VisiblePageLayout(PDFPageAggregatorWithMarkedContent):
             left, bottom, right, top = self.clip
             if left >= right or bottom >= top or x1 <= left or x0 >= right or y1 <= bottom or y0 >= top:
                 self.cur_item._objs.pop()
+                return advance
+        if self.unpainted and not self.hidden:
+            self.cur_item._objs[-1].unpainted = True
+            self.has_unpainted = True
         return advance
+
+    def end_page(self, page):
+        if self.has_unpainted:
+            # OCR text overlays are intentionally unpainted. Keep their glyphs
+            # over a page image and drop invisible text elsewhere.
+            containers = [self.cur_item]
+            images = []
+            for container in containers:
+                for child in container:
+                    if isinstance(child, LTFigure):
+                        containers.append(child)
+                    elif isinstance(child, LTImage):
+                        images.append(child.bbox)
+            for container in containers:
+                container._objs[:] = [obj for obj in container
+                                      if not getattr(obj, "unpainted", False) or over_image(obj.bbox, images)]
+        super().end_page(page)
 
     def paint_path(self, *args, **kwargs):
         if not self.hidden:
@@ -30,6 +61,12 @@ class VisiblePageLayout(PDFPageAggregatorWithMarkedContent):
     def render_image(self, *args, **kwargs):
         if not self.hidden:
             super().render_image(*args, **kwargs)
+
+
+def over_image(bbox, images):
+    left, bottom, right, top = bbox
+    x, y = (left + right) / 2, (bottom + top) / 2
+    return any(a <= x <= c and b <= y <= d for a, b, c, d in images)
 
 
 class VisibilityInterpreter(PDFPageInterpreter):

@@ -1,16 +1,16 @@
 """Restore native Word 97 paragraph metadata alongside Tika's rendered content."""
 from collections import Counter, defaultdict, deque
 import json
-from pathlib import Path
 import re
 import subprocess
 
-from setup_tika import JAR
+from .formatting import formatted
+from .legacy_tools import helper_command
 
 
 def read_stories(path):
     process = subprocess.run(
-        ["java", "-Xmx256m", "--class-path", str(JAR), str(Path(__file__).with_name("WordStories.java")), str(path)],
+        helper_command("WordStories", "-Xmx256m", path),
         capture_output=True, timeout=45, check=True,
     )
     return json.loads(process.stdout)
@@ -172,8 +172,11 @@ def attach_stories(elements, stories):
         if paragraph.get("page_break_before"):
             meta["page_break_before"] = True
         display = paragraph.get("display", paragraph["text"]).rstrip("\r")
-        if "display" in paragraph or "\x0b" in display:
+        literal_tabs = "\t" in display and all(char == "\t" or char >= " " for char in display)
+        if "display" in paragraph or "\x0b" in display or literal_tabs:
             meta["_display"] = display.replace("\x0b", "\n")
+        if scripts := paragraph.get("script_runs"):
+            meta["_script_runs"] = scripts
         while pos < len(anchors) and anchors[pos][0] < paragraph["end"]:
             offset, kind, identifier = anchors[pos]
             if offset >= paragraph["start"]:
@@ -233,9 +236,16 @@ def attach_stories(elements, stories):
                 if display := element.pop("_display",None):
                     if "runs" not in element:
                         element = dict(element,text=display)
+                scripts = element.pop("_script_runs", [])
+                if scripts and "runs" not in element:
+                    runs = [dict(r, text=r["text"].rstrip("\r")) for r in scripts if r["text"].rstrip("\r")]
+                    content = formatted(runs)
+                    if content["text"] == element["text"]:
+                        element.update(content)
             elif bare != value and rows.get(bare) and rows[bare][0].get("type") == "list_item":
                 metadata = rows[bare].popleft()
                 display = metadata.pop("_display", bare)
+                metadata.pop("_script_runs", None)
                 if "runs" not in element:
                     element = dict(element, text=display)
                 element = {**element, **metadata}

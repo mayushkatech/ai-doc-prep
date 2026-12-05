@@ -1,6 +1,7 @@
 import csv
 import io
 import re
+import unicodedata
 import zipfile
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
@@ -85,7 +86,7 @@ def decode(data, *, allow_vertical_tab=False):
             lane = sample[parity::2]
             if len(lane) >= 3 and lane.count(0) >= len(lane) * .8 and not sample[1-parity::2].count(0):
                 decoded = data.decode(encoding)
-                if all(ch.isprintable() or ch.isspace() for ch in decoded):
+                if all(ch.isprintable() or ch.isspace() or unicodedata.category(ch) == "Cf" for ch in decoded):
                     return decoded, encoding
         raise ParseError("unsupported", "This binary format has no registered document reader.")
     try:

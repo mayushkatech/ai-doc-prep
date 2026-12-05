@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 import olefile
 
 from .textual import html_elements
+from .legacy_tools import helper_command
 
 
 def outlook(data, child, report):
@@ -65,14 +66,12 @@ def outlook(data, child, report):
             blob=prop([folder],0x37010102)
             embedded = [folder, "__substg1.0_3701000D"]
             if blob is None and ole.exists(embedded + ["__properties_version1.0"]):
-                from setup_tika import JAR
-                helper = Path(__file__).with_name("EmbeddedMessage.java")
                 try:
                     with TemporaryDirectory() as tmp:
                         source = Path(tmp) / "message.msg"
                         source.write_bytes(data)
-                        process = subprocess.run(["java", "-Xmx192m", "--class-path", str(JAR), str(helper),
-                                                  str(source), folder], capture_output=True, check=True, timeout=45)
+                        process = subprocess.run(helper_command("EmbeddedMessage", "-Xmx192m", source, folder),
+                                                 capture_output=True, check=True, timeout=45)
                     blob = process.stdout
                 except (OSError, subprocess.SubprocessError):
                     report.skip(f"Unable to open embedded Outlook message {name}.")

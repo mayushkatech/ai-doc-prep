@@ -245,7 +245,7 @@ def image_page(image, report, *, reader=None):
 
 
 def without_zero_width_colons(image, reader, tokens):
-    """Discard a disputed colon assigned to the last pixel of the preceding glyph."""
+    """Discard a disputed colon whose narrow box duplicates the preceding glyph."""
     if image.width > 1400 or image.height > 320:
         return tokens, set()
     candidates = {box: text for text, box, confidence, _ in tokens
@@ -271,7 +271,8 @@ def without_zero_width_colons(image, reader, tokens):
             continue
         _, prev_left, prev_top, prev_right, prev_bottom = inside[-2]
         _, left, top, right, bottom = inside[-1]
-        if right-left <= 1 and prev_left <= left <= right <= prev_right and (top, bottom) == (prev_top, prev_bottom):
+        narrow = max(1, (prev_bottom - prev_top) // 8)
+        if 0 < right-left <= narrow and prev_left <= left and right == prev_right and (top, bottom) == (prev_top, prev_bottom):
             repaired.add(box)
     return [(text[:-1] if box in repaired else text, box, score, group)
             for text, box, score, group in tokens], repaired

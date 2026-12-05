@@ -109,6 +109,8 @@ class WordStories {
                 }
                 StringBuilder rendered = new StringBuilder();
                 boolean symbol = false;
+                var scriptRuns = new ArrayList<Map<String, Object>>();
+                boolean hasScript = false;
                 for (int j=0;j<p.numCharacterRuns();j++) {
                     CharacterRun run = p.getCharacterRun(j);
                     String text = run.text();
@@ -132,8 +134,17 @@ class WordStories {
                         }
                     }
                     rendered.append(text);
+                    short script = run.getSubSuperScriptIndex();
+                    var direct = new LinkedHashMap<String, Object>();
+                    direct.put("text", text);
+                    if (script == 1 || script == 2) {
+                        direct.put("marks", List.of(script == 1 ? "superscript" : "subscript"));
+                        hasScript = true;
+                    }
+                    scriptRuns.add(direct);
                 }
                 if (symbol) row.put("display", rendered.toString());
+                if (hasScript) row.put("script_runs", scriptRuns);
                 if (p.isInList()) {
                     var list = p.getList();
                     char level = (char)p.getIlvl();

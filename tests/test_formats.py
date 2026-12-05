@@ -74,6 +74,13 @@ class TextFormats(unittest.TestCase):
             with self.subTest(enc=enc):
                 self.assertEqual(body(convert("document", "café".encode(enc))), "café")
 
+    def test_utf16_without_bom_retains_zero_width_identifier(self):
+        source = "Identifier\tInspection status\r\nA\u200bB\tConfirmed\r\n"
+        for codec in ("utf-16-le", "utf-16-be"):
+            with self.subTest(codec=codec):
+                document = convert("registry.tsv", source.encode(codec))
+                self.assertEqual(document["elements"][0]["rows"][-1], ["A\u200bB", "Confirmed"])
+
     def test_markdown_sections_long_words_and_ids(self):
         r = convert("wrong.pdf", ("# Heading\n\n- one\n\n" + "x"*900).encode())
         self.assertEqual(r["format"], "md")
@@ -115,6 +122,12 @@ class TextFormats(unittest.TestCase):
         markup = b"<html><iframe><p>Inactive frame text</p></iframe><p>Published heading</p></html>"
         result = convert("notice.html", markup)
         self.assertEqual([e["text"] for e in result["elements"]], ["Published heading"])
+
+    def test_html_retains_one_term_for_all_its_definitions(self):
+        markup = b"<html><dl><dt>Route</dt><dd>North</dd><dd>West</dd><dt>Pending</dt></dl></html>"
+        result = convert("locations.html", markup)
+        self.assertEqual([(e.get("label"), e["text"]) for e in result["elements"]],
+                         [("Route", "Route: North"), ("Route", "Route: West"), (None, "Pending")])
 
     def test_json_escaped_pointer_and_empty_record(self):
         self.assertEqual(convert("x", b'{"a/b~c":null}')["elements"][0]["pointer"], "/a~1b~0c")
@@ -409,6 +422,22 @@ class VisualFormats(unittest.TestCase):
         with self.assertRaises(ParseError) as e:
             convert("doc", pdf_bytes(draw, encrypt=StandardEncryption("secret")))
         self.assertEqual(e.exception.code, "encrypted")
+
+    def test_pdf_retains_unpainted_ocr_text_only_over_a_raster_image(self):
+        def draw(canvas):
+            image = Image.new("L", (220, 42), 255)
+            ImageDraw.Draw(image).text((4, 6), "Copied invoice", fill=0)
+            canvas.drawImage(ImageReader(image), 20, 210, width=260, height=45)
+            canvas.setFont("Helvetica", 16)
+            canvas.drawString(20, 360, "Visible receipt")
+            for text, y in [("Copied invoice", 230), ("Retired version", 150)]:
+                hidden = canvas.beginText(24, y)
+                hidden.setTextRenderMode(3)
+                hidden.textOut(text)
+                canvas.drawText(hidden)
+        with patch("parsers.visual.ocr", return_value=""):
+            result = convert("archive.pdf", pdf_bytes(draw))
+        self.assertEqual([e["text"] for e in result["elements"]], ["Visible receipt", "Copied invoice"])
 
     @unittest.skipUnless(shutil.which("tesseract"), "Tesseract required for image-only table extraction")
     def test_pdf_image_strips_in_unruled_rows(self):

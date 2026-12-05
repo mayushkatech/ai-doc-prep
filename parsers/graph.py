@@ -5,12 +5,11 @@ import json
 import struct
 import subprocess
 import zipfile
-from pathlib import Path
 
 import olefile
 
-from setup_tika import JAR
 from .common import archive, table
+from .legacy_tools import helper_command
 
 
 def graph_table(data):
@@ -52,8 +51,7 @@ def graph_table(data):
 
 
 def ppt_objects(path, mode):
-    helper = Path(__file__).resolve().with_name("GraphObjects.java")
-    proc = subprocess.run(["java", "-Xmx384m", "--class-path", str(JAR), str(helper), str(path), mode],
+    proc = subprocess.run(helper_command("GraphObjects", "-Xmx384m", path, mode),
                           capture_output=True, timeout=45)
     if proc.returncode:
         raise ValueError("Legacy graph extraction needs a Java development kit with source launch support.")

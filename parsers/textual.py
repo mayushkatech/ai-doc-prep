@@ -303,21 +303,23 @@ def html_elements(markup, format_hint=None, *, slide_layout=None):
         if tag == "dl":
             yield from flush()
             label = None
+            defined = False
             for item in node.find_all(["dt", "dd"]):
                 if item.find_parent("dl") is not node:
                     continue
                 content = html_content(item)
                 if item.name == "dt":
-                    if label is not None:
+                    if label is not None and not defined:
                         yield {"type": "definition_term", **label}
                     label = content
+                    defined = False
                 else:
                     value = content.get("runs", [run(content["text"])])
                     if label is not None:
                         value = label.get("runs", [run(label["text"])]) + [run(": ")] + value
                     yield {"type": "field", "label": label["text"] if label else "", **formatted(value)}
-                    label = None
-            if label is not None:
+                    defined = True
+            if label is not None and not defined:
                 yield {"type": "definition_term", **label}
             return
         if tag == "table":
