@@ -33,7 +33,7 @@ $env:HF_HUB_OFFLINE = '1'
 .\.venv\Scripts\python.exe tests/parity/run.py --authored
 ~~~
 
-Calibration succeeds when the four cases produce evidence and all negative controls behave as expected. Comparison batches return a nonzero exit code for a reference discrepancy, a blocked comparison or a AIDocPrep mismatch. The `--pilot` option selects the original 60 IDs. Format and range selectors execute the authored cases within the interval. `--extension` selects the 140 added cases. Coverage spans 7,140 IDs across 35 formats, with held-out cases counted at IDs 193–200.
+Calibration succeeds when the four cases produce evidence and all negative controls behave as expected. Comparison batches return a nonzero exit code for a reference discrepancy, a blocked comparison or an AIDocPrep mismatch. The `--pilot` option selects the original 60 IDs. Format and range selectors execute the authored cases within the interval. `--extension` selects the 140 cases numbered 201–204 across the 35 formats.
 
 ## Select cases 205–404
 
@@ -69,13 +69,35 @@ Pass --resume and the printed run directory with the original selection to reuse
 
 Run cases without `--frozen-from` to use the current source annotations. `--frozen-from` verifies and replays the exact inputs and annotations in the selected index, including superseded publisher readings from historical runs. The top-level coverage index uses the current source-reviewed receipt annotations. An individual integration report reflects the annotations used in that run.
 
-## Replay all 7,140 cases
+## Select cases 405–604
+
+Each format has 25 labelled native fixture configurations. Each is exercised through eight workflows in numbered order.
+
+1. Canonical upload.
+2. Full HTML export with a Unicode filename containing URL-reserved characters.
+3. Workspace JSON, HTML, and inline preview.
+4. ZIP import between two members with the same basename in different folders.
+5. MIME import through an RFC 2231 attachment filename.
+6. Partial ZIP recovery after an empty member, with a following member still present.
+7. MIME attachment inside ZIP with both owner paths retained.
+8. ZIP workspace export with the native document past the 120-element preview cutoff.
+
+The three fixture modules for text and containers, Office formats, and visual formats define the native features, producers, and source assertions. Labelled checks cover native properties such as record spelling, coordinate ownership, slide order, MIME routing, and OCR page content. The canonical direct request can also specify shared reference text where applicable.
+
+~~~powershell
+.\.venv\Scripts\python.exe tests/parity/run.py --wave-405 --list-cases
+.\.venv\Scripts\python.exe tests/parity/run.py --format xlsx --range 405-604
+~~~
+
+## Replay all 21,140 cases
 
 ~~~powershell
 $env:PYTHONUTF8 = '1'
 $env:HF_HUB_OFFLINE = '1'
 .\.venv\Scripts\python.exe tests/parity/run.py --all --report
 ~~~
+
+To replay IDs through 404 from an existing campaign index and build IDs 405–604 from their current recipes, pass both `--frozen-from <campaign.json>` and `--frozen-through 404`. Pass `--reuse-reference-from <campaign.json>` to use that index for reference caching.
 
 Each of the two workers runs one format at a time and submits its fixtures to the public HTTP endpoint. The runner reuses a successful reference extraction only when the case and specimen, original filename, bytes and recorded reference environment agree. It scores both outputs again. Reference errors are retried.
 

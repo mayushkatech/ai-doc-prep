@@ -45,6 +45,7 @@ import notebook_cases
 import mail_track_native
 import holdouts
 import next_wave
+import wave_405
 
 
 def additional_tracks():
@@ -65,7 +66,7 @@ SOURCE_FORMATS = {"ZIP", "IPYNB", "ODS", "ODP", "XLSB", "WPD", "GIF"}
 
 
 def comparable(case):
-    if case.kind in {"fieldwork", "next-wave"}:
+    if case.kind in {"fieldwork", "next-wave", "wave-405"}:
         return bool(case.gold["shared"])
     return case.kind not in SOURCE_KINDS and case.id.split("-")[0] not in SOURCE_FORMATS and case.id[-3:] not in {"191", "192"}
 
@@ -244,10 +245,16 @@ def submit(url, case, *, workspace_artifact=None):
         data=case.data,
         headers={"Content-Type": "application/octet-stream"},
     )
-    try:
-        response = urlopen(req, timeout=300)
-    except HTTPError as exc:
-        response = exc
+    for attempt in range(6):
+        try:
+            response = urlopen(req, timeout=300)
+            break
+        except HTTPError as exc:
+            if exc.code != 429 or attempt == 5:
+                response = exc
+                break
+            exc.close()
+            time.sleep(.05 * 2 ** attempt)
     with response:
         if case.endpoint == "workspace" and response.status == 200:
             header = f"Content-Type: {response.headers['Content-Type']}\r\nMIME-Version: 1.0\r\n\r\n"
@@ -320,6 +327,8 @@ def region(element, reference):
 
 def checks(case, data, reference=False):
     elements = data.get("elements", [])
+    if case.kind == "wave-405":
+        return wave_405.check(case, data, reference)
     if case.kind == "next-wave":
         return next_wave.check(case, data, reference)
     if case.kind == "fieldwork":
@@ -478,10 +487,10 @@ def score(case, aidocprep, ref):
         if case.kind.startswith("heldout-") or case.kind in {"fieldwork", "next-wave"}:
             suffix = case.id.split("-")[0].lower()
         expected_format = case.gold["format"] if case.kind in {"api-routing","api-depth"} else {"ndjson":"jsonl"}.get(suffix,suffix)
-        if case.kind == "next-wave":
+        if case.kind in {"next-wave", "wave-405"}:
             expected_format = case.gold.get("format", expected_format)
         observed_format = aidocprep.get("format")
-        if case.id.startswith("WPD-") and case.kind not in {"api-routing","api-depth","wrapped"} and expected_format != "zip":
+        if case.id.startswith("WPD-") and case.kind not in {"api-routing","api-depth","wrapped"} and expected_format not in {"zip", "eml"}:
             expected_format = "application/vnd.wordperfect"
             observed_format = (observed_format or "").split(";",1)[0]
         local["response"] = (
@@ -579,11 +588,14 @@ def main():
     select.add_argument("--all", action="store_true", help="Replay the full numbered campaign")
     select.add_argument("--extension", action="store_true", help="Run the 201–204 expansion")
     select.add_argument("--next-200", action="store_true", help="Select cases 205–404 across all formats")
+    select.add_argument("--wave-405", action="store_true", help="Select cases 405–604 across all formats")
     parser.add_argument("--list-cases", action="store_true", help="Print selected IDs without preparing fixtures")
     parser.add_argument("--report", action="store_true", help="Write the coverage report after the run")
     parser.add_argument("--reuse-reference-from", type=Path,
                         help="Use successful reference outputs from an identically configured run on identical inputs")
     parser.add_argument("--frozen-from", type=Path, help="Replay the exact input and label hashes from a campaign index")
+    parser.add_argument("--frozen-through", type=int, metavar="ID",
+                        help="With --frozen-from, replay through this ID and author later cases")
     select.add_argument("--api-boundaries", action="store_true", help="Run public API cases 185–190 in all formats")
     select.add_argument("--literals", action="store_true", help="Run authored literal-fidelity cases 161–176")
     select.add_argument("--exports", action="store_true", help="Run authored request-isolation and export cases 191–192")
@@ -605,16 +617,28 @@ def main():
         help="Reuse complete observations in an interrupted run directory",
     )
     args = parser.parse_args()
+    previous_wave = set(next_wave.planned())
+    new_wave = set(wave_405.planned())
+    planned_wave = previous_wave | new_wave
+    original = {f"{fmt}-{number:03}" for fmt in api_cases.FORMATS for number in range(1, 205)}
+    planned = original | planned_wave
+    cutoff = args.frozen_through
+    if cutoff is not None and (not args.frozen_from or not 1 <= cutoff < wave_405.LAST):
+        parser.error("--frozen-through requires an index and a cutoff from 1 through 603")
     frozen = {}
     if args.frozen_from:
         frozen = {key: observation for key, observation in json.loads(args.frozen_from.read_bytes()).items()
                   if "evidence" in observation}
         if not frozen:
             parser.error("The frozen campaign index contains no recorded observations")
-    planned_wave = set(next_wave.planned())
+    live = planned if not args.frozen_from else set()
+    if cutoff is not None:
+        live = {key for key in planned if int(key.rsplit("-", 1)[1]) > cutoff}
+        frozen = {key: value for key, value in frozen.items() if key not in live}
+        if args.all and (missing := planned - live - frozen.keys()):
+            parser.error(f"The frozen index is missing {len(missing)} cases at or below the cutoff")
     if args.all and args.list_cases:
-        original = {f"{fmt}-{number:03}" for fmt in api_cases.FORMATS for number in range(1, 205)}
-        print("\n".join(sorted(frozen if args.frozen_from else original | planned_wave)))
+        print("\n".join(sorted(frozen.keys() | live)))
         return 0
     if args.all:
         import campaign
@@ -626,6 +650,8 @@ def main():
             cmd = [sys.executable, __file__, "--format", fmt, "--reference-python", str(args.reference_python)]
             if args.frozen_from:
                 cmd.extend(["--frozen-from",str(args.frozen_from)])
+            if cutoff is not None:
+                cmd.extend(["--frozen-through", str(cutoff)])
             cache = args.reuse_reference_from or BASE / "campaign.json"
             if cache.exists():
                 cmd.extend(["--reuse-reference-from", str(cache)])
@@ -649,9 +675,9 @@ def main():
             campaign.main()
         print(batch, flush=True)
         coverage = json.loads((batch / "campaign.json").read_text(encoding="utf-8"))
-        required = frozen if args.frozen_from else coverage
+        required = frozen.keys() | live
         return int(bool(failures) or any(coverage.get(key, {}).get("verdict", "unrun") == "unrun" for key in required))
-    cases = {} if args.frozen_from else catalogue()
+    cases = catalogue() if live else {}
     api_ids = {f"{fmt}-{n}" for fmt in api_cases.FORMATS for n in range(185,191)}
     literal_ids = {f"{fmt}-{n}" for fmt in literals.FORMATS for n in literals.FIELDS}
     export_ids = {f"{fmt}-{n}" for fmt in literals.FORMATS for n in (191, 192)}
@@ -661,16 +687,20 @@ def main():
     plain_ids = {f"{fmt}-{n:03}" for fmt in family_builders for n in (*range(1, 161), *range(177, 185))}
     tracks = {key: module for module in additional_tracks() for key in module.ids()}
     heldout = holdouts.annotations()
-    available = frozen.keys() if args.frozen_from else (
-        cases.keys() | api_ids | literal_ids | export_ids | plain_ids | tracks.keys() | heldout.keys() | next_wave.recipes().keys()
+    authored = (
+        cases.keys() | api_ids | literal_ids | export_ids | plain_ids | tracks.keys() | heldout.keys()
+        | next_wave.recipes().keys() | new_wave
     )
+    available = frozen.keys() | (authored & live)
     ids = args.case or (CALIBRATION if args.calibrate else sorted(available))
     if args.literals:
         ids = sorted(literal_ids)
     if args.extension:
         ids = sorted(fieldwork_track.ids())
     if args.next_200:
-        ids = sorted(planned_wave & frozen.keys() if args.frozen_from else planned_wave)
+        ids = sorted(previous_wave & (frozen.keys() | live))
+    if args.wave_405:
+        ids = sorted(new_wave & (frozen.keys() | live))
     if args.exports:
         ids = sorted(export_ids)
     if args.api_boundaries:
@@ -684,8 +714,8 @@ def main():
     if args.interval and not args.format:
         parser.error("--range requires --format")
     if args.format:
-        if not args.frozen_from and (args.interval or args.list_cases):
-            ids = sorted(set(ids) | planned_wave)
+        if args.interval or args.list_cases:
+            ids = sorted(set(ids) | (planned_wave & live))
         highest = max((int(key.rsplit("-", 1)[1]) for key in ids
                        if key.startswith(args.format + "-")), default=0)
         if not highest:
@@ -719,7 +749,7 @@ def main():
         return 1
     seeds, authoring_errors = {}, {}
     def prepare(key):
-        if args.frozen_from:
+        if key in frozen:
             cases[key] = frozen_case(key, args.frozen_from.parent / frozen[key]["evidence"])
             return
         if key in api_ids and key not in cases:
@@ -735,7 +765,9 @@ def main():
             cases[key] = tracks[key].build(key)
         if key in heldout and key not in cases:
             cases[key] = holdouts.build(key,heldout[key])
-        if key in planned_wave:
+        if key in new_wave:
+            cases[key] = wave_405.build(key)
+        elif key in previous_wave:
             cases[key] = next_wave.build(key)
     for key in ids:
         try:
