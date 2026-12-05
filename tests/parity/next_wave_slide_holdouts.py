@@ -118,7 +118,7 @@ def build(key):
                 cell = text_body(rich(value)).replace('p:txBody','a:txBody')
                 table += f'<a:tc{attr}>{cell}<a:tcPr/></a:tc>'
             table += '</a:tr>'
-        slide(graphic(2,'Native handoff matrix',A+'/table',table+'</a:tbl>'))
+        slide(graphic(2,'Native handoff matrix',A.rsplit('/',1)[0]+'/table',table+'</a:tbl>'))
         labels.append(fact(rows=values,slide=1,shape='Native handoff matrix'))
     elif number in {401,404}:
         variable = number == 404

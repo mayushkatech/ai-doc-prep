@@ -60,7 +60,7 @@ def libreoffice_export(data, src, dest):
 def desktop_export(data, src, dest):
     """Export a locally authored fixture using a separate Microsoft Office process."""
     from win32com.client import DispatchEx
-    types = {"doc": ("Word", 0), "docx": ("Word", 12), "odt": ("Word", 23),
+    types = {"doc": ("Word", 0), "docx": ("Word", 12), "odt": ("Word", 23), "rtf": ("Word", 6),
              "xls": ("Excel", 56), "xlsb": ("Excel", 50), "xlsx": ("Excel", 51),
              "ppt": ("PowerPoint", 1), "pptx": ("PowerPoint", 24), "odp": ("PowerPoint", 35)}
     name, code = types[dest]

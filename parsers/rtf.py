@@ -61,28 +61,36 @@ def annotated(source):
     states = {frozenset(): chr(BASE+len(EVENTS))}
     marks = frozenset()
     paragraph = (None, None, 0)
+    table_depth = 0
     paragraph_states = {paragraph: chr(PARAGRAPH_BASE)}
     stack = []
     part_depths = set()
 
     def annotate(match):
-        nonlocal marks, paragraph
+        nonlocal marks, paragraph, table_depth
         word, arg = match.groups()
         raw = match[0]
         before = marks
         if raw == "{":
-            stack.append((marks, paragraph))
+            stack.append((marks, paragraph, table_depth))
         elif raw == "}" and stack:
             if len(stack) in part_depths:
                 raw = END_PART + raw
                 part_depths.remove(len(stack))
-            marks, parent_paragraph = stack.pop()
+            marks, parent_paragraph, table_depth = stack.pop()
             if parent_paragraph != paragraph:
                 paragraph = parent_paragraph
                 raw += paragraph_states[paragraph]
         elif word in PART and stack:
             part_depths.add(len(stack))
             return PART[word] + states[marks]
+        elif word == "itap" and arg is not None:
+            table_depth = max(0, int(arg))
+        elif word == "trowd" and table_depth > 1:
+            return ""
+        elif word in {"nestcell", "nestrow"} and table_depth > 1:
+            # The enclosing cell remains open when the nested table ends.
+            return " "
         elif word in EVENTS:
             return EVENTS[word]
         elif word in {"page", "sect"}:

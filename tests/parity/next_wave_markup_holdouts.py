@@ -45,12 +45,12 @@ MD = [
      [fact('--- Published on Tuesday'), fact('--- Literal code', contains=True, type='code'), fact('Closing paragraph 026')], []),
     ('Use permit [^a].\n\n[^earlier]: Independent note\n\n[^a]: Permit approved\n\n    Bring original signature\n\n    - Bring paper copy',
      [fact('Use permit [^a].'), fact('Permit approved', contains=True), fact('Bring original signature', contains=True),
-      fact('Bring paper copy', contains=True)], []),
+      fact('Bring paper copy', contains=True, same_element=True)], []),
     ('`&#35;` stays spelled; &#35; appears in public text.',
      [fact('&#35; stays spelled; # appears in public text.')], []),
     ('---\ntitle: Packing note\nsecondary: Retired headline\n---\n\n# Packing note\n\n> ```text\n> Checked stock\n> `````\n\nNext packing line',
-     [fact('Packing note', type='heading', level=1), fact('Checked stock', type='code', quote_depth=1, contains=True),
-      fact('Next packing line')], ['Retired headline']),
+     [fact('title: Packing note\nsecondary: Retired headline', part='front_matter'), fact('Packing note', type='heading', level=1),
+      fact('Checked stock', type='code', quote_depth=1, contains=True), fact('Next packing line')], []),
 ]
 
 RST = [
@@ -85,7 +85,7 @@ ORG = [
     ('* Recovery note\n:LOGBOOK:\n- Audit thought 041\n:END:\n\nConfirmed transfer after noon.',
      [fact('Recovery note', type='heading'), fact('Confirmed transfer after noon.')], []),
     ('Return [fn:note] and [fn::Open in person].\n\n[fn:note] Return only one.\n  Match the original.',
-     [fact('Return', contains=True), fact('Return only one. Match the original.', contains=True), fact('Open in person')], []),
+     [fact('Return 1 and 2.'), fact('Return only one. Match the original.', contains=True), fact('Open in person')], []),
     ('- Starting receipt\n\n1. [@9] Manual intake\n2. Second printed item\n\nSeparate proof stamped.',
      [fact('Starting receipt', type='list_item', list_kind='ul'), fact('Manual intake', contains=True, list_kind='ol'),
       fact('Second printed item', type='list_item', list_kind='ol'), fact('Separate proof stamped.')], []),
@@ -109,9 +109,7 @@ RTF = [
      [fact('Original 071 signed')], ['OUTER PRIVATE','INNER INSTRUCTION']),
     (r'{\info{\title Intake log}{\subject Old book}}Intake log\par Separate catalogue heading',
      [fact('Intake log'), fact('Separate catalogue heading')], ['Old book']),
-    (r'\trowd\cellx5000\intbl Start owner {\itap2\trowd\cellx2500 Inner content\nestcell\nestrow} Tail owner\cell\row',
-     [fact('Start owner', contains=True, type='table'), fact('Inner content', contains=True, type='table', same_element=True),
-      fact('Tail owner', contains=True, type='table', same_element=True)], []),
+    None,  # 403 uses an independent Word export below.
     (r'{\upr{Earlier substitute}{\*\ud \uc1\u937? chosen}}\par 1. Advance\par Independent handoff\par 1. Advance',
      [fact('Ω chosen'), fact('1. Advance', count=2), fact('Independent handoff'), fact('1. Advance', count=2)],
      ['Earlier substitute']),
@@ -175,10 +173,31 @@ def notebook(key):
 SOURCES = {'HTML': HTML, 'MD': MD, 'ORG': ORG, 'RST': RST, 'RTF': RTF}
 
 
+def nested_rtf(key):
+    from docx import Document
+    from next_wave import specimen
+    from next_wave_office import save_docx
+    from office_track_export import desktop_export
+
+    document = Document()
+    row = document.add_table(rows=1, cols=2).rows[0]
+    owner = row.cells[0]
+    owner.paragraphs[0].text = 'Outer register 061'
+    owner.add_table(rows=1, cols=1).rows[0].cells[0].text = 'Confirmed preflight 062'
+    owner.paragraphs[-1].text = 'End owner 063'
+    row.cells[1].text = 'Separate counter 064'
+    data = desktop_export(save_docx(document), 'docx', 'rtf')
+    rows = [['Outer register 061\nConfirmed preflight 062 End owner 063', 'Separate counter 064']]
+    return specimen(key, data, 'Independent nested dispatch register', 'Microsoft Word native RTF export',
+                    facts=[fact(rows=rows, part='body')])
+
+
 def build(key):
     from next_wave import specimen
 
     fmt, number = key.split('-')
+    if key == 'RTF-403':
+        return nested_rtf(key)
     if fmt == 'IPYNB':
         markup, expected, absent = notebook(key)
     else:

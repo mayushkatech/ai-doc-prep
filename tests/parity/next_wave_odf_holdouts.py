@@ -120,7 +120,9 @@ def ods(key, number):
     output, fields = [], []
 
     def cell(value='', **attrs):
-        options = ' '.join(f'{name.replace("_", ":", 1)}="{entry}"' for name,entry in attrs.items())
+        names = [name.split('_',1) for name in attrs]
+        options = ' '.join(f'{prefix}:{local.replace("_", "-")}="{entry}"'
+                           for (prefix,local),entry in zip(names,attrs.values()))
         return f'<table:table-cell {options}>'+p(value)+'</table:table-cell>'
 
     def add(contents, repeat=1):

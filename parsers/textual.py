@@ -431,13 +431,29 @@ def delimited_rows(text, separator):
     return rows, None
 
 
+def markdown_document(text):
+    opening = re.match(r"\A---[ \t]*(?:\r\n|\n|\r)", text)
+    if opening:
+        end = re.search(r"(?:\r\n|\n|\r)(?:---|\.\.\.)[ \t]*(?:\r\n|\n|\r|\Z)", text[opening.end():])
+        if end:
+            metadata = text[opening.end():opening.end()+end.start()]
+            # A leading thematic break and subsequent prose still use the
+            # Markdown grammar. Recognize a front matter mapping by its first key.
+            first = next((line.lstrip() for line in metadata.splitlines()
+                          if line.strip() and not line.lstrip().startswith("#")), "")
+            if re.match(r"[A-Za-z_][\w.-]*:(?:[ \t]|$)", first):
+                yield {"type": "paragraph", "part": "front_matter", "text": metadata}
+                text = text[opening.end()+end.end():]
+    yield from html_elements(MARKDOWN.render(text))
+
+
 def parse_text(fmt, data, report):
     if fmt == "rtf":
         yield from rtf_elements(data, report)
         return
     text, encoding = decode(data, allow_vertical_tab=fmt in {"csv", "tsv"})
     if fmt == "md":
-        yield from html_elements(MARKDOWN.render(text))
+        yield from markdown_document(text)
     elif fmt == "txt":
         newline = r"(?:\r\n|\r(?!\n)|(?<!\r)\n)"
         for block in re.split(rf"{newline}(?:[ \t]*{newline})+|\f", text):
