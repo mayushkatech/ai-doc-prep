@@ -10,7 +10,7 @@ from fixtures import Case
 
 FIRST, LAST = 205, 404
 HOLDOUT_FIRST = 397
-CHECKLISTS = ROOT / ".scratch/to-plan/another-200-edge-cases-per-format"
+CHECKLISTS = ROOT / "tests/parity/next-checklists"
 ROW = re.compile(r"^\| ([A-Z0-9]+-\d{3}) \|", re.M)
 
 
