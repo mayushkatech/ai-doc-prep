@@ -23,7 +23,7 @@ from email import policy
 from email.parser import BytesParser
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 from uuid import uuid4
@@ -46,6 +46,7 @@ import mail_track_native
 import holdouts
 import next_wave
 import wave_405
+import wave_605
 
 
 def additional_tracks():
@@ -63,10 +64,11 @@ SCHEMA = Draft202012Validator(
 )
 SOURCE_KINDS = {"error", "jsonl-error", "children", "wrapped-table", "wrapped"} | api_cases.API_KINDS
 SOURCE_FORMATS = {"ZIP", "IPYNB", "ODS", "ODP", "XLSB", "WPD", "GIF"}
+RECENT_WAVES = {"wave-405": wave_405, "wave-605": wave_605}
 
 
 def comparable(case):
-    if case.kind == "wave-405":
+    if case.kind in RECENT_WAVES:
         return case.gold["native_format"].upper() not in SOURCE_FORMATS and bool(case.gold["shared"])
     if case.kind in {"fieldwork", "next-wave"}:
         return bool(case.gold["shared"])
@@ -256,7 +258,10 @@ def submit(url, case, *, workspace_artifact=None):
                 response = exc
                 break
             exc.close()
-            time.sleep(.05 * 2 ** attempt)
+        except (ConnectionError, URLError) as exc:
+            if attempt == 5 or not isinstance(getattr(exc, "reason", exc), ConnectionError):
+                raise
+        time.sleep(.05 * 2 ** attempt)
     with response:
         if case.endpoint == "workspace" and response.status == 200:
             header = f"Content-Type: {response.headers['Content-Type']}\r\nMIME-Version: 1.0\r\n\r\n"
@@ -329,8 +334,8 @@ def region(element, reference):
 
 def checks(case, data, reference=False):
     elements = data.get("elements", [])
-    if case.kind == "wave-405":
-        return wave_405.check(case, data, reference)
+    if case.kind in RECENT_WAVES:
+        return RECENT_WAVES[case.kind].check(case, data, reference)
     if case.kind == "next-wave":
         return next_wave.check(case, data, reference)
     if case.kind == "fieldwork":
@@ -489,7 +494,7 @@ def score(case, aidocprep, ref):
         if case.kind.startswith("heldout-") or case.kind in {"fieldwork", "next-wave"}:
             suffix = case.id.split("-")[0].lower()
         expected_format = case.gold["format"] if case.kind in {"api-routing","api-depth"} else {"ndjson":"jsonl"}.get(suffix,suffix)
-        if case.kind in {"next-wave", "wave-405"}:
+        if case.kind == "next-wave" or case.kind in RECENT_WAVES:
             expected_format = case.gold.get("format", expected_format)
         observed_format = aidocprep.get("format")
         if case.id.startswith("WPD-") and case.kind not in {"api-routing","api-depth","wrapped"} and expected_format not in {"zip", "eml"}:
@@ -591,6 +596,7 @@ def main():
     select.add_argument("--extension", action="store_true", help="Run the 201–204 expansion")
     select.add_argument("--next-200", action="store_true", help="Select cases 205–404 across all formats")
     select.add_argument("--wave-405", action="store_true", help="Select cases 405–604 across all formats")
+    select.add_argument("--wave-605", action="store_true", help="Select cases 605–804 across all formats")
     parser.add_argument("--list-cases", action="store_true", help="Print selected IDs without preparing fixtures")
     parser.add_argument("--report", action="store_true", help="Write the coverage report after the run")
     parser.add_argument("--reuse-reference-from", type=Path,
@@ -620,13 +626,14 @@ def main():
     )
     args = parser.parse_args()
     previous_wave = set(next_wave.planned())
-    new_wave = set(wave_405.planned())
-    planned_wave = previous_wave | new_wave
+    recent = {kind: set(wave.planned()) for kind, wave in RECENT_WAVES.items()}
+    recent_ids = set().union(*recent.values())
+    planned_wave = previous_wave | recent_ids
     original = {f"{fmt}-{number:03}" for fmt in api_cases.FORMATS for number in range(1, 205)}
     planned = original | planned_wave
     cutoff = args.frozen_through
-    if cutoff is not None and (not args.frozen_from or not 1 <= cutoff < wave_405.LAST):
-        parser.error("--frozen-through requires an index and a cutoff from 1 through 603")
+    if cutoff is not None and (not args.frozen_from or not 1 <= cutoff < wave_605.LAST):
+        parser.error(f"--frozen-through requires an index and a cutoff from 1 through {wave_605.LAST - 1}")
     frozen = {}
     if args.frozen_from:
         frozen = {key: observation for key, observation in json.loads(args.frozen_from.read_bytes()).items()
@@ -691,7 +698,7 @@ def main():
     heldout = holdouts.annotations()
     authored = (
         cases.keys() | api_ids | literal_ids | export_ids | plain_ids | tracks.keys() | heldout.keys()
-        | next_wave.recipes().keys() | new_wave
+        | next_wave.recipes().keys() | recent_ids
     )
     available = frozen.keys() | (authored & live)
     ids = args.case or (CALIBRATION if args.calibrate else sorted(available))
@@ -702,7 +709,9 @@ def main():
     if args.next_200:
         ids = sorted(previous_wave & (frozen.keys() | live))
     if args.wave_405:
-        ids = sorted(new_wave & (frozen.keys() | live))
+        ids = sorted(recent["wave-405"] & (frozen.keys() | live))
+    if args.wave_605:
+        ids = sorted(recent["wave-605"] & (frozen.keys() | live))
     if args.exports:
         ids = sorted(export_ids)
     if args.api_boundaries:
@@ -767,8 +776,9 @@ def main():
             cases[key] = tracks[key].build(key)
         if key in heldout and key not in cases:
             cases[key] = holdouts.build(key,heldout[key])
-        if key in new_wave:
-            cases[key] = wave_405.build(key)
+        if key in recent_ids:
+            wave = next(RECENT_WAVES[kind] for kind, keys in recent.items() if key in keys)
+            cases[key] = wave.build(key)
         elif key in previous_wave:
             cases[key] = next_wave.build(key)
     for key in ids:

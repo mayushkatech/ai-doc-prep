@@ -96,7 +96,18 @@ npm.cmd install --prefix .runtime/parity/office-tools https://cdn.sheetjs.com/xl
 .\.venv\Scripts\python.exe tests/parity/run.py --format xlsx --range 405-604
 ~~~
 
-## Replay all 21,140 cases
+## Select cases 605–804
+
+Each format uses 50 native fixture configurations with source labels for real document structures and common import failures. The source files model interrupted table exports, repeated HTML definition values, accepted fields in legacy Word, invisible text layers in PDFs, incomplete attachments, and missing scan frames. Each native specimen runs as a standalone upload, a full HTML export, a forwarded mail attachment, and an archived workspace import.
+
+The HTML and workspace cases verify emitted text, table cells, and source paths against the canonical response. Some workspace cases use a large UTF-8 paragraph to reach the byte limit before the element-count limit.
+
+~~~powershell
+.\.venv\Scripts\python.exe tests/parity/run.py --wave-605 --list-cases
+.\.venv\Scripts\python.exe tests/parity/run.py --format pdf --range 605-804
+~~~
+
+## Replay all 28,140 cases
 
 ~~~powershell
 $env:PYTHONUTF8 = '1'
@@ -104,7 +115,7 @@ $env:HF_HUB_OFFLINE = '1'
 .\.venv\Scripts\python.exe tests/parity/run.py --all --report
 ~~~
 
-To replay IDs through 404 from an existing campaign index and build IDs 405–604 from their current recipes, pass both `--frozen-from <campaign.json>` and `--frozen-through 404`. Pass `--reuse-reference-from <campaign.json>` to use that index for reference caching.
+To replay IDs through 604 from an existing campaign index and build IDs 605–804 from their current recipes, pass both `--frozen-from <campaign.json>` and `--frozen-through 604`. Pass `--reuse-reference-from <campaign.json>` to use that index for reference caching.
 
 Each of the two workers runs one format at a time and submits its fixtures to the public HTTP endpoint. The runner reuses a successful reference extraction only when the case and specimen, original filename, bytes and recorded reference environment agree. It scores both outputs again. Reference errors are retried.
 

@@ -11,6 +11,7 @@ from api_cases import PLANS, ROOT
 from fieldwork_track import ids as extension_ids
 import next_wave
 import wave_405
+import wave_605
 from visual_track_holdout import MANIFEST, label_identity, reviewed_anchors
 
 BASE = ROOT / ".runtime/parity"
@@ -25,7 +26,7 @@ def main(reports=None, output=BASE):
         if ids != [f"{path.stem.upper()}-{i:03}" for i in range(1, 201)]:
             raise ValueError(f"Checklist is missing or repeating a row in {path}")
         planned[path.stem.upper()] = ids
-    for key in [*sorted(extension_ids()), *next_wave.planned(), *wave_405.planned()]:
+    for key in [*sorted(extension_ids()), *next_wave.planned(), *wave_405.planned(), *wave_605.planned()]:
         fmt, number = key.split("-")
         if fmt not in planned or int(number) != len(planned[fmt]) + 1:
             raise ValueError(f"Extension is disconnected from the numbered checklist at {key}")
