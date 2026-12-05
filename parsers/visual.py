@@ -476,10 +476,10 @@ def image_elements(data, report, *, skip_solid_background=False, embedded=False)
                     if skip_solid_background and count == 1 and solid:
                         return
                     blank = solid
-                    if not embedded and image.format == "WEBP" and count > 1 and min(lo for lo, _ in extrema) >= 240:
-                        # Lossy animation coding can leave near-white pixels from an earlier frame.
-                        white = bg.convert("L").histogram()[255]
-                        blank |= white >= .995 * bg.width * bg.height
+                    if not embedded and image.format == "WEBP" and count > 1 and min(lo for lo, _ in extrema) >= 235:
+                        # Lossy animation can leave a near-white patch where a prior frame had ink.
+                        near_white = sum(bg.convert("L").histogram()[250:])
+                        blank |= near_white >= .995 * bg.width * bg.height
                     if blank and not embedded:
                         report.skip(f"No OCR text on image frame {page_number}.")
                         continue

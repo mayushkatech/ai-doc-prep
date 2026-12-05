@@ -307,6 +307,27 @@ class OfficeFormats(unittest.TestCase):
 
 
 class VisualFormats(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("tesseract"), "Tesseract required for animated scan extraction")
+    def test_lossy_webp_restoration_frame_preserves_only_printed_pages(self):
+        size = (720, 192)
+        font = ImageFont.truetype("arialbd.ttf", 43)
+
+        def printed(label, ink):
+            page = Image.new("RGB", size, (251, 251, 251))
+            ImageDraw.Draw(page).text((46, 55), label, font=font, fill=(ink,) * 3)
+            return page
+
+        first = printed("STOCK POSTED", 19)
+        blank = Image.new("RGB", size, "white")
+        last = printed("COUNTER COPY", 140)
+        output = io.BytesIO()
+        first.save(output, "WEBP", save_all=True, append_images=[blank, last],
+                   duration=[105, 150, 200], quality=78, lossless=False, loop=0)
+        result = convert("receipt.webp", output.getvalue())
+        self.assertEqual(result["status"], "partial")
+        self.assertIn("No OCR text on image frame 2.", result["warnings"])
+        self.assertEqual([(e["page"], e["text"]) for e in result["elements"]], [(1, "STOCK POSTED"), (3, "COUNTER COPY")])
+
     def test_apng_default_preview_is_outside_animation(self):
         frames = [Image.new("RGB", (42, 30), color) for color in ("red", "green", "blue")]
         for frame in frames:
