@@ -8,10 +8,13 @@ from defusedxml import ElementTree as ET
 from markdown_it import MarkdownIt
 from .rtf import rtf_elements
 
-from .common import ParseError, decode, delimiter, table
+from .common import STANDARD_BYTES, ParseError, decode, delimiter, table
 from .formatting import formatted, run
 
 MARKDOWN = MarkdownIt("commonmark", {"html": True}).enable(["table", "strikethrough"])
+# A field cannot exceed the delimited upload byte limit. Set the
+# process-wide reader limit once rather than changing it during a request.
+csv.field_size_limit(max(csv.field_size_limit(), STANDARD_BYTES))
 
 
 def html_run(node, text):
@@ -362,8 +365,9 @@ def html_elements(markup, format_hint=None, *, slide_layout=None):
             depth = len(node.find_parents("li"))
             parent_list = node.find_parent(["ul", "ol"])
             meta = {"list_level": depth, "list_kind": parent_list.name if parent_list else "ul"}
-            checkbox = node.find("input", attrs={"type":"checkbox"})
-            if checkbox is not None and checkbox.find_parent("li") is node:
+            checkbox = next((control for control in node.find_all("input", type="checkbox")
+                             if control.find_parent("li") is node), None)
+            if checkbox is not None:
                 meta["checked"] = checkbox.has_attr("checked")
             if node.find_parent("section", attrs={"role": "doc-endnotes"}):
                 meta.update(note_body=True, note_id=node.get("id", ""))

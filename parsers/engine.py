@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from .common import ParseError, Report, extension
+from .common import STANDARD_BYTES, ParseError, Report, extension
 from .containers import email_elements, zip_members
 from .detect import ALIASES, LARGE_FORMAT_MESSAGE, detect
 from .legacy import tika
@@ -11,7 +11,6 @@ from .textual import parse_text
 from .visual import image_elements, pdf
 
 MAX_BYTES = 256 * 1024 * 1024
-STANDARD_BYTES = 20 * 1024 * 1024
 TEXT = {"txt", "md", "csv", "tsv", "json", "jsonl", "xml", "html", "rtf"}
 IMAGES = {"jpeg", "png", "webp", "gif", "bmp", "tiff", "heic"}
 LEGACY = {"doc", "xls", "ppt", "msg", "xlsb"}

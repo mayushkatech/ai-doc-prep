@@ -88,13 +88,14 @@ def detect(name, data, *, large_workbook=False, large_input=False):
     if hint in {"org", "rst"}:
         return hint
     # README files often start with an HTML badge before their first heading.
-    document_root = re.match(r"(?:<\?xml[^>]*>\s*)?(?:<!doctype\b|<html\b|<\?xml\b)", sample, re.I)
+    markup = re.sub(r"\A(?:(?:<!--.*?-->|<\?(?!xml\b).*?\?>)\s*)+", "", sample, flags=re.I | re.S)
+    document_root = re.match(r"(?:<\?xml[^>]*>\s*)?(?:<!doctype\b|<html\b|<\?xml\b)", markup, re.I)
     if not document_root and sample.startswith("<") and (
             hint == "md" or re.search(r"(?m)^#{1,6}\s+\S", sample)):
         return "md"
-    if re.match(r"(?:<\?xml[^>]*>\s*)?(?:<!doctype\s+html|<(?:html|body|head|article|div|p|pre|h[1-6]|table)\b)", sample, re.I):
+    if re.match(r"(?:<\?xml[^>]*>\s*)?(?:<!doctype\s+html|<(?:html|body|head|article|div|p|pre|h[1-6]|table)\b)", markup, re.I):
         return "html"
-    if re.match(r"<(?:\?xml\b|[A-Za-z_:][\w.:-]*[\s/>])", sample):
+    if re.match(r"<(?:\?xml\b|[A-Za-z_:][\w.:-]*[\s/>])", markup):
         return "xml" if hint != "html" else "html"
     if sample.startswith("{") and '"nbformat"' in text and ('"cells"' in text or '"worksheets"' in text):
         try:

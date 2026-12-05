@@ -7,6 +7,9 @@ from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
 
+STANDARD_BYTES = 20 * 1024 * 1024
+
+
 class ParseError(ValueError):
     def __init__(self, code, message, fmt=None):
         super().__init__(message)

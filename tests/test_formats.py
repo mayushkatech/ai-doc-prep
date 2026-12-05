@@ -102,6 +102,21 @@ class TextFormats(unittest.TestCase):
         self.assertEqual(r["status"], "partial")
         self.assertEqual(r["elements"][0]["rows"][-1], ["1", "2"])
 
+    def test_delimited_export_retains_large_quoted_notes_and_later_rows(self):
+        note = ("Previous inspection\n" + "X" * 132_000)
+        for name, separator in [("ledger.csv", ","), ("ledger.tsv", "\t")]:
+            with self.subTest(name=name):
+                content = f'ID{separator}Note\n0087{separator}"{note}"\n0088{separator}Approved\n'
+                result = convert(name, content.encode())
+                self.assertEqual(result["status"], "complete")
+                self.assertEqual(result["elements"][0]["rows"], [["ID", "Note"], ["0087", note], ["0088", "Approved"]])
+
+    def test_xml_signature_after_a_comment_and_processing_instruction(self):
+        data = b"<!-- intake -->\n<?dispatch audit?>\n<registry><entry>Signed</entry></registry>"
+        result = convert("attachment.download", data)
+        self.assertEqual(result["format"], "xml")
+        self.assertEqual(result["elements"][0]["xml_path"], "/registry[1]/entry[1]")
+
     def test_tsv_content_without_suffix(self):
         r = convert("input", b"title\tcount\nhat\t3")
         self.assertEqual(r["format"], "tsv")
@@ -128,6 +143,12 @@ class TextFormats(unittest.TestCase):
         result = convert("locations.html", markup)
         self.assertEqual([(e.get("label"), e["text"]) for e in result["elements"]],
                          [("Route", "Route: North"), ("Route", "Route: West"), (None, "Pending")])
+
+    def test_nested_checkbox_does_not_hide_the_parent_control(self):
+        data = b"<html><ul><li>Batch<ul><li><input type=checkbox checked>Child</li></ul><input type=checkbox>Owner</li></ul></html>"
+        result = convert("check.html", data)
+        self.assertEqual([(e["text"], e["checked"]) for e in result["elements"]],
+                         [("Batch", False), ("Child", True), ("Owner", False)])
 
     def test_json_escaped_pointer_and_empty_record(self):
         self.assertEqual(convert("x", b'{"a/b~c":null}')["elements"][0]["pointer"], "/a~1b~0c")
