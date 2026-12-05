@@ -330,6 +330,46 @@ def character_references(body):
     return found
 
 
+def restore_split_paragraphs(data, elements):
+    # Tika splits unbroken WordPerfect text into 4096-character paragraphs.
+    # Join only fragments that match a single printable source run exactly.
+    maximum = 4096
+    if not any(el["type"] == "paragraph" and len(el["text"]) == maximum for el in elements):
+        return elements
+    if data[:4] != b"\xffWPC" or len(data) < 16:
+        return elements
+    offset, = struct.unpack_from("<I", data, 4)
+    paragraphs = {}
+    for match in re.compile(rb"[\x21-\x7e]{4097,}").finditer(data, offset):
+        if data[match.end():match.end() + 1] != b"\xcc":
+            continue
+        source = match[0].decode("ascii")
+        paragraphs.setdefault(source[:maximum], []).append(source)
+    if not paragraphs:
+        return elements
+    repaired = []
+    index = 0
+    while index < len(elements):
+        first = elements[index]
+        index += 1
+        joined = first
+        if first["type"] == "paragraph" and "runs" not in first:
+            for source in paragraphs.get(first["text"], []):
+                next_index, end = index, maximum
+                while end < len(source) and next_index < len(elements):
+                    piece = elements[next_index]
+                    if (piece["type"] != "paragraph" or "runs" in piece or piece.get("part") != first.get("part")
+                            or not piece["text"] or not source.startswith(piece["text"], end)):
+                        break
+                    end += len(piece["text"])
+                    next_index += 1
+                if end == len(source):
+                    joined, index = dict(first, text=source), next_index
+                    break
+        repaired.append(joined)
+    return repaired
+
+
 def enrich_layout(data, offset, original, folder):
     plan = layout(data, offset)
     if not plan:

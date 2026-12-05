@@ -62,6 +62,13 @@ def body(result):
 
 
 class TextFormats(unittest.TestCase):
+    def test_notebook_joins_a_unicode_pair_split_across_saved_stream_fragments(self):
+        cells = [{"cell_type": "code", "source": "saved_example", "execution_count": 1,
+                  "outputs": [{"output_type": "stream", "name": "stdout", "text": ["Start \ud83d", "\ude0a done"]}]}]
+        data = json.dumps({"nbformat": 4, "nbformat_minor": 5, "metadata": {}, "cells": cells}).encode()
+        result = convert("fragments.ipynb", data)
+        self.assertEqual(result["elements"][-1]["text"], "Start 😊 done")
+
     def test_bom_and_legacy_encodings(self):
         for enc in ["utf-8-sig", "utf-16", "utf-16-le", "utf-16-be", "utf-32", "cp1252"]:
             with self.subTest(enc=enc):
@@ -321,6 +328,29 @@ class VisualFormats(unittest.TestCase):
         self.assertEqual([e["text"] for e in result["elements"]],
                          ["Visible within clip", "Visible outside saved scope"])
 
+    def test_pdf_uses_the_default_visibility_of_optional_text_layers(self):
+        from pypdf import PdfWriter
+        from pypdf.generic import ArrayObject, DictionaryObject, NameObject, TextStringObject
+
+        source = io.BytesIO()
+        doc = canvas.Canvas(source, pagesize=(540, 640))
+        doc.drawString(45, 510, "Released record")
+        doc.addLiteral("/OC /Draft BDC")
+        doc.drawString(45, 400, "Hidden layer text")
+        doc.addLiteral("EMC")
+        doc.drawString(45, 290, "Closing note")
+        doc.save()
+        deck = PdfWriter(clone_from=io.BytesIO(source.getvalue()))
+        layer = deck._add_object(DictionaryObject({NameObject("/Type"): NameObject("/OCG"),
+                                                 NameObject("/Name"): TextStringObject("Draft")}))
+        deck.root_object[NameObject("/OCProperties")] = DictionaryObject({NameObject("/OCGs"): ArrayObject([layer]),
+            NameObject("/D"): DictionaryObject({NameObject("/OFF"): ArrayObject([layer])})})
+        deck.pages[0]["/Resources"][NameObject("/Properties")] = DictionaryObject({NameObject("/Draft"): layer})
+        data = io.BytesIO()
+        deck.write(data)
+        result = convert("layers.pdf", data.getvalue())
+        self.assertEqual([e["text"] for e in result["elements"]], ["Released record", "Closing note"])
+
     def test_big_endian_bigtiff_preserves_physical_page_order(self):
         from io import BytesIO
 
@@ -521,6 +551,17 @@ Action: delayed
 
 
 class PublicationFormats(unittest.TestCase):
+    def test_wordperfect_joins_only_fragments_of_the_same_native_run(self):
+        from parsers.wordperfect import restore_split_paragraphs
+
+        prefix = b"\xffWPC" + pack("<I", 16) + bytes(8)
+        first, last = "R" * 4096, "tail"
+        text = [{"type": "paragraph", "text": first}, {"type": "paragraph", "text": last}]
+        combined = prefix + (first + last).encode() + b"\xcc"
+        separated = prefix + first.encode() + b"\xcc" + last.encode() + b"\xcc"
+        self.assertEqual(restore_split_paragraphs(combined, text), [{"type": "paragraph", "text": first + last}])
+        self.assertEqual(restore_split_paragraphs(separated, text), text)
+
     def test_rtf_unicode_alternatives_keep_the_chosen_destination(self):
         data = br"{\rtf1\ansi Before {\upr{Retired {\upr{Other}{\*\ud Hidden}}}{\*\ud \uc1\u937? Released}} after}"
         self.assertEqual([e["text"] for e in convert("alternate.rtf", data)["elements"]], ["Before Ω Released after"])

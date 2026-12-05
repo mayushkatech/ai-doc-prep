@@ -47,12 +47,13 @@ def tika(fmt, data, report, child=None):
         wp_elements = None
         if (fmt.startswith("application/vnd.wordperfect") and len(records) == 1 and not process.returncode
                 and not any("exception" in k.lower() for k in records[0])):
-            from .wordperfect import enrich
+            from .wordperfect import enrich, restore_split_paragraphs
             body = list(html_elements(records[0].get("X-TIKA:content", ""), fmt))
             try:
                 wp_elements = enrich(data, body, tmp)
             except (ValueError, IndexError, struct.error, OSError, subprocess.SubprocessError):
                 wp_elements = body
+            wp_elements = restore_split_paragraphs(data, wp_elements)
         if fmt == "doc" and not process.returncode and records:
             from .legacy_word import attach_stories, read_stories
             try:

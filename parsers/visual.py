@@ -22,7 +22,7 @@ from PIL import Image, ImageOps
 
 from .common import ParseError, paragraphs, table
 from .ocr_language import choose_reader, layout_words
-from .pdf_clip import load_page_with_clipping
+from .pdf_visibility import load_visible_page
 from .pdf_ocr import bounds, scanned_page, union, words, review_fields, raster_grids
 from .scan_layout import paper_surface, scan_bands, separated_layout
 from .photo_ocr import graphic_regions, photo_elements, photographed
@@ -616,7 +616,7 @@ def pdf(data, report):
             number = page.page_number
             try:
                 compressed = list(flate_streams(page))
-                load_page_with_clipping(page)
+                load_visible_page(page)
                 tables = page.find_tables()
                 cropped = page.cropbox != page.mediabox
                 if cropped:

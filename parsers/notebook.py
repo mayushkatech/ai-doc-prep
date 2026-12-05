@@ -1,17 +1,20 @@
 """Read saved notebook cells and their outputs in file order."""
 import base64
 import json
+import re
 
 from .common import decode
 from .textual import MARKDOWN, html_elements
 
 
 def multiline(value):
-    if isinstance(value, str):
-        return value
     if isinstance(value, list) and all(isinstance(line, str) for line in value):
-        return "".join(value)
-    raise ValueError("expected text or an array of lines")
+        value = "".join(value)
+    if not isinstance(value, str):
+        raise ValueError("expected text or an array of lines")
+    if re.search(r"[\ud800-\udfff]", value):
+        value = value.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
+    return value
 
 
 def display(bundle, child, report, position):
