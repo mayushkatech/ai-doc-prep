@@ -1,0 +1,1283 @@
+{
+  "date": "2026-12-07",
+  "revision": "f9351656fd227d24cb65556aa4bbd1d93d7e8b03",
+  "endpoint": "POST /api/document",
+  "files": 10000,
+  "input_bytes": 123050728,
+  "previous_distinct_input_hashes": 60154,
+  "overlapping_hashes": 0,
+  "overlapping_urls": 0,
+  "sources": {
+    "Azure/azure-rest-api-specs": 1700,
+    "GoogleCloudPlatform/generative-ai": 252,
+    "IRS": 32,
+    "LibreOffice/core": 295,
+    "MicrosoftDocs/PowerShell-Docs": 1550,
+    "MicrosoftDocs/sdk-api": 1705,
+    "SchemaStore/schemastore": 900,
+    "apache/parquet-testing": 7,
+    "dotnet/docs-desktop": 59,
+    "espressif/esp-idf": 498,
+    "libxls/libxls": 3,
+    "matplotlib/matplotlib": 7,
+    "mdn/learning-area": 23,
+    "mdn/translated-content": 1704,
+    "microsoft/AI-For-Beginners": 22,
+    "microsoft/ML-For-Beginners": 15,
+    "python-pillow/Pillow": 6,
+    "python/cpython": 1,
+    "seaborn/seaborn-data": 1,
+    "statsbomb/open-data": 1,
+    "tidyverse/readr": 19,
+    "unicode-org/cldr-json": 1200
+  },
+  "formats": {
+    "bmp": {
+      "files": 6,
+      "outcomes": {
+        "Structure only": 6
+      }
+    },
+    "csv": {
+      "files": 23,
+      "outcomes": {
+        "Passed source checks": 23
+      }
+    },
+    "docx": {
+      "files": 65,
+      "outcomes": {
+        "Partial extraction": 7,
+        "Passed source checks": 36,
+        "Rejected input": 12,
+        "Source comparison differs": 3,
+        "Structure only": 7
+      }
+    },
+    "ipynb": {
+      "files": 211,
+      "outcomes": {
+        "Partial extraction": 6,
+        "Passed source checks": 204,
+        "Structure only": 1
+      }
+    },
+    "jpeg": {
+      "files": 16,
+      "outcomes": {
+        "Rejected input": 6,
+        "Structure only": 10
+      }
+    },
+    "json": {
+      "files": 3870,
+      "outcomes": {
+        "Passed source checks": 3868,
+        "Rejected input": 2
+      }
+    },
+    "md": {
+      "files": 5021,
+      "outcomes": {
+        "Passed source checks": 2991,
+        "Source comparison differs": 2030
+      }
+    },
+    "odp": {
+      "files": 20,
+      "outcomes": {
+        "Partial extraction": 3,
+        "Passed source checks": 9,
+        "Rejected input": 4,
+        "Structure only": 4
+      }
+    },
+    "ods": {
+      "files": 25,
+      "outcomes": {
+        "Passed source checks": 14,
+        "Rejected input": 8,
+        "Source comparison differs": 1,
+        "Structure only": 2
+      }
+    },
+    "odt": {
+      "files": 35,
+      "outcomes": {
+        "Partial extraction": 3,
+        "Passed source checks": 11,
+        "Rejected input": 4,
+        "Source comparison differs": 6,
+        "Structure only": 11
+      }
+    },
+    "pdf": {
+      "files": 42,
+      "outcomes": {
+        "Detected format differs": 3,
+        "Passed source checks": 5,
+        "Source comparison differs": 34
+      }
+    },
+    "png": {
+      "files": 7,
+      "outcomes": {
+        "Rejected input": 3,
+        "Structure only": 4
+      }
+    },
+    "ppt": {
+      "files": 8,
+      "outcomes": {
+        "Passed source checks": 5,
+        "Reference inconclusive": 1,
+        "Rejected input": 1,
+        "Structure only": 1
+      }
+    },
+    "pptx": {
+      "files": 45,
+      "outcomes": {
+        "Partial extraction": 1,
+        "Passed source checks": 15,
+        "Rejected input": 25,
+        "Structure only": 4
+      }
+    },
+    "rst": {
+      "files": 499,
+      "outcomes": {
+        "Passed source checks": 495,
+        "Rejected input": 3,
+        "Structure only": 1
+      }
+    },
+    "rtf": {
+      "files": 22,
+      "outcomes": {
+        "Partial extraction": 1,
+        "Passed source checks": 13,
+        "Rejected input": 5,
+        "Structure only": 3
+      }
+    },
+    "txt": {
+      "files": 7,
+      "outcomes": {
+        "Passed source checks": 7
+      }
+    },
+    "xls": {
+      "files": 13,
+      "outcomes": {
+        "Passed source checks": 10,
+        "Structure only": 3
+      }
+    },
+    "xlsx": {
+      "files": 65,
+      "outcomes": {
+        "Partial extraction": 1,
+        "Passed source checks": 39,
+        "Rejected input": 16,
+        "Source comparison differs": 8,
+        "Structure only": 1
+      }
+    }
+  },
+  "initial_outcomes": {
+    "Detected format differs": 3,
+    "Partial extraction": 22,
+    "Passed source checks": 9614,
+    "Reference inconclusive": 1,
+    "Rejected input": 89,
+    "Source comparison differs": 44,
+    "Structure only": 227
+  },
+  "outcomes": {
+    "Detected format differs": 3,
+    "Partial extraction": 22,
+    "Passed source checks": 7745,
+    "Reference inconclusive": 1,
+    "Rejected input": 89,
+    "Source comparison differs": 2082,
+    "Structure only": 58
+  },
+  "http": {
+    "200": 9911,
+    "422": 89
+  },
+  "schema_valid": 9911,
+  "rejection_codes": {
+    "damaged": 2,
+    "encrypted": 1,
+    "no_content": 86
+  },
+  "batches": [
+    {
+      "batch": 1,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 78,
+        "Source comparison differs": 21,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 2,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 70,
+        "Source comparison differs": 29,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 3,
+      "files": 100,
+      "outcomes": {
+        "Detected format differs": 1,
+        "Passed source checks": 75,
+        "Source comparison differs": 23,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 4,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 73,
+        "Source comparison differs": 26,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 5,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 77,
+        "Source comparison differs": 22,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 6,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 77,
+        "Rejected input": 1,
+        "Source comparison differs": 20,
+        "Structure only": 2
+      }
+    },
+    {
+      "batch": 7,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 83,
+        "Source comparison differs": 16,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 8,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 73,
+        "Source comparison differs": 26,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 9,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 76,
+        "Rejected input": 1,
+        "Source comparison differs": 22,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 10,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 79,
+        "Source comparison differs": 20,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 11,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 71,
+        "Rejected input": 2,
+        "Source comparison differs": 27
+      }
+    },
+    {
+      "batch": 12,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 77,
+        "Rejected input": 1,
+        "Source comparison differs": 21,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 13,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 74,
+        "Source comparison differs": 24,
+        "Structure only": 2
+      }
+    },
+    {
+      "batch": 14,
+      "files": 100,
+      "outcomes": {
+        "Partial extraction": 2,
+        "Passed source checks": 71,
+        "Rejected input": 2,
+        "Source comparison differs": 25
+      }
+    },
+    {
+      "batch": 15,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 82,
+        "Rejected input": 1,
+        "Source comparison differs": 17
+      }
+    },
+    {
+      "batch": 16,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 75,
+        "Source comparison differs": 23,
+        "Structure only": 2
+      }
+    },
+    {
+      "batch": 17,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 85,
+        "Source comparison differs": 13,
+        "Structure only": 2
+      }
+    },
+    {
+      "batch": 18,
+      "files": 100,
+      "outcomes": {
+        "Detected format differs": 1,
+        "Passed source checks": 73,
+        "Rejected input": 1,
+        "Source comparison differs": 25
+      }
+    },
+    {
+      "batch": 19,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 73,
+        "Source comparison differs": 26,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 20,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 72,
+        "Rejected input": 1,
+        "Source comparison differs": 27
+      }
+    },
+    {
+      "batch": 21,
+      "files": 100,
+      "outcomes": {
+        "Partial extraction": 1,
+        "Passed source checks": 74,
+        "Source comparison differs": 24,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 22,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 78,
+        "Source comparison differs": 22
+      }
+    },
+    {
+      "batch": 23,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 84,
+        "Rejected input": 1,
+        "Source comparison differs": 14,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 24,
+      "files": 100,
+      "outcomes": {
+        "Detected format differs": 1,
+        "Passed source checks": 82,
+        "Rejected input": 1,
+        "Source comparison differs": 16
+      }
+    },
+    {
+      "batch": 25,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 75,
+        "Source comparison differs": 25
+      }
+    },
+    {
+      "batch": 26,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 79,
+        "Rejected input": 1,
+        "Source comparison differs": 19,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 27,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 78,
+        "Rejected input": 1,
+        "Source comparison differs": 21
+      }
+    },
+    {
+      "batch": 28,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 80,
+        "Source comparison differs": 19,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 29,
+      "files": 100,
+      "outcomes": {
+        "Partial extraction": 1,
+        "Passed source checks": 81,
+        "Source comparison differs": 18
+      }
+    },
+    {
+      "batch": 30,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 77,
+        "Source comparison differs": 23
+      }
+    },
+    {
+      "batch": 31,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 79,
+        "Source comparison differs": 20,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 32,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 80,
+        "Rejected input": 1,
+        "Source comparison differs": 18,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 33,
+      "files": 100,
+      "outcomes": {
+        "Partial extraction": 1,
+        "Passed source checks": 79,
+        "Source comparison differs": 20
+      }
+    },
+    {
+      "batch": 34,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 74,
+        "Rejected input": 1,
+        "Source comparison differs": 24,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 35,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 74,
+        "Source comparison differs": 25,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 36,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 74,
+        "Rejected input": 2,
+        "Source comparison differs": 24
+      }
+    },
+    {
+      "batch": 37,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 77,
+        "Rejected input": 3,
+        "Source comparison differs": 20
+      }
+    },
+    {
+      "batch": 38,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 87,
+        "Rejected input": 1,
+        "Source comparison differs": 10,
+        "Structure only": 2
+      }
+    },
+    {
+      "batch": 39,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 79,
+        "Rejected input": 1,
+        "Source comparison differs": 19,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 40,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 81,
+        "Rejected input": 3,
+        "Source comparison differs": 16
+      }
+    },
+    {
+      "batch": 41,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 66,
+        "Rejected input": 3,
+        "Source comparison differs": 30,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 42,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 83,
+        "Rejected input": 1,
+        "Source comparison differs": 15,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 43,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 75,
+        "Rejected input": 3,
+        "Source comparison differs": 22
+      }
+    },
+    {
+      "batch": 44,
+      "files": 100,
+      "outcomes": {
+        "Partial extraction": 1,
+        "Passed source checks": 73,
+        "Reference inconclusive": 1,
+        "Rejected input": 2,
+        "Source comparison differs": 23
+      }
+    },
+    {
+      "batch": 45,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 74,
+        "Source comparison differs": 25,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 46,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 84,
+        "Source comparison differs": 16
+      }
+    },
+    {
+      "batch": 47,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 78,
+        "Rejected input": 1,
+        "Source comparison differs": 21
+      }
+    },
+    {
+      "batch": 48,
+      "files": 100,
+      "outcomes": {
+        "Partial extraction": 1,
+        "Passed source checks": 82,
+        "Source comparison differs": 17
+      }
+    },
+    {
+      "batch": 49,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 78,
+        "Rejected input": 2,
+        "Source comparison differs": 20
+      }
+    },
+    {
+      "batch": 50,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 78,
+        "Rejected input": 2,
+        "Source comparison differs": 20
+      }
+    },
+    {
+      "batch": 51,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 78,
+        "Rejected input": 3,
+        "Source comparison differs": 19
+      }
+    },
+    {
+      "batch": 52,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 76,
+        "Rejected input": 2,
+        "Source comparison differs": 22
+      }
+    },
+    {
+      "batch": 53,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 82,
+        "Rejected input": 2,
+        "Source comparison differs": 16
+      }
+    },
+    {
+      "batch": 54,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 78,
+        "Rejected input": 2,
+        "Source comparison differs": 20
+      }
+    },
+    {
+      "batch": 55,
+      "files": 100,
+      "outcomes": {
+        "Partial extraction": 1,
+        "Passed source checks": 84,
+        "Source comparison differs": 13,
+        "Structure only": 2
+      }
+    },
+    {
+      "batch": 56,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 83,
+        "Rejected input": 1,
+        "Source comparison differs": 15,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 57,
+      "files": 100,
+      "outcomes": {
+        "Partial extraction": 1,
+        "Passed source checks": 78,
+        "Rejected input": 2,
+        "Source comparison differs": 18,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 58,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 79,
+        "Rejected input": 2,
+        "Source comparison differs": 19
+      }
+    },
+    {
+      "batch": 59,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 79,
+        "Source comparison differs": 20,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 60,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 73,
+        "Rejected input": 1,
+        "Source comparison differs": 26
+      }
+    },
+    {
+      "batch": 61,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 83,
+        "Rejected input": 1,
+        "Source comparison differs": 16
+      }
+    },
+    {
+      "batch": 62,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 78,
+        "Rejected input": 1,
+        "Source comparison differs": 21
+      }
+    },
+    {
+      "batch": 63,
+      "files": 100,
+      "outcomes": {
+        "Partial extraction": 2,
+        "Passed source checks": 77,
+        "Source comparison differs": 21
+      }
+    },
+    {
+      "batch": 64,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 76,
+        "Rejected input": 1,
+        "Source comparison differs": 21,
+        "Structure only": 2
+      }
+    },
+    {
+      "batch": 65,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 76,
+        "Rejected input": 1,
+        "Source comparison differs": 22,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 66,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 81,
+        "Source comparison differs": 18,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 67,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 80,
+        "Rejected input": 1,
+        "Source comparison differs": 19
+      }
+    },
+    {
+      "batch": 68,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 73,
+        "Rejected input": 2,
+        "Source comparison differs": 25
+      }
+    },
+    {
+      "batch": 69,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 78,
+        "Rejected input": 2,
+        "Source comparison differs": 20
+      }
+    },
+    {
+      "batch": 70,
+      "files": 100,
+      "outcomes": {
+        "Partial extraction": 1,
+        "Passed source checks": 70,
+        "Rejected input": 1,
+        "Source comparison differs": 28
+      }
+    },
+    {
+      "batch": 71,
+      "files": 100,
+      "outcomes": {
+        "Partial extraction": 1,
+        "Passed source checks": 73,
+        "Rejected input": 1,
+        "Source comparison differs": 24,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 72,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 78,
+        "Rejected input": 2,
+        "Source comparison differs": 20
+      }
+    },
+    {
+      "batch": 73,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 81,
+        "Rejected input": 1,
+        "Source comparison differs": 17,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 74,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 77,
+        "Rejected input": 1,
+        "Source comparison differs": 21,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 75,
+      "files": 100,
+      "outcomes": {
+        "Partial extraction": 1,
+        "Passed source checks": 76,
+        "Source comparison differs": 21,
+        "Structure only": 2
+      }
+    },
+    {
+      "batch": 76,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 83,
+        "Source comparison differs": 16,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 77,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 72,
+        "Rejected input": 1,
+        "Source comparison differs": 26,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 78,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 84,
+        "Source comparison differs": 15,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 79,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 84,
+        "Rejected input": 1,
+        "Source comparison differs": 14,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 80,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 81,
+        "Rejected input": 1,
+        "Source comparison differs": 18
+      }
+    },
+    {
+      "batch": 81,
+      "files": 100,
+      "outcomes": {
+        "Partial extraction": 1,
+        "Passed source checks": 78,
+        "Rejected input": 2,
+        "Source comparison differs": 19
+      }
+    },
+    {
+      "batch": 82,
+      "files": 100,
+      "outcomes": {
+        "Partial extraction": 2,
+        "Passed source checks": 72,
+        "Source comparison differs": 26
+      }
+    },
+    {
+      "batch": 83,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 79,
+        "Rejected input": 1,
+        "Source comparison differs": 19,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 84,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 74,
+        "Rejected input": 1,
+        "Source comparison differs": 25
+      }
+    },
+    {
+      "batch": 85,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 75,
+        "Source comparison differs": 24,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 86,
+      "files": 100,
+      "outcomes": {
+        "Partial extraction": 2,
+        "Passed source checks": 81,
+        "Rejected input": 1,
+        "Source comparison differs": 16
+      }
+    },
+    {
+      "batch": 87,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 77,
+        "Rejected input": 1,
+        "Source comparison differs": 21,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 88,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 78,
+        "Source comparison differs": 21,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 89,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 78,
+        "Rejected input": 1,
+        "Source comparison differs": 20,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 90,
+      "files": 100,
+      "outcomes": {
+        "Partial extraction": 1,
+        "Passed source checks": 79,
+        "Rejected input": 1,
+        "Source comparison differs": 19
+      }
+    },
+    {
+      "batch": 91,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 81,
+        "Rejected input": 2,
+        "Source comparison differs": 17
+      }
+    },
+    {
+      "batch": 92,
+      "files": 100,
+      "outcomes": {
+        "Partial extraction": 1,
+        "Passed source checks": 78,
+        "Rejected input": 2,
+        "Source comparison differs": 18,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 93,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 70,
+        "Rejected input": 1,
+        "Source comparison differs": 29
+      }
+    },
+    {
+      "batch": 94,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 74,
+        "Source comparison differs": 26
+      }
+    },
+    {
+      "batch": 95,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 75,
+        "Rejected input": 1,
+        "Source comparison differs": 24
+      }
+    },
+    {
+      "batch": 96,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 77,
+        "Source comparison differs": 23
+      }
+    },
+    {
+      "batch": 97,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 72,
+        "Rejected input": 1,
+        "Source comparison differs": 26,
+        "Structure only": 1
+      }
+    },
+    {
+      "batch": 98,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 84,
+        "Source comparison differs": 16
+      }
+    },
+    {
+      "batch": 99,
+      "files": 100,
+      "outcomes": {
+        "Passed source checks": 77,
+        "Rejected input": 1,
+        "Source comparison differs": 22
+      }
+    },
+    {
+      "batch": 100,
+      "files": 100,
+      "outcomes": {
+        "Partial extraction": 1,
+        "Passed source checks": 78,
+        "Source comparison differs": 21
+      }
+    }
+  ],
+  "worker_configuration": {
+    "NetworkMode": "none",
+    "ReadonlyRootfs": true,
+    "Mounts": [
+      {
+        "Type": "volume",
+        "Source": "aidocprep-dec07-round7-corpus",
+        "Target": "/corpus",
+        "ReadOnly": true
+      }
+    ],
+    "CapDrop": [
+      "ALL"
+    ],
+    "SecurityOpt": [
+      "no-new-privileges"
+    ],
+    "PidsLimit": 128,
+    "Memory": 1610612736,
+    "MemorySwap": 1610612736,
+    "NanoCpus": 1500000000,
+    "Tmpfs": {
+      "/tmp": "rw,noexec,nosuid,nodev,size=384m"
+    },
+    "Privileged": false,
+    "LogConfig": {
+      "Type": "none",
+      "Config": {}
+    }
+  },
+  "ledger_sha256": "6236b0e7fad71554aaa53f891660c93f2e93524ef18bd07e56cb1b4925c258e6",
+  "follow_up": {
+    "content_reviews": 177,
+    "package_reviews": 5494,
+    "additional_reviews": 14,
+    "intake_reviews": 5
+  },
+  "cleanup": {
+    "verified": true,
+    "containers_remaining": 0,
+    "disposable_volume_remaining": false,
+    "image_tags_remaining": 0,
+    "host_staging_remaining": false,
+    "originals_location": "Deleted Docker volume, including unselected candidates"
+  },
+  "observed_gaps": {
+    "markdown_code_languages": {
+      "files": 2030,
+      "observations": 17678,
+      "example_sha256": "5942bac4d66356a639e208a552a33012a28c0a385284654ee9c5eb6122db9928"
+    },
+    "excel_conditional_formats": {
+      "files": 2,
+      "observations": 4,
+      "example_sha256": "298671dfe0882a2fcec106f198db5c17c0beeb96307f5001cc5f99179e773802"
+    },
+    "xlsx_hidden_rows": {
+      "files": 4,
+      "observations": 14,
+      "example_sha256": "cf1d66e64140eae397debf0c0adc78a4a27dea23c83df8e5cf71bdc6461fd6dd"
+    },
+    "pdf_note_text": {
+      "files": 1,
+      "observations": 1,
+      "example_sha256": "82d34fab11462377bd90f06a974ce9c1de81a338460119f681d2fb479600f383"
+    },
+    "docx_checkboxes": {
+      "files": 2,
+      "observations": 3,
+      "example_sha256": "ab74a2217155792163b26f4f2e18fe2a44b200cd1de54ba25e46b77799019cfb"
+    },
+    "odf_bookmark_names": {
+      "files": 2,
+      "observations": 7,
+      "example_sha256": "0073fa277d9845e63d519c2865820456431a81f7d82c7defb904b647a6daa6af"
+    },
+    "odf_range_names": {
+      "files": 1,
+      "observations": 5,
+      "example_sha256": "434945903dd4fa4150181c2bc58acb28c314366159a67f8f97ba1782749c9d41"
+    },
+    "word_bookmarks": {
+      "files": 1,
+      "observations": 2,
+      "example_sha256": "015d52effed0a00890af6ed68da6d2e85c616d80975e2463c9b5de6e35949107"
+    },
+    "excel_named_ranges": {
+      "files": 1,
+      "observations": 1,
+      "example_sha256": "9995989ed73695c7b65c97e91bad3c673bc668c1f5a80b694f74a624fc50d746"
+    },
+    "excel_links": {
+      "files": 1,
+      "observations": 1,
+      "example_sha256": "e77807c9124583284a4f08dab5cd6e68fd56f56bb3ce18e14feb73d40017361b"
+    },
+    "pdf_form_fields": {
+      "files": 32,
+      "observations": 10493,
+      "example_sha256": "704e9638a23d97380ab31c0b57b20dbacf76f5da9c4a920aea9e51e08bd66e01"
+    },
+    "pdf_external_links": {
+      "files": 2,
+      "observations": 45,
+      "example_sha256": "2758be5a342ac5ed9009dd039162de8e2039ca53353ad932a13996062b4124d1"
+    }
+  },
+  "github_source_revisions": {
+    "python-pillow/Pillow": "f7ad812ededa0bcaa08c1644eabd394132cfa3d7",
+    "GoogleCloudPlatform/generative-ai": "6a45112405618261b8810d9d439c90be0ba5903f",
+    "microsoft/AI-For-Beginners": "1ff3c870707ec312f4c4a3bba4eaf0d9e06456a3",
+    "Azure/azure-rest-api-specs": "83cbb3c6beee995328fdec47705aba4802e2c734",
+    "unicode-org/cldr-json": "7d2b9cb11cec08f4d333ad73209deb3df0711c3b",
+    "SchemaStore/schemastore": "13708190324018b60c4a8e83a041ca3ca779a727",
+    "mdn/translated-content": "9b2be34a931eeb5eeffb05216f95cb851a064c0f",
+    "MicrosoftDocs/sdk-api": "656e9656bfaef34dd29cd7ee9e1146aec17e924c",
+    "MicrosoftDocs/PowerShell-Docs": "c142a568eefad9841eb4beb39b0265ffff9a182c",
+    "espressif/esp-idf": "ec0340e87776c9bb9c33aacda3e9498416e69b1c",
+    "LibreOffice/core": "3a47cd1083001f4031d953d5f3d123541f7f78ca",
+    "dotnet/docs-desktop": "542aa2c79729faee79374896d9caaf7bd1201f4e",
+    "microsoft/ML-For-Beginners": "8e5c0dfffdb56181450363f9ccd880bc69737ae8",
+    "mdn/learning-area": "21973263ba859ff3477919087b488157f9d618a6",
+    "tidyverse/readr": "238ea873fdc1a34b3638f01493bd8df9f770ac62",
+    "matplotlib/matplotlib": "8aff9c314b5d3d1ff2cd3c47b0ab49bd7b1fc217",
+    "statsbomb/open-data": "4b73468fc5b0f1950f9f66fada70ad3a4f9327cb",
+    "apache/parquet-testing": "c2530e407a50ccd9ccefa7292d45c88582c48865",
+    "seaborn/seaborn-data": "71e2436a092d714350de0fc409ca8a8714e7e78f",
+    "libxls/libxls": "93f1ad5e2d8af092884204b8293c770f39691ea5",
+    "python/cpython": "67c62c1ee4a98fd69fdffd9e4c2e215e51224390"
+  },
+  "acquired_candidates": 10241
+}
