@@ -788,10 +788,12 @@ def pdf(data, report):
             raise
         raise ParseError("encrypted", "This PDF requires a password.", "pdf") from exc
     with document:
+        interactive = any(k in document.doc.catalog for k in ("AcroForm", "Outlines"))
         previous_table = None
         # Exact rendered pixels account for scaling, clipping and overlays.
         ocr_cache = {}
         for page in document.pages:
+            interactive |= "Annots" in page.page_obj.attrs
             number = page.page_number
             try:
                 compressed = list(flate_streams(page))
@@ -904,3 +906,6 @@ def pdf(data, report):
                 yield {"type": "page", "text": "", "page": number, "page_status": "unreadable"}
             finally:
                 page.close()
+        if interactive:
+            from .pdf_metadata import pdf_metadata
+            yield from pdf_metadata(data, report)

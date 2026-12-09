@@ -241,6 +241,13 @@ def opendocument(fmt, data, report):
         body = root.find(O + "body")
         if body is None:
             raise ParseError("damaged", "Missing OpenDocument body.")
+        for node in body.iter():
+            if node.tag in (T + "bookmark", T + "bookmark-start") and node.get(T + "name"):
+                yield {"type": "bookmark", "text": node.get(T + "name"), "bookmark_name": node.get(T + "name")}
+            elif node.tag == S + "named-range" and node.get(S + "name"):
+                yield {"type": "named_range", "text": node.get(S + "name"),
+                       "name": node.get(S + "name"), "range": node.get(S + "cell-range-address", ""),
+                       "base_cell": node.get(S + "base-cell-address", "")}
         roots = [root]
         if "styles.xml" in z.namelist():
             roots.insert(0, ET.fromstring(z.read("styles.xml")))

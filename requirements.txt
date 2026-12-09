@@ -1,6 +1,7 @@
 beautifulsoup4==4.15.0
 markdown-it-py==4.3.0
 defusedxml==0.7.1
+lxml==6.2.1
 olefile==0.47
 openpyxl==3.1.5
 pdfplumber==0.11.11
@@ -15,3 +16,5 @@ python-pptx==1.0.2
 rapidocr==3.10.0
 onnxruntime==1.32.0
 striprtf==0.0.35
+pypdf==7.2.0
+nbformat==5.10.4

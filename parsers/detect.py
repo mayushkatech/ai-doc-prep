@@ -7,6 +7,7 @@ import olefile
 
 from .common import ParseError, archive, decode, delimiter, extension
 from .legacy import identify_binary
+from .opc import main_part
 
 ALIASES = {"jpg": "jpeg", "tif": "tiff", "htm": "html", "xhtml": "html",
            "markdown": "md", "text": "txt", "log": "txt", "docm": "docx",
@@ -56,6 +57,14 @@ def detect(name, data, *, large_workbook=False, large_input=False):
                               ("ppt/presentation.xml", "pptx"), ("xl/workbook.bin", "xlsb")]:
                 if part in names:
                     return fmt
+            if "[Content_Types].xml" in names and "_rels/.rels" in names:
+                main = main_part(z, "")
+                if main in names and main.endswith(".xml"):
+                    from defusedxml import ElementTree as ET
+                    with z.open(main) as stream:
+                        root = next(ET.iterparse(stream, events=("start",)))[1]
+                    if root.tag.endswith("}document") and "wordprocessingml" in root.tag:
+                        return "docx"
             if "mimetype" in names and z.getinfo("mimetype").file_size < 200:
                 mime = z.read("mimetype").decode("ascii", "replace").strip()
                 types = {"application/epub+zip": "epub"}
@@ -90,7 +99,10 @@ def detect(name, data, *, large_workbook=False, large_input=False):
     # README files often start with an HTML badge before their first heading.
     markup = re.sub(r"\A(?:(?:<!--.*?-->|<\?(?!xml\b).*?\?>)\s*)+", "", sample, flags=re.I | re.S)
     document_root = re.match(r"(?:<\?xml[^>]*>\s*)?(?:<!doctype\b|<html\b|<\?xml\b)", markup, re.I)
-    if not document_root and sample.startswith("<") and (
+    html_root = re.match(r"(?:<!doctype\s+html\b|<html\b)", markup, re.I)
+    if hint == "xml" and sample.startswith("<") and not html_root:
+        return "xml"
+    if hint != "txt" and not document_root and sample.startswith("<") and (
             hint == "md" or re.search(r"(?m)^#{1,6}\s+\S", sample)):
         return "md"
     if re.match(r"(?:<\?xml[^>]*>\s*)?(?:<!doctype\s+html|<(?:html|body|head|article|div|p|pre|h[1-6]|table)\b)", markup, re.I):
@@ -150,7 +162,7 @@ def detect(name, data, *, large_workbook=False, large_input=False):
     if sep and len(lines) >= 2 and lines[0].count(sep) and all(
             line.count(sep) == lines[0].count(sep) for line in lines[1:6]):
         return "tsv" if sep == "\t" else "csv"
-    if re.search(r"(?m)^#{1,6}\s+\S", sample):
+    if hint != "txt" and re.search(r"(?m)^#{1,6}\s+\S", sample):
         return "md"
     if hint in {"eml", "json", "xml", "html"}:
         return hint

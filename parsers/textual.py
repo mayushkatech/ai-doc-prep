@@ -5,6 +5,8 @@ import re
 
 from bs4 import BeautifulSoup, NavigableString, Tag
 from defusedxml import ElementTree as ET
+from defusedxml.common import EntitiesForbidden
+from lxml import etree
 from markdown_it import MarkdownIt
 from .rtf import rtf_elements
 
@@ -146,10 +148,15 @@ def restore_ppt_layout(body, layout, soup):
                     row.append(soup.new_tag("td"))
 
 
-def html_elements(markup, format_hint=None, *, slide_layout=None, encoding=None):
+HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
+
+
+def html_elements(markup, format_hint=None, *, slide_layout=None, encoding=None, report=None):
     table_tag = b"<table" if isinstance(markup, bytes) else "<table"
     parser = "html5lib" if not format_hint and table_tag in markup.lower() else "html.parser"
     soup = BeautifulSoup(markup, parser, from_encoding=encoding)
+    if report is not None and soup.head and soup.head.title:
+        report.title = soup.head.title.get_text().strip()
     for hidden in soup.find_all(["script", "style", "template", "head", "noscript", "iframe"]):
         hidden.decompose()
     for hidden in soup.select("[hidden]"):
@@ -337,6 +344,10 @@ def html_elements(markup, format_hint=None, *, slide_layout=None, encoding=None)
                     continue
                 values = []
                 for cell in row.find_all(["td", "th"], recursive=False):
+                    for heading in cell.find_all(HEADINGS):
+                        if heading.find_parent("table") is node:
+                            for element in walk(heading):
+                                yield dict(element, table_row=len(rows), table_column=len(values))
                     info = {"header": True} if cell.name == "th" else {}
                     for key in ("rowspan", "colspan"):
                         value = cell.get(key, "")
@@ -376,7 +387,9 @@ def html_elements(markup, format_hint=None, *, slide_layout=None, encoding=None)
             for child in node.descendants:
                 if child.find_parent("li") is not node:
                     continue
-                if isinstance(child, Tag) and child.name in {"ol", "ul"}:
+                if child.find_parent(HEADINGS) is not None:
+                    continue
+                if isinstance(child, Tag) and child.name in (HEADINGS | {"ol", "ul"}):
                     content = html_block(runs)
                     if content["text"]:
                         yield {"type": kind, **meta, **content}
@@ -399,11 +412,13 @@ def html_elements(markup, format_hint=None, *, slide_layout=None, encoding=None)
                 properties = {k[5:]: v for k, v in node.attrs.items() if k.startswith("data-")} if format_hint == "org" else {}
                 yield {"type": "heading", "level": int(tag[1]), **html_content(node),
                        **({"properties":properties} if properties else {}),
-                       **({"anchor":node["id"]} if format_hint == "org" and node.get("id") else {})}
+                       **({"anchor":node["id"]} if node.get("id") else {})}
             else:
                 runs = [html_run(c, str(c)) if type(c) is NavigableString else run("\n")
                         for c in node.descendants if type(c) is NavigableString or isinstance(c, Tag) and c.name == "br"]
-                yield {"type": "code", **formatted(runs)}
+                code = node.find("code", recursive=False)
+                language = next((c[9:] for c in code.get("class", []) if c.startswith("language-") and c[9:]), "") if code else ""
+                yield {"type": "code", **formatted(runs), **({"language": language} if language else {})}
             return
         if tag == "br":
             pending.append({"break": True})
@@ -490,7 +505,7 @@ def parse_text(fmt, data, report):
                 report.warnings.append("Rows have different cell counts. Original row lengths were retained.")
             yield table(rows, delimiter=sep, encoding=encoding)
     elif fmt == "html":
-        yield from html_elements(text)
+        yield from html_elements(text, report=report)
     elif fmt == "jsonl":
         def invalid_constant(token):
             raise ValueError(token)
@@ -510,8 +525,24 @@ def parse_text(fmt, data, report):
         yield from records(text)
     elif fmt == "xml":
         # Expat accepts Unicode input but cannot decode UTF-32 from bytes.
-        root = ET.fromstring(text if encoding == "utf-32" else data)
+        try:
+            root = ET.fromstring(text if encoding == "utf-32" else data)
+        except EntitiesForbidden:
+            # Resolve local replacements under libxml2's depth and amplification limits.
+            # A resolver also blocks filesystem access through parameter entities.
+            parser = etree.XMLParser(resolve_entities="internal", load_dtd=False, no_network=True,
+                                     remove_comments=True, remove_pis=True)
+            parser.resolvers.add(RejectExternalXML())
+            try:
+                root = etree.fromstring(data, parser)
+            except etree.XMLSyntaxError as exc:
+                raise ParseError("unsupported", "Unable to read XML with restricted entity declarations.", "xml") from exc
         yield from xml_fields(root)
+
+
+class RejectExternalXML(etree.Resolver):
+    def resolve(self, url, public_id, context):
+        raise ParseError("unsupported", "External XML resources are disabled.", "xml")
 
 
 def xml_fields(root):
@@ -521,7 +552,7 @@ def xml_fields(root):
         if node.text and (node.text.strip() or preserve == "preserve"):
             yield {**meta, "text": node.text, "xml_content": "text"}
         elif node.attrib:
-            yield {**meta, "text": json.dumps(node.attrib, ensure_ascii=False), "xml_content": "attributes"}
+            yield {**meta, "text": json.dumps(meta["attributes"], ensure_ascii=False), "xml_content": "attributes"}
         elif not len(node):
             yield {**meta, "text": "", "xml_content": "empty"}
         counts = {}

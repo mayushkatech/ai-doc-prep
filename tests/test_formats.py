@@ -177,8 +177,9 @@ class TextFormats(unittest.TestCase):
         r = convert("x", b'<r xmlns="urn:x"><field type="int">42</field></r>')
         self.assertEqual(r["elements"][0]["tag"], "{urn:x}field")
         self.assertEqual(r["elements"][0]["attributes"]["type"], "int")
+        self.assertEqual(body(convert("entity.xml", b'<!DOCTYPE r [<!ENTITY a "X">]><r>&a;</r>')), "X")
         with self.assertRaises(ParseError):
-            convert("entity.xml", b'<!DOCTYPE r [<!ENTITY a "X">]><r>&a;</r>')
+            convert("entity.xml", b'<!DOCTYPE r [<!ENTITY a SYSTEM "missing.txt">]><r>&a;</r>')
 
     def test_mixed_xml_whitespace_attributes_and_empty_markers(self):
         r = convert("upload", b'<policy>Use <old/> then <value xml:space="preserve">   </value><signed by="AJ"/></policy>')

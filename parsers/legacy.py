@@ -1,4 +1,5 @@
 import json
+import hashlib
 import struct
 import shutil
 import subprocess
@@ -6,9 +7,32 @@ from tempfile import TemporaryDirectory
 from pathlib import Path
 
 from setup_tika import JAR
-from .common import ParseError
+from .common import ParseError, paragraphs
 from .graph import ppt_objects, slide_supplements, with_slide_supplements
 from .textual import html_elements
+
+
+def metafile_elements(fmt, data, report):
+    from .visual import image_elements
+
+    native = [el for el in tika(fmt, data, report) if el["text"].strip()]
+    if native:
+        yield from native
+        return
+    with TemporaryDirectory() as tmp:
+        source = Path(tmp) / ("drawing." + fmt)
+        output = Path(tmp) / "drawing.png"
+        source.write_bytes(data)
+        try:
+            subprocess.run(["java", "-Xmx256m", "-Djava.awt.headless=true", "-cp", str(JAR),
+                            str(Path(__file__).with_name("MetafileRaster.java")), str(source), str(output)],
+                           capture_output=True, check=True, timeout=30)
+            items = list(image_elements(output.read_bytes(), report, embedded=True))
+        except (subprocess.SubprocessError, OSError, ValueError):
+            report.skip(f"Could not render embedded {fmt.upper()} drawing.")
+            items = []
+        for item in items or [{"type": "image", "text": ""}]:
+            yield {**item, "image_format": fmt, "image_sha256": hashlib.sha256(data).hexdigest()}
 
 
 def identify_binary(data):
@@ -26,6 +50,21 @@ def identify_binary(data):
 
 
 def tika(fmt, data, report, child=None):
+    if fmt == "application/vnd.wordperfect; version=4.2":
+        tool = shutil.which("wpd2text")
+        if not tool:
+            raise ParseError("dependency", "Install libwpd's wpd2text to read WordPerfect 4.2 documents.", fmt)
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "source.wpd"
+            path.write_bytes(data)
+            try:
+                result = subprocess.run([tool, str(path)], capture_output=True, timeout=60)
+            except subprocess.TimeoutExpired as exc:
+                raise ParseError("limit", "WordPerfect conversion timed out.", fmt) from exc
+            if result.returncode:
+                raise ParseError("damaged", "The WordPerfect reader could not decode the document.", fmt)
+            yield from paragraphs(result.stdout.decode("utf-8", "replace"))
+        return
     if not JAR.is_file() or not shutil.which("java"):
         raise ParseError("dependency", "Install Java 17+ and run python setup_tika.py for this format.")
     with TemporaryDirectory() as tmp:

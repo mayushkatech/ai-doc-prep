@@ -15,7 +15,8 @@ from .common import ParseError, Report, archive, table
 from .formatting import formatted, run
 from .word_format import FALSE, WordStyles, REVISIONS, apply, revision_info
 from .graph import graph_table
-from .legacy import tika
+from .legacy import metafile_elements
+from .opc import main_part, relationships
 from .publications import member_path
 from .visual import image_elements
 
@@ -174,21 +175,24 @@ def word_nodes(parent, part, report, styles, import_part=None, revisions=(), lin
 
 def word(data, report, child):
     with archive(data) as z:
-        rels_name = "word/_rels/document.xml.rels"
-        rels = {n.get("Id"): n for n in xml(z, rels_name)} if rels_name in z.namelist() else {}
+        main = main_part(z, "word/document.xml")
+        rels = relationships(z, main)
 
         def import_part(rid):
             try:
                 rel = rels[rid]
                 if rel.get("TargetMode") == "External":
                     raise ValueError("External relationship")
-                path = member_path("word/document.xml", rel.attrib["Target"])
+                path = member_path(main, rel.attrib["Target"])
                 yield from child(path, z.read(path))
             except (ValueError, KeyError) as exc:
                 report.skip(f"Cannot read Word import {rid}: {exc}")
 
-        styles = WordStyles(xml(z, "word/styles.xml") if "word/styles.xml" in z.namelist() else None)
+        style_path = next((member_path(main, r.attrib["Target"]) for r in rels.values()
+                           if r.get("Type", "").endswith("/styles") and r.get("TargetMode") != "External"), "word/styles.xml")
+        styles = WordStyles(xml(z, style_path) if style_path in z.NameToInfo else None)
         image_cache = {}
+        drawings = []
         def drawing_reader(owner, relationships):
             def read(drawing, marks):
                 descriptions = [n.get("descr") or n.get("title") for n in drawing.findall(".//{*}docPr")]
@@ -213,7 +217,12 @@ def word(data, report, child):
                         path = member_path(owner, rel.attrib["Target"])
                         if path not in image_cache:
                             image_report = Report()
-                            image_cache[path] = list(image_elements(z.read(path), image_report)), image_report
+                            payload = z.read(path)
+                            if path.lower().endswith((".emf", ".wmf")):
+                                items = metafile_elements(path.rsplit(".", 1)[1].lower(), payload, image_report)
+                            else:
+                                items = image_elements(payload, image_report)
+                            image_cache[path] = list(items), image_report
                         elements, image_report = image_cache[path]
                         for warning in image_report.warnings:
                             if not (native_text and warning.startswith("No OCR text on image frame ")):
@@ -222,16 +231,21 @@ def word(data, report, child):
                                 elif warning not in report.warnings:
                                     report.warnings.append(warning)
                         for el in elements:
-                            yield run(el["text"], marks, image=path, frame=el["page"], method="ocr",
+                            if el.get("image_format") and not el["text"]:
+                                drawings.append({**el, "image": path, "part": owner})
+                                continue
+                            method = "vector" if path.lower().endswith((".emf", ".wmf")) else "ocr"
+                            yield run(el["text"], marks, image=path, frame=el.get("page", 1), method=el.get("method", method),
                                       **({"ocr_review":el["ocr_review"]} if el.get("ocr_review") else {}))
                     except (OSError, KeyError, ValueError) as exc:
                         report.skip(f"Cannot read Word image {rid} in {owner}: {exc}")
             return read
 
-        styles.drawing_runs = drawing_reader("word/document.xml", rels)
+        styles.drawing_runs = drawing_reader(main, rels)
         links = {rid: rel.get("Target") for rid, rel in rels.items() if rel.get("Type", "").endswith("/hyperlink")}
-        document = xml(z, "word/document.xml")
+        document = xml(z, main)
         yield from word_nodes(document, "body", report, styles, import_part, links=links)
+        yield from word_controls(document, "body")
         section_refs = {}
         body = document.find("{*}body")
         if body is not None:
@@ -248,7 +262,7 @@ def word(data, report, child):
                             or not rel.get("Type", "").endswith("/" + role)):
                         continue
                     try:
-                        target = member_path("word/document.xml", rel.get("Target", ""))
+                        target = member_path(main, rel.get("Target", ""))
                     except ValueError:
                         continue
                     section_refs.setdefault(target, []).append({"section": index, "variant": attr(ref, "type"),
@@ -258,8 +272,8 @@ def word(data, report, child):
                 continue
             try:
                 root = xml(z, part)
-                sidecar = posixpath.join("word/_rels", posixpath.basename(part) + ".rels")
-                part_rels = {r.get("Id"):r for r in xml(z, sidecar)} if sidecar in z.namelist() else {}
+                part_rels = relationships(z, part)
+                yield from word_controls(root, part)
                 styles.drawing_runs = drawing_reader(part, part_rels)
                 part_links = {rid:r.get("Target") for rid,r in part_rels.items()
                               if r.get("Type", "").endswith("/hyperlink")}
@@ -281,6 +295,22 @@ def word(data, report, child):
                         yield el
             except (ValueError, KeyError, ET.ParseError) as exc:
                 report.skip(f"Skipped unreadable Word part {part}: {exc}")
+        yield from drawings
+
+
+def word_controls(root, part):
+    for node in root.iter():
+        if tag(node) == "bookmarkStart" and attr(node, "name"):
+            yield {"type": "bookmark", "text": attr(node, "name"), "bookmark_id": attr(node, "id"), "part": part}
+        elif tag(node) == "sdtPr":
+            control = node.find("{*}checkbox")
+            if control is not None:
+                checked = control.find("{*}checked")
+                alias = node.find("{*}alias")
+                label = attr(alias, "val") if alias is not None else ""
+                yield {"type": "form_control", "control_type": "checkbox", "text": label or "Checkbox",
+                       "checked": checked is not None and attr(checked, "val", "1").lower() not in FALSE,
+                       "part": part}
 
 
 def spreadsheet_runs(string, base):
@@ -313,7 +343,7 @@ def worksheet_comments(z, path, sheet):
                        **formatted(spreadsheet_runs(text, set()))}
 
 
-def worksheet_rows(z, path, merges):
+def worksheet_nodes(z, path, merges):
     # A populated sheet can expand to hundreds of thousands of XML nodes.
     # Discard each row after the caller has consumed its cells.
     with z.open(path) as stream:
@@ -330,13 +360,50 @@ def worksheet_rows(z, path, merges):
                 parents[-1].remove(node)
             elif parents and tag(node) == "mergeCell" and tag(parents[-1]) == "mergeCells":
                 merges.append(node.attrib["ref"])
+            elif parents and (tag(parents[-1]), tag(node)) in {
+                    ("hyperlinks", "hyperlink"), ("dataValidations", "dataValidation"),
+                    ("worksheet", "conditionalFormatting")}:
+                yield node
+                parents[-1].remove(node)
+
+
+def sheet_feature(node, title, rels):
+    kind = tag(node)
+    if kind == "hyperlink":
+        rel = rels.get(attr(node, "id"))
+        target = rel.get("Target", "") if rel is not None else ""
+        if node.get("location"):
+            target += "#" + node.get("location")
+        if target:
+            yield {"type": "hyperlink", "text": node.get("display") or target,
+                   "sheet": title, "cell": node.get("ref"), "href": target}
+    elif kind == "dataValidation":
+        yield {"type": "data_validation", "text": node.get("sqref", ""), "sheet": title,
+               "range": node.get("sqref", ""), "validation_type": node.get("type", "none"),
+               "formula1": node.findtext("{*}formula1"), "formula2": node.findtext("{*}formula2")}
+    elif kind == "conditionalFormatting":
+        for rule in node.findall("{*}cfRule"):
+            yield {"type": "conditional_format", "text": node.get("sqref", ""), "sheet": title,
+                   "range": node.get("sqref", ""), "rule": dict(rule.attrib),
+                   "formulas": [f.text or "" for f in rule.findall("{*}formula")]}
+
+
+def chart_sheet(z, path, title, report):
+    for rel in relationships(z, path).values():
+        if rel.get("TargetMode") == "External" or not rel.get("Type", "").endswith("/drawing"):
+            continue
+        drawing = member_path(path, rel.attrib["Target"])
+        targets = relationships(z, drawing)
+        for chart in xml(z, drawing).findall(".//{*}chart"):
+            dest = targets.get(attr(chart, "id"))
+            if dest is not None and dest.get("TargetMode") != "External":
+                yield from chart_elements(xml(z, member_path(drawing, dest.attrib["Target"])), {"sheet": title}, report)
 
 
 def workbook(data, report, *, large_workbook=False):
     with archive(data, large_workbook=large_workbook) as z:
         book = xml(z, "xl/workbook.xml")
-        rels = {r.get("Id"): r.get("Target") for r in xml(z, "xl/_rels/workbook.xml.rels")
-                if r.get("TargetMode") != "External"}
+        book_rels = relationships(z, "xl/workbook.xml")
         shared = list(xml(z, "xl/sharedStrings.xml")) if "xl/sharedStrings.xml" in z.namelist() else []
         styles, cell_fonts = [], []
         if "xl/styles.xml" in z.namelist():
@@ -355,14 +422,29 @@ def workbook(data, report, *, large_workbook=False):
             styles = [number_formats.get(int(x.get("numFmtId", "0")), "") for x in style.findall("./{*}cellXfs/{*}xf")]
         props = book.find("{*}workbookPr")
         epoch = MAC_EPOCH if props is not None and props.get("date1904") in {"true", "1"} else WINDOWS_EPOCH
+        for name in book.findall("./{*}definedNames/{*}definedName"):
+            if name.get("name"):
+                yield {"type": "defined_name", "text": name.get("name"), "name": name.get("name"),
+                       "definition": name.text or "", **{key: name.get(key) for key in ("localSheetId", "hidden") if key in name.attrib}}
         for sheet in book.findall("./{*}sheets/{*}sheet"):
             title = sheet.get("name")
             try:
-                target = rels[attr(sheet, "id")]
+                relationship = book_rels[attr(sheet, "id")]
+                if relationship.get("TargetMode") == "External":
+                    report.skip(f"Skipped external worksheet {title}.")
+                    continue
+                target = relationship.attrib["Target"]
                 path = posixpath.normpath(posixpath.join("xl", target)).lstrip("/")
+                if relationship.get("Type", "").endswith("/chartsheet"):
+                    yield from chart_sheet(z, path, title, report)
+                    continue
+                sheet_rels = relationships(z, path)
                 merges = []
                 row_number = 0
-                for row in worksheet_rows(z, path, merges):
+                for row in worksheet_nodes(z, path, merges):
+                    if tag(row) != "row":
+                        yield from sheet_feature(row, title, sheet_rels)
+                        continue
                     row_number = int(row.get("r", row_number + 1))
                     cells, rich = [], []
                     column = 0
@@ -421,6 +503,7 @@ def workbook(data, report, *, large_workbook=False):
                     if cells:
                         values = [str(c["value"]) if c["value"] is not None else "=" + (c.get("formula") or "[shared formula]") for c in cells]
                         yield table([values], sheet=title, row=str(row_number), cells=cells,
+                                    **({"row_hidden": True} if row.get("hidden") in {"true", "1"} else {}),
                                     sheet_state=sheet.get("state", "visible"), **({"formatted_cells": rich} if rich else {}))
                 if merges:
                     yield {"type": "merged_ranges", "sheet": title, "ranges": merges, "text": ", ".join(merges)}
@@ -430,12 +513,15 @@ def workbook(data, report, *, large_workbook=False):
 
 
 def slide_runs(paragraph):
+    resolve_slide_alternatives(paragraph._p)
     defaults = paragraph._p.find("./{*}pPr/{*}defRPr")
     runs = []
     for child in paragraph._p:
         kind = tag(child)
         if kind == "br":
             runs.append(run("\n"))
+        elif kind in {"m", "oMath", "oMathPara"}:
+            runs.extend(run(n.text, role="math") for n in child.iterfind(".//{*}t") if n.text)
         elif kind in {"fld", "r"}:
             props = dict(defaults.attrib) if defaults is not None else {}
             style = child.find("{*}rPr")
@@ -470,8 +556,7 @@ def slide_frame_runs(frame):
     return runs
 
 
-def chart_elements(chart, meta, report):
-    root = chart._chartSpace
+def chart_elements(root, meta, report):
     for title in root.findall(".//{*}title"):
         text = "".join(t.text or "" for t in title.iterfind(".//{*}t"))
         if not text:
@@ -491,7 +576,10 @@ def chart_elements(chart, meta, report):
                 values = {int(pt.get("idx")): pt.findtext("{*}v", "") for pt in level.findall(".//{*}pt")}
                 columns.append((label, values))
                 if not values and source.find(".//{*}f") is not None:
-                    report.skip(f"Slide {meta['slide']}: a chart series has no cached {key} values.")
+                    formula = source.findtext(".//{*}f")
+                    yield {"type": "chart_reference", "text": formula or key,
+                           "series": index, "axis": key, **meta}
+                    report.skip(f"Chart series {index} has no cached {key} values.")
         indices = sorted({i for _, values in columns for i in values})
         if columns:
             rows = [[label for label, _ in columns]]
@@ -499,7 +587,10 @@ def chart_elements(chart, meta, report):
             yield table(rows, part="chart_series", series=index, series_name=name,
                         point_indices=indices, **meta)
     if root.find(".//{*}ser") is None:
-        report.skip(f"Slide {meta['slide']}: no supported chart series found.")
+        plots = root.findall(".//{*}plotArea/*")
+        for plot in plots:
+            if tag(plot).endswith("Chart"):
+                yield {"type": "chart", "text": tag(plot), "chart_type": tag(plot), "series_count": 0, **meta}
 
 
 MARKUP_COMPATIBILITY = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
@@ -507,6 +598,7 @@ SLIDE_MARKUP_NAMESPACES = {
     "http://schemas.openxmlformats.org/drawingml/2006/main",
     "http://schemas.openxmlformats.org/presentationml/2006/main",
     "http://schemas.microsoft.com/office/powerpoint/2010/main",
+    "http://schemas.microsoft.com/office/drawing/2010/main",
 }
 
 
@@ -515,6 +607,7 @@ def resolve_slide_alternatives(tree):
     while pending:
         node = pending.pop()
         if node.tag != MARKUP_COMPATIBILITY + "AlternateContent":
+            pending.extend(reversed(node))
             continue
         branch = None
         for choice in node.findall(MARKUP_COMPATIBILITY + "Choice"):
@@ -524,17 +617,19 @@ def resolve_slide_alternatives(tree):
                 break
         if branch is None:
             branch = node.find(MARKUP_COMPATIBILITY + "Fallback")
-        position = tree.index(node)
-        tree.remove(node)
+        parent = node.getparent()
+        position = parent.index(node)
+        parent.remove(node)
         if branch is not None:
             children = list(branch)
             for index, child in enumerate(children, position):
-                tree.insert(index, child)
+                parent.insert(index, child)
             pending.extend(reversed(children))
 
 
-def presentation(data, report):
-    deck = Presentation(io.BytesIO(data))
+def presentation(data, report, child=None):
+    from .strict_pptx import presentation_stream
+    deck = Presentation(presentation_stream(data))
 
     def shapes(group, number, transform=(1, 1, 0, 0), inherited_from=None):
         resolve_slide_alternatives(group._spTree)
@@ -545,6 +640,8 @@ def presentation(data, report):
             if properties and properties[0].get("hidden") in {"1", "true"}:
                 continue
             meta = {"slide": number, "shape": shape.name}
+            if slide._element.get("show") in {"0", "false"}:
+                meta["slide_hidden"] = True
             if inherited_from:
                 meta["inherited_from"] = inherited_from
             sx, sy, tx, ty = transform
@@ -562,7 +659,7 @@ def presentation(data, report):
                     inner = transform
                 yield from shapes(shape.shapes, number, inner, inherited_from)
             elif shape.has_chart:
-                yield from chart_elements(shape.chart, meta, report)
+                yield from chart_elements(shape.chart._chartSpace, meta, report)
             elif shape.has_table:
                 rows, rich = [], []
                 for ri, row in enumerate(shape.table.rows):
@@ -576,7 +673,8 @@ def presentation(data, report):
                 yield table(rows, **meta, **({"formatted_cells": rich} if rich else {}))
             elif shape.has_text_frame:
                 for p in shape.text_frame.paragraphs:
-                    if p.text.strip():
+                    content = formatted(slide_runs(p))
+                    if content["text"].strip():
                         level = p.level
                         if shape.is_placeholder and (p._p.pPr is None or p._p.pPr.get("lvl") is None):
                             layout = shape.part.slide.slide_layout.placeholders.get(idx=shape.placeholder_format.idx)
@@ -585,10 +683,13 @@ def presentation(data, report):
                         if transform != (1, 1, 0, 0) and shape.left is not None and shape.top is not None:
                             meta["shape_center_emu"] = [round(tx + sx*(shape.left + shape.width/2)),
                                                         round(ty + sy*(shape.top + shape.height/2))]
-                        yield {"type": "paragraph", **formatted(slide_runs(p)), "list_level": level, **meta}
+                        yield {"type": "paragraph", **content, "list_level": level, **meta}
             elif isinstance(shape, Picture):
                 try:
-                    for el in image_elements(shape.image.blob, report, skip_solid_background=True, embedded=True):
+                    picture = shape.image
+                    stream = (metafile_elements(picture.ext, picture.blob, report) if picture.ext in {"wmf", "emf"}
+                              else image_elements(picture.blob, report, skip_solid_background=True, embedded=True))
+                    for el in stream:
                         el.pop("page", None)
                         yield dict(el, **meta)
                 except (KeyError, OSError, ValueError) as exc:
@@ -605,6 +706,21 @@ def presentation(data, report):
                         extracted = True
                     except (KeyError, ValueError, OSError, struct.error) as exc:
                         report.skip(f"Slide {number}: unreadable chart data: {exc}")
+                elif child:
+                    obj = next(iter(shape._element.xpath(".//p:oleObj")), None)
+                    rid = attr(obj, "id") if obj is not None else None
+                    rel = shape.part.rels.get(rid)
+                    if rel is not None and not rel.is_external:
+                        embedded = rel.target_part
+                        # A generic OLE object can contain private application data.
+                        # Dispatch named package parts and recognizable Office containers.
+                        blob = embedded.blob
+                        readable = (rel.reltype.endswith("/package") or
+                                    blob.startswith((b"PK\x03\x04", b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1")))
+                        if readable:
+                            for el in child(str(embedded.partname).lstrip("/"), blob):
+                                yield {**el, **meta, "part": "embedded_object"}
+                                extracted = True
                 # Office includes a rendered preview for many embedded objects.
                 if extracted and any(n.get("showAsIcon") in {"1", "true"} for n in shape._element.xpath(".//p:oleObj")):
                     continue
@@ -615,7 +731,7 @@ def presentation(data, report):
                     try:
                         picture = shape.part.related_part(rid)
                         ext = picture.partname.ext.lower()
-                        stream = (tika(ext, picture.blob, report) if ext in {"emf", "wmf"}
+                        stream = (metafile_elements(ext, picture.blob, report) if ext in {"emf", "wmf"}
                                   else image_elements(picture.blob, report, skip_solid_background=True))
                         for el in stream:
                             yield {**el, **meta, "part": "object_preview"}
@@ -623,10 +739,23 @@ def presentation(data, report):
                         report.skip(f"Slide {number}: unreadable object preview: {exc}")
                 if not extracted:
                     report.skip(f"Slide {number}: embedded object data is unavailable for {shape.name}.")
+            elif (diagram := shape._element.find(".//{*}relIds")) is not None and attr(diagram, "dm"):
+                try:
+                    data_part = shape.part.related_part(attr(diagram, "dm"))
+                    model = ET.fromstring(data_part.blob)
+                except (KeyError, ValueError, ET.ParseError) as exc:
+                    report.skip(f"Slide {number}: unreadable SmartArt model for {shape.name}: {exc}")
+                    continue
+                for point in model.findall(".//{*}ptLst/{*}pt"):
+                    for paragraph in point.findall("./{*}t/{*}p"):
+                        text = "".join(t.text or "" for t in paragraph.findall(".//{*}t"))
+                        if text.strip():
+                            yield {"type": "paragraph", "part": "diagram", "text": text,
+                                   "diagram_node": point.get("modelId"), **meta}
             else:
                 report.skip(f"Slide {number}: skipped {shape.name} ({shape.shape_type}).")
 
-    for number, slide in enumerate(deck.slides, 1):
+    def slide_elements(slide, number):
         try:
             yield from shapes(slide.shapes, number)
             if slide._element.get("showMasterSp") not in {"0", "false"}:
@@ -637,6 +766,17 @@ def presentation(data, report):
             if slide.has_notes_slide:
                 notes = slide.notes_slide.notes_text_frame
                 if notes is not None and notes.text.strip():
-                    yield {"type": "speaker_notes", **formatted(slide_frame_runs(notes)), "slide": number}
+                    yield {"type": "speaker_notes", **formatted(slide_frame_runs(notes)), "slide": number,
+                           **({"slide_hidden": True} if slide._element.get("show") in {"0", "false"} else {})}
         except (KeyError, ValueError, OSError) as exc:
             report.skip(f"Stopped reading slide {number}: {exc}")
+
+    for number, slide in enumerate(deck.slides, 1):
+        elements = slide_elements(slide, number)
+        first = next(elements, None)
+        if first is None:
+            yield {"type": "slide", "text": "", "slide": number, "slide_status": "no_extracted_content",
+                   **({"slide_hidden": True} if slide._element.get("show") in {"0", "false"} else {})}
+        else:
+            yield first
+            yield from elements

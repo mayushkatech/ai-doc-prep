@@ -82,15 +82,20 @@ def iter_elements(name, data, report, budget=None, depth=0):
             stream = opendocument(fmt, data, report)
         elif fmt in NATIVE:
             parser = {"pdf": "pdfplumber", "xlsx": "spreadsheetml", "pptx": "python-pptx", "epub": "epub-spine"}[fmt]
-            stream = workbook(data, report, large_workbook=depth == 0) if fmt == "xlsx" else NATIVE[fmt](data, report)
+            if fmt == "xlsx":
+                stream = workbook(data, report, large_workbook=depth == 0)
+            elif fmt == "pptx":
+                stream = presentation(data, report, child)
+            else:
+                stream = NATIVE[fmt](data, report)
         elif fmt in LEGACY or "/" in fmt:
-            parser = "apache-tika"
+            parser = "libwpd" if fmt == "application/vnd.wordperfect; version=4.2" else "apache-tika"
             stream = tika(fmt, data, report, child)
         else:
             raise ParseError("unsupported", "No parser registered for this format.", fmt)
         report.format, report.parser = fmt, parser
         for el in stream:
-            structural = "xml_content" in el or "notebook_cell" in el or el["type"] in {"notebook", "page", "image", "connector"} or "cells" in el
+            structural = "xml_content" in el or "notebook_cell" in el or el["type"] in {"notebook", "page", "slide", "image", "connector"} or "cells" in el
             if structural or el["text"].strip():
                 emitted = True
                 has_ocr |= el.get("method") == "ocr"
@@ -119,7 +124,7 @@ def iter_elements(name, data, report, budget=None, depth=0):
     if uncertain:
         report.warnings.append("Some OCR readings need review. Check the flagged words in ocr_review against the original.")
     if fmt == "pdf":
-        report.warnings.append("PDF text and layout were extracted. Inline typography and markup annotations are not preserved.")
+        report.warnings.append("PDF inline typography is not preserved.")
     if has_ocr:
         report.warnings.append("OCR provides recognized text. Visual formatting such as strikethrough is unavailable in OCR text.")
 

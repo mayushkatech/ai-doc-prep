@@ -23,6 +23,7 @@ class Report:
     partial: bool = False
     format: str = ""
     parser: str = ""
+    title: str = ""
 
     def skip(self, reason):
         self.partial = True

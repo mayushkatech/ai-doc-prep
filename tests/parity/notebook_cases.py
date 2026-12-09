@@ -82,7 +82,7 @@ def notebook_case(n):
             doc={"nbformat":3,"nbformat_minor":0,"metadata":{},
                  "worksheets":[{"cells":[{"cell_type":"raw","source":c["source"],"metadata":{}} for c in cells],"metadata":{}}]}
             data=json.dumps(doc,indent=2 if alternate else None).encode()
-            return Case(key,data,"legacy-notebook",doc,"partial","version 3")
+            return Case(key,data,"legacy-notebook",doc)
         if alternate:
             for c in cells:
                 c["source"]=c["source"].splitlines(keepends=True)
@@ -111,8 +111,9 @@ def notebook_case(n):
 
 def check(case,elements):
     if case.kind=="legacy-notebook":
-        return {"all v3 worksheets and source":len(elements)==1 and elements[0].get("type")=="record" and
-                json.loads(elements[0]["text"])==case.gold}
+        expected = [(index, cell["source"]) for index, sheet in enumerate(case.gold["worksheets"], 1)
+                    for cell in sheet["cells"]]
+        return {"all v3 worksheets and source": [(e.get("worksheet_index"), e["text"]) for e in elements] == expected}
     def matches(e, fact):
         for k,v in fact.items():
             if k=="bold":

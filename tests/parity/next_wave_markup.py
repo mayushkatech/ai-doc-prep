@@ -1,6 +1,5 @@
 """Native HTML features and notebook cell/representation ownership."""
 
-from dataclasses import replace
 import json
 
 from fieldwork_track import fact
@@ -185,14 +184,20 @@ def notebook_case(key, group, probe, alternate, marker="Cedar manifest 47"):
             worksheets[1]["name"] = worksheets[0]["name"]
         data = json.dumps({"nbformat": 3, "nbformat_minor": 0, "metadata": {}, "worksheets": worksheets},
                           ensure_ascii=True, indent=2 if alternate else None)
-        case = specimen(key, data.encode(), "Legacy v3 saved worksheets", "Independent v3 JSON",
-                        facts=[fact(data, type="record")])
-        return replace(case, status="partial", warning="Notebook version 3 retained as JSON")
+        facts = []
+        index = 0
+        for sheet_index, sheet in enumerate(worksheets, 1):
+            for item in sheet["cells"]:
+                index += 1
+                owner = dict(worksheet_index=sheet_index, worksheet_name=sheet["name"], notebook_cell=index)
+                facts.append(fact(item.get("source", item.get("input")), part="cell_source", **owner))
+                for out in item.get("outputs", []):
+                    facts.append(fact(out["text"], part="cell_output", **owner))
+        return specimen(key, data.encode(), "Legacy v3 saved worksheets", "Independent v3 JSON", facts=facts)
     elif group == 8:
         item = cell("markdown", "tagged", marker)
         item["metadata"]["tags"] = ["internal-source-label"]
-        add(item, source(marker, cell_type="markdown"))
-        absent.append("internal-source-label")
+        add(item, source(marker, cell_type="markdown", tags=["internal-source-label"]))
     elif group == 9:
         value = f"{marker} \U0001f469\u200d\U0001f4bb"
         fragments = [marker + " \U0001f469", "\u200d", "\U0001f4bb"] if not alternate else value

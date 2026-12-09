@@ -14,7 +14,8 @@ def ordered_elements(name, data, report):
 
 def metadata(name, report):
     return {"schema_version": "1.0", "source": name, "format": report.format, "parser": report.parser,
-            "status": "partial" if report.partial else "complete", "warnings": report.warnings}
+            "status": "partial" if report.partial else "complete", "warnings": report.warnings,
+            **({"title": report.title} if report.title else {})}
 
 
 def write_document(name, data, output, *, preview_elements=None):
