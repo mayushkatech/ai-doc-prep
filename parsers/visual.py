@@ -836,12 +836,10 @@ def pdf(data, report):
                 cropped = page.cropbox != page.mediabox
                 if cropped:
                     tables = [t for t in tables if center_in(t.bbox, page.cropbox)]
-                image_boxes = list(dict.fromkeys(bounds(im) for im in page.images))
-                if cropped:
-                    left, top, right, bottom = page.cropbox
-                    image_boxes = [box for box in image_boxes if box[0] < right and left < box[2]
-                                   and box[1] < bottom and top < box[3]]
-                if not page.chars and image_boxes and report.recognition.mode != "off":
+                # Use one rendered area for text, raster and vector recognition decisions.
+                visible_page = page.crop(page.cropbox, strict=False) if cropped else page
+                image_boxes = list(dict.fromkeys(bounds(im) for im in visible_page.images))
+                if not visible_page.chars and image_boxes and report.recognition.mode != "off":
                     resolution = full_page_scan(page)
                     if report.recognition.custom and resolution is None:
                         resolution = min(175, 72 * 3000 / max(page.width, page.height))
@@ -893,9 +891,8 @@ def pdf(data, report):
                         items.append({"type": "paragraph", "text": "\n".join(lines),
                                       "bbox": (min(x0), min(y0), max(x1), max(y1))})
                 items = repair_fragmented_text(page, items, glyphs)
-                if not items and not tables and page.chars:
-                    source = page.crop(page.cropbox, strict=False) if cropped else page
-                    items.extend(paragraphs(source.extract_text() or ""))
+                if not items and not tables and visible_page.chars:
+                    items.extend(paragraphs(visible_page.extract_text() or ""))
                 last_table = None
                 extras = []
                 for i, found in enumerate(tables, 1):
@@ -910,7 +907,7 @@ def pdf(data, report):
                         last_table = (rows[0], item["table_ref"])
                     extras.append(item)
                 previous_table = last_table
-                if not page.chars and page.objects and (image_boxes or not page.images):
+                if not visible_page.chars and any(visible_page.objects.values()):
                     # Vector outlines can contain readable lettering even without PDF text objects.
                     image_boxes = [page.cropbox]
                 rendered = None
@@ -934,7 +931,7 @@ def pdf(data, report):
                     items.insert(pos, extra)
                 if not items:
                     state = "blank"
-                    if page.objects:
+                    if any(visible_page.objects.values()):
                         state = "no_readable_text"
                         report.skip(f"No readable content on PDF page {number}.")
                     elif damaged_empty_stream(compressed):

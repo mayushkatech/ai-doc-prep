@@ -115,6 +115,21 @@ class OCRPolicyTests(unittest.TestCase):
         result = create_converter("pdf", ocr="off").convert("vector.pdf", data)
         self.assertTrue(any("disabled" in w for w in result["warnings"]))
 
+    def test_visible_vector_with_raster_outside_crop(self):
+        def draw(c):
+            c.setCropBox((50, 80, 350, 380))
+            c.rect(200, 200, 80, 30, fill=True)
+            c.drawImage(ImageReader(scan()), 2, 4, width=30, height=30)
+
+        data = pdf_bytes(draw)
+        custom = create_converter("pdf", ocr=provider("visible vector")).convert("crop.pdf", data)
+        self.assertEqual(custom["elements"][0]["text"], "visible vector")
+        with patch("parsers.visual.image_page", return_value=[
+            {"type": "paragraph", "text": "auto vector", "bbox": (10, 10, 45, 20)}
+        ]):
+            auto = create_converter("pdf").convert("crop.pdf", data)
+        self.assertEqual(auto["elements"][0]["text"], "auto vector")
+
     def test_notebook_keeps_native_alternative_to_disabled_picture(self):
         bundle = {"image/png": base64.b64encode(image_bytes("PNG")).decode(), "text/plain": "native answer"}
         cell = {"cell_type": "code", "source": "plot()", "outputs": [{"output_type": "display_data", "data": bundle}]}
