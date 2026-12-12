@@ -12,20 +12,10 @@ from struct import unpack_from
 from pathlib import Path
 from threading import Lock
 
-import pdfplumber
-from pdfplumber.utils.exceptions import MalformedPDFException, PdfminerException
-from pdfminer.layout import LTChar, LTFigure, LTTextBox, LTTextBoxVertical
-from pdfplumber.utils import extract_text
-from pdfminer.pdfdocument import PDFPasswordIncorrect
-from pdfminer.pdftypes import resolve1
 from PIL import Image, ImageOps
 
 from .common import ParseError, paragraphs, table
-from .ocr_language import choose_reader, layout_words
-from .pdf_visibility import load_visible_page
-from .pdf_ocr import bounds, scanned_page, union, words, review_fields, raster_grids
-from .scan_layout import paper_surface, scan_bands, separated_layout
-from .photo_ocr import graphic_regions, photo_elements, photographed
+from .pdf_geometry import bounds, union
 
 
 # PDFium requires serialized access across threads.
@@ -54,6 +44,8 @@ def ocr(image, options=(), *, languages="eng", directory=()):
 
 def ruled_image_tables(image, tokens):
     """Assign OCR words to cells only when both horizontal and vertical ruling is visible."""
+    from .pdf_ocr import raster_grids
+
     width, height = image.size
     # Vertical strokes are detected in a bounded preview. Use unscaled cell coordinates
     # and darkness profiles from the original scan when distinguishing row borders.
@@ -101,6 +93,9 @@ def ruled_image_tables(image, tokens):
 
 def rotated_raster_table(image):
     """Read a ruled raster label whose tall cells contain sideways print."""
+    from .pdf_ocr import raster_grids
+    from .ocr_language import words
+
     preview = image.convert("L")
     preview.thumbnail((700, 900), Image.Resampling.LANCZOS)
     if min(preview.size) < 150:
@@ -171,6 +166,9 @@ def rotated_raster_table(image):
 
 
 def image_page(image, report, *, reader=None):
+    from .ocr_language import choose_reader, layout_words, words
+    from .pdf_ocr import review_fields
+
     if reader is None:
         reader = choose_reader(image, ocr, report)
     groups = {}
@@ -483,11 +481,23 @@ def image_elements(data, report, *, skip_solid_background=False, embedded=False)
                     if blank and not embedded:
                         report.skip(f"No OCR text on image frame {page_number}.")
                         continue
-                elements = read_scan(bg, report, image_fallback=True)
-                if not elements and embedded:
+                if report.recognition.mode == "off":
+                    report.skip(f"OCR disabled for image frame {page_number}.")
+                    yield {"type": "image", "text": "", "page": page_number, "pixel_size": list(bg.size),
+                           "ocr_status": "disabled"}
+                    continue
+                if report.recognition.custom:
+                    elements = list(report.recognition.blocks(bg))
+                else:
+                    elements = read_scan(bg, report, image_fallback=True)
+                if not elements and embedded and not report.recognition.custom:
+                    from .photo_ocr import photo_elements
                     elements = photo_elements(bg)
                 if not elements:
-                    regions = graphic_regions(bg) if embedded else None
+                    regions = None
+                    if embedded and not report.recognition.custom:
+                        from .photo_ocr import graphic_regions
+                        regions = graphic_regions(bg)
                     if regions is not None:
                         yield {"type":"image", "text":"", "page":page_number, "pixel_size":list(bg.size),
                                "image_sha256":hashlib.sha256(data).hexdigest(),
@@ -578,6 +588,11 @@ def lighten_reversed_bands(image):
 
 
 def scan_blocks(bitmap, report, *, image_fallback=False, native_raster=False):
+    from .ocr_language import choose_reader
+    from .pdf_ocr import raster_grids
+    from .photo_ocr import photo_elements, photographed
+    from .scan_layout import paper_surface, separated_layout
+
     if photographed(bitmap):
         _, shaded = paper_surface(bitmap)
         if not shaded:
@@ -609,6 +624,8 @@ def scan_blocks(bitmap, report, *, image_fallback=False, native_raster=False):
 
 
 def read_scan(bitmap, report, *, image_fallback=False):
+    from .scan_layout import scan_bands
+
     bands = scan_bands(bitmap)
     result = []
     for start, end in bands:
@@ -630,7 +647,8 @@ def scan_elements(page, resolution, report):
         bitmap = page.to_image(resolution=resolution, antialias=True).original
     x, y = page.bbox[:2]
     sx, sy = page.width / bitmap.width, page.height / bitmap.height
-    for item in read_scan(bitmap, report):
+    items = report.recognition.blocks(bitmap) if report.recognition.custom else read_scan(bitmap, report)
+    for item in items:
         for entry in [item, *item.get("ocr_review", [])]:
             a,b,c,d = entry["bbox"]
             entry["bbox"] = (x+a*sx,y+b*sy,x+c*sx,y+d*sy)
@@ -651,8 +669,11 @@ def region_elements(rendered, bbox, cache, report, *, table_only=False):
         if key not in cache:
             if len(cache) >= 1024:
                 del cache[next(iter(cache))]
-            ruled = rotated_raster_table(crop)
-            cache[key] = [ruled] if ruled else ([] if table_only else list(image_page(crop, report)))
+            if report.recognition.custom:
+                cache[key] = list(report.recognition.blocks(crop))
+            else:
+                ruled = rotated_raster_table(crop)
+                cache[key] = [ruled] if ruled else ([] if table_only else list(image_page(crop, report)))
         def page_box(box):
             return tuple((left if i % 2 == 0 else top) + (rect[i % 2] + value)/scale for i,value in enumerate(box))
         for block in cache[key]:
@@ -695,6 +716,8 @@ def native_line_covers(block, native_lines):
 
 def flate_streams(page):
     # PDFMiner discards compressed bytes during parsing and tolerates decode errors.
+    from pdfminer.pdftypes import resolve1
+
     for entry in page.page_obj.contents:
         stream = resolve1(entry)
         if getattr(stream, "rawdata", None) and not stream.decipher:
@@ -718,6 +741,8 @@ def damaged_empty_stream(streams):
 
 def repair_fragmented_text(page, items, glyphs):
     """Reassemble neighboring native boxes when punctuation was painted separately."""
+    from pdfplumber.utils import extract_text
+
     punctuation = {i for i, item in enumerate(items)
                    if item["text"].strip() and all(category(c).startswith("P") or c.isspace() for c in item["text"])}
     if not punctuation:
@@ -758,6 +783,8 @@ def repair_fragmented_text(page, items, glyphs):
 
 
 def pdf_text_boxes(layout):
+    from pdfminer.layout import LTFigure, LTTextBox, LTTextBoxVertical
+
     upright = [box for box in layout if isinstance(box, LTTextBox) and not isinstance(box, LTTextBoxVertical)]
     margin = [box for box in layout if isinstance(box, LTTextBoxVertical)]
     if margin:
@@ -781,6 +808,12 @@ def pdf_text_boxes(layout):
 
 
 def pdf(data, report):
+    import pdfplumber
+    from pdfplumber.utils.exceptions import MalformedPDFException, PdfminerException
+    from pdfminer.layout import LTChar
+    from pdfminer.pdfdocument import PDFPasswordIncorrect
+    from .pdf_visibility import load_visible_page
+
     try:
         document = pdfplumber.open(io.BytesIO(data), laparams={"boxes_flow": 0.5, "all_texts": True, "detect_vertical": True})
     except (PDFPasswordIncorrect, PdfminerException) as exc:
@@ -802,10 +835,12 @@ def pdf(data, report):
                 cropped = page.cropbox != page.mediabox
                 if cropped:
                     tables = [t for t in tables if center_in(t.bbox, page.cropbox)]
-                if not page.chars and page.images:
+                if not page.chars and page.images and report.recognition.mode != "off":
                     resolution = full_page_scan(page)
+                    if report.recognition.custom and resolution is None:
+                        resolution = min(175, 72 * 3000 / max(page.width, page.height))
                     scanned = list(scan_elements(page, resolution, report)) if resolution else []
-                    if not scanned:
+                    if not scanned and not report.recognition.custom:
                         with RENDER_LOCK:
                             rendered = page.to_image(resolution=min(300, 72 * 4200 / max(page.width, page.height)),
                                                      antialias=True)
@@ -813,6 +848,8 @@ def pdf(data, report):
                             scanned = list(region_elements(rendered, bounds(page.images[0]), ocr_cache, report, table_only=True))
                         if not scanned:
                             bitmap = rendered.original
+                            from .pdf_ocr import scanned_page
+                            from .ocr_language import choose_reader
                             scanned = scanned_page(page, bitmap, tables, choose_reader(bitmap, ocr, report), report)
                     if not scanned:
                         report.skip(f"No readable content on PDF page {number}.")
@@ -869,12 +906,15 @@ def pdf(data, report):
                 previous_table = last_table
                 if page.chars:
                     image_boxes = list(dict.fromkeys((im["x0"], im["top"], im["x1"], im["bottom"]) for im in page.images))
-                elif page.objects:
+                elif page.objects and (page.images or report.recognition.mode == "auto"):
                     image_boxes = [page.bbox]
                 else:
                     image_boxes = []
                 rendered = None
                 ocr_locations = set()
+                if image_boxes and report.recognition.mode == "off":
+                    report.skip(f"OCR disabled for raster content on PDF page {number}.")
+                    image_boxes = []
                 for box in image_boxes:
                     try:
                         if rendered is None:

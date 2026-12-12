@@ -11,13 +11,13 @@ from pptx import Presentation
 from pptx.shapes.picture import Picture
 from pptx.enum.shapes import MSO_SHAPE_TYPE
 
-from .common import ParseError, Report, archive, table
+from .common import ParseError, archive, table
 from .formatting import formatted, run
 from .word_format import FALSE, WordStyles, REVISIONS, apply, revision_info
 from .graph import graph_table
 from .legacy import metafile_elements
 from .opc import main_part, relationships
-from .publications import member_path
+from .opc import member_path
 from .visual import image_elements
 
 
@@ -216,7 +216,7 @@ def word(data, report, child):
                     try:
                         path = member_path(owner, rel.attrib["Target"])
                         if path not in image_cache:
-                            image_report = Report()
+                            image_report = report.child_report()
                             payload = z.read(path)
                             if path.lower().endswith((".emf", ".wmf")):
                                 items = metafile_elements(path.rsplit(".", 1)[1].lower(), payload, image_report)
@@ -231,7 +231,7 @@ def word(data, report, child):
                                 elif warning not in report.warnings:
                                     report.warnings.append(warning)
                         for el in elements:
-                            if el.get("image_format") and not el["text"]:
+                            if (el.get("image_format") or el.get("ocr_status") == "disabled") and not el["text"]:
                                 drawings.append({**el, "image": path, "part": owner})
                                 continue
                             method = "vector" if path.lower().endswith((".emf", ".wmf")) else "ocr"

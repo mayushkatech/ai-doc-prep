@@ -71,6 +71,50 @@ AIDocPrep processes every PDF page and every populated worksheet row in source o
 
 Standalone PDFs, XLSX workbooks and raster images can be up to 256 MiB. Other inputs and nested files can be up to 20 MiB each. Standalone XLSX worksheet XML is read row by row with a 1 GiB expanded package limit and an 80 MiB budget for other parts. Other ZIP packages have an 80 MiB expanded limit. All packages allow at most 3,000 entries. Nested processing has a four-level nesting limit, a 100-file budget and an 80 MiB aggregate input budget. Image readers process up to 100 frames. Up to two local conversions run concurrently. This service is intended for single-user use on loopback.
 
+## Configuring the Python converter
+
+Run the examples from the project directory. Plain TXT uses only the Python standard library. For native PDF text, tables and metadata, install `python -m pip install -r requirements-pdf.txt`. The full setup above adds the other readers and built-in OCR engines.
+
+```python
+from pathlib import Path
+from converter import create_converter
+
+reader = create_converter(formats=["txt", "pdf"], ocr="off", preview=False)
+document = reader.convert("notes.txt", b"First paragraph.\n\nSecond paragraph.")
+with open("report.json", "wb") as out:
+    reader.write_document("report.pdf", Path("report.pdf").read_bytes(), out)
+```
+
+The converter selects the reader by detected content. A disabled format produces an `unsupported` error. In a ZIP or email, that member generates a warning and the other members can still be read. Enable the container format and each attachment format you want to extract. A picture used internally by a PDF or slide follows the enclosing reader’s OCR setting. The original `convert` and `write_document` functions and the web app use the full default configuration.
+
+### Adding or replacing a reader
+
+A `ParserSpec` supplies a metadata label and a zero-argument loader. The loader returns a function that yields document elements. Loaders run on first use within each top-level conversion. Children share the loaded readers and limits. Custom detectors are ordered pairs of a format ID and a predicate taking the filename and bytes. Built-in file signatures take precedence.
+
+```python
+from converter import ParserSpec, create_converter
+
+def read_note(data, context):
+    yield {"type": "paragraph", "text": data.removeprefix(b"NOTE!").decode("utf-8")}
+
+reader = create_converter(
+    formats=["note", "txt", "zip"],
+    parsers={"note": ParserSpec("note-reader", lambda: read_note)},
+    detectors=[("note", lambda name, data: data.startswith(b"NOTE!"))],
+)
+assert reader.convert("attachment", b"NOTE!Hello")["elements"][0]["text"] == "Hello"
+```
+
+Register under a built-in format ID such as `"txt"` to replace its reader. Use `context.report.skip(reason)` for partial results and `yield from context.child(name, payload)` for attachments. The core supplies document-wide element IDs.
+
+### Choosing OCR
+
+- `ocr="auto"` selects the existing local OCR pipeline when scanning is needed.
+- `ocr="off"` keeps native content and records warnings for skipped scan regions. Image-only PDF pages keep their positions.
+- `ocr=provider_factory` calls your factory on the first recognition request in each top-level conversion. It returns a callable accepting a Pillow image and yielding dictionaries with `text`, a pixel-space `bbox` of `(left, top, right, bottom)`, and optional `confidence` from 0 to 100. Coordinates start at the top left of the supplied raster. The converter maps these boxes into PDF page coordinates and shares the provider with nested documents.
+
+The Apache Tika reader may dispatch its own embedded parsers and OCR inside Java. It reports `unsupported` when a format allowlist, parser customization or nondefault OCR policy would require control over that dispatch. The default full converter continues to support its legacy formats.
+
 ## Regression tests
 
 Use the Python 3.14 environment from the Windows setup. The pinned test dependencies require at least Python 3.12.

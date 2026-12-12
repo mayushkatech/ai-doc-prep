@@ -17,6 +17,11 @@ class ParseError(ValueError):
         self.fmt = fmt
 
 
+def default_recognition():
+    from .recognition import Recognition
+    return Recognition("auto")
+
+
 @dataclass
 class Report:
     warnings: list = field(default_factory=list)
@@ -24,6 +29,12 @@ class Report:
     format: str = ""
     parser: str = ""
     title: str = ""
+
+    recognition: object = field(default_factory=default_recognition, repr=False, compare=False)
+    restrict_legacy: bool = False
+
+    def child_report(self):
+        return Report(recognition=self.recognition, restrict_legacy=self.restrict_legacy)
 
     def skip(self, reason):
         self.partial = True

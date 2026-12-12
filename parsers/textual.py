@@ -469,17 +469,16 @@ def markdown_document(text):
 
 
 def parse_text(fmt, data, report):
+    if fmt == "txt":
+        from .plain_text import parse_plain
+        yield from parse_plain(data, report)
+        return
     if fmt == "rtf":
         yield from rtf_elements(data, report)
         return
     text, encoding = decode(data, allow_vertical_tab=fmt in {"csv", "tsv"})
     if fmt == "md":
         yield from markdown_document(text)
-    elif fmt == "txt":
-        newline = r"(?:\r\n|\r(?!\n)|(?<!\r)\n)"
-        for block in re.split(rf"{newline}(?:[ \t]*{newline})+|\f", text):
-            if block.strip():
-                yield {"type": "paragraph", "text": block.strip("\r\n")}
     elif fmt in {"csv", "tsv"}:
         directive = re.match(r"sep=([,;\t|])(?:\r\n|\r|\n)", text, re.I) if fmt == "csv" else None
         if directive:

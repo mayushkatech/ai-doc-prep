@@ -8,14 +8,18 @@ from pathlib import Path
 
 from setup_tika import JAR
 from .common import ParseError, paragraphs
-from .graph import ppt_objects, slide_supplements, with_slide_supplements
-from .textual import html_elements
 
 
 def metafile_elements(fmt, data, report):
     from .visual import image_elements
 
-    native = [el for el in tika(fmt, data, report) if el["text"].strip()]
+    native = []
+    if not report.restrict_legacy and report.recognition.mode == "auto":
+        native = [el for el in tika(fmt, data, report) if el["text"].strip()]
+    elif report.recognition.mode == "off":
+        report.skip(f"OCR disabled for embedded {fmt.upper()} drawing.")
+        yield {"type": "image", "text": "", "image_format": fmt, "ocr_status": "disabled"}
+        return
     if native:
         yield from native
         return
@@ -65,6 +69,11 @@ def tika(fmt, data, report, child=None):
                 raise ParseError("damaged", "The WordPerfect reader could not decode the document.", fmt)
             yield from paragraphs(result.stdout.decode("utf-8", "replace"))
         return
+    if report.restrict_legacy or report.recognition.mode != "auto":
+        raise ParseError("unsupported", "The Tika reader requires the default unrestricted parser and OCR configuration.", fmt)
+    from .graph import ppt_objects, slide_supplements, with_slide_supplements
+    from .textual import html_elements
+
     if not JAR.is_file() or not shutil.which("java"):
         raise ParseError("dependency", "Install Java 17+ and run python setup_tika.py for this format.")
     with TemporaryDirectory() as tmp:

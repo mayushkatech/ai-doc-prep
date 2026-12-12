@@ -1,21 +1,11 @@
 from dataclasses import dataclass
 
 from .common import STANDARD_BYTES, ParseError, Report, extension
-from .containers import email_elements, zip_members
 from .detect import ALIASES, LARGE_FORMAT_MESSAGE, detect
-from .legacy import tika
-from .notebook import notebook
-from .office import presentation, word, workbook
-from .publications import epub, opendocument
-from .textual import parse_text
-from .visual import image_elements, pdf
+from .registry import IMAGES, BUILTINS, ParseContext, Registry
 
 MAX_BYTES = 256 * 1024 * 1024
-TEXT = {"txt", "md", "csv", "tsv", "json", "jsonl", "xml", "html", "rtf"}
-IMAGES = {"jpeg", "png", "webp", "gif", "bmp", "tiff", "heic"}
-LEGACY = {"doc", "xls", "ppt", "msg", "xlsb"}
-CONTAINERS = {"zip": zip_members, "eml": email_elements, "ipynb": notebook}
-NATIVE = {"pdf": pdf, "xlsx": workbook, "pptx": presentation, "epub": epub}
+DEFAULT_REGISTRY = Registry(None, None, ())
 
 
 @dataclass
@@ -24,7 +14,9 @@ class Budget:
     bytes: int = 0
 
 
-def iter_elements(name, data, report, budget=None, depth=0):
+def iter_elements(name, data, report, budget=None, depth=0, *, registry=DEFAULT_REGISTRY, loaded=None):
+    if loaded is None:
+        loaded = {}
     if not data:
         raise ParseError("empty", "The file is empty.")
     if len(data) > (STANDARD_BYTES if depth else MAX_BYTES):
@@ -38,12 +30,11 @@ def iter_elements(name, data, report, budget=None, depth=0):
     fmt = None
 
     def child(child_name, blob):
-        sub = Report()
+        sub = report.child_report()
         try:
-            for record in iter_elements(child_name, blob, sub, budget, depth + 1):
-                record["source_path"] = [child_name, *record.get("source_path", [])]
-                record.setdefault("source_format", sub.format)
-                yield record
+            for record in iter_elements(child_name, blob, sub, budget, depth + 1, registry=registry, loaded=loaded):
+                yield {**record, "source_path": [child_name, *record.get("source_path", [])],
+                       "source_format": record.get("source_format", sub.format)}
         except ParseError as exc:
             report.skip(f"{child_name} ({exc.code}): {exc}")
             return
@@ -54,46 +45,21 @@ def iter_elements(name, data, report, budget=None, depth=0):
 
     try:
         large_input = len(data) > STANDARD_BYTES
-        fmt = detect(name, data, large_workbook=depth == 0, large_input=large_input)
+        fmt = detect(name, data, large_workbook=depth == 0, large_input=large_input, registry=registry)
         if large_input and fmt not in IMAGES and fmt not in {"pdf", "xlsx"}:
             raise ParseError("limit", LARGE_FORMAT_MESSAGE, fmt)
         ext = extension(name)
         match_format = fmt.split(";", 1)[0]
         if ext and ALIASES.get(ext, ext) != match_format:
             report.warnings.append(f"Detected {fmt.upper()} content in a file named .{ext}.")
-        if fmt in CONTAINERS:
-            parser = "aidocprep-container"
-            stream = CONTAINERS[fmt](data, report, child)
-        elif fmt in {"org", "rst"}:
-            from .org_rst import outline_document
-            parser = "pandoc"
-            stream = outline_document(fmt, data, report)
-        elif fmt in TEXT:
-            parser = "aidocprep-text"
-            stream = parse_text(fmt, data, report)
-        elif fmt in IMAGES:
-            parser = "tesseract"
-            stream = image_elements(data, report)
-        elif fmt == "docx":
-            parser = "wordprocessingml"
-            stream = word(data, report, child)
-        elif fmt in {"odt", "ods", "odp"}:
-            parser = "opendocument"
-            stream = opendocument(fmt, data, report)
-        elif fmt in NATIVE:
-            parser = {"pdf": "pdfplumber", "xlsx": "spreadsheetml", "pptx": "python-pptx", "epub": "epub-spine"}[fmt]
-            if fmt == "xlsx":
-                stream = workbook(data, report, large_workbook=depth == 0)
-            elif fmt == "pptx":
-                stream = presentation(data, report, child)
-            else:
-                stream = NATIVE[fmt](data, report)
-        elif fmt in LEGACY or "/" in fmt:
-            parser = "libwpd" if fmt == "application/vnd.wordperfect; version=4.2" else "apache-tika"
-            stream = tika(fmt, data, report, child)
-        else:
-            raise ParseError("unsupported", "No parser registered for this format.", fmt)
-        report.format, report.parser = fmt, parser
+        spec = registry.resolve(fmt)
+        report.format, report.parser = fmt, spec.name
+        if fmt in IMAGES and spec is BUILTINS[fmt] and report.recognition.mode != "auto":
+            report.parser = "custom-ocr" if report.recognition.custom else "image"
+        if fmt not in loaded:
+            loaded[fmt] = spec.load()
+        context = ParseContext(name, fmt, report, child, depth == 0)
+        stream = loaded[fmt](data, context)
         for el in stream:
             structural = "xml_content" in el or "notebook_cell" in el or el["type"] in {"notebook", "page", "slide", "image", "connector"} or "cells" in el
             if structural or el["text"].strip():
@@ -108,6 +74,12 @@ def iter_elements(name, data, report, budget=None, depth=0):
             exc.fmt = exc.fmt or fmt
             raise
         report.skip(str(exc))
+    except ModuleNotFoundError as exc:
+        profile = "requirements-pdf.txt for native PDF, or requirements.txt for full support" if fmt == "pdf" else "requirements.txt"
+        reason = f"Missing dependency {exc.name!r}. Install {profile}."
+        if not emitted:
+            raise ParseError("dependency", reason, fmt) from exc
+        report.skip(reason)
     except Exception as exc:
         # Third-party readers use different exception classes for malformed files.
         # Normalize at the boundary and keep all elements yielded before failure.
@@ -123,7 +95,7 @@ def iter_elements(name, data, report, budget=None, depth=0):
         raise ParseError("no_content", ("No readable document content. " + detail).strip(), fmt)
     if uncertain:
         report.warnings.append("Some OCR readings need review. Check the flagged words in ocr_review against the original.")
-    if fmt == "pdf":
+    if fmt == "pdf" and spec is BUILTINS["pdf"]:
         report.warnings.append("PDF inline typography is not preserved.")
     if has_ocr:
         report.warnings.append("OCR provides recognized text. Visual formatting such as strikethrough is unavailable in OCR text.")

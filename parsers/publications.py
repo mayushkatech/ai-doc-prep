@@ -1,25 +1,14 @@
 """Readers for packaged documents whose reading order lives outside the text."""
-import posixpath
 import re
-from urllib.parse import unquote, urlsplit
 
 from defusedxml import ElementTree as ET
 from openpyxl.utils import get_column_letter, coordinate_to_tuple
 
-from .common import ParseError, Report, archive, table
+from .opc import member_path
+from .common import ParseError, archive, table
 from .textual import html_elements
 from .formatting import formatted, run
 from .visual import image_elements
-
-
-def member_path(part, target):
-    url = urlsplit(target)
-    if url.scheme or url.netloc:
-        raise ValueError("External resource")
-    path = posixpath.normpath(posixpath.join(posixpath.dirname(part), unquote(url.path))).lstrip("/")
-    if path == ".." or path.startswith("../"):
-        raise ValueError("Resource outside the package")
-    return path
 
 
 def epub(data, report):
@@ -258,6 +247,10 @@ def opendocument(fmt, data, report):
                 yield from od_sheet(sheet, styles)
             return
         image_cache = {}
+
+        def image_report():
+            # Full-profile extraction historically omitted incidental warnings for ODF pictures.
+            return report.child_report() if report.recognition.mode == "auto" else report
         list_styles = {n.get(STYLE + "name"): n for part in roots for n in part.iter(T + "list-style")}
         list_ends, previous_ends = {}, {}
 
@@ -316,7 +309,7 @@ def opendocument(fmt, data, report):
                 try:
                     path = member_path("content.xml", href)
                     if path not in image_cache:
-                        image_cache[path] = list(image_elements(z.read(path), Report(), embedded=True))
+                        image_cache[path] = list(image_elements(z.read(path), image_report(), embedded=True))
                     if image_cache[path]:
                         if all(e["type"] == "image" for e in image_cache[path]):
                             graphic = run(description,marks,image=path,**details,
@@ -484,7 +477,7 @@ def opendocument(fmt, data, report):
                     if path not in image_cache:
                         if not path.lower().endswith((".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff")):
                             raise ValueError("Unsupported picture type")
-                        image_cache[path] = list(image_elements(z.read(path), Report(), skip_solid_background=True))
+                        image_cache[path] = list(image_elements(z.read(path), image_report(), skip_solid_background=True))
                     for el in image_cache[path]:
                         yield {**el, "image": path, **meta}
                 except (ValueError, OSError, KeyError) as exc:

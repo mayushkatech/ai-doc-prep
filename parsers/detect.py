@@ -3,11 +3,7 @@ import json
 import re
 from itertools import islice
 
-import olefile
-
 from .common import ParseError, archive, decode, delimiter, extension
-from .legacy import identify_binary
-from .opc import main_part
 
 ALIASES = {"jpg": "jpeg", "tif": "tiff", "htm": "html", "xhtml": "html",
            "markdown": "md", "text": "txt", "log": "txt", "docm": "docx",
@@ -23,7 +19,7 @@ SIGNATURES = [(b"\x89PNG\r\n\x1a\n", "png"), (b"\xff\xd8\xff", "jpeg"),
 LARGE_FORMAT_MESSAGE = "Inputs above 20 MB must be standalone PDF, XLSX or raster image files."
 
 
-def detect(name, data, *, large_workbook=False, large_input=False):
+def detect(name, data, *, large_workbook=False, large_input=False, registry=None):
     ext = extension(name)
     hint = ALIASES.get(ext, ext)
     if re.match(rb"[\x00\t\r\n ]{0,64}%PDF-", data[:80]):
@@ -58,6 +54,9 @@ def detect(name, data, *, large_workbook=False, large_input=False):
                 if part in names:
                     return fmt
             if "[Content_Types].xml" in names and "_rels/.rels" in names:
+                if registry is not None and not ({"zip", "docx", "xlsx", "pptx", "xlsb"} & registry.entries.keys()):
+                    raise ParseError("unsupported", "No package reader is enabled.")
+                from .opc import main_part
                 main = main_part(z, "")
                 if main in names and main.endswith(".xml"):
                     from defusedxml import ElementTree as ET
@@ -77,7 +76,10 @@ def detect(name, data, *, large_workbook=False, large_input=False):
             if "[Content_Types].xml" in names and hint in {"docx", "xlsx", "xlsb", "pptx"}:
                 raise ParseError("damaged", "Office package is missing its main document part.", hint)
             return "zip"
-    if data.startswith(olefile.MAGIC):
+    if data.startswith(bytes.fromhex("d0cf11e0a1b11ae1")):
+        if registry is not None and not registry.ole_enabled:
+            raise ParseError("unsupported", "No OLE reader is enabled.")
+        import olefile
         with olefile.OleFileIO(io.BytesIO(data)) as document:
             streams = {p[0].lower() for p in document.listdir()}
             if "encryptedpackage" in streams or "encryptioninfo" in streams:
@@ -86,13 +88,17 @@ def detect(name, data, *, large_workbook=False, large_input=False):
                                 ("powerpoint document", "ppt"), ("__properties_version1.0", "msg")]:
                 if stream in streams:
                     return fmt
-        return identify_binary(data)
+        return detect_binary(data, registry)
     if data.startswith((b"MZ", b"\x7fELF", b"\x1f\x8b", b"Rar!", b"7z\xbc\xaf")):
         raise ParseError("unsupported", "No document reader is registered for this binary format.")
+    if registry is not None:
+        for fmt, matches in registry.detectors:
+            if matches(name, data):
+                return fmt
     try:
         text, _ = decode(data, allow_vertical_tab=hint in {"csv", "tsv"})
     except (UnicodeError, ParseError):
-        return identify_binary(data)
+        return detect_binary(data, registry)
     sample = text.lstrip()[:8192]
     if hint in {"org", "rst"}:
         return hint
@@ -167,3 +173,10 @@ def detect(name, data, *, large_workbook=False, large_input=False):
     if hint in {"eml", "json", "xml", "html"}:
         return hint
     return "txt"
+
+
+def detect_binary(data, registry):
+    if registry is not None and not registry.allow_tika_detection:
+        raise ParseError("unsupported", "No enabled detector recognizes this binary format.")
+    from .legacy import identify_binary
+    return identify_binary(data)

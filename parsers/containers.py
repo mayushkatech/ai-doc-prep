@@ -6,7 +6,6 @@ from email import policy
 from email.parser import BytesParser
 
 from .common import archive, decode
-from .textual import html_elements
 
 
 def zip_members(data, report, child):
@@ -94,6 +93,7 @@ def email_elements(data, report, child):
                 plain = part.get_body(preferencelist=("plain",))
                 html = part.get_body(preferencelist=("html",))
                 if plain is not None and html is not None:
+                    from .textual import html_elements
                     rich = list(html_elements(body_text(html)))
                     use_html = rich and (not body_text(plain).strip() or
                                          any(e.get("runs") or e["type"] != "paragraph" for e in rich))
@@ -112,6 +112,7 @@ def email_elements(data, report, child):
             name = part.get_filename() or str(part.get("Content-ID") or mime.replace("/", ".")).strip("<>")
             yield from child(name, part.get_payload(decode=True) or b"")
         elif mime == "text/html":
+            from .textual import html_elements
             yield from html_elements(body_text(part))
         else:
             for quoted, lines in groupby(body_text(part).splitlines(), lambda line: line.lstrip().startswith(">")):
