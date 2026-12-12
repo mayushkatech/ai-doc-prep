@@ -9,7 +9,6 @@ from fieldwork_track import fact
 from fixtures import PairedCase, archive
 from markup_track_epub import xhtml
 
-
 ROOT = "OEBPS/book/"
 
 

@@ -3,9 +3,9 @@
 from fixtures import Case
 
 FIRST, LAST = 201, 204
-TEXT = "CSV EML EPUB HTML IPYNB JSON JSONL MD ORG RST RTF TSV TXT XML ZIP".split()
-OFFICE = "DOC DOCX MSG ODP ODS ODT PPT PPTX WPD XLS XLSB XLSX".split()
-VISUAL = "BMP GIF HEIC JPEG PDF PNG TIFF WEBP".split()
+TEXT = ["CSV", "EML", "EPUB", "HTML", "IPYNB", "JSON", "JSONL", "MD", "ORG", "RST", "RTF", "TSV", "TXT", "XML", "ZIP"]
+OFFICE = ["DOC", "DOCX", "MSG", "ODP", "ODS", "ODT", "PPT", "PPTX", "WPD", "XLS", "XLSB", "XLSX"]
+VISUAL = ["BMP", "GIF", "HEIC", "JPEG", "PDF", "PNG", "TIFF", "WEBP"]
 
 
 def ids():
@@ -14,7 +14,7 @@ def ids():
 
 
 def fact(text=None, *, contains=False, count=1, same_element=False, **fields):
-    return dict(text=text, contains=contains, count=count, same_element=same_element, fields=fields)
+    return {"text": text, "contains": contains, "count": count, "same_element": same_element, "fields": fields}
 
 
 def specimen(key, subject, data, facts, *, shared=(), absent=(), producer, **options):

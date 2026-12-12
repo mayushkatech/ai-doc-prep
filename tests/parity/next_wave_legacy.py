@@ -1,5 +1,6 @@
 """Checked native Office and WordPerfect specimens for previously untested encodings."""
 
+import itertools
 from io import BytesIO
 from struct import pack, pack_into, unpack_from
 
@@ -9,10 +10,12 @@ from fixtures import PairedCase, archive
 
 def ods(key, probe, alternate, marker=None):
     from decimal import Decimal
-    from next_wave import specimen
-    from office_track_sheets import Grid, ods as template
     from xml.etree import ElementTree as ET
     from zipfile import ZipFile
+
+    from next_wave import specimen
+    from office_track_sheets import Grid
+    from office_track_sheets import ods as template
 
     grid = Grid()
     name = "Release counts"
@@ -134,8 +137,8 @@ def msg(key, probe, alternate, marker=None):
 
 def wpd(key, probe, alternate, marker=None):
     from next_wave import specimen
-    from wp_structure_track import Document, encode
     from wp_second_producer import controls
+    from wp_structure_track import Document, encode
 
     revision = "Résumé-7" if not alternate else "Résumé-9"
     control = "Plain checkpoint"
@@ -288,7 +291,7 @@ def ppt(key, probe, alternate, marker="Receipt Final", *, source_override=None, 
     directory_position = unpack_from("<I", edit, 20)[0]
     directory = record(stream, directory_position)
     positions_by_id = directory_entries(directory)
-    for former, current in zip(stages, stages[1:]):
+    for former, current in itertools.pairwise(stages):
         replacements = {}
         for kind, encoding in ((4000, "utf-16-le"), (4008, "ascii")):
             before, after = former.encode(encoding), current.encode(encoding)
@@ -324,10 +327,10 @@ def ppt(key, probe, alternate, marker="Receipt Final", *, source_override=None, 
 
 def pptx(key, probe, alternate, marker="Approved route"):
     from lxml import etree
-    from pptx import Presentation
-    from pptx.util import Inches
     from next_wave import specimen
     from pilot import stable_package
+    from pptx import Presentation
+    from pptx.util import Inches
 
     doc = Presentation()
     slide = doc.slides.add_slide(doc.slide_layouts[6])

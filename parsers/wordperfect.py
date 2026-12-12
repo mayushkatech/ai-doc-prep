@@ -1,12 +1,13 @@
 """Recover WP6 table boundaries and referenced text packets alongside Tika's text."""
 
-from pathlib import Path
 import re
-from secrets import token_hex
 import struct
 import subprocess
+from pathlib import Path
+from secrets import token_hex
 
 from setup_tika import JAR
+
 from .common import table
 from .textual import html_elements
 

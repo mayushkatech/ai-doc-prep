@@ -3,14 +3,21 @@ import shutil
 import unittest
 
 from PIL import Image, ImageDraw, ImageFont
-from reportlab.lib.utils import ImageReader
 from reportlab.graphics.barcode.code128 import Code128
+from reportlab.lib.utils import ImageReader
+from test_formats import pdf_bytes
 
 from converter import convert
-from parsers.pdf_ocr import grid_element, raster_grids, reread_identifier, reread_mask, resolve_glyphs, valid_gstin
+from parsers.pdf_ocr import (
+    grid_element,
+    raster_grids,
+    reread_identifier,
+    reread_mask,
+    resolve_glyphs,
+    valid_gstin,
+)
+from parsers.scan_layout import field_interiors, ordered_boxes, unrotate
 from parsers.visual import enhance_faint_lines, native_line_covers
-from parsers.scan_layout import ordered_boxes, field_interiors, unrotate
-from test_formats import pdf_bytes
 
 
 def jpeg(image):

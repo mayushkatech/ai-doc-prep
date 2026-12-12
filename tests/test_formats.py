@@ -9,8 +9,8 @@ from pathlib import Path
 from struct import pack
 from unittest.mock import patch
 
-from openpyxl import Workbook
 from bs4 import BeautifulSoup
+from openpyxl import Workbook
 from PIL import Image, ImageDraw, ImageFont
 from pptx import Presentation
 from pptx.util import Inches
@@ -92,7 +92,7 @@ class TextFormats(unittest.TestCase):
         self.assertNotIn("chunks", r)
 
     def test_csv_multiline_ragged_and_trailing_empty(self):
-        r = convert("quotes.csv", 'name;note;tax\nMia;"line 1\nline 2";\nBob;paid'.encode())
+        r = convert("quotes.csv", b'name;note;tax\nMia;"line 1\nline 2";\nBob;paid')
         self.assertEqual(r["elements"][0]["rows"][1], ["Mia", "line 1\nline 2", ""])
         self.assertEqual(r["status"], "complete")
         self.assertTrue(r["warnings"])
@@ -394,7 +394,12 @@ class VisualFormats(unittest.TestCase):
 
     def test_pdf_uses_the_default_visibility_of_optional_text_layers(self):
         from pypdf import PdfWriter
-        from pypdf.generic import ArrayObject, DictionaryObject, NameObject, TextStringObject
+        from pypdf.generic import (
+            ArrayObject,
+            DictionaryObject,
+            NameObject,
+            TextStringObject,
+        )
 
         source = io.BytesIO()
         doc = canvas.Canvas(source, pagesize=(540, 640))

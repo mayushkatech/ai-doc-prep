@@ -1,9 +1,9 @@
 """Text and container fixtures with expectations authored from logical source values."""
 
+import json
 from email import policy
 from email.message import EmailMessage
 from html import escape
-import json
 from urllib.parse import quote
 from xml.etree import ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZIP_STORED
@@ -11,7 +11,6 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED
 from fieldwork_track import fact
 from fixtures import archive
 from next_wave_delimited import encode
-
 
 VALUES = ("Signed release", "Dépôt régional", "東京受領", "Return & review", "Zone 00042")
 CLOSING = "Closing inventory"

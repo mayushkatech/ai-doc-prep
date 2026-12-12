@@ -1,6 +1,7 @@
 """Source-written Org and reStructuredText specimens and their independent labels."""
-from fixtures import Case, PairedCase
 from dataclasses import replace
+
+from fixtures import Case, PairedCase
 from interactions import build as interact
 from literals import FIELDS
 from markup_track import block, grid

@@ -1,15 +1,15 @@
 """Freeze CORD test receipts and source annotations before evaluating held-out OCR."""
+import json
+import re
 from collections import Counter, defaultdict
 from hashlib import sha256
-import json
 from io import BytesIO
-from itertools import combinations
+from itertools import combinations, pairwise
 from pathlib import Path
-import re
 from urllib.request import urlopen
 
-from PIL import Image
 from fixtures import Case
+from PIL import Image
 
 ROOT=Path(__file__).resolve().parents[2]
 CACHE=ROOT/".runtime/parity/holdout-cord"
@@ -191,8 +191,16 @@ def build(key):
 
 
 def compound(fmt,im,gold):
-    from math import radians,cos,sin
-    from visual_track_codecs import png_scan,jpeg_scan,bmp_scan,gif_scan,tiff_scan,webp_scan
+    from math import cos, radians, sin
+
+    from visual_track_codecs import (
+        bmp_scan,
+        gif_scan,
+        jpeg_scan,
+        png_scan,
+        tiff_scan,
+        webp_scan,
+    )
     from visual_track_heic import heic_scan
     W,H=im.size
     rotated=im.rotate(-3,Image.Resampling.BICUBIC,expand=True,fillcolor="white")
@@ -207,8 +215,8 @@ def compound(fmt,im,gold):
         anchors.append({**a,"bbox":[min(xs),min(ys),max(xs),max(ys)]})
     gold={**gold,"anchors":anchors,"pages":[[w,h]]}
     if fmt=="PDF":
-        from reportlab.pdfgen.canvas import Canvas
         from reportlab.lib.utils import ImageReader
+        from reportlab.pdfgen.canvas import Canvas
         out=BytesIO()
         pdf=Canvas(out,pagesize=(w,h),invariant=1)
         pdf.drawImage(ImageReader(rotated),0,0,w,h)
@@ -248,7 +256,7 @@ def check(case,elements,reference):
         # require independently discriminating locations. Ambiguous owners fail.
         result[f"anchor {idx+1} text and location"]=len(hits)==1
         if len(hits)==1:positions.append(hits[0])
-    result["annotated order"]=len(positions)==len(gold["anchors"]) and all(a<b for a,b in zip(positions,positions[1:]))
+    result["annotated order"]=len(positions)==len(gold["anchors"]) and all(a<b for a,b in pairwise(positions))
     counts=Counter(a["text"] for a in gold["anchors"])
     result["anchor multiplicity"]=all(sum(s==token for s,rect in actual)==count for token,count in counts.items())
     if gold.get("blank"):

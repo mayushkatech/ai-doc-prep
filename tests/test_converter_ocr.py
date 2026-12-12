@@ -1,18 +1,18 @@
 import base64
-from fractions import Fraction
 import io
 import json
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from fractions import Fraction
 from pathlib import Path
 from unittest.mock import Mock, patch
 
 from PIL import Image, ImageDraw
 from pptx import Presentation
 from reportlab.lib.utils import ImageReader
+from test_formats import image_bytes, office_bytes, package, pdf_bytes, scan
 
 from converter import ParseError, create_converter
-from test_formats import image_bytes, office_bytes, package, pdf_bytes, scan
 
 
 def provider(text):
@@ -150,7 +150,9 @@ class OCRPolicyTests(unittest.TestCase):
     def test_restricted_tika_stops_before_launch(self):
         old = (Path(__file__).parent / "fixtures" / "tika" / "testWORD.doc").read_bytes()
         for reader in (create_converter("doc"), create_converter(ocr="off"), create_converter(ocr=provider("x"))):
-            with patch("subprocess.run", side_effect=AssertionError("unexpected Java invocation")):
-                with self.assertRaises(ParseError) as caught:
-                    reader.convert("old.doc", old)
+            with (
+                patch("subprocess.run", side_effect=AssertionError("unexpected Java invocation")),
+                self.assertRaises(ParseError) as caught,
+            ):
+                reader.convert("old.doc", old)
             self.assertEqual(caught.exception.code, "unsupported")

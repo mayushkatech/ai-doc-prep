@@ -1,5 +1,6 @@
 """Independently checked Word 97 documents from labelled editable sources."""
 
+import itertools
 from pathlib import Path
 from struct import pack, pack_into, unpack_from
 from tempfile import TemporaryDirectory
@@ -12,16 +13,18 @@ from pilot import stable_package
 
 
 def native(key, group, probe, marker, alternate=False):
+    from doc_piece_track import encode as clx_encode
+    from doc_piece_track import piece_rows, replace_streams, streams
+    from doc_story_track import field, notes_package
     from docx import Document
     from docx.enum.section import WD_SECTION
     from docx.oxml import parse_xml
     from docx.shared import Inches
-    from doc_story_track import field, notes_package
-    from doc_piece_track import encode as clx_encode, piece_rows, replace_streams, streams
     from next_wave import specimen
     from office_track_word import W
-    from parsers.legacy_word import read_stories
     from pilot import word_element
+
+    from parsers.legacy_word import read_stories
 
     document = Document()
     body, side, excluded = [], [], []
@@ -162,7 +165,7 @@ def native(key, group, probe, marker, alternate=False):
             pieces = []
             for first_cp,last_cp,address,compressed in piece_rows(clx):
                 split = [first_cp, *sorted(i for i in boundaries if first_cp<i<last_cp), last_cp]
-                for start,end in zip(split,split[1:]):
+                for start,end in itertools.pairwise(split):
                     byte_offset = address+(start-first_cp)*(1 if compressed else 2)
                     use_narrow = compressed or any(lo<=start<hi for lo,hi in spans)
                     if use_narrow and not compressed:

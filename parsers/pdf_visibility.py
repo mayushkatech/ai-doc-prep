@@ -1,7 +1,7 @@
 """Apply rectangular clipping and default optional-content visibility in PDF layout."""
 
-from pdfminer.pdfinterp import PDFPageInterpreter
 from pdfminer.layout import LTFigure, LTImage
+from pdfminer.pdfinterp import PDFPageInterpreter
 from pdfminer.pdftypes import PDFObjRef, dict_value, list_value
 from pdfminer.psparser import PSLiteral, literal_name
 from pdfminer.utils import apply_matrix_pt

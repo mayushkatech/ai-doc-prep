@@ -1,8 +1,8 @@
 """Compare the pilot's format-specific source facts without conflating schema fields."""
 
-from email.utils import getaddresses
-from datetime import datetime
 import re
+from datetime import datetime
+from email.utils import getaddresses
 
 from bs4 import BeautifulSoup
 from openpyxl.utils.cell import get_column_letter
@@ -113,8 +113,8 @@ def word_checks(case, elements, reference):
         else:
             # Header paths are resolved from the actual fixture relationships.
             from io import BytesIO
-            from zipfile import ZipFile
             from xml.etree import ElementTree as ET
+            from zipfile import ZipFile
 
             with ZipFile(BytesIO(case.data)) as z:
                 rels = {

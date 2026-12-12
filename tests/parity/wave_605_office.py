@@ -2,7 +2,6 @@
 
 from datetime import date
 from io import BytesIO
-from zipfile import ZipFile
 from xml.sax.saxutils import escape
 
 from fieldwork_track import fact
@@ -11,10 +10,10 @@ from wave_605_text import END, LABELS
 
 
 def word(fmt, feature, variant):
+    from doc_story_track import field, notes_package
     from docx import Document
     from docx.enum.section import WD_SECTION
     from docx.oxml import parse_xml
-    from doc_story_track import field, notes_package
     from next_wave_office import save_docx
     from office_track_export import desktop_export
     from office_track_word import W
@@ -151,8 +150,8 @@ def odt(fmt, feature, variant):
 
 
 def sheet(fmt, feature, variant):
-    from openpyxl.utils import get_column_letter
     from office_track_sheets import Grid, legacy_encoder, ods, xlsx
+    from openpyxl.utils import get_column_letter
 
     value = LABELS[variant]
     title = ["Receipts", "Échéance", "受付", "Warehouse & QA", "Closeout 42"][variant]

@@ -241,9 +241,9 @@ def binary_deck(key, index):
 
 
 def deck(key, index):
+    from pilot import stable_package
     from pptx import Presentation
     from pptx.util import Inches
-    from pilot import stable_package
 
     def box(slide, value):
         shape = slide.shapes.add_textbox(Inches(1), Inches(1), Inches(5), Inches(1))

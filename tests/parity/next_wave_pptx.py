@@ -3,14 +3,13 @@
 from copy import deepcopy
 from io import BytesIO
 
+from fieldwork_track import fact
+from fixtures import PairedCase
+from pilot import stable_package
 from pptx import Presentation
 from pptx.chart.data import CategoryChartData
 from pptx.enum.chart import XL_CHART_TYPE
 from pptx.util import Inches
-
-from fieldwork_track import fact
-from fixtures import PairedCase
-from pilot import stable_package
 
 
 def native(key, group, probe, alternate, marker):
@@ -19,7 +18,6 @@ def native(key, group, probe, alternate, marker):
     deck = Presentation()
     slide = deck.slides.add_slide(deck.slide_layouts[6])
     facts, absent = [], []
-    ordinary = "Source slide annotation"
 
     def box(parent, label, name="Body panel", x=1, y=1):
         result = parent.shapes.add_textbox(Inches(x), Inches(y), Inches(5), Inches(.6))

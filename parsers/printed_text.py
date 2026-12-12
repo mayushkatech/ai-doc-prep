@@ -119,10 +119,11 @@ def verified_word(mask, box, guessed, name, size, baseline):
         crop = part.getbbox()
         part = part.crop(crop)
         sample = part.width, part.height, signature(part)
-        def error(c):
-            return mismatch(sample,shapes[c]) + abs(box[1]+crop[1]-baseline-shapes[c][3])
-        letter = min(shapes,key=error)
-        if error(letter) > 5:
+        offset = box[1] + crop[1] - baseline
+        errors = ((mismatch(sample, shape) + abs(offset - shape[3]), char)
+                  for char, shape in shapes.items())
+        score, letter = min(errors, key=lambda match: match[0])
+        if score > 5:
             break
         letters.append(letter)
     else:

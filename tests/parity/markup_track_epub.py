@@ -1,12 +1,13 @@
 """EPUB source facts anchored to package paths and actual reading order."""
+from dataclasses import replace
 from html import escape
 from io import BytesIO
 from urllib.parse import quote
-from zipfile import ZIP_STORED, ZIP_DEFLATED
-from PIL import Image
+from zipfile import ZIP_DEFLATED, ZIP_STORED
+
 from fixtures import Case, PairedCase, archive
-from dataclasses import replace
 from interactions import build as interact
+from PIL import Image
 
 
 def xhtml(fragment):
@@ -45,8 +46,8 @@ def book(key, chapters, resources=(), alternate=False, *, second_opf=False, miss
 
 
 def build(key, n):
-    from markup_track import block, standard, grid, boundary
     from literals import FIELDS
+    from markup_track import block, boundary, grid, standard
     g = (n-1)//8
     if n in (191,192):
         def labelled(lines):
@@ -73,7 +74,7 @@ def build(key, n):
         chapters,resources = [],[]
         for i,(target,v) in enumerate(units):
             stem=f"unit{i}"
-            def add(markup,facts,tail="main.xhtml"):
+            def add(markup, facts, tail="main.xhtml", *, stem=stem):
                 chapters.append((stem+"/"+tail,markup,facts))
             if not target:
                 add(f"<p>{v}</p>",[block(v)])

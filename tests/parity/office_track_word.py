@@ -2,20 +2,18 @@
 
 from copy import deepcopy
 from io import BytesIO
-from lxml import etree as ET
 from xml.sax.saxutils import escape
 from zipfile import ZipFile
 
 from bs4 import BeautifulSoup
 from docx import Document
-from docx.oxml import OxmlElement
-from docx.oxml.ns import qn
-from docx.opc.constants import RELATIONSHIP_TYPE as RT
 from docx.enum.text import WD_BREAK
-
+from docx.opc.constants import RELATIONSHIP_TYPE as RT
+from docx.oxml.ns import qn
 from fixtures import Case, archive
 from interactions import build as interact
-from pilot import stable_package, word_element, CTYPE, PKG, OFFICE
+from lxml import etree as ET
+from pilot import CTYPE, OFFICE, PKG, stable_package, word_element
 
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 
@@ -156,16 +154,16 @@ def _word(events, notes, alternate, *, distinct_numbering=False):
             refs=ET.fromstring(parts["word/_rels/document.xml.rels"])
             ct=ET.fromstring(parts["[Content_Types].xml"])
             for rid,(path,html) in imports.items():
-                ET.SubElement(refs,"{%s}Relationship"%PKG,Id=rid,Type=OFFICE+"/aFChunk",Target=path)
-                ET.SubElement(ct,"{%s}Override"%CTYPE,PartName="/word/"+path,ContentType="text/html")
+                ET.SubElement(refs,f"{{{PKG}}}Relationship",Id=rid,Type=OFFICE+"/aFChunk",Target=path)
+                ET.SubElement(ct,f"{{{CTYPE}}}Override",PartName="/word/"+path,ContentType="text/html")
                 parts["word/"+path]=html
             parts["word/_rels/document.xml.rels"]=ET.tostring(refs);parts["[Content_Types].xml"]=ET.tostring(ct)
         if not notes:return
         refs=ET.fromstring(parts["word/_rels/document.xml.rels"])
-        ET.SubElement(refs,"{%s}Relationship"%PKG,Id="rIdFootnote",Type=OFFICE+"/footnotes",Target="footnotes.xml")
+        ET.SubElement(refs,f"{{{PKG}}}Relationship",Id="rIdFootnote",Type=OFFICE+"/footnotes",Target="footnotes.xml")
         parts["word/_rels/document.xml.rels"]=ET.tostring(refs)
         ct=ET.fromstring(parts["[Content_Types].xml"])
-        ET.SubElement(ct,"{%s}Override"%CTYPE,PartName="/word/footnotes.xml",ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml")
+        ET.SubElement(ct,f"{{{CTYPE}}}Override",PartName="/word/footnotes.xml",ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml")
         parts["[Content_Types].xml"]=ET.tostring(ct)
         blocks="".join(f'<w:footnote w:id="{n["id"]}"><w:p><w:r><w:t>{escape(n["text"])}</w:t></w:r></w:p></w:footnote>' for n in notes)
         parts["word/footnotes.xml"]=f'<w:footnotes xmlns:w="{W}">{blocks}</w:footnotes>'.encode()
@@ -173,8 +171,7 @@ def _word(events, notes, alternate, *, distinct_numbering=False):
 
 
 def _odt(events,notes,alternate):
-    from odf import opendocument,style,text,table
-    from odf.opendocument import load
+    from odf import opendocument, style, table, text
     doc=opendocument.OpenDocumentText()
     marks={}
     for name,attr in [("Bold",{"fontweight":"bold"}),("Italic",{"fontstyle":"italic"}),("Underline",{"textunderlinestyle":"solid"})]:
@@ -311,31 +308,31 @@ def word_boundary(key, n):
     events, notes = [], []
     doc = Document()
     if n == 180:
-        events = [dict(kind="note", text="Closing entry 047", left="Closing entry 047", right="", note_id="17")]
-        notes = [dict(id="17", text="Final balance confirmed")]
+        events = [{"kind": "note", "text": "Closing entry 047", "left": "Closing entry 047", "right": "", "note_id": "17"}]
+        notes = [{"id": "17", "text": "Final balance confirmed"}]
     elif n == 182:
-        events = [dict(kind="table", text="", rows=[["Amount", "47"]]),
-                  dict(kind="li", text="Pay by Friday", start=True)]
+        events = [{"kind": "table", "text": "", "rows": [["Amount", "47"]]},
+                  {"kind": "li", "text": "Pay by Friday", "start": True}]
     elif n == 179:
         section = doc.sections[0]
         section.different_first_page_header_footer = True
         section.header.paragraphs[0].text = "Quarterly ledger"
         doc.add_paragraph("Opening page")
         doc.add_paragraph("Second page").paragraph_format.page_break_before = True
-        events = [dict(kind="p", text="Opening page"), dict(kind="p", text="Second page"),
-                  dict(kind="header", text="Quarterly ledger", section=1, variant="default", different_first_page=True)]
+        events = [{"kind": "p", "text": "Opening page"}, {"kind": "p", "text": "Second page"},
+                  {"kind": "header", "text": "Quarterly ledger", "section": 1, "variant": "default", "different_first_page": True}]
     elif n == 181:
         p = doc.add_paragraph()
         p._p.get_or_add_pPr().append(word_element("bidi"))
         r = p.add_run("رصيد الحساب ")
         r.font.rtl = True
         p.add_run("AC-0047").font.rtl = False
-        events = [dict(kind="p", text="رصيد الحساب AC-0047")]
+        events = [{"kind": "p", "text": "رصيد الحساب AC-0047"}]
     elif n == 183:
         from doc_story_track import field
         doc.add_paragraph("Ledger entry 47")
         field(doc.sections[0].footer.paragraphs[0], " PAGE ", "1")
-        events = [dict(kind="p", text="Ledger entry 47"), dict(kind="footer", text="1")]
+        events = [{"kind": "p", "text": "Ledger entry 47"}, {"kind": "footer", "text": "1"}]
     elif n == 184:
         doc.sections[0].page_height = Inches(7)
         doc.add_paragraph("Closing entries")
@@ -343,8 +340,8 @@ def word_boundary(key, n):
         heading.paragraph_format.space_before = Inches(4)
         heading.paragraph_format.keep_with_next = False
         doc.add_paragraph("Due on Friday").paragraph_format.page_break_before = True
-        events = [dict(kind="p", text="Closing entries"), dict(kind="h", text="Settlement", level=2),
-                  dict(kind="p", text="Due on Friday")]
+        events = [{"kind": "p", "text": "Closing entries"}, {"kind": "h", "text": "Settlement", "level": 2},
+                  {"kind": "p", "text": "Due on Friday"}]
     if n in (180,182):
         data = _word(events, notes, False)
     else:
@@ -410,7 +407,6 @@ def verify_word_structure(fmt, group, data):
 
 
 def check(case,elements,reference):
-    fmt=case.id.split("-")[0]
     events=case.gold["events"]; notes=case.gold["notes"]
     body=[]; extras=[]; recovered_notes=[]; endnotes=[]; comments=[]
     for e in elements:
@@ -428,9 +424,9 @@ def check(case,elements,reference):
         k,s=item["kind"],item["text"]
         if k in {"header","footer","first_header"}:continue
         if k=="nested":
-            needed.extend(dict(kind="table",text="",rows=[[text_]],depth=d) for text_,d in [("Start "+s,0),(s,1),("End "+s,0)])
+            needed.extend({"kind": "table","text": "","rows": [[text_]],"depth": d} for text_,d in [("Start "+s,0),(s,1),("End "+s,0)])
         elif k=="comment":
-            needed.extend([dict(kind="comment_start",text="Start "+s+" here",comment=item["comment"]),dict(kind="comment_end",text="End "+s,comment=item["comment"])])
+            needed.extend([{"kind": "comment_start","text": "Start "+s+" here","comment": item["comment"]},{"kind": "comment_end","text": "End "+s,"comment": item["comment"]}])
         else:needed.append(item)
     # LibreOffice can store the second fragment in a paragraph with a native page-break-before style.
     for index,item in enumerate(needed):

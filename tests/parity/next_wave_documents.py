@@ -58,8 +58,8 @@ def org(group, marker):
         return (f"* {marker}\n:LOGBOOK:\n- State \"DONE\" from \"TODO\" [2024-06-02 Sun]\n:END:\n\nFollowing independent note",
                 [fact(marker, type="heading"), fact("Following independent note")])
     if group == 3:
-        return (f"* Saved calculation\n#+begin_src text\n{marker}\n#+end_src\n\n#+RESULTS:\n: Approved 47\n\n"
-                "* Example\n#+begin_example\nApproved 47\n#+end_example",
+        return ((f"* Saved calculation\n#+begin_src text\n{marker}\n#+end_src\n\n#+RESULTS:\n: Approved 47\n\n"
+                "* Example\n#+begin_example\nApproved 47\n#+end_example"),
                 [fact(marker + "\n", type="code"), fact("Approved 47\n", type="code", count=2)])
     if group == 4:
         scheduled = "SCHEDULED: <2024-06-02 Sun 09:00-10:00> DEADLINE: <2024-06-03 Mon>"

@@ -4,10 +4,9 @@ from dataclasses import replace
 from io import BytesIO
 from struct import pack, unpack_from
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
-
 from fieldwork_track import fact
 from next_wave_scan_holdouts import printed
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 
 def bitmap(data, header, width, height, bits, palette=b'', compression=0, masks=b''):

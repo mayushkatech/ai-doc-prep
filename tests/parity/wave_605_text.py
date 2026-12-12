@@ -1,10 +1,10 @@
 """Text exports, publishing packages, saved notebooks, and mailroom source files."""
 
+import json
 from email import policy
 from email.message import EmailMessage
 from html import escape
 from io import BytesIO
-import json
 from urllib.parse import quote
 from xml.etree import ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
@@ -13,7 +13,6 @@ from fieldwork_track import fact
 from fixtures import archive
 from next_wave_delimited import encode
 from wave_405_text import item, projection
-
 
 LABELS = ("Lot 0042", "Dépôt 0527", "受付 307", "Stock & QA", "Prix €19,50")
 END = "Final audit entry"

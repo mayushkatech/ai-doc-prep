@@ -1,7 +1,7 @@
 """Native encoder controls for raster features. Input images are in display orientation."""
-from io import BytesIO
 import struct
 import zlib
+from io import BytesIO
 
 import numpy as np
 import piexif

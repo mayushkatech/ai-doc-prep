@@ -1,16 +1,16 @@
 """Incremental PowerPoint saves retaining both the old and current text atoms."""
 import base64
-from io import BytesIO
 import json
-from pathlib import Path
 import struct
 import subprocess
+from io import BytesIO
+from pathlib import Path
 
 import olefile
+from doc_piece_track import replace_streams
 from fixtures import Case
 from interactions import build as interact
-from doc_piece_track import replace_streams
-from markup_track_ppt import encode, b64
+from markup_track_ppt import b64, encode
 from office_track_export import desktop_export
 from office_track_slides import pptx
 from pilot import stable_package

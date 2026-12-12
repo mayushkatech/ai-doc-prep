@@ -1,9 +1,9 @@
 """Verify a numbered replay against its frozen source and label evidence."""
 
 import argparse
+import json
 from collections import Counter
 from hashlib import file_digest
-import json
 from pathlib import Path
 
 from reviewed_pdf_labels import revise_expected

@@ -1,4 +1,3 @@
-import io
 import posixpath
 import re
 import struct
@@ -7,8 +6,8 @@ from defusedxml import ElementTree as ET
 
 from .common import ParseError, archive, table
 from .formatting import formatted, run
-from .word_format import FALSE, WordStyles, REVISIONS, apply, revision_info
 from .opc import main_part, member_path, relationships
+from .word_format import FALSE, REVISIONS, WordStyles, apply, revision_info
 
 
 def picture_elements(ext, data, report, **options):
@@ -86,6 +85,14 @@ def simple_word_table(n, part, styles, revisions, links, comments):
 def word_tables(root, part, styles, revisions, links, comments):
     # A nested table occurs between ordinary paragraphs in its containing
     # cell. An explicit stack supports deeply nested, otherwise valid files.
+    def cell_fragment(runs, row, ri, ci, spans, depth):
+        content = formatted(runs)
+        rich = [{"row": 0, "column": 0, "runs": runs}] if "runs" in content else []
+        return table([[content["text"]]], part=part, table_depth=depth,
+                     source_row=ri, source_column=ci, spans=spans, formatted_cells=rich,
+                     **({"cell_structure": [{"row": 0, "column": 0, "header": True}]}
+                        if header_row(row) else {}))
+
     def entries(node, depth):
         nested = any(True for row in table_children(node, "tr") for cell in table_children(row, "tc")
                      for _ in table_children(cell, "tbl"))
@@ -100,14 +107,6 @@ def word_tables(root, part, styles, revisions, links, comments):
                 spans = [{"row": 1, "cell": 1, "kind": tag(p), "value": attr(p, "val", "continue")}
                          for p in props if tag(p) in {"gridSpan", "vMerge"}]
 
-                def fragment():
-                    content = formatted(runs)
-                    rich = [{"row": 0, "column": 0, "runs": runs}] if "runs" in content else []
-                    return table([[content["text"]]], part=part, table_depth=depth,
-                                 source_row=ri, source_column=ci, spans=spans, formatted_cells=rich,
-                                 **({"cell_structure": [{"row": 0, "column": 0, "header": True}]}
-                                    if header_row(row) else {}))
-
                 for block in table_children(cell, "p", "tbl"):
                     if tag(block) == "p":
                         if runs:
@@ -115,11 +114,11 @@ def word_tables(root, part, styles, revisions, links, comments):
                         runs.extend(styles.paragraph(block, revisions, links, comments))
                     elif tag(block) == "tbl":
                         if runs:
-                            yield fragment()
+                            yield cell_fragment(runs, row, ri, ci, spans, depth)
                             runs = []
                         yield block
                 if runs:
-                    yield fragment()
+                    yield cell_fragment(runs, row, ri, ci, spans, depth)
 
     stack = [entries(root, 0)]
     while stack:
@@ -143,7 +142,7 @@ def word_nodes(parent, part, report, styles, import_part=None, revisions=(), lin
                 continue
             style = n.find("./{*}pPr/{*}pStyle")
             name = attr(style, "val") if style is not None else ""
-            heading = re.fullmatch(r"Heading\s*([1-9])", name, re.I)
+            heading = re.fullmatch(r"Heading\s*([1-9])", name, re.IGNORECASE)
             numbered = n.find("./{*}pPr/{*}numPr")
             el = {"type": "paragraph", **content, "part": part}
             if heading or name.lower() == "title":
@@ -396,7 +395,11 @@ def chart_sheet(z, path, title, report):
 
 
 def workbook(data, report, *, large_workbook=False):
-    from openpyxl.styles.numbers import BUILTIN_FORMATS, is_date_format, is_timedelta_format
+    from openpyxl.styles.numbers import (
+        BUILTIN_FORMATS,
+        is_date_format,
+        is_timedelta_format,
+    )
     from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter
     from openpyxl.utils.datetime import MAC_EPOCH, WINDOWS_EPOCH, from_excel
 
@@ -469,16 +472,15 @@ def workbook(data, report, *, large_workbook=False):
                             value = formatted(runs)["text"]
                         elif kind == "b" and raw is not None:
                             value = "TRUE" if raw == "1" else "FALSE"
-                        elif kind == "n" and raw is not None:
-                            if is_date_format(number_format):
-                                try:
-                                    if is_timedelta_format(number_format):
-                                        duration = from_excel(float(raw), epoch, timedelta=True)
-                                        value = str(duration)
-                                    else:
-                                        value = from_excel(float(raw), epoch).isoformat()
-                                except (ValueError, OverflowError):
-                                    report.skip(f"Kept the original date serial at {title}!{ref}.")
+                        elif kind == "n" and raw is not None and is_date_format(number_format):
+                            try:
+                                if is_timedelta_format(number_format):
+                                    duration = from_excel(float(raw), epoch, timedelta=True)
+                                    value = str(duration)
+                                else:
+                                    value = from_excel(float(raw), epoch).isoformat()
+                            except (ValueError, OverflowError):
+                                report.skip(f"Kept the original date serial at {title}!{ref}.")
                         if value is None and formula is None:
                             continue
                         cell = {"cell": ref, "value": value,
@@ -628,8 +630,8 @@ def resolve_slide_alternatives(tree):
 
 def presentation(data, report, child=None):
     from pptx import Presentation
-    from pptx.shapes.picture import Picture
     from pptx.enum.shapes import MSO_SHAPE_TYPE
+    from pptx.shapes.picture import Picture
 
     from .strict_pptx import presentation_stream
     deck = Presentation(presentation_stream(data))

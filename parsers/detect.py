@@ -105,15 +105,15 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
     if hint in {"org", "rst"}:
         return hint
     # README files often start with an HTML badge before their first heading.
-    markup = re.sub(r"\A(?:(?:<!--.*?-->|<\?(?!xml\b).*?\?>)\s*)+", "", sample, flags=re.I | re.S)
-    document_root = re.match(r"(?:<\?xml[^>]*>\s*)?(?:<!doctype\b|<html\b|<\?xml\b)", markup, re.I)
-    html_root = re.match(r"(?:<!doctype\s+html\b|<html\b)", markup, re.I)
+    markup = re.sub(r"\A(?:(?:<!--.*?-->|<\?(?!xml\b).*?\?>)\s*)+", "", sample, flags=re.IGNORECASE | re.DOTALL)
+    document_root = re.match(r"(?:<\?xml[^>]*>\s*)?(?:<!doctype\b|<html\b|<\?xml\b)", markup, re.IGNORECASE)
+    html_root = re.match(r"(?:<!doctype\s+html\b|<html\b)", markup, re.IGNORECASE)
     if hint == "xml" and sample.startswith("<") and not html_root:
         return "xml"
     if hint != "txt" and not document_root and sample.startswith("<") and (
             hint == "md" or re.search(r"(?m)^#{1,6}\s+\S", sample)):
         return "md"
-    if re.match(r"(?:<\?xml[^>]*>\s*)?(?:<!doctype\s+html|<(?:html|body|head|article|div|p|pre|h[1-6]|table)\b)", markup, re.I):
+    if re.match(r"(?:<\?xml[^>]*>\s*)?(?:<!doctype\s+html|<(?:html|body|head|article|div|p|pre|h[1-6]|table)\b)", markup, re.IGNORECASE):
         return "html"
     if re.match(r"<(?:\?xml\b|[A-Za-z_:][\w.:-]*[\s/>])", markup):
         return "xml" if hint != "html" else "html"
@@ -148,8 +148,8 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
     if sample.startswith(("{", "[")) and (hint == "json" or re.match(r'[\[{]\s*(?:["{\[\d}\]\-]|true|false|null)', sample)):
         return "json"
     headers = re.split(r"\r?\n\r?\n", sample, maxsplit=1)[0]
-    mail = re.findall(r"^(From|To|Subject|Date|MIME-Version|Content-Type|Message-ID):", headers, re.M | re.I)
-    if len(set(k.lower() for k in mail)) >= 2 or (hint == "eml" and mail):
+    mail = re.findall(r"^(From|To|Subject|Date|MIME-Version|Content-Type|Message-ID):", headers, re.MULTILINE | re.IGNORECASE)
+    if len({k.lower() for k in mail}) >= 2 or (hint == "eml" and mail):
         return "eml"
     if hint in {"csv", "tsv"}:
         return hint

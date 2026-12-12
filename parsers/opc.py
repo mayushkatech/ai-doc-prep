@@ -1,6 +1,7 @@
 """Package-root and part-relative Office relationships."""
 import posixpath
 from urllib.parse import unquote, urlsplit
+
 from defusedxml import ElementTree as ET
 
 from .common import ParseError

@@ -2,7 +2,6 @@ import csv
 import io
 import json
 import re
-
 from functools import cache
 
 from .common import STANDARD_BYTES, ParseError, decode, delimiter, table
@@ -256,7 +255,7 @@ def html_elements(markup, format_hint=None, *, slide_layout=None, encoding=None,
                 yield from flush()
                 for child in node.children:
                     for el in walk(child):
-                        yield dict(el, admonition=sorted(kinds)[0])
+                        yield dict(el, admonition=min(kinds))
                 yield from flush()
                 return
         if tag in {"figcaption", "aidocprep-image-description"}:
@@ -485,7 +484,7 @@ def parse_text(fmt, data, report):
     if fmt == "md":
         yield from markdown_document(text)
     elif fmt in {"csv", "tsv"}:
-        directive = re.match(r"sep=([,;\t|])(?:\r\n|\r|\n)", text, re.I) if fmt == "csv" else None
+        directive = re.match(r"sep=([,;\t|])(?:\r\n|\r|\n)", text, re.IGNORECASE) if fmt == "csv" else None
         if directive:
             sep = directive[1]
             text = text[directive.end():]

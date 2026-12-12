@@ -1,10 +1,10 @@
 """File exports, mail bodies and publishing packages with source-specific checks."""
 
+import json
 from email import policy
 from email.message import EmailMessage
 from html import escape
 from io import BytesIO
-import json
 from urllib.parse import quote
 from xml.etree import ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
@@ -13,7 +13,6 @@ from fieldwork_track import fact
 from fixtures import archive
 from next_wave_delimited import encode
 from wave_405_text import item, projection
-
 
 VALUES = ("Route 0087", "Quai été", "納入記録", "Recheck & close", "Prix €18")
 CLOSE = "Inventory submission accepted"
@@ -198,12 +197,12 @@ def markup(fmt, feature, variant):
     marks, absent = [], ["Unselected draft prose"]
     if fmt == "HTML":
         parts = [
-            (f'<ul><li>{safe}<ul><li><input type="checkbox" checked>Nested only</li></ul>'
-             '<input type="checkbox">Owner approval</li></ul>',
+            ((f'<ul><li>{safe}<ul><li><input type="checkbox" checked>Nested only</li></ul>'
+             '<input type="checkbox">Owner approval</li></ul>'),
              [fact(value, checked=False, list_level=0), fact("Nested only", checked=True, list_level=1),
               fact("Owner approval", checked=False, type="list_continuation")]),
-            (f'<table><caption>{safe}</caption><tr><th>Vendor</th><th>Qty</th></tr><tr><td rowspan="2">West</td>'
-             '<td>12</td></tr><tr><td>19</td></tr></table>', [fact(value, type="caption"),
+            ((f'<table><caption>{safe}</caption><tr><th>Vendor</th><th>Qty</th></tr><tr><td rowspan="2">West</td>'
+             '<td>12</td></tr><tr><td>19</td></tr></table>'), [fact(value, type="caption"),
                 fact(rows=[["Vendor","Qty"],["West","12"],["19"]])]),
             (f'<p><a href="#revision"><del>{safe}</del></a> approved.</p>', [fact(value+" approved.")]),
             (f'<p>Open <span style="font-style:italic">{safe}</span><br>  reviewed</p>', [fact("Open " + value + "\nreviewed")]),

@@ -1,7 +1,7 @@
 """Plain text record boundaries and encodings, including independent byte encoders."""
 
-import codecs
 import io
+
 from fixtures import Case
 from interactions import build
 

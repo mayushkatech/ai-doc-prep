@@ -5,7 +5,6 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 from fieldwork_track import fact
 
-
 NS = ' '.join(f'xmlns:{name}="urn:oasis:names:tc:opendocument:xmlns:{uri}:1.0"'
               for name,uri in [('office','office'),('text','text'),('table','table'),('style','style'),
                                ('draw','drawing'),('presentation','presentation'),('svg','svg-compatible'),
@@ -179,8 +178,8 @@ def ods(key, number):
 
 
 def odp(key, number):
-    from PIL import Image
     from next_wave import specimen
+    from PIL import Image
 
     slides, media, facts, auto = [], {}, [], ''
 

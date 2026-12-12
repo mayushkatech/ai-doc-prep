@@ -1,5 +1,9 @@
 "use strict";
 
+const PAGE_SIZE = 40;
+const JSON_PREVIEW_BYTES = 50_000;
+const MAX_UPLOAD_BYTES = 256 * 1024 * 1024;
+
 const byId = id => document.getElementById(id);
 let selected;
 let result;
@@ -12,7 +16,7 @@ let remainingElements;
 let view = "document";
 let version = 0;
 let busy = false;
-let visible = 40;
+let visible = PAGE_SIZE;
 
 function node(tag, text, style) {
   const element = document.createElement(tag);
@@ -51,6 +55,17 @@ async function* readRemaining(file, alreadyShown) {
   }
 }
 
+async function renderJsonPreview(pre, file) {
+  try {
+    const text = await file.slice(0, JSON_PREVIEW_BYTES).text();
+    pre.textContent = file.size > JSON_PREVIEW_BYTES
+      ? text + "\n… Preview truncated. Export JSON for the full result."
+      : JSON.stringify(JSON.parse(text), null, 2);
+  } catch {
+    pre.textContent = "The JSON preview could not be read.";
+  }
+}
+
 function render() {
   const output = byId("results");
   output.replaceChildren();
@@ -77,10 +92,7 @@ function render() {
   if (view === "json") {
     const pre = node("pre", "");
     output.append(pre);
-    const file = documentFile;
-    file.slice(0, 50000).text().then(text => {
-      pre.textContent = file.size > 50000 ? text + "\n… Preview truncated. Export JSON for the full result." : JSON.stringify(JSON.parse(text), null, 2);
-    });
+    renderJsonPreview(pre, documentFile);
     return;
   }
   const records = result[view];
@@ -138,14 +150,14 @@ function render() {
       const current = version;
       more.disabled = true;
       try {
-        const target = Math.min(visible + 40, elementCount);
+        const target = Math.min(visible + PAGE_SIZE, elementCount);
         while (records.length < target) {
           const entry = await remainingElements.next();
           if (current !== version) return;
           if (entry.done) break;
           records.push(entry.value);
         }
-        visible += 40;
+        visible += PAGE_SIZE;
         render();
       } catch (error) {
         if (current === version) byId("status").textContent = error.message;
@@ -155,15 +167,19 @@ function render() {
   }
 }
 
+function clearResult() {
+  result = null;
+  remainingElements?.return();
+  remainingElements = null;
+  documentFile = htmlFile = previewHtml = null;
+}
+
 function select(file) {
   if (!file) return;
   version++;
   selected = file;
   busy = false;
-  result = null;
-  remainingElements?.return();
-  remainingElements = null;
-  documentFile = htmlFile = previewHtml = null;
+  clearResult();
   byId("filename").textContent = file.name;
   byId("status").textContent = "";
   refreshControls();
@@ -174,15 +190,12 @@ async function convert() {
   if (!selected || busy) return;
   const current = ++version;
   busy = true;
-  result = null;
-  remainingElements?.return();
-  remainingElements = null;
-  documentFile = htmlFile = previewHtml = null;
+  clearResult();
   refreshControls();
   render();
   byId("status").textContent = "Converting " + selected.name + "…";
   try {
-    if (selected.size > 256 * 1024 * 1024) throw new Error("Choose a file up to 256 MB.");
+    if (selected.size > MAX_UPLOAD_BYTES) throw new Error("Choose a file up to 256 MB.");
     const params = new URLSearchParams({name: selected.name});
     const res = await fetch("/api/workspace?" + params, {
       method: "POST", headers: {"Content-Type": "application/octet-stream"}, body: selected
@@ -193,16 +206,27 @@ async function convert() {
       throw new Error([error.format?.toUpperCase(), error.code, error.error || "Conversion failed."].filter(Boolean).join(" · "));
     }
     const files = await res.formData();
-    const {document_html, element_count, ...data} = JSON.parse(await files.get("preview").text());
+    const preview = files.get("preview");
+    const documentExport = files.get("document");
+    const htmlExport = files.get("html");
+    if (![preview, documentExport, htmlExport].every(part => part instanceof Blob)) {
+      throw new Error("The server returned an incomplete conversion.");
+    }
+    const {document_html, element_count, ...data} = JSON.parse(await preview.text());
     if (current !== version) return;
+    if (!Array.isArray(data.elements) || !Array.isArray(data.warnings) ||
+        typeof data.format !== "string" || typeof document_html !== "string" ||
+        !Number.isSafeInteger(element_count) || element_count < data.elements.length) {
+      throw new Error("The server returned an invalid conversion preview.");
+    }
     result = data;
-    documentFile = files.get("document");
-    htmlFile = files.get("html");
+    documentFile = documentExport;
+    htmlFile = htmlExport;
     elementCount = element_count;
     documentPreviewLimited = data.elements.length < elementCount;
     remainingElements = readRemaining(documentFile, data.elements.length);
     previewHtml = document_html;
-    visible = 40;
+    visible = PAGE_SIZE;
     byId("status").textContent = [data.format.toUpperCase() + " · " + data.parser + " · " + (data.status === "partial" ? "Partial extraction" : "Complete"), elementCount + " elements", ...data.warnings].join("\n");
   } catch (error) {
     if (current === version) byId("status").textContent = error.message;
@@ -235,7 +259,7 @@ byId("sample").onclick = async () => {
   }
 };
 for (const button of document.querySelectorAll("[data-view]")) {
-  button.onclick = () => { view = button.dataset.view; visible = 40; render(); };
+  button.onclick = () => { view = button.dataset.view; visible = PAGE_SIZE; render(); };
 }
 function download(file, extension) {
   const url = URL.createObjectURL(file);

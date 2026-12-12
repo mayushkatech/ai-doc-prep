@@ -4,12 +4,11 @@ from io import BytesIO
 from xml.sax.saxutils import escape
 
 from fieldwork_track import fact
-from wave_405_text import VALUES, CLOSING
+from wave_405_text import CLOSING, VALUES
 
 
 def word(fmt, group, variant):
     from docx import Document
-
     from next_wave_office import save_docx
     from office_track_export import desktop_export
     from office_track_word import W
@@ -83,9 +82,8 @@ def odt(fmt, group, variant):
 def sheet(fmt, group, variant):
     from datetime import date
 
-    from openpyxl.utils import get_column_letter
-
     from office_track_sheets import Grid, legacy_encoder, ods, xlsx
+    from openpyxl.utils import get_column_letter
 
     value = VALUES[variant]
     title = ["Intake", "Récépissé", "受付", "Storage & audit", "Plate 00042"][variant]
@@ -167,9 +165,9 @@ def presentation(fmt, group, variant):
         data = package("ODP", ending + opening if group == 4 else opening + ending, "", {})
         producer = "Authored OpenDocument presentation"
     else:
+        from pilot import stable_package
         from pptx import Presentation
         from pptx.util import Inches
-        from pilot import stable_package
 
         deck = Presentation()
         blank = deck.slide_layouts[6]

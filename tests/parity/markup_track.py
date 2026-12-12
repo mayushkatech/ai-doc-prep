@@ -1,6 +1,7 @@
 """Source-authored markup constructs and the semantic facts they must preserve."""
 import re
 from html import escape
+
 from bs4 import BeautifulSoup
 from fixtures import Case
 from interactions import build as interact

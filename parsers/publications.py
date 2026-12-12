@@ -3,10 +3,10 @@ import re
 
 from defusedxml import ElementTree as ET
 
-from .opc import member_path
 from .common import ParseError, archive, table
-from .textual import html_elements
 from .formatting import formatted, run
+from .opc import member_path
+from .textual import html_elements
 
 
 def epub(data, report):

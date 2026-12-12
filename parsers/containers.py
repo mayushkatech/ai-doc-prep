@@ -1,9 +1,9 @@
 import base64
 import re
-from itertools import groupby
 import zipfile
 from email import policy
 from email.parser import BytesParser
+from itertools import groupby
 
 from .common import archive, decode
 

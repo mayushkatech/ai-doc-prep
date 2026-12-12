@@ -75,10 +75,10 @@ def doc(key, number):
 
 
 def ppt(key, number):
-    from pptx import Presentation
-    from pptx.util import Inches
     from deck_native_track import bitmap, graph_object
     from next_wave import specimen
+    from pptx import Presentation
+    from pptx.util import Inches
 
     deck = Presentation()
     blank = deck.slide_layouts[6]

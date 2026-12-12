@@ -4,8 +4,9 @@ import hashlib
 import json
 from pathlib import Path
 from urllib.request import urlopen
-from fixtures import Case
+
 from api_cases import ROOT
+from fixtures import Case
 
 
 def annotations():

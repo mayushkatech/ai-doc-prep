@@ -4,10 +4,11 @@ import threading
 import unittest
 from email import policy
 from email.parser import BytesParser
-from jsonschema import Draft202012Validator
-from bs4 import BeautifulSoup
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+
+from bs4 import BeautifulSoup
+from jsonschema import Draft202012Validator
 
 from app import Handler
 

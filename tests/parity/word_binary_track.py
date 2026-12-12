@@ -2,7 +2,8 @@
 from fixtures import Case
 from interactions import build as interact
 from office_track_export import desktop_export, libreoffice_export
-from office_track_word import scheme, _odt, _word, check as check_word
+from office_track_word import _odt, _word, scheme
+from office_track_word import check as check_word
 
 
 def ids():
@@ -24,16 +25,16 @@ def build(key):
             events, notes = [], []
             for i, (target, v) in enumerate(units, 1):
                 if not target:
-                    events.append(dict(kind="p", text=v))
+                    events.append({"kind": "p", "text": v})
                 elif n == 180:
-                    events.append(dict(kind="note", text=v, left=v, right="", note_id=str(i)))
-                    notes.append(dict(id=str(i), text="Closing note " + v))
+                    events.append({"kind": "note", "text": v, "left": v, "right": "", "note_id": str(i)})
+                    notes.append({"id": str(i), "text": "Closing note " + v})
                 else:
-                    events.append(dict(kind="table", text="", rows=[["West", v], ["East", "29"]]))
+                    events.append({"kind": "table", "text": "", "rows": [["West", v], ["East", "29"]]})
                     if n == 182:
-                        events.append(dict(kind="li", text="First item " + v, start=True))
+                        events.append({"kind": "li", "text": "First item " + v, "start": True})
                     else:
-                        events.append(dict(kind="p", text="Following " + v))
+                        events.append({"kind": "p", "text": "Following " + v})
         if alternate and n == 104:
             source = _odt(events, notes, False)
             return Case(key, libreoffice_export(source, "odt", "doc"), "word-binary", {"events": events, "notes": notes})
@@ -42,7 +43,7 @@ def build(key):
         table_kinds = {"table","header_table","merge_table"}
         for event in events:
             if separated and separated[-1]["kind"] in table_kinds and event["kind"] in table_kinds:
-                separated.append(dict(kind="p", text=""))
+                separated.append({"kind": "p", "text": ""})
             separated.append(event)
         source = _word(separated, notes, False, distinct_numbering=alternate and n in (32,96))
         export = libreoffice_export if alternate else desktop_export

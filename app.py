@@ -2,8 +2,8 @@ import argparse
 import json
 import mimetypes
 import os
-import shutil
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -20,7 +20,6 @@ if __name__ == "__main__" and sys.prefix == sys.base_prefix:
 
 from converter import MAX_BYTES, ParseError, convert, saved_elements, write_document
 from parsers.formatting import document_html, html_parts
-
 
 STATIC = Path(__file__).parent / "web"
 SLOTS = BoundedSemaphore(2)

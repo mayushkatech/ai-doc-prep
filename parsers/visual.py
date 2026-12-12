@@ -1,22 +1,21 @@
-import io
 import hashlib
+import io
 import shutil
 import subprocess
 import tempfile
 import zlib
 from contextlib import contextmanager
-from itertools import groupby, islice
-from unicodedata import category
+from itertools import groupby, islice, pairwise
+from pathlib import Path
 from statistics import median
 from struct import unpack_from
-from pathlib import Path
 from threading import Lock
+from unicodedata import category
 
 from PIL import Image, ImageOps
 
 from .common import ParseError, paragraphs, table
 from .pdf_geometry import bounds, union
-
 
 # PDFium requires serialized access across threads.
 RENDER_LOCK = Lock()
@@ -34,7 +33,7 @@ def ocr(image, options=(), *, languages="eng", directory=()):
             if directory and options and options[-1] in {"tsv", "makebox"}:
                 config = "tessedit_create_tsv=1" if options[-1] == "tsv" else "tessedit_create_boxfile=1"
                 options = (*options[:-1], "-c", config)
-            result = subprocess.run([exe, str(path), "stdout", *directory, "-l", languages, *options], capture_output=True, timeout=45)
+            result = subprocess.run([exe, str(path), "stdout", *directory, "-l", languages, *options], check=False, capture_output=True, timeout=45)
         except subprocess.TimeoutExpired as exc:
             raise ParseError("limit", "OCR exceeded the per-image time limit.") from exc
         if result.returncode:
@@ -59,7 +58,7 @@ def ruled_image_tables(image, tokens):
         band = gray.crop((left, top, right, bottom+1)).point(lambda v: 255 if v < 175 else 0)
         projection = band.resize((1, band.height), Image.Resampling.BOX).tobytes()
         borders = []
-        for dark, ys in groupby(range(len(projection)), lambda y: projection[y] >= 211):
+        for dark, ys in groupby(range(len(projection)), lambda y, pixels=projection: pixels[y] >= 211):
             if dark:
                 lines = list(ys)
                 borders.append(top + (lines[0] + lines[-1]) / 2)
@@ -69,7 +68,7 @@ def ruled_image_tables(image, tokens):
         if not inside_tokens:
             continue
         rows, confidence, reviews = [], [], []
-        for row_index, (y0,y1) in enumerate(zip(borders,borders[1:])):
+        for row_index, (y0,y1) in enumerate(pairwise(borders)):
             row, scores = [], []
             for column, (x0,_,x1,_) in enumerate(grid.cells):
                 cell = [t for t in inside_tokens if center_in(t[1], (x0,y0,x1,y1))]
@@ -93,8 +92,8 @@ def ruled_image_tables(image, tokens):
 
 def rotated_raster_table(image):
     """Read a ruled raster label whose tall cells contain sideways print."""
-    from .pdf_ocr import raster_grids
     from .ocr_language import words
+    from .pdf_ocr import raster_grids
 
     preview = image.convert("L")
     preview.thumbnail((700, 900), Image.Resampling.LANCZOS)
@@ -135,7 +134,7 @@ def rotated_raster_table(image):
         return candidates[0]
 
     rows, confidences, orientations = [], [], set()
-    for top, bottom in zip(borders, borders[1:]):
+    for top, bottom in pairwise(borders):
         row, scores = [], []
         for left, _, right, _ in grid.cells:
             rect = (round(left)+4, top+4, round(right)-4, bottom-4)
@@ -822,9 +821,10 @@ def pdf_text_boxes(layout):
 
 def pdf(data, report):
     import pdfplumber
-    from pdfplumber.utils.exceptions import MalformedPDFException, PdfminerException
     from pdfminer.layout import LTChar
     from pdfminer.pdfdocument import PDFPasswordIncorrect
+    from pdfplumber.utils.exceptions import MalformedPDFException, PdfminerException
+
     from .pdf_visibility import load_visible_page
 
     try:
@@ -864,8 +864,8 @@ def pdf(data, report):
                             scanned = list(region_elements(rendered, bounds(page.images[0]), ocr_cache, report, table_only=True))
                         if not scanned:
                             bitmap = rendered.original
-                            from .pdf_ocr import scanned_page
                             from .ocr_language import choose_reader
+                            from .pdf_ocr import scanned_page
                             scanned = scanned_page(page, bitmap, tables, choose_reader(bitmap, ocr, report), report)
                     if not scanned:
                         report.skip(f"No readable content on PDF page {number}.")

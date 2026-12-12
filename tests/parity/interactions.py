@@ -1,6 +1,7 @@
 """Common interaction carriers. The format-specific writer owns layout and source labels."""
 
 from zipfile import ZIP_STORED
+
 from fixtures import Case, PairedCase, archive
 
 

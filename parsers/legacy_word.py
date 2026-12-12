@@ -1,8 +1,8 @@
 """Restore native Word 97 paragraph metadata alongside Tika's rendered content."""
-from collections import Counter, defaultdict, deque
 import json
 import re
 import subprocess
+from collections import Counter, defaultdict, deque
 
 from .formatting import formatted
 from .legacy_tools import helper_command
@@ -24,7 +24,7 @@ def restore_toc_page_numbers(elements, paragraphs):
     for paragraph in paragraphs:
         match = re.search(r"\x13\s*HYPERLINK\b[^\x13-\x15]*\x14([^\x13-\x15\t\r]+)\t"
                           r"\x13\s*PAGEREF\b[^\x13-\x15]*\x14([^\x13-\x15\t\r]+)\x15\x15",
-                          paragraph["text"], re.I)
+                          paragraph["text"], re.IGNORECASE)
         if match:
             label, page = match.groups()
             entries[page + label].append((label, page))
@@ -231,11 +231,11 @@ def attach_stories(elements, stories):
             value = visible(element["text"])
             # Tika prefixes list text with its own rendered counter.
             bare = re.sub(r"^(?:\d+(?:\.\d+)*[.)]?|[A-Za-z]+[.)]|[•·])\s+", "", value)
-            if value in rows and rows[value]:
+            if rows.get(value):
                 element = {**element, **rows[value].popleft()}
-                if display := element.pop("_display",None):
-                    if "runs" not in element:
-                        element = dict(element,text=display)
+                display = element.pop("_display", None)
+                if display and "runs" not in element:
+                    element = dict(element, text=display)
                 scripts = element.pop("_script_runs", [])
                 if scripts and "runs" not in element:
                     runs = [dict(r, text=r["text"].rstrip("\r")) for r in scripts if r["text"].rstrip("\r")]

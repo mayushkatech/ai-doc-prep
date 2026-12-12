@@ -2,17 +2,17 @@
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from zipfile import ZipFile
-from lxml import etree as ET
+
 from docx import Document
 from docx.enum.section import WD_SECTION
 from docx.oxml import parse_xml
 from docx.shared import Inches
 from fixtures import Case
 from interactions import build as interact
+from lxml import etree as ET
 from office_track_export import desktop_export, libreoffice_export
 from office_track_word import W
-from pilot import stable_package, word_element, PKG, CTYPE, OFFICE
+from pilot import CTYPE, OFFICE, PKG, stable_package, word_element
 
 
 def ids():
@@ -65,7 +65,7 @@ def build(key):
                     p = doc.add_paragraph(text)
                     p.add_run()._r.append(word_element(kind+"Reference", id=str(i)))
                     body.append(text)
-                    side.append(dict(part=kind, text=label+val, owner=text))
+                    side.append({"part": kind, "text": label+val, "owner": text})
                     notes.setdefault(kind, []).append((i,label+val))
             elif group == 4:
                 p = doc.add_paragraph("Body "+val)
@@ -83,7 +83,7 @@ def build(key):
                     section.footer.paragraphs[0].text = "Footer "+text
                     doc.add_paragraph(text)
                     body.append(text)
-                    side.append(dict(part="footer", text="Footer "+text, section=len(side)+1))
+                    side.append({"part": "footer", "text": "Footer "+text, "section": len(side)+1})
             elif group == 8:
                 p = doc.add_paragraph("Start "+val)
                 p.add_run()._r.append(word_element("sym",font="Symbol",char="F061"))
@@ -97,12 +97,12 @@ def build(key):
                 doc.add_page_break()
                 doc.add_paragraph("Next "+val)
                 body.extend(["Opening "+val,"Next "+val])
-                side.append(dict(part="header", text="Running "+val, page=2))
+                side.append({"part": "header", "text": "Running "+val, "page": 2})
             elif num == 183:
                 doc.add_paragraph("Body number 47")
                 field(doc.sections[0].footer.paragraphs[0], " PAGE ", "1")
                 body.append("Body number 47")
-                side.append(dict(part="footer",text="1"))
+                side.append({"part": "footer","text": "1"})
             else:
                 section=doc.sections[0]
                 section.page_height = Inches(5)
@@ -118,7 +118,7 @@ def build(key):
         data=(libreoffice_export if alternate else desktop_export)(source,"docx","doc")
         if group in (2,4,5,6,8) or num == 183:
             verify(data, group, body, side)
-        return Case(key,data,"doc-story",dict(body=body,side=side,heading=num==184))
+        return Case(key,data,"doc-story",{"body": body,"side": side,"heading": num==184})
     return interact(key,writer) if num<=160 else writer([(True,"North47")])
 
 

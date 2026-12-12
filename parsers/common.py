@@ -6,7 +6,6 @@ import zipfile
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 
-
 STANDARD_BYTES = 20 * 1024 * 1024
 
 

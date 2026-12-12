@@ -1,11 +1,11 @@
 """Local script selection and sparse text recovery for raster documents."""
-from functools import lru_cache
-from pathlib import Path
 import csv
 import io
 import shutil
 import subprocess
 import unicodedata
+from functools import lru_cache
+from pathlib import Path
 
 from PIL import Image, ImageChops, ImageFilter
 
@@ -31,7 +31,7 @@ def language_data():
     exe = shutil.which("tesseract")
     if not exe:
         raise ParseError("dependency", "Local OCR requires Tesseract on PATH.")
-    result = subprocess.run([exe, "--list-langs"], capture_output=True, timeout=15)
+    result = subprocess.run([exe, "--list-langs"], check=False, capture_output=True, timeout=15)
     available = result.stdout.decode("utf-8", "replace").splitlines()
     return tuple(lang for lang in SCRIPTS if lang in available), ()
 

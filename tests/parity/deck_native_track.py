@@ -1,22 +1,22 @@
 """Presentation features authored as actual shapes, links, placeholders and notes."""
+import base64
+import struct
+from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
-import struct
-import base64
-from hashlib import sha256
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
+
 import olefile
-
-from pptx import Presentation
-from pptx.enum.shapes import MSO_SHAPE_TYPE
-from pptx.util import Inches
-
 from fixtures import Case
 from interactions import build as interact
 from office_track_export import desktop_export
-from office_track_slides import bitmap, check as slide_check
+from office_track_slides import bitmap
+from office_track_slides import check as slide_check
 from pilot import stable_package
+from pptx import Presentation
+from pptx.enum.shapes import MSO_SHAPE_TYPE
+from pptx.util import Inches
 
 
 def ids():
@@ -68,7 +68,8 @@ def make_deck(key, units, alternate=False):
     g = (n - 1) // 8
     deck = Presentation()
     expected = []
-    for target, v in units:
+
+    def add_unit(target, v):
         body = []
         slide = deck.slides.add_slide(deck.slide_layouts[1 if target and g in (2,3) else 6])
         shapes = slide.shapes
@@ -209,6 +210,9 @@ def make_deck(key, units, alternate=False):
             p.add_run().text = "East " + v
             body.append(item("p", "West " + v + "\nEast " + v))
         expected.append(body)
+
+    for target, value in units:
+        add_unit(target, value)
     out = BytesIO()
     deck.save(out)
     def remove_picture(parts):
@@ -242,7 +246,8 @@ def build(key):
 
 
 def binary_object_deck(key, units, alternate):
-    from markup_track_ppt import encode, b64
+    from markup_track_ppt import b64, encode
+
     from parsers.graph import ppt_media
     recipe, expected, matrices, previews = [], [], [], []
     deck = Presentation() if alternate else None

@@ -2,11 +2,10 @@
 
 from io import BytesIO
 
+from fieldwork_track import fact, specimen
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
-
-from fieldwork_track import fact, specimen
 
 
 def label(text, *, background="white", ink="black", size=(740, 130), xy=(24, 31)):

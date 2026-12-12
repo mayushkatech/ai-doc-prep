@@ -3,9 +3,8 @@
 from io import BytesIO
 from struct import pack, unpack_from
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
-
 from fixtures import PairedCase
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 
 def segment(marker, data):
@@ -78,7 +77,7 @@ def metadata(group, im, alternate):
             assert checked.mode == "L" and checked.width % 8 != 0
     else:
         data = dump(im, progressive=True, quality=93 if alternate else 96)
-        entries = [data[i + 4] for i in range(0, len(data) - 5) if data[i:i + 2] == b"\xff\xda"]
+        entries = [data[i + 4] for i in range(len(data) - 5) if data[i:i + 2] == b"\xff\xda"]
         assert 1 in entries and len(entries) > 1
     return data
 

@@ -14,7 +14,7 @@ def multiline(value):
     if isinstance(value, list) and all(isinstance(line, str) for line in value):
         value = "".join(value)
     if not isinstance(value, str):
-        raise ValueError("expected text or an array of lines")
+        raise TypeError("expected text or an array of lines")
     if re.search(r"[\ud800-\udfff]", value):
         value = value.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
     return value
@@ -23,7 +23,7 @@ def multiline(value):
 def display(bundle, child, report, position):
     # Representations within a MIME bundle describe the same saved output.
     if not isinstance(bundle, dict):
-        raise ValueError("expected a MIME bundle")
+        raise TypeError("expected a MIME bundle")
     disabled_images = []
     for mime in ("text/html", "text/markdown", "application/json", "text/latex",
                  "image/png", "image/jpeg", "application/javascript", "text/plain",

@@ -1,10 +1,10 @@
 """ZIP members, compression, recovery and source paths for the numbered checklist."""
 
 import base64
+import warnings
 from io import BytesIO
 from itertools import groupby
-import warnings
-from zipfile import ZipFile, ZipInfo, ZIP_STORED, ZIP_DEFLATED
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
 import pyzipper
 from api_cases import labelled_image

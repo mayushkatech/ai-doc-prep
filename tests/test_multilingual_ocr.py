@@ -5,12 +5,12 @@ from unittest.mock import patch
 
 from PIL import Image, ImageDraw, ImageFont, features
 from reportlab.lib.utils import ImageReader
+from test_formats import pdf_bytes
 
 from converter import convert
 from parsers.common import Report
 from parsers.ocr_language import choose_reader, language_data, merge_readings
 from parsers.pdf_ocr import RasterGrid, grid_element, review_fields
-from test_formats import pdf_bytes
 
 
 class MultilingualOCR(unittest.TestCase):
@@ -88,6 +88,7 @@ class MultilingualOCR(unittest.TestCase):
 class PhotographicPrintTests(unittest.TestCase):
     def test_receipt_initial_reread_requires_visible_ink_and_retains_punctuation(self):
         from unittest.mock import patch
+
         from parsers.receipt_initials import _WORD, _reread
 
         text = "ubur Polos + Telur"
@@ -104,6 +105,7 @@ class PhotographicPrintTests(unittest.TestCase):
 
     def test_midline_marker_and_decimal_point(self):
         from PIL import Image, ImageDraw
+
         from parsers.photo_detail import separate_number_marker
 
         quad = [(0,0), (78,0), (78,39), (0,39)]
@@ -118,7 +120,9 @@ class PhotographicPrintTests(unittest.TestCase):
 
     def test_receipt_amount_spacing_preserves_non_amount_fields(self):
         from types import SimpleNamespace
+
         import numpy as np
+
         from parsers.receipt_ocr import refine_receipt
 
         texts = ("12,000", "23,000", "Change:60,000", "Time:12:30", "Order:1024")
@@ -133,7 +137,9 @@ class PhotographicPrintTests(unittest.TestCase):
 
     def test_receipt_item_reread_preserves_quantity_and_rejects_ties(self):
         from unittest.mock import patch
+
         import numpy as np
+
         from parsers.receipt_ocr import _ITEM, _item_text
 
         text = "2 NANGO DRINK"
@@ -148,7 +154,9 @@ class PhotographicPrintTests(unittest.TestCase):
 
     def test_unit_price_repair_requires_matching_arithmetic_and_visual_evidence(self):
         from unittest.mock import patch
+
         import numpy as np
+
         from parsers.receipt_prices import discounted_unit_prices
 
         rows = [("1X", "3000"), ("RICE CAKE", "8,000"), ("DISC ITEM", "-40.000%"), ("AMOUNT", "-3,200")]

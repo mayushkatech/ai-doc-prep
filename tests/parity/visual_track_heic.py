@@ -1,6 +1,6 @@
 """HEIF item relationships and presentation properties on libheif-encoded images."""
-from io import BytesIO
 import struct
+from io import BytesIO
 
 import numpy as np
 import piexif

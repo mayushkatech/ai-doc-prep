@@ -6,9 +6,9 @@ import unittest
 from unittest.mock import patch
 
 from reportlab.lib.utils import ImageReader
+from test_formats import pdf_bytes, scan
 
 from converter import create_converter
-from test_formats import pdf_bytes, scan
 
 
 class PDFProfileTests(unittest.TestCase):
@@ -27,14 +27,14 @@ if os.environ.get('AIDOCPREP_PDF_TEST_PYTHON'):
 print(json.dumps(doc))
 """
         native = pdf_bytes(lambda c: c.drawString(20, 350, "native"))
-        result = subprocess.run([interpreter, "-c", script], input=native, capture_output=True)
+        result = subprocess.run([interpreter, "-c", script], check=False, input=native, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr.decode())
         doc = json.loads(result.stdout)
         self.assertEqual((doc["status"], doc["elements"][0]["text"]), ("complete", "native"))
 
     def test_off_ignores_image_beyond_crop(self):
         for left, expected in ((19, "complete"), (20, "complete"), (21, "partial")):
-            def draw(c):
+            def draw(c, left=left):
                 c.setCropBox((50, 80, 350, 380))
                 c.drawString(70, 350, "Native")
                 c.drawImage(ImageReader(scan()), left, 150, width=30, height=30)

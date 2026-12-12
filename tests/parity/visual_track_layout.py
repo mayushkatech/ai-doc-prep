@@ -1,13 +1,12 @@
 """Visual labels and coordinates for layouts shared by the eight image/PDF tracks."""
-from pathlib import Path
-from io import BytesIO
-from math import radians,cos,sin
 import subprocess
+from io import BytesIO
+from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageOps, ImageEnhance
 from fixtures import Case
 from interactions import build as interact
-from visual_track import place, text_font, encode
+from PIL import Image, ImageDraw, ImageEnhance, ImageOps
+from visual_track import encode, place, text_font
 
 
 def build(key):

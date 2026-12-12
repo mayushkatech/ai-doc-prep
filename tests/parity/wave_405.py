@@ -7,10 +7,9 @@ from email.parser import BytesParser
 from functools import lru_cache
 from zipfile import ZIP_DEFLATED
 
-from bs4 import BeautifulSoup
-
 import next_wave
 from api_cases import FORMATS
+from bs4 import BeautifulSoup
 from fixtures import archive
 
 FIRST, LAST = 405, 604

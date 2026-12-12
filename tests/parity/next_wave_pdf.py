@@ -3,14 +3,19 @@
 from dataclasses import replace
 from io import BytesIO
 
-from PIL import Image, ImageDraw
-from pypdf import PdfReader, PdfWriter
-from pypdf.generic import ArrayObject, DictionaryObject, NameObject, NumberObject, TextStringObject
-from reportlab.lib.utils import ImageReader
-from reportlab.pdfgen.canvas import Canvas
-
 from fieldwork_track import fact
 from fixtures import PairedCase
+from PIL import Image, ImageDraw
+from pypdf import PdfReader, PdfWriter
+from pypdf.generic import (
+    ArrayObject,
+    DictionaryObject,
+    NameObject,
+    NumberObject,
+    TextStringObject,
+)
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen.canvas import Canvas
 
 
 def dictionary(**fields):
@@ -19,10 +24,9 @@ def dictionary(**fields):
 
 def scan(key, group, probe, alternate):
     from next_wave import specimen
-    from next_wave_visual import labels, render
+    from next_wave_visual import render
 
     owner = "FREIGHT TICKET"
-    sequence = labels(probe)
     memory = BytesIO()
     document = Canvas(memory,pagesize=(540,640),invariant=1,pdfVersion=(1,7) if group == 21 else None)
     title = "Printed working record"
@@ -136,6 +140,7 @@ def scan(key, group, probe, alternate):
         mark("Printed continuation")
     elif group == 9:
         from pathlib import Path
+
         from reportlab.pdfbase import pdfmetrics
         from reportlab.pdfbase.ttfonts import TTFont
 
@@ -267,6 +272,7 @@ def scan(key, group, probe, alternate):
         mark("Printed signoff")
     elif group == 21:
         from pathlib import Path
+
         from PIL import ImageCms
         from pypdf.generic import DecodedStreamObject
         from reportlab.pdfbase import pdfmetrics

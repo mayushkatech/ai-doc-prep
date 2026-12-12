@@ -10,10 +10,10 @@ from openpyxl.cell.text import InlineFont
 from openpyxl.styles import Font
 from pptx import Presentation
 from pptx.util import Inches
+from test_formats import office_bytes, package
 
 from converter import convert
 from setup_tika import JAR
-from test_formats import office_bytes, package
 
 
 class SourceFormatting(unittest.TestCase):

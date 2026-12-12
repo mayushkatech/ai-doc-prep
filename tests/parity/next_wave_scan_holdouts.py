@@ -5,9 +5,8 @@ from io import BytesIO
 from struct import pack
 from zlib import crc32
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps, PngImagePlugin
-
 from fieldwork_track import fact
+from PIL import Image, ImageDraw, ImageFont, ImageOps, PngImagePlugin
 
 
 def printed(values, *, mode="RGB", size=(721, 401), foreground="black", background="white"):

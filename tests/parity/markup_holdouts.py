@@ -2,10 +2,8 @@
 import hashlib
 import json
 import re
-from io import BytesIO
 from pathlib import Path
 from urllib.request import Request, urlopen
-from zipfile import ZipFile
 
 from bs4 import BeautifulSoup
 from fixtures import Case

@@ -6,12 +6,11 @@ from email.message import EmailMessage
 from email.parser import BytesParser
 from functools import lru_cache
 
-from bs4 import BeautifulSoup
-
 from api_cases import FORMATS
+from bs4 import BeautifulSoup
 from next_wave import specimen
-from wave_405 import check as check_intake, zip_bytes
-
+from wave_405 import check as check_intake
+from wave_405 import zip_bytes
 
 FIRST, LAST = 605, 804
 VARIANTS = 5

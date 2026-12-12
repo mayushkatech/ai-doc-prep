@@ -1,13 +1,12 @@
 """Frozen odt2wp6 exports and native source checks for independent WordPerfect cases."""
 
+import json
+import re
 from dataclasses import replace
 from hashlib import sha256
-import json
 from pathlib import Path
-import re
 from struct import unpack_from
 from zipfile import ZipFile
-
 
 SUPPORTED = set(range(8, 161, 8))
 BUNDLE = Path(__file__).with_name("wp6-producer.zip")

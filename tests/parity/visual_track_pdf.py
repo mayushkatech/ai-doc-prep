@@ -2,16 +2,15 @@
 from io import BytesIO
 from pathlib import Path
 
+from fixtures import Case
+from interactions import build as interact
 from PIL import Image, ImageDraw, ImageFont
+from pypdf import PdfWriter
+from pypdf.generic import ContentStream, NameObject
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
-from pypdf import PdfReader, PdfWriter
-from pypdf.generic import NameObject, DecodedStreamObject, ContentStream
-
-from interactions import build as interact
-from fixtures import Case
 
 
 def build(key):

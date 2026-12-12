@@ -1,10 +1,11 @@
 """RTF source written in control words, with independently declared visible facts."""
+from io import BytesIO
+from pathlib import Path
+
 from fixtures import Case
 from interactions import build as interact
 from markup_track import block, grid
 from PIL import Image
-from io import BytesIO
-from pathlib import Path
 
 
 def table(vals):
@@ -69,7 +70,7 @@ def build(key,n):
         def doc(body,facts):
             return Case(key,(r"{\rtf1\ansi "+body+"}").encode("ascii"),"markup-blocks",facts)
         if n==178:
-            labels=["Passage %02d"%i for i in range(1,31)]
+            labels=[f"Passage {i:02d}" for i in range(1,31)]
             return doc(r"\page ".join(labels),[block(v) for v in labels])
         if n==179:
             return doc(r"\titlepg{\headerf }{\header Later header}First\page Second",[

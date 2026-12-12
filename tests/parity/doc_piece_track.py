@@ -1,20 +1,19 @@
 """Word 97 incremental saves and mixed-width text in native piece tables."""
-from io import BytesIO
-from pathlib import Path
 import json
 import re
 import struct
 import subprocess
+from io import BytesIO
+from pathlib import Path
 
 import olefile
 import pythoncom
-from win32com.storagecon import STGM_READWRITE, STGM_SHARE_EXCLUSIVE
-
 from fixtures import Case
 from interactions import build as interact
 from office_track_doc import authored
 from office_track_export import desktop_export
 from office_track_word import _word
+from win32com.storagecon import STGM_READWRITE, STGM_SHARE_EXCLUSIVE
 
 
 def ids():
@@ -85,7 +84,7 @@ def build(key):
     def writer(units, alternate=False):
         lines = [("Account " + label + " 東京") if target else label
                  for target, label in units]
-        source = (desktop_export(_word([dict(kind="p", text=s) for s in lines], [], False), "docx", "doc")
+        source = (desktop_export(_word([{"kind": "p", "text": s} for s in lines], [], False), "docx", "doc")
                   if alternate else authored(lines))
         word, table, name = streams(source)
         # FibRgFcLcb97.fcClx/lcbClx in these Word 97 FIBs.

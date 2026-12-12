@@ -5,50 +5,49 @@ import copy
 import hashlib
 import http.client
 import importlib
-from importlib.metadata import PackageNotFoundError, distribution
 import json
 import os
-import socket
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 import traceback
-from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from contextlib import contextmanager
+from datetime import UTC, datetime
 from email import policy
 from email.parser import BytesParser
 from http.server import ThreadingHTTPServer
+from importlib.metadata import PackageNotFoundError, distribution
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
-from bs4 import BeautifulSoup
-from jsonschema import Draft202012Validator
-
-from fixtures import Case, catalogue, PairedCase
-from assertions import mail_checks, sheet_checks, word_checks
 import api_cases
 import dependency_track
 import fieldwork_track
-import literals
-from plain import plain
-import xml_cases
-import zip_cases
-import json_cases
-import notebook_cases
-import mail_track_native
 import holdouts
+import json_cases
+import literals
+import mail_track_native
 import next_wave
+import notebook_cases
 import reviewed_pdf_labels
 import wave_405
 import wave_605
 import wave_805
+import xml_cases
+import zip_cases
+from assertions import mail_checks, sheet_checks, word_checks
+from bs4 import BeautifulSoup
+from fixtures import Case, PairedCase, catalogue
+from jsonschema import Draft202012Validator
+from plain import plain
 
 
 def additional_tracks():
@@ -155,7 +154,7 @@ def environment(reference_python):
     ):
         try:
             output = subprocess.run(
-                [name, flag], capture_output=True, text=True, timeout=10
+                [name, flag], check=False, capture_output=True, text=True, timeout=10
             )
             result[name] = (output.stdout + output.stderr).splitlines()[0]
         except (OSError, IndexError, subprocess.TimeoutExpired):
@@ -230,7 +229,7 @@ def service():
         thread = threading.Thread(target=server.serve_forever)
         thread.start()
         try:
-            yield "http://127.0.0.1:%s/api/document" % server.server_port
+            yield f"http://127.0.0.1:{server.server_port}/api/document"
         finally:
             server.shutdown()
             thread.join()
@@ -660,7 +659,7 @@ def main():
         return 0
     if args.all:
         import campaign
-        batch = BASE / "integrations" / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:8])
+        batch = BASE / "integrations" / (datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:8])
         batch.mkdir(parents=True)
         reports, failures = [], []
         def run_format(checklist):
@@ -674,7 +673,7 @@ def main():
             if cache.exists():
                 cmd.extend(["--reuse-reference-from", str(cache)])
             with (batch / (fmt + ".log")).open("w", encoding="utf-8") as log:
-                status = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT).returncode
+                status = subprocess.run(cmd, check=False, stdout=log, stderr=subprocess.STDOUT).returncode
             folders = [Path(s.strip()) for s in (batch / (fmt + ".log")).read_text(encoding="utf-8",errors="replace").splitlines()
                        if s.startswith(str(BASE / "runs"))]
             report = folders[0] / "report.json" if len(folders) == 1 else None
@@ -797,14 +796,14 @@ def main():
         try:
             prepare(key)
             cases[key] = reviewed_pdf_labels.apply(cases[key])
-        except Exception:
+        except Exception:  # noqa: BLE001 - report each fixture failure without losing the batch.
             authoring_errors[key] = traceback.format_exc()
             print(f"{key} fixture preparation failed: {authoring_errors[key].splitlines()[-1]}", flush=True)
     unknown = set(ids) - cases.keys() - authoring_errors.keys()
     if unknown:
         parser.error("No authored fixture for " + ", ".join(sorted(unknown)))
     run_dir = args.resume or BASE / "runs" / (
-        datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:8]
+        datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:8]
     )
     snapshot = environment(args.reference_python)
     snapshot["case_ids"] = ids

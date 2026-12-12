@@ -1,11 +1,12 @@
 """Notebook cells, saved outputs and attachment ownership in source order."""
 
 import base64
-from io import BytesIO
 import json
+from io import BytesIO
+
+from api_cases import labelled_image
 from fixtures import Case
 from interactions import build
-from api_cases import labelled_image
 from json_cases import boundary, common
 
 

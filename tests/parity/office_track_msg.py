@@ -1,21 +1,19 @@
 """Outlook compound documents built from MAPI properties and attachment storages."""
 
-from dataclasses import replace
-import struct
 import json
+import struct
+import subprocess
+from dataclasses import replace
 from html import escape
 from io import BytesIO
 from pathlib import Path
-import subprocess
 
 import olefile
-
 import pythoncom
-from win32com.storagecon import STGM_CREATE, STGM_READWRITE, STGM_SHARE_EXCLUSIVE
-
 from fixtures import Case, PairedCase
 from interactions import build as interact
 from literals import FIELDS
+from win32com.storagecon import STGM_CREATE, STGM_READWRITE, STGM_SHARE_EXCLUSIVE
 
 MODE=STGM_CREATE|STGM_READWRITE|STGM_SHARE_EXCLUSIVE
 
@@ -26,7 +24,7 @@ def write_properties(storage, props, head):
         typ=tag&0xffff
         if typ in (0x1f,0x1e,0x102):
             data = value.encode("utf-16-le" if typ==0x1f else "cp1252") if typ!=0x102 else value
-            stream=storage.CreateStream("__substg1.0_%08X"%tag,MODE,0,0)
+            stream=storage.CreateStream(f"__substg1.0_{tag:08X}",MODE,0,0)
             stream.Write(data);stream.Commit(0);del stream
             length=len(data)+({0x1f:2,0x1e:1}.get(typ,0))
             raw=struct.pack("<II",length,0)
@@ -62,7 +60,7 @@ def poi_message(storages, encoding):
             for path, header, props in storages]
     process = subprocess.run(
         ["java", "--class-path", str(JAR), str(Path(__file__).with_name("MapiWriter.java"))],
-        input=json.dumps(spec).encode(), capture_output=True, timeout=45,
+        check=False, input=json.dumps(spec).encode(), capture_output=True, timeout=45,
     )
     if process.returncode:
         raise RuntimeError(process.stderr.decode(errors="replace"))

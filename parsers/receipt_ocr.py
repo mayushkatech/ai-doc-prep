@@ -1,13 +1,12 @@
 """Verify ambiguous photographic receipt text against its printed lines."""
 
-from collections import Counter
 import re
+from collections import Counter
 from statistics import median
 
 from .photo_detail import bounds, overlap, same_printed_row
 from .receipt_initials import recover_receipt_initials
 from .receipt_prices import discounted_unit_prices
-
 
 _AMOUNT = r"[+-]?\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?"
 _PRICE = re.compile(_AMOUNT)
@@ -64,6 +63,7 @@ def _low_contrast(gray, lines):
 
 def _tesseract(crop, scale, reader, mode="7"):
     from PIL import Image
+
     from .common import ParseError
 
     if not crop.size:

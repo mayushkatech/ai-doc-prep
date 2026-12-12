@@ -13,9 +13,8 @@ def biff8(key, group, probe, alternate, marker, *, heldout_sheets=False):
     import olefile
     import xlrd
     import xlwt
-    from xlwt.Cell import FormulaCell
-
     from next_wave import specimen
+    from xlwt.Cell import FormulaCell
 
     class BooleanResult(FormulaCell):
         def get_biff_data(self):
@@ -170,13 +169,12 @@ def biff8(key, group, probe, alternate, marker, *, heldout_sheets=False):
 
 
 def biff12(key,group,probe,alternate,marker):
-    from openpyxl import load_workbook
-    from openpyxl.chart import BarChart, Reference
-
     from legacy_grid_track import binary_records, varint
     from next_wave import specimen
     from office_track_export import desktop_export
     from office_track_sheets import legacy_encoder, xlsx
+    from openpyxl import load_workbook
+    from openpyxl.chart import BarChart, Reference
     from pilot import stable_package
 
     cells=Grid()

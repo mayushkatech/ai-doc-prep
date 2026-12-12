@@ -1,8 +1,8 @@
 """WordPerfect 6 development inputs using the public corpus specimen's native prefix."""
 
+import json
 from dataclasses import replace
 from hashlib import sha256
-import json
 
 from fixtures import Case, PairedCase
 from interactions import build as interact

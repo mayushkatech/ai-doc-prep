@@ -18,7 +18,6 @@ def save_docx(doc):
 def doc_sections(key, probe, alternate, marker="Later body record 418"):
     from docx import Document
     from docx.enum.section import WD_SECTION
-
     from next_wave import specimen
     from office_track_export import desktop_export
 
@@ -64,7 +63,6 @@ def doc_sections(key, probe, alternate, marker="Later body record 418"):
 
 def docx_moves(key, probe, alternate, moved="Visible inventory movement"):
     from docx import Document
-
     from next_wave import specimen
 
     doc = Document()
@@ -109,12 +107,11 @@ def docx_moves(key, probe, alternate, moved="Visible inventory movement"):
 
 
 def docx_feature(key, group, probe, alternate, marker="Accepted custody request 47"):
+    from doc_story_track import field, notes_package
     from docx import Document
     from docx.enum.section import WD_SECTION
     from docx.opc.constants import RELATIONSHIP_TYPE
     from lxml import etree
-
-    from doc_story_track import field, notes_package
     from next_wave import specimen
 
     doc = Document()

@@ -5,8 +5,8 @@ from email import policy
 from email.parser import BytesParser
 from email.utils import getaddresses
 from io import BytesIO
-from urllib.parse import quote
 from itertools import groupby
+from urllib.parse import quote
 
 from api_cases import labelled_image, labelled_pdf
 from fixtures import Case

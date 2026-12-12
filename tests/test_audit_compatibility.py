@@ -10,11 +10,10 @@ from openpyxl import Workbook
 from pptx import Presentation
 from pptx.opc.constants import RELATIONSHIP_TYPE as RT
 from pptx.util import Inches
+from test_formats import image_bytes, office_bytes, package, scan
 
 from converter import convert
 from setup_tika import JAR
-from test_formats import image_bytes, office_bytes, package, scan
-
 
 DRAWING = "http://schemas.openxmlformats.org/drawingml/2006/main"
 DIAGRAM = "http://schemas.openxmlformats.org/drawingml/2006/diagram"

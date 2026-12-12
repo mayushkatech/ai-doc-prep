@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from .common import STANDARD_BYTES, ParseError, Report, extension
 from .detect import ALIASES, LARGE_FORMAT_MESSAGE, detect
-from .registry import IMAGES, BUILTINS, ParseContext, Registry
+from .registry import BUILTINS, IMAGES, ParseContext, Registry
 
 MAX_BYTES = 256 * 1024 * 1024
 DEFAULT_REGISTRY = Registry(None, None, ())

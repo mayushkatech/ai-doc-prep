@@ -1,6 +1,6 @@
 """Read Org and reStructuredText using Pandoc's sandboxed markup readers."""
-import subprocess
 import re
+import subprocess
 from html import escape
 
 from pypandoc import get_pandoc_path
@@ -22,13 +22,13 @@ def outline_document(fmt, data, report):
                       "\n#+BEGIN_EXPORT html\n<p>" + escape(m[2].strip()) + "</p>\n#+END_EXPORT\n", text)
     try:
         command = [get_pandoc_path(), "--sandbox", "--from", fmt, "--to", "html5", "--wrap=none"]
-        output = subprocess.run(command,input=text.encode("utf-8"),capture_output=True,timeout=60)
+        output = subprocess.run(command,check=False, input=text.encode("utf-8"),capture_output=True,timeout=60)
         if output.returncode and fmt == "org" and "{{{" in text:
             # A standalone file can reference export macros defined by its publishing project.
             # Preserve their authored spelling when Pandoc cannot expand them.
             protected = re.sub(r"\{\{\{[^\r\n~]*?\}\}\}", lambda m: "~" + m[0] + "~", text)
             if protected != text:
-                output = subprocess.run(command,input=protected.encode("utf-8"),capture_output=True,timeout=60)
+                output = subprocess.run(command,check=False, input=protected.encode("utf-8"),capture_output=True,timeout=60)
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise ParseError("unavailable", f"Unable to run the {fmt} reader.", fmt) from exc
     if output.returncode:

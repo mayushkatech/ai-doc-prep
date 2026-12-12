@@ -5,11 +5,11 @@ import posixpath
 import struct
 from zipfile import ZipFile
 
+import xlrd
 from defusedxml import ElementTree as ET
 from openpyxl.styles.numbers import BUILTIN_FORMATS, is_date_format
 from openpyxl.utils.cell import get_column_letter
-from openpyxl.utils.datetime import from_excel, MAC_EPOCH, WINDOWS_EPOCH
-import xlrd
+from openpyxl.utils.datetime import MAC_EPOCH, WINDOWS_EPOCH, from_excel
 
 
 def address(r,c):

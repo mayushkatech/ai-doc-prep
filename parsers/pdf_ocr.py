@@ -3,14 +3,15 @@ import io
 import re
 from bisect import bisect_right
 from collections import defaultdict
+from dataclasses import dataclass
 from difflib import SequenceMatcher
-from itertools import groupby
+from functools import partial
+from itertools import groupby, pairwise
 from math import ceil, floor
 from statistics import median
-from dataclasses import dataclass
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat
 import zxingcpp
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat
 
 from .common import table
 from .ocr_language import REVIEW_THRESHOLD, layout_words, words
@@ -49,12 +50,12 @@ def raster_grids(bitmap, page_box):
         if len(strokes) < 3:
             continue
         edges = [left + (s[0][0]+s[-1][0])/(2*sx) for s in strokes]
-        if any(b-a < 10 for a,b in zip(edges,edges[1:])):
+        if any(b-a < 10 for a,b in pairwise(edges)):
             continue
         y0 = top + min(a for s in strokes for _,a,_ in s)/sy
         y1 = top + median(b for s in strokes for _,_,b in s)/sy
         yield RasterGrid((edges[0], y0, edges[-1], y1),
-                         [(a,y0,b,y1) for a,b in zip(edges,edges[1:])])
+                         [(a,y0,b,y1) for a,b in pairwise(edges)])
 
 
 def inside(inner, outer):
@@ -166,7 +167,7 @@ def strip_barcode(crop, box):
         return None
     ink = crop.point(lambda v: 255 if v < 128 else 0)
     middle = ink.crop((0,ink.height//2,ink.width,ink.height//2+1)).tobytes()
-    if sum(a!=b for a,b in zip(middle,middle[1:])) < 20:
+    if sum(a!=b for a,b in pairwise(middle)) < 20:
         return None
     for y in (ink.height//8, 7*ink.height//8):
         row = ink.crop((0,y,ink.width,y+1)).tobytes()
@@ -269,7 +270,7 @@ def valid_gstin(value):
 def reread_identifier(text, crop, ocr):
     # Select among actual readings of the image. Never manufacture a check
     # digit or replace an arbitrary reference solely to satisfy a format.
-    ifsc = re.fullmatch(r"(IFSC(?:\s+CODE)?\s*:\s*)([A-Z0-9]{10,13})", text, re.I)
+    ifsc = re.fullmatch(r"(IFSC(?:\s+CODE)?\s*:\s*)([A-Z0-9]{10,13})", text, re.IGNORECASE)
     gst_like = re.fullmatch(r"[0-9OISBZ]{2}[A-Z]{5}[0-9]{4}[A-Z][A-Z0-9]{2,5}", text)
     if ifsc:
         if re.fullmatch(r"[A-Z]{4}0[A-Z0-9]{6}", ifsc[2]):
@@ -290,7 +291,7 @@ def reread_identifier(text, crop, ocr):
         sample = ImageOps.expand(crop.resize(size, Image.Resampling.LANCZOS), border=15, fill=255)
         reading = ocr(sample, ("--psm","7"))
         if ifsc:
-            match = re.fullmatch(r"IFSC(?:\s+CODE)?\s*:\s*([A-Z]{4}0[A-Z0-9]{6})", reading, re.I)
+            match = re.fullmatch(r"IFSC(?:\s+CODE)?\s*:\s*([A-Z]{4}0[A-Z0-9]{6})", reading, re.IGNORECASE)
             if match:
                 candidates.add(ifsc[1]+match[1])
         else:
@@ -356,11 +357,11 @@ def read_strips(strips, sources, bitmap, pixel_box, ocr, report, number, footer_
                 readings.append((token, glyph_groups(crop, token["text"], symbols)))
             elif crop.getextrema()[0] < 128:
                 report.skip(f"No text recognized in an image on page {number} at {tuple(round(n) for n in box)}.")
-    has_tax_label = any(re.search(r"\bGST(?:IN|N)?\b", token["text"], re.I) for token, _ in readings)
+    has_tax_label = any(re.search(r"\bGST(?:IN|N)?\b", token["text"], re.IGNORECASE) for token, _ in readings)
     resolved = list(resolve_glyphs(readings))
     for line in line_groups(resolved):
-        for left, right in zip(line, line[1:]):
-            prefix = re.search(r"\bGST(?:IN|N)?\s*:\s*(\d{1,2})$", left["text"], re.I)
+        for left, right in pairwise(line):
+            prefix = re.search(r"\bGST(?:IN|N)?\s*:\s*(\d{1,2})$", left["text"], re.IGNORECASE)
             if not prefix or not re.fullmatch(r"[A-Z0-9]{13,14}", right["text"]):
                 continue
             box = right["bbox"]
@@ -386,7 +387,7 @@ def read_strips(strips, sources, bitmap, pixel_box, ocr, report, number, footer_
                 right["text"] = valid.pop()
     for token in resolved:
         is_tax_id = has_tax_label and re.match(r"[0-9OISBZ]{2}[A-Z]{5}\d{4}", token["text"])
-        if is_tax_id or re.match(r"IFSC\b", token["text"], re.I):
+        if is_tax_id or re.match(r"IFSC\b", token["text"], re.IGNORECASE):
             box = token["bbox"]
             crop = strip_bitmap(sources[box], bitmap.crop(pixel_box(box)))
             token["text"] = reread_identifier(token["text"], crop, ocr)
@@ -411,7 +412,7 @@ def line_elements(tokens, split_gaps=False):
     for line in line_groups(tokens):
         fragments = [[]]
         for token in line:
-            a,b,c,d = token["bbox"]
+            a,b,_c,d = token["bbox"]
             if split_gaps and fragments[-1] and a-fragments[-1][-1]["bbox"][2] > max(18, 3*(d-b)):
                 fragments.append([])
             fragments[-1].append(token)
@@ -489,6 +490,15 @@ def source_raster(source, region, rendered, max_pixels=5_000_000):
     return native if max(ImageStat.Stat(diff).mean) < 10 else rendered
 
 
+def read_band(image, scale, box, ocr):
+    image = ImageOps.invert(image.convert("L"))
+    size = (round(image.width*scale), round(image.height*scale))
+    sample = ImageOps.expand(image.resize(size, Image.Resampling.LANCZOS), border=16, fill=255)
+    dx,dy = (box[2]-box[0])/size[0], (box[3]-box[1])/size[1]
+    return [(s,c,(box[0]+(x-16)*dx,box[1]+(y-16)*dy,box[0]+(z-16)*dx,box[1]+(w-16)*dy))
+            for s,(x,y,z,w),c,_ in words(sample,ocr,7)]
+
+
 def footer_bands(raster, region, source, ocr):
     """Read light lettering on single-line dark strips at the foot of a form."""
     gray = raster.convert("L")
@@ -522,22 +532,14 @@ def footer_bands(raster, region, source, ocr):
         if sum(length >= .12*crop.height for length in lines) != 1:
             continue
 
-        def read(image, scale):
-            image = ImageOps.invert(image.convert("L"))
-            size = (round(image.width*scale), round(image.height*scale))
-            sample = ImageOps.expand(image.resize(size, Image.Resampling.LANCZOS), border=16, fill=255)
-            dx,dy = (box[2]-box[0])/size[0], (box[3]-box[1])/size[1]
-            return [(s,c,(box[0]+(x-16)*dx,box[1]+(y-16)*dy,box[0]+(z-16)*dx,box[1]+(w-16)*dy))
-                    for s,(x,y,z,w),c,_ in words(sample,ocr,7)]
-
-        visible = [read(crop, 1), read(crop, 1.25)]
+        visible = [read_band(crop, 1, box, ocr), read_band(crop, 1.25, box, ocr)]
         score = lambda line: sum(t[1] for t in line)/max(1,len(line))
         best = max(visible,key=score)
         if len(best) < 3 or score(best) < 75:
             continue
         native = source_raster(source, box, crop, max_pixels=12_000_000)
         if native is not crop:
-            candidate = read(native, 1)
+            candidate = read_band(native, 1, box, ocr)
             # Prefer native punctuation/case only when every word is also
             # independently legible in the composite at the same position.
             def letters(word):
@@ -613,6 +615,11 @@ def refine_column(column, raster, region, ocr):
     if len(line_groups(reread)) != len(line_groups(column)) or SequenceMatcher(None, initial, revised, autojunk=False).ratio() < .85:
         return column
     return reread
+
+
+def distance_to_box(element, gx, gy):
+    a, b, c, d = element["bbox"]
+    return max(a-gx, 0, gx-c)**2 + max(b-gy, 0, gy-d)**2
 
 
 def scanned_page(page, bitmap, grids, ocr, report):
@@ -710,10 +717,7 @@ def scanned_page(page, bitmap, grids, ocr, report):
         for graphic in graphics:
             if region_elements:
                 gx, gy = (graphic[0]+graphic[2])/2, (graphic[1]+graphic[3])/2
-                def distance(element):
-                    a, b, c, d = element["bbox"]
-                    return max(a-gx, 0, gx-c)**2 + max(b-gy, 0, gy-d)**2
-                nearest = min(region_elements, key=distance)
+                nearest = min(region_elements, key=partial(distance_to_box, gx=gx, gy=gy))
                 nearest.setdefault("graphic_bboxes", []).append(graphic)
         loose_blocks.extend(region_elements)
     # Closed panel outlines frequently extend above the first grid intersection

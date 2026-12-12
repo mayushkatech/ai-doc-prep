@@ -4,11 +4,11 @@ from tempfile import TemporaryFile
 from unittest.mock import patch
 
 from openpyxl import Workbook
-from reportlab.pdfgen import canvas
-from reportlab.lib.utils import ImageReader
-from PIL import Image, ImageDraw
 from pdfplumber.page import Page
 from pdfplumber.utils.exceptions import PdfminerException
+from PIL import Image, ImageDraw
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen import canvas
 
 from converter import convert, saved_elements, write_document
 
