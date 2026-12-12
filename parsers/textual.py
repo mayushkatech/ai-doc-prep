@@ -3,17 +3,11 @@ import io
 import json
 import re
 
-from bs4 import BeautifulSoup, NavigableString, Tag
-from defusedxml import ElementTree as ET
-from defusedxml.common import EntitiesForbidden
-from lxml import etree
-from markdown_it import MarkdownIt
-from .rtf import rtf_elements
+from functools import cache
 
 from .common import STANDARD_BYTES, ParseError, decode, delimiter, table
 from .formatting import formatted, run
 
-MARKDOWN = MarkdownIt("commonmark", {"html": True}).enable(["table", "strikethrough"])
 # A field cannot exceed the delimited upload byte limit. Set the
 # process-wide reader limit once rather than changing it during a request.
 csv.field_size_limit(max(csv.field_size_limit(), STANDARD_BYTES))
@@ -69,6 +63,8 @@ def html_block(runs):
 
 
 def html_content(node, preserve_space=False):
+    from bs4 import NavigableString, Tag
+
     runs = []
     for child in node.descendants:
         if type(child) is NavigableString:
@@ -152,6 +148,8 @@ HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 
 
 def html_elements(markup, format_hint=None, *, slide_layout=None, encoding=None, report=None):
+    from bs4 import BeautifulSoup, NavigableString, Tag
+
     table_tag = b"<table" if isinstance(markup, bytes) else "<table"
     parser = "html5lib" if not format_hint and table_tag in markup.lower() else "html.parser"
     soup = BeautifulSoup(markup, parser, from_encoding=encoding)
@@ -452,6 +450,12 @@ def delimited_rows(text, separator):
     return rows, None
 
 
+@cache
+def markdown_renderer():
+    from markdown_it import MarkdownIt
+    return MarkdownIt("commonmark", {"html": True}).enable(["table", "strikethrough"])
+
+
 def markdown_document(text):
     opening = re.match(r"\A---[ \t]*(?:\r\n|\n|\r)", text)
     if opening:
@@ -465,7 +469,7 @@ def markdown_document(text):
             if re.match(r"[A-Za-z_][\w.-]*:(?:[ \t]|$)", first):
                 yield {"type": "paragraph", "part": "front_matter", "text": metadata}
                 text = text[opening.end()+end.end():]
-    yield from html_elements(MARKDOWN.render(text))
+    yield from html_elements(markdown_renderer().render(text))
 
 
 def parse_text(fmt, data, report):
@@ -474,6 +478,7 @@ def parse_text(fmt, data, report):
         yield from parse_plain(data, report)
         return
     if fmt == "rtf":
+        from .rtf import rtf_elements
         yield from rtf_elements(data, report)
         return
     text, encoding = decode(data, allow_vertical_tab=fmt in {"csv", "tsv"})
@@ -523,12 +528,21 @@ def parse_text(fmt, data, report):
         from .json_records import records
         yield from records(text)
     elif fmt == "xml":
+        from defusedxml import ElementTree as ET
+        from defusedxml.common import EntitiesForbidden
+
         # Expat accepts Unicode input but cannot decode UTF-32 from bytes.
         try:
             root = ET.fromstring(text if encoding == "utf-32" else data)
         except EntitiesForbidden:
             # Resolve local replacements under libxml2's depth and amplification limits.
             # A resolver also blocks filesystem access through parameter entities.
+            from lxml import etree
+
+            class RejectExternalXML(etree.Resolver):
+                def resolve(self, url, public_id, context):
+                    raise ParseError("unsupported", "External XML resources are disabled.", "xml")
+
             parser = etree.XMLParser(resolve_entities="internal", load_dtd=False, no_network=True,
                                      remove_comments=True, remove_pis=True)
             parser.resolvers.add(RejectExternalXML())
@@ -537,11 +551,6 @@ def parse_text(fmt, data, report):
             except etree.XMLSyntaxError as exc:
                 raise ParseError("unsupported", "Unable to read XML with restricted entity declarations.", "xml") from exc
         yield from xml_fields(root)
-
-
-class RejectExternalXML(etree.Resolver):
-    def resolve(self, url, public_id, context):
-        raise ParseError("unsupported", "External XML resources are disabled.", "xml")
 
 
 def xml_fields(root):

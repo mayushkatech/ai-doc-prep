@@ -1,9 +1,13 @@
+import base64
+from fractions import Fraction
 import io
+import json
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import Mock, patch
 
+from PIL import Image, ImageDraw
 from pptx import Presentation
 from reportlab.lib.utils import ImageReader
 
@@ -52,6 +56,29 @@ class OCRPolicyTests(unittest.TestCase):
         for v, expected in zip(blocks[0]["bbox"], (25, 265, 355, 330)):
             self.assertAlmostEqual(v, expected, delta=1)
 
+    def test_custom_boxes_on_cropped_scan_and_mixed_page(self):
+        image = Image.new("RGB", (100, 100), "white")
+        ImageDraw.Draw(image).rectangle((10, 15, 49, 54), fill="black")
+
+        def draw(c):
+            c.setCropBox((50, 80, 350, 380))
+            for mixed in (False, True):
+                if mixed:
+                    c.drawString(70, 350, "Native")
+                c.drawImage(ImageReader(image), 110, 140, width=100, height=100)
+                c.showPage()
+
+        def recognize(bitmap):
+            ink = bitmap.convert("L").point(lambda gray: 255 if gray < 128 else 0)
+            return [{"text": "ink", "bbox": ink.getbbox()}]
+
+        doc = create_converter("pdf", ocr=lambda: recognize).convert("cropped.pdf", pdf_bytes(draw))
+        blocks = [e for e in doc["elements"] if e["text"] == "ink"]
+        self.assertEqual([e["page"] for e in blocks], [1, 2])
+        for block in blocks:
+            for value, expected in zip(block["bbox"], (120, 275, 160, 315)):
+                self.assertAlmostEqual(value, expected, delta=1)
+
     def test_off_propagates_to_open_document_and_slides(self):
         image = image_bytes("PNG")
         content = """<office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
@@ -78,6 +105,32 @@ class OCRPolicyTests(unittest.TestCase):
         for factory in factories:
             self.assertEqual(factory.call_count, 2)
         self.assertEqual(futures[0].result()["parser"], "custom-ocr")
+
+    def test_vector_only_page_uses_selected_recognizer(self):
+        data = pdf_bytes(lambda c: c.rect(50, 75, 20, 40, fill=True))
+        factory = provider("vector lettering")
+        result = create_converter("pdf", ocr=factory).convert("vector.pdf", data)
+        factory.assert_called_once_with()
+        self.assertEqual(result["elements"][0]["text"], "vector lettering")
+        result = create_converter("pdf", ocr="off").convert("vector.pdf", data)
+        self.assertTrue(any("disabled" in w for w in result["warnings"]))
+
+    def test_notebook_keeps_native_alternative_to_disabled_picture(self):
+        bundle = {"image/png": base64.b64encode(image_bytes("PNG")).decode(), "text/plain": "native answer"}
+        cell = {"cell_type": "code", "source": "plot()", "outputs": [{"output_type": "display_data", "data": bundle}]}
+        data = json.dumps({"nbformat": 4, "cells": [cell]}).encode()
+        doc = create_converter(ocr="off").convert("output.ipynb", data)
+        self.assertIn("native answer", [e["text"] for e in doc["elements"]])
+        self.assertTrue(any("disabled" in w for w in doc["warnings"]))
+
+    def test_stream_serializes_provider_numbers(self):
+        def recognize(image):
+            return [{"text": "caption", "bbox": (Fraction(1, 3), 1, 4, 4), "confidence": Fraction(175, 2)}]
+        stream = io.BytesIO()
+        create_converter("png", ocr=lambda: recognize).write_document("scan.png", image_bytes("PNG"), stream)
+        el, = json.loads(stream.getvalue())["elements"]
+        self.assertAlmostEqual(el["bbox"][0], 1 / 3)
+        self.assertEqual(el["ocr_confidence"], 87.5)
 
     def test_restricted_tika_stops_before_launch(self):
         old = (Path(__file__).parent / "fixtures" / "tika" / "testWORD.doc").read_bytes()

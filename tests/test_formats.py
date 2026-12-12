@@ -231,7 +231,7 @@ class OfficeFormats(unittest.TestCase):
         placeholder = next(p for p in slide.placeholders if p.placeholder_format.type == PP_PLACEHOLDER.PICTURE)
         data = image_bytes("PNG")
         picture = placeholder.insert_picture(io.BytesIO(data))
-        with patch("parsers.office.image_elements", return_value=[{"type":"paragraph", "text":"Caption"}]) as read:
+        with patch("parsers.visual.image_elements", return_value=[{"type":"paragraph", "text":"Caption"}]) as read:
             result = convert("presentation.pptx", office_bytes(deck))
         self.assertEqual(result["status"], "complete")
         self.assertEqual([(e["text"],e["slide"],e["shape"]) for e in result["elements"]],

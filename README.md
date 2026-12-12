@@ -113,6 +113,8 @@ Register under a built-in format ID such as `"txt"` to replace its reader. Use `
 - `ocr="off"` keeps native content and records warnings for skipped scan regions. Image-only PDF pages keep their positions.
 - `ocr=provider_factory` calls your factory on the first recognition request in each top-level conversion. It returns a callable accepting a Pillow image and yielding dictionaries with `text`, a pixel-space `bbox` of `(left, top, right, bottom)`, and optional `confidence` from 0 to 100. Coordinates start at the top left of the supplied raster. The converter maps these boxes into PDF page coordinates and shares the provider with nested documents.
 
+Inline DOCX and ODT image text uses the existing run format, which records text and image provenance. Standalone raster and PDF OCR elements also retain block coordinates and supplied confidence.
+
 The Apache Tika reader may dispatch its own embedded parsers and OCR inside Java. It reports `unsupported` when a format allowlist, parser customization or nondefault OCR policy would require control over that dispatch. The default full converter continues to support its legacy formats.
 
 ## Regression tests

@@ -30,10 +30,10 @@ class Recognition:
                     or not all(isinstance(v, Real) and isfinite(v) for v in box)
                     or not (0 <= box[0] <= box[2] <= width and 0 <= box[1] <= box[3] <= height)):
                 raise ParseError("provider", "An OCR block has an invalid pixel bounding box.")
-            item = {"type": "paragraph", "text": block["text"], "bbox": tuple(box), "method": "ocr"}
+            item = {"type": "paragraph", "text": block["text"], "bbox": tuple(map(float, box)), "method": "ocr"}
             if "confidence" in block:
                 score = block["confidence"]
                 if not isinstance(score, Real) or not 0 <= score <= 100:
                     raise ParseError("provider", "OCR confidence must be between 0 and 100.")
-                item["ocr_confidence"] = score
+                item["ocr_confidence"] = float(score)
             yield item

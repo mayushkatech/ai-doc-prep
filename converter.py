@@ -29,6 +29,9 @@ def saved_elements(output):
         yield json.loads(line.rstrip(b'\r\n').removesuffix(b','))
 
 
+_USE_DEFAULT = object()
+
+
 class Converter:
     def __init__(self, registry, ocr, preview):
         Recognition(ocr)  # Validate the policy before consuming input.
@@ -40,12 +43,12 @@ class Converter:
         return Report(recognition=Recognition(self.ocr),
                       restrict_legacy=self.registry.restricted or self.registry.custom_dispatch)
 
-    def convert(self, name, data, *, preview=None):
+    def convert(self, name, data, *, preview=_USE_DEFAULT):
         name = name.replace(chr(92), "/").rsplit("/", 1)[-1]
         report = self._report()
         elements = list(ordered_elements(name, data, report, self.registry))
         document = dict(metadata(name, report), elements=elements)
-        include_preview = self.preview if preview is None else preview
+        include_preview = self.preview if preview is _USE_DEFAULT else preview
         if include_preview:
             document["document_html"] = document_html(name, elements, document["status"], report.warnings)
         return document

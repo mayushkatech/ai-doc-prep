@@ -32,6 +32,15 @@ print(json.dumps(doc))
         doc = json.loads(result.stdout)
         self.assertEqual((doc["status"], doc["elements"][0]["text"]), ("complete", "native"))
 
+    def test_off_ignores_image_beyond_crop(self):
+        def draw(c):
+            c.setCropBox((50, 80, 350, 380))
+            c.drawString(70, 350, "Native")
+            c.drawImage(ImageReader(scan()), 5, 10, width=30, height=30)
+        doc = create_converter("pdf", ocr="off").convert("crop.pdf", pdf_bytes(draw))
+        self.assertEqual(doc["status"], "complete", doc["warnings"])
+        self.assertEqual([e["text"] for e in doc["elements"]], ["Native"])
+
     def test_off_preserves_native_scan_and_blank_page_positions(self):
         def draw(c):
             for mixed in (True, False):

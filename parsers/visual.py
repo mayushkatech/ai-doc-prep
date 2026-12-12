@@ -644,9 +644,10 @@ def read_scan(bitmap, report, *, image_fallback=False):
 
 def scan_elements(page, resolution, report):
     with RENDER_LOCK:
-        bitmap = page.to_image(resolution=resolution, antialias=True).original
-    x, y = page.bbox[:2]
-    sx, sy = page.width / bitmap.width, page.height / bitmap.height
+        rendered = page.to_image(resolution=resolution, antialias=True)
+    bitmap = rendered.original
+    x, y, right, bottom = rendered.bbox
+    sx, sy = (right - x) / bitmap.width, (bottom - y) / bitmap.height
     items = report.recognition.blocks(bitmap) if report.recognition.custom else read_scan(bitmap, report)
     for item in items:
         for entry in [item, *item.get("ocr_review", [])]:
@@ -835,7 +836,12 @@ def pdf(data, report):
                 cropped = page.cropbox != page.mediabox
                 if cropped:
                     tables = [t for t in tables if center_in(t.bbox, page.cropbox)]
-                if not page.chars and page.images and report.recognition.mode != "off":
+                image_boxes = list(dict.fromkeys(bounds(im) for im in page.images))
+                if cropped:
+                    left, top, right, bottom = page.cropbox
+                    image_boxes = [box for box in image_boxes if box[0] < right and left < box[2]
+                                   and box[1] < bottom and top < box[3]]
+                if not page.chars and image_boxes and report.recognition.mode != "off":
                     resolution = full_page_scan(page)
                     if report.recognition.custom and resolution is None:
                         resolution = min(175, 72 * 3000 / max(page.width, page.height))
@@ -904,16 +910,13 @@ def pdf(data, report):
                         last_table = (rows[0], item["table_ref"])
                     extras.append(item)
                 previous_table = last_table
-                if page.chars:
-                    image_boxes = list(dict.fromkeys((im["x0"], im["top"], im["x1"], im["bottom"]) for im in page.images))
-                elif page.objects and (page.images or report.recognition.mode == "auto"):
-                    image_boxes = [page.bbox]
-                else:
-                    image_boxes = []
+                if not page.chars and page.objects and (image_boxes or not page.images):
+                    # Vector outlines can contain readable lettering even without PDF text objects.
+                    image_boxes = [page.cropbox]
                 rendered = None
                 ocr_locations = set()
                 if image_boxes and report.recognition.mode == "off":
-                    report.skip(f"OCR disabled for raster content on PDF page {number}.")
+                    report.skip(f"OCR disabled for page content on PDF page {number}.")
                     image_boxes = []
                 for box in image_boxes:
                     try:

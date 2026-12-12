@@ -4,21 +4,19 @@ import re
 import struct
 
 from defusedxml import ElementTree as ET
-from openpyxl.styles.numbers import BUILTIN_FORMATS, is_date_format, is_timedelta_format
-from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter
-from openpyxl.utils.datetime import MAC_EPOCH, WINDOWS_EPOCH, from_excel
-from pptx import Presentation
-from pptx.shapes.picture import Picture
-from pptx.enum.shapes import MSO_SHAPE_TYPE
 
 from .common import ParseError, archive, table
 from .formatting import formatted, run
 from .word_format import FALSE, WordStyles, REVISIONS, apply, revision_info
-from .graph import graph_table
-from .legacy import metafile_elements
-from .opc import main_part, relationships
-from .opc import member_path
-from .visual import image_elements
+from .opc import main_part, member_path, relationships
+
+
+def picture_elements(ext, data, report, **options):
+    if ext in {"emf", "wmf"}:
+        from .legacy import metafile_elements
+        return metafile_elements(ext, data, report)
+    from .visual import image_elements
+    return image_elements(data, report, **options)
 
 
 def xml(z, part):
@@ -218,10 +216,7 @@ def word(data, report, child):
                         if path not in image_cache:
                             image_report = report.child_report()
                             payload = z.read(path)
-                            if path.lower().endswith((".emf", ".wmf")):
-                                items = metafile_elements(path.rsplit(".", 1)[1].lower(), payload, image_report)
-                            else:
-                                items = image_elements(payload, image_report)
+                            items = picture_elements(path.rsplit(".", 1)[-1].lower(), payload, image_report)
                             image_cache[path] = list(items), image_report
                         elements, image_report = image_cache[path]
                         for warning in image_report.warnings:
@@ -401,6 +396,10 @@ def chart_sheet(z, path, title, report):
 
 
 def workbook(data, report, *, large_workbook=False):
+    from openpyxl.styles.numbers import BUILTIN_FORMATS, is_date_format, is_timedelta_format
+    from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter
+    from openpyxl.utils.datetime import MAC_EPOCH, WINDOWS_EPOCH, from_excel
+
     with archive(data, large_workbook=large_workbook) as z:
         book = xml(z, "xl/workbook.xml")
         book_rels = relationships(z, "xl/workbook.xml")
@@ -628,6 +627,10 @@ def resolve_slide_alternatives(tree):
 
 
 def presentation(data, report, child=None):
+    from pptx import Presentation
+    from pptx.shapes.picture import Picture
+    from pptx.enum.shapes import MSO_SHAPE_TYPE
+
     from .strict_pptx import presentation_stream
     deck = Presentation(presentation_stream(data))
 
@@ -687,8 +690,7 @@ def presentation(data, report, child=None):
             elif isinstance(shape, Picture):
                 try:
                     picture = shape.image
-                    stream = (metafile_elements(picture.ext, picture.blob, report) if picture.ext in {"wmf", "emf"}
-                              else image_elements(picture.blob, report, skip_solid_background=True, embedded=True))
+                    stream = picture_elements(picture.ext, picture.blob, report, skip_solid_background=True, embedded=True)
                     for el in stream:
                         el.pop("page", None)
                         yield dict(el, **meta)
@@ -702,6 +704,7 @@ def presentation(data, report, child=None):
                 extracted = False
                 if str(shape.ole_format.prog_id).startswith("MSGraph."):
                     try:
+                        from .graph import graph_table
                         yield {**graph_table(shape.ole_format.blob), **meta}
                         extracted = True
                     except (KeyError, ValueError, OSError, struct.error) as exc:
@@ -731,8 +734,7 @@ def presentation(data, report, child=None):
                     try:
                         picture = shape.part.related_part(rid)
                         ext = picture.partname.ext.lower()
-                        stream = (metafile_elements(ext, picture.blob, report) if ext in {"emf", "wmf"}
-                                  else image_elements(picture.blob, report, skip_solid_background=True))
+                        stream = picture_elements(ext, picture.blob, report, skip_solid_background=True)
                         for el in stream:
                             yield {**el, **meta, "part": "object_preview"}
                     except (KeyError, ValueError, OSError) as exc:

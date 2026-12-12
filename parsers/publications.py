@@ -2,13 +2,11 @@
 import re
 
 from defusedxml import ElementTree as ET
-from openpyxl.utils import get_column_letter, coordinate_to_tuple
 
 from .opc import member_path
 from .common import ParseError, archive, table
 from .textual import html_elements
 from .formatting import formatted, run
-from .visual import image_elements
 
 
 def epub(data, report):
@@ -131,6 +129,8 @@ def od_cell(paragraphs, styles, frame_text=None):
 
 
 def od_sheet(sheet, styles):
+    from openpyxl.utils import get_column_letter
+
     title = sheet.get(S + "name", "")
     row_number = 1
     for row in sheet.iter(S + "table-row"):
@@ -195,6 +195,7 @@ def chart_series(root, styles):
     sheet = root.find(".//" + S + "table")
     if plot is None or sheet is None:
         return
+    from openpyxl.utils import coordinate_to_tuple
     sheet_name = sheet.get(S + "name", "")
     cells = {coordinate_to_tuple(c["cell"]): c["value"] for row in od_sheet(sheet, styles)
              for c in row.get("cells", [])}
@@ -309,6 +310,7 @@ def opendocument(fmt, data, report):
                 try:
                     path = member_path("content.xml", href)
                     if path not in image_cache:
+                        from .visual import image_elements
                         image_cache[path] = list(image_elements(z.read(path), image_report(), embedded=True))
                     if image_cache[path]:
                         if all(e["type"] == "image" for e in image_cache[path]):
@@ -477,6 +479,7 @@ def opendocument(fmt, data, report):
                     if path not in image_cache:
                         if not path.lower().endswith((".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tif", ".tiff")):
                             raise ValueError("Unsupported picture type")
+                        from .visual import image_elements
                         image_cache[path] = list(image_elements(z.read(path), image_report(), skip_solid_background=True))
                     for el in image_cache[path]:
                         yield {**el, "image": path, **meta}

@@ -70,6 +70,8 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
                 for kind, fmt in [("text", "odt"), ("spreadsheet", "ods"), ("presentation", "odp")]:
                     types["application/vnd.oasis.opendocument." + kind] = fmt
                 if mime in types:
+                    if registry is not None:
+                        registry.resolve(types[mime])
                     if "META-INF/manifest.xml" in names and b"encryption-data" in z.read("META-INF/manifest.xml"):
                         raise ParseError("encrypted", "The OpenDocument package is encrypted.", types[mime])
                     return types[mime]

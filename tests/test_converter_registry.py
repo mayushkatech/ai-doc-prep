@@ -6,7 +6,7 @@ import unittest
 import zipfile
 from unittest.mock import Mock
 
-from converter import ParseError, ParserSpec, create_converter
+from converter import ParseError, ParserSpec, convert, create_converter
 
 
 def loader(label):
@@ -33,6 +33,33 @@ else:
     raise AssertionError('Expected missing PDF dependencies')
 """
         subprocess.run([sys.executable, "-S", "-c", script], check=True)
+
+    def test_native_csv_and_docx_leave_unrelated_libraries_unloaded(self):
+        script = """
+from pathlib import Path
+import sys
+from converter import create_converter
+csv = create_converter('csv').convert('a.csv', b'a,b\\n1,2')
+assert csv['elements'][0]['rows'][1] == ['1', '2']
+assert not {'bs4', 'lxml', 'markdown_it', 'striprtf'} & sys.modules.keys()
+doc = create_converter('docx').convert('example.docx', Path('web/samples/payment-terms.docx').read_bytes())
+assert doc['elements']
+assert not {'openpyxl', 'pptx', 'pdfplumber', 'PIL'} & sys.modules.keys()
+"""
+        subprocess.run([sys.executable, "-c", script], check=True)
+
+    def test_falsey_preview_preserves_legacy_call_behavior(self):
+        self.assertNotIn("document_html", convert("a.txt", b"x", preview=None))
+
+    def test_disabled_encrypted_opendocument(self):
+        out = io.BytesIO()
+        with zipfile.ZipFile(out, "w") as arc:
+            arc.writestr("mimetype", "application/vnd.oasis.opendocument.text")
+            arc.writestr("META-INF/manifest.xml", b"<encryption-data/>")
+        for fmt, expected in (("txt", "unsupported"), ("odt", "encrypted")):
+            with self.assertRaises(ParseError) as caught:
+                create_converter(fmt).convert("input", out.getvalue())
+            self.assertEqual(caught.exception.code, expected)
 
     def test_override_and_streaming(self):
         pdf = loader("unused")
