@@ -3,15 +3,18 @@ import re
 import struct
 import zipfile
 import zlib
+from functools import cache
 
 from defusedxml import ElementTree as ET
 
 from .common import ParseError, archive, table
+from .excel_charts import ChartData
 from .formatting import formatted, run
 from .opc import main_part, member_path, relationships
 from .word_format import FALSE, REVISIONS, TextBox, WordStyles, apply, attr, resolve_word_alternatives, revision_info
 
 OPTIONAL_PART_ERRORS = (KeyError, ValueError, OSError, ET.ParseError, zipfile.BadZipFile, zlib.error)
+WORKSHEET_ERRORS = OPTIONAL_PART_ERRORS + (IndexError,)
 
 
 def picture_elements(ext, data, report, **options):
@@ -371,7 +374,7 @@ def worksheet_comments(z, path, sheet):
                        **formatted(spreadsheet_runs(text, set()))}
 
 
-def worksheet_nodes(z, path, merges):
+def worksheet_nodes(z, path, merges=None):
     # A populated sheet can expand to hundreds of thousands of XML nodes.
     # Discard each row after the caller has consumed its cells.
     with z.open(path) as stream:
@@ -386,7 +389,9 @@ def worksheet_nodes(z, path, merges):
             if parents and tag(node) == "row" and tag(parents[-1]) == "sheetData":
                 yield node
                 parents[-1].remove(node)
-            elif parents and tag(node) == "mergeCell" and tag(parents[-1]) == "mergeCells":
+            elif merges is None and tag(node) == "sheetData":
+                return
+            elif parents and tag(node) == "mergeCell" and tag(parents[-1]) == "mergeCells" and merges is not None:
                 merges.append(node.attrib["ref"])
             elif parents and (tag(parents[-1]), tag(node)) in {
                     ("hyperlinks", "hyperlink"), ("dataValidations", "dataValidation"),
@@ -416,7 +421,103 @@ def sheet_feature(node, title, rels):
                    "formulas": [f.text or "" for f in rule.findall("{*}formula")]}
 
 
-def drawing_charts(z, path, drawing_rel, title, report):
+def local_parts(z, owner, kind):
+    """Follow local workbook relationships only. The main read reports damaged parts."""
+    try:
+        targets = relationships(z, owner)
+    except OPTIONAL_PART_ERRORS:
+        return
+    for rel in targets.values():
+        if rel.get("TargetMode") != "External" and rel.get("Type", "").endswith("/" + kind):
+            try:
+                yield member_path(owner, rel.attrib["Target"])
+            except (KeyError, ValueError):
+                continue
+
+
+def chart_cell(cell, shared, ref):
+    raw = cell.findtext("{*}v")
+    kind = cell.get("t", "n")
+    if not raw and cell.find("{*}f") is not None:
+        return "", f"uncached formula at {ref}"
+    if kind == "e":
+        return "", f"cell error at {ref}"
+    if kind == "s":
+        try:
+            index = int(raw or "-1")
+            if 0 <= index < len(shared):
+                return formatted(spreadsheet_runs(shared[index], set()))["text"], ""
+        except ValueError:
+            pass
+        return "", f"invalid shared string at {ref}"
+    if kind == "inlineStr":
+        string = cell.find("{*}is")
+        return (formatted(spreadsheet_runs(string, set()))["text"] if string is not None else ""), ""
+    if kind == "b" and raw:
+        return ("TRUE" if raw == "1" else "FALSE"), ""
+    return raw or "", ""
+
+
+def workbook_chart_data(z, sheets, book_rels, shared):
+    from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter
+
+    # Discover chart sources through relationship parts without expanding worksheets.
+    sources, owners = {}, []
+    for sheet in sheets:
+        rel = book_rels.get(attr(sheet, "id"))
+        title = sheet.get("name")
+        if not title or rel is None or rel.get("TargetMode") == "External":
+            continue
+        try:
+            path = member_path("xl/workbook.xml", rel.attrib["Target"])
+        except (KeyError, ValueError):
+            continue
+        owners.append((title, path))
+        if rel.get("Type", "").endswith("/worksheet"):
+            sources[title.casefold()] = path
+
+    data = ChartData(sources)
+    for title, path in owners:
+        seen = set()
+        for drawing in local_parts(z, path, "drawing"):
+            for part in local_parts(z, drawing, "chart"):
+                if part in seen:
+                    continue
+                seen.add(part)
+                try:
+                    data.collect(title, xml(z, part))
+                except OPTIONAL_PART_ERRORS:
+                    continue  # drawing_charts reports failures at the anchor.
+
+    # Read each requested worksheet once, retaining just the requested positions.
+    for title, requested in data.cells.items():
+        row_number = 0
+        last_row = max(requested)
+        try:
+            for row in worksheet_nodes(z, sources[title]):
+                if tag(row) != "row":
+                    continue
+                row_number = int(row.get("r", row_number + 1))
+                if row_number > last_row:
+                    break
+                if row_number not in requested:
+                    continue
+                columns = requested[row_number]
+                column = 0
+                for cell in row.findall("{*}c"):
+                    ref = cell.get("r")
+                    column = coordinate_to_tuple(ref)[1] if ref else column + 1
+                    if column in columns:
+                        ref = ref or f"{get_column_letter(column)}{row_number}"
+                        data.store(columns, column, *chart_cell(cell, shared, ref))
+                if row_number == last_row:
+                    break
+        except WORKSHEET_ERRORS as exc:
+            data.failures[title] = f"unreadable worksheet ({exc})"
+    return data
+
+
+def drawing_charts(z, path, drawing_rel, title, report, chart_data):
     from openpyxl.utils.cell import get_column_letter
 
     drawing = path
@@ -447,7 +548,7 @@ def drawing_charts(z, path, drawing_rel, title, report):
                 position = anchor.find("{*}pos")
                 if position is not None:
                     meta["anchor_position_emu"] = [int(position.attrib[k]) for k in ("x", "y")]
-                yield from chart_elements(xml(z, part), meta, report)
+                yield from chart_elements(xml(z, part), meta, report, chart_data)
             except OPTIONAL_PART_ERRORS as exc:
                 report.skip(f"Unreadable chart on sheet {title} ({part}): {exc}")
 
@@ -486,26 +587,32 @@ def workbook(data, report, *, large_workbook=False):
             if name.get("name"):
                 yield {"type": "defined_name", "text": name.get("name"), "name": name.get("name"),
                        "definition": name.text or "", **{key: name.get(key) for key in ("localSheetId", "hidden") if key in name.attrib}}
-        for sheet in book.findall("./{*}sheets/{*}sheet"):
+        sheets = book.findall("./{*}sheets/{*}sheet")
+
+        @cache
+        def chart_data():
+            # Ordinary and fully cached workbooks never perform the selective pass.
+            return workbook_chart_data(z, sheets, book_rels, shared)
+
+        for sheet in sheets:
             title = sheet.get("name")
             try:
                 relationship = book_rels[attr(sheet, "id")]
                 if relationship.get("TargetMode") == "External":
                     report.skip(f"Skipped external worksheet {title}.")
                     continue
-                target = relationship.attrib["Target"]
-                path = posixpath.normpath(posixpath.join("xl", target)).lstrip("/")
+                path = member_path("xl/workbook.xml", relationship.attrib["Target"])
                 if relationship.get("Type", "").endswith("/chartsheet"):
                     sheet_rels = relationships(z, path)
                     for drawing in xml(z, path).findall("{*}drawing"):
-                        yield from drawing_charts(z, path, sheet_rels.get(attr(drawing, "id")), title, report)
+                        yield from drawing_charts(z, path, sheet_rels.get(attr(drawing, "id")), title, report, chart_data)
                     continue
                 sheet_rels = relationships(z, path)
                 merges = []
                 row_number = 0
                 for row in worksheet_nodes(z, path, merges):
                     if tag(row) == "drawing":
-                        yield from drawing_charts(z, path, sheet_rels.get(attr(row, "id")), title, report)
+                        yield from drawing_charts(z, path, sheet_rels.get(attr(row, "id")), title, report, chart_data)
                         continue
                     if tag(row) != "row":
                         yield from sheet_feature(row, title, sheet_rels)
@@ -572,7 +679,7 @@ def workbook(data, report, *, large_workbook=False):
                 if merges:
                     yield {"type": "merged_ranges", "sheet": title, "ranges": merges, "text": ", ".join(merges)}
                 yield from worksheet_comments(z, path, title)
-            except (KeyError, IndexError, OSError, ValueError, ET.ParseError) as exc:
+            except WORKSHEET_ERRORS as exc:
                 report.skip(f"Stopped reading worksheet {title}: {exc}")
 
 
@@ -620,7 +727,14 @@ def slide_frame_runs(frame):
     return runs
 
 
-def chart_elements(root, meta, report):
+def chart_elements(root, meta, report, chart_data=None):
+    def lookup(index, axis, formula):
+        values, issue = chart_data().resolve(meta["sheet"], formula, axis)
+        if issue:
+            report.skip(f"Chart series {index} on sheet {meta['sheet']} ({meta['chart_path']}, {axis}): "
+                        f"{issue}. Kept the reference {formula[:120]}.")
+        return values
+
     for title in root.findall(".//{*}title"):
         text = "".join(t.text or "" for t in title.iterfind(".//{*}t"))
         if not text:
@@ -629,39 +743,53 @@ def chart_elements(root, meta, report):
             yield {"type": "paragraph", "text": text, "part": "chart_title", **meta}
     for index, series in enumerate(root.findall(".//{*}ser"), 1):
         name = series.findtext("./{*}tx/{*}v") or series.findtext("./{*}tx//{*}pt/{*}v") or ""
+        name_ref = series.findtext("./{*}tx/{*}strRef/{*}f")
+        if chart_data and not name and name_ref is not None and series.find("./{*}tx//{*}pt") is None:
+            name = lookup(index, "tx", name_ref).get(0, "")
+            if not name:
+                yield {"type": "chart_reference", "text": name_ref or "tx", "series": index, "axis": "tx", **meta}
         columns = []
+        references = {}
         for key, label in (("cat", "Category"), ("xVal", "X"), ("val", name or "Value"),
                            ("yVal", name or "Y"), ("bubbleSize", "Bubble size")):
             source = series.find("{*}" + key)
             if source is None:
                 continue
+            formula = source.findtext(".//{*}f")
+            if formula is not None and chart_data:
+                references[key] = formula
             levels = source.findall(".//{*}lvl")
             for level in reversed(levels or [source]):
                 values = {}
-                for point in level.findall(".//{*}pt"):
+                points = level.findall(".//{*}pt")
+                for point in points:
                     try:
                         point_index = int(point.get("idx", ""))
+                        if point_index < 0:
+                            raise ValueError("negative index")
                     except ValueError:
                         location = (f"sheet {meta['sheet']} ({meta['chart_path']})" if "sheet" in meta
                                     else f"slide {meta['slide']} ({meta['shape']})")
                         report.skip(f"Skipped an invalid point index in chart series {index} on {location} ({key}).")
                         continue
                     values[point_index] = point.findtext("{*}v", "")
-                columns.append((label, values))
-                if not values and source.find(".//{*}f") is not None:
-                    formula = source.findtext(".//{*}f")
+                if not values and formula is not None:
                     yield {"type": "chart_reference", "text": formula or key,
                            "series": index, "axis": key, **meta}
-                    location = f" on sheet {meta['sheet']}" if "sheet" in meta else ""
-                    report.skip(f"Chart series {index}{location} has no cached data for “{label}”. "
-                                "The export includes the cell reference.")
+                    if chart_data and not points and not levels:
+                        values = lookup(index, key, formula)
+                    else:
+                        location = f" on sheet {meta['sheet']}" if "sheet" in meta else ""
+                        report.skip(f"Chart series {index}{location} has no cached data for “{label}”. "
+                                    "The export includes the cell reference.")
+                columns.append((label, values))
         indices = sorted({i for _, values in columns for i in values})
         if columns:
             rows = [[label for label, _ in columns]]
             rows.extend([values.get(i, "") for _, values in columns] for i in indices)
-            name_ref = series.findtext("./{*}tx/{*}strRef/{*}f")
             yield table(rows, part="chart_series", series=index, series_name=name,
-                        point_indices=indices, **({"series_name_ref": name_ref} if name_ref else {}), **meta)
+                        point_indices=indices, **({"series_name_ref": name_ref} if name_ref else {}),
+                        **({"axis_references": references} if references else {}), **meta)
     if root.find(".//{*}ser") is None:
         plots = root.findall(".//{*}plotArea/*")
         for plot in plots:

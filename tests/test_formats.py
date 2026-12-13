@@ -310,13 +310,14 @@ class OfficeFormats(unittest.TestCase):
         sheet.add_chart(chart, "D2")
 
         doc = convert("accounts.xlsx", office_bytes(book), preview=False)
-        self.assertEqual(doc["status"], "partial")
+        self.assertEqual(doc["status"], "complete", doc["warnings"])
         chart_items = [e for e in doc["elements"] if e.get("cell") == "D2" and e["sheet"] == "Accounts"]
         title, categories, values, series = chart_items
         self.assertEqual(title["text"], "Projected revenue, excluding VAT")
         self.assertEqual((categories["axis"], categories["text"]), ("cat", "'Accounts'!$A$2:$A$3"))
         self.assertEqual((values["axis"], values["text"]), ("val", "'Accounts'!$B$2:$B$3"))
         self.assertEqual(series["series_name_ref"], "'Accounts'!B1")
+        self.assertEqual(series["rows"], [["Category", "Revenue"], ["January", "100"], ["February", "200"]])
 
     def test_word_table_keeps_omitted_grid_slots(self):
         ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
