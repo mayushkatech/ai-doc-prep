@@ -52,23 +52,58 @@ def apply(props, marks, style=False):
                 marks.add(value)
 
 
+def numbering_levels(numbering):
+    """Resolve level properties without changing definitions shared by other instances."""
+    def properties(level, keys):
+        return {local(p.tag): val(p) for p in level if local(p.tag) in keys}
+
+    abstracts = {}
+    for abstract in numbering.findall("{*}abstractNum"):
+        levels = {attr(lvl, "ilvl"): properties(lvl, {"numFmt", "pStyle", "start", "lvlRestart"})
+                  for lvl in abstract.findall("{*}lvl")}
+        abstracts[attr(abstract, "abstractNumId")] = levels
+    for instance in numbering.findall("{*}num"):
+        levels = abstracts.get(val(instance.find("{*}abstractNumId")), {}).copy()
+        for override in instance.findall("{*}lvlOverride"):
+            index = attr(override, "ilvl")
+            definition = override.find("{*}lvl")
+            if definition is not None:
+                # Word ignores start and lvlRestart inside a formatting override.
+                levels[index] = {**levels.get(index, {}), **properties(definition, {"numFmt", "pStyle"})}
+            start = override.find("{*}startOverride")
+            if start is not None and index in levels:
+                levels[index] = {**levels[index], "start": val(start)}
+        yield attr(instance, "numId"), levels
+
+
+def advance_list(counters, depth, definition):
+    ordered = definition.get("numFmt") not in {"bullet", "none"}
+    if ordered:
+        # Validate before mutating the story. Omitted w:start defaults to zero.
+        start = int(definition.get("start", 0))
+        restart = int(definition.get("lvlRestart", depth))
+        if not 0 <= start <= 2**31 - 1 or restart < 0:
+            raise ValueError("Invalid list numbering")
+
+    # lvlRestart is one-based. Word also restarts on higher ancestors.
+    # The default is the parent, while zero disables restarts.
+    for child, (_, threshold) in tuple(counters.items()):
+        if depth < threshold:
+            del counters[child]
+    if not ordered:
+        return None
+    ordinal = counters[depth][0] + 1 if depth in counters else start
+    counters[depth] = ordinal, min(restart, depth)
+    return ordinal
+
+
 class WordStyles:
     def __init__(self, root=None, numbering=None):
         self.drawing_runs = None
         self.styles = {}
         self.default_paragraph = ""
         self.defaults = set()
-        self.list_levels = {}
-        if numbering is not None:
-            abstracts = {attr(n, "abstractNumId"): {attr(lvl, "ilvl"): lvl for lvl in n.findall("{*}lvl")}
-                         for n in numbering.findall("{*}abstractNum")}
-            for instance in numbering.findall("{*}num"):
-                levels = abstracts.get(val(instance.find("{*}abstractNumId")), {}).copy()
-                for override in instance.findall("{*}lvlOverride"):
-                    definition = override.find("{*}lvl")
-                    if definition is not None:
-                        levels[attr(override, "ilvl")] = definition
-                self.list_levels[attr(instance, "numId")] = levels
+        self.list_levels = dict(numbering_levels(numbering)) if numbering is not None else {}
         if root is None:
             return
         apply(root.find("./{*}docDefaults/{*}rPrDefault/{*}rPr"), self.defaults)
@@ -91,7 +126,9 @@ class WordStyles:
         for key in reversed(chain):
             apply(self.styles[key].find("{*}rPr"), marks, style=True)
 
-    def list_properties(self, paragraph):
+    def list_properties(self, paragraph, counters=None):
+        if counters is None:
+            counters = {}
         key = val(paragraph.find("./{*}pPr/{*}pStyle"), self.default_paragraph)
         chain = self.style_chain(key)
         sources = [self.styles[k] for k in reversed(chain)] + [paragraph]
@@ -110,14 +147,19 @@ class WordStyles:
         # Numbering definitions may bind a paragraph style to a specific level.
         # A level set on the paragraph itself takes priority over that binding.
         if paragraph.find("./{*}pPr/{*}numPr/{*}ilvl") is None:
-            by_style = {val(definition.find("{*}pStyle")): idx for idx, definition in levels.items()}
+            by_style = {definition["pStyle"]: idx for idx, definition in levels.items() if "pStyle" in definition}
             level = next((by_style[k] for k in chain if k in by_style), "0" if level is None else level)
-        props = {"type": "list_item", "list_level": int(level)}
+        depth = int(level)
+        if not 0 <= depth <= 8:
+            raise ValueError("Invalid list level")
+        props = {"type": "list_item", "list_level": depth}
         if number is not None:
             props["list_id"] = number
         if level in levels:
-            fmt = val(levels[level].find("{*}numFmt"), "decimal")
-            props["list_kind"] = "ul" if fmt in {"bullet", "none"} else "ol"
+            ordinal = advance_list(counters.setdefault(number, {}), depth, levels[level])
+            props["list_kind"] = "ul" if ordinal is None else "ol"
+            if ordinal is not None:
+                props["list_ordinal"] = ordinal
         return props
 
     def paragraph(self, paragraph, revisions=(), links=None, active_comments=None):

@@ -68,35 +68,48 @@ def inline_html(runs):
 def html_blocks(elements):
     blocks = []
     lists = []
+    list_story = None
 
     def close_list():
-        _, tag = lists.pop()
+        _, tag, _ = lists.pop()
         blocks.append(f"</li></{tag}>")
 
     for e in elements:
         kind = e["type"]
+        ordinal = None
         if kind == "list_continuation":
             while lists and lists[-1][0] > e["list_level"]:
                 close_list()
         elif kind == "list_item":
             level = e.get("list_level", 0)
             tag = "ol" if e.get("list_kind") == "ol" else "ul"
-            while lists and lists[-1][0] > level:
+            if tag == "ol" and isinstance(e.get("list_ordinal"), int):
+                ordinal = int(e["list_ordinal"])
+            # Word can reuse the same list instance in unrelated stories.
+            instance = e.get("list_id") if "list_kind" in e else None
+            story = None
+            if instance is not None:
+                story = (e.get("source_path"), e.get("part"), e.get("note_id"), e.get("comment_id"))
+            while lists and (list_story != story or lists[-1][0] > level):
                 close_list()
+            list_story = story
             if lists and lists[-1][0] == level:
-                if lists[-1][1] == tag:
+                if lists[-1][1:] == (tag, instance):
                     blocks.append("</li>")
                 else:
                     close_list()
             if not lists or lists[-1][0] < level:
-                blocks.append(f"<{tag}>")
-                lists.append((level, tag))
+                start = f' start="{ordinal}"' if ordinal is not None else ""
+                blocks.append(f"<{tag}{start}>")
+                lists.append((level, tag, instance))
         else:
             while lists:
                 close_list()
         attrs = "".join(f' data-{key}="{escape(str(e[key]), quote=True)}"' for key in
                         ("id", "page", "sheet", "slide", "part", "row", "cell", "author",
                          "table_depth", "source_row", "source_column", "list_level") if key in e)
+        if ordinal is not None:
+            attrs += f' value="{ordinal}"'
         if e.get("source_path"):
             attrs += f' data-source-path="{escape(" / ".join(e["source_path"]), quote=True)}"'
         attrs += data_attrs(e, ("bbox", "ocr_confidence", "method", "note_id", "comment_id", "date",

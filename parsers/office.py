@@ -55,7 +55,7 @@ def omitted_grid_slots(row, side):
     return min(int(value), 16384) if value.isascii() and value.isdecimal() and len(value) <= 5 else 0
 
 
-def simple_word_table(n, part, styles, revisions, links, comments):
+def simple_word_table(n, part, styles, revisions, links, comments, list_properties):
     rows, spans, rich, headers = [], [], [], []
     for ri, row in enumerate(table_children(n, "tr"), 1):
         values = [""] * omitted_grid_slots(row, "Before")
@@ -65,6 +65,7 @@ def simple_word_table(n, part, styles, revisions, links, comments):
                 headers.append({"row": ri-1, "column": ci-1, "header": True})
             runs = []
             for index, p in enumerate(table_children(cell, "p")):
+                list_properties(p)  # Cell paragraphs still advance the surrounding story's counters.
                 if index:
                     runs.append(run("\n"))
                 runs.extend(styles.paragraph(p, revisions, links, comments))
@@ -82,7 +83,7 @@ def simple_word_table(n, part, styles, revisions, links, comments):
                     **({"cell_structure": headers} if headers else {}))
 
 
-def word_tables(root, part, styles, revisions, links, comments):
+def word_tables(root, part, styles, revisions, links, comments, list_properties):
     # A nested table occurs between ordinary paragraphs in its containing
     # cell. An explicit stack supports deeply nested, otherwise valid files.
     def cell_fragment(runs, row, ri, ci, spans, depth):
@@ -97,7 +98,7 @@ def word_tables(root, part, styles, revisions, links, comments):
         nested = any(True for row in table_children(node, "tr") for cell in table_children(row, "tc")
                      for _ in table_children(cell, "tbl"))
         if not nested:
-            for item in simple_word_table(node, part, styles, revisions, links, comments):
+            for item in simple_word_table(node, part, styles, revisions, links, comments, list_properties):
                 yield dict(item, table_depth=depth) if depth else item
             return
         for ri, row in enumerate(table_children(node, "tr"), 1):
@@ -109,6 +110,7 @@ def word_tables(root, part, styles, revisions, links, comments):
 
                 for block in table_children(cell, "p", "tbl"):
                     if tag(block) == "p":
+                        list_properties(block)
                         if runs:
                             runs.append(run("\n"))
                         runs.extend(styles.paragraph(block, revisions, links, comments))
@@ -131,13 +133,26 @@ def word_tables(root, part, styles, revisions, links, comments):
             stack.append(entries(item, len(stack)))
 
 
-def word_nodes(parent, part, report, styles, import_part=None, revisions=(), links=None, comments=None):
+def word_nodes(parent, part, report, styles, import_part=None, revisions=(), links=None, comments=None, counters=None):
     if comments is None:
         comments = {}
+    if counters is None:
+        counters = {}
+
+    def list_properties(paragraph):
+        try:
+            return styles.list_properties(paragraph, counters)
+        except ValueError:
+            name = attr(paragraph.find("./{*}pPr/{*}pStyle"), "val")
+            source = f" (style {name})" if name else ""
+            report.skip(f"Ignored invalid Word list level or numbering in {part}{source}. Kept the paragraph text.")
+            return {}
+
     for n in parent:
         kind = tag(n)
         if kind == "p":
             content = formatted(styles.paragraph(n, revisions, links, comments))
+            numbering = list_properties(n)
             if not content["text"]:
                 continue
             style = n.find("./{*}pPr/{*}pStyle")
@@ -147,26 +162,22 @@ def word_nodes(parent, part, report, styles, import_part=None, revisions=(), lin
             if heading or name.lower() == "title":
                 el.update(type="heading", level=int(heading[1]) if heading else 1)
             else:
-                try:
-                    el.update(styles.list_properties(n))
-                except ValueError:
-                    source = f" (style {name})" if name else ""
-                    report.skip(f"Ignored invalid Word list level in {part}{source}. Kept the paragraph text.")
+                el.update(numbering)
             for ref in ("footnote", "endnote", "comment"):
                 ids = [attr(r, "id") for r in n.findall(".//{*}" + ref + "Reference")]
                 if ids:
                     el[ref + "_ids"] = ids
             yield el
         elif kind == "tbl":
-            yield from word_tables(n, part, styles, revisions, links, comments)
+            yield from word_tables(n, part, styles, revisions, links, comments, list_properties)
         elif kind == "altChunk":
             if import_part:
                 yield from import_part(attr(n, "id"))
             else:
                 report.skip(f"Skipped an imported document in {part}.")
         elif kind in {"body", "sdt", "sdtContent", "customXml"} or kind in REVISIONS:
-            yield from word_nodes(n, part, report, styles, import_part,
-                                  (*revisions, revision_info(n)) if kind in REVISIONS else revisions, links, comments)
+            changes = (*revisions, revision_info(n)) if kind in REVISIONS else revisions
+            yield from word_nodes(n, part, report, styles, import_part, changes, links, comments, counters)
 
 
 def word(data, report, child):
