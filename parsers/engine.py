@@ -75,7 +75,9 @@ def iter_elements(name, data, report, budget=None, depth=0, *, registry=DEFAULT_
             raise
         report.skip(str(exc))
     except ModuleNotFoundError as exc:
-        profile = "requirements-pdf.txt for native PDF, or requirements.txt for full support" if fmt == "pdf" else "requirements.txt"
+        profile = "aidocprep[full] (requirements.txt in a checkout)"
+        if fmt == "pdf":
+            profile = f"aidocprep[pdf] (requirements-pdf.txt) for native PDF, or {profile} for full support"
         reason = f"Missing dependency {exc.name!r}. Install {profile}."
         if not emitted:
             raise ParseError("dependency", reason, fmt) from exc

@@ -5,13 +5,13 @@ import shutil
 import subprocess
 import unicodedata
 from functools import lru_cache
-from pathlib import Path
 
 from PIL import Image, ImageChops, ImageFilter
 
+from setup_ocr import DIRECTORY as MODEL_DIR
+
 from .common import ParseError
 
-MODEL_DIR = Path(__file__).resolve().parent.parent / ".runtime" / "tessdata"
 SCRIPTS = {"tam": ("\u0b80", "\u0bff"), "hin": ("\u0900", "\u097f")}
 REVIEW_THRESHOLD = 60
 
@@ -73,7 +73,10 @@ class LanguageReader:
 def choose_reader(image, recognize, report):
     langs, directory = language_data()
     if len(langs) < len(SCRIPTS):
-        warning = "Some OCR language models are unavailable. Run setup_ocr.py to enable English, Tamil and Hindi."
+        warning = (
+            "Some OCR language models are unavailable. Run python -m setup_ocr "
+            "(setup_ocr.py in a checkout) to enable English, Tamil and Hindi."
+        )
         if warning not in report.warnings:
             report.warnings.append(warning)
     if not langs or min(image.size) < 10:

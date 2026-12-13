@@ -76,7 +76,7 @@ def tika(fmt, data, report, child=None):
     from .textual import html_elements
 
     if not JAR.is_file() or not shutil.which("java"):
-        raise ParseError("dependency", "Install Java 17+ and run python setup_tika.py for this format.")
+        raise ParseError("dependency", "Install Java 17+ and run python -m setup_tika for this format.")
     with TemporaryDirectory() as tmp:
         path = Path(tmp) / ("input.bin" if "/" in fmt else "input." + fmt)
         path.write_bytes(data)
