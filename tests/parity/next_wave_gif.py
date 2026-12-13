@@ -3,9 +3,8 @@
 from io import BytesIO
 from struct import pack
 
-from PIL import Image, ImageDraw, ImageFont
-
 from fixtures import PairedCase
+from PIL import Image, ImageDraw, ImageFont
 
 
 def indexed(image, palette):

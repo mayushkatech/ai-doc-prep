@@ -3,16 +3,15 @@
 from io import BytesIO
 from zipfile import ZipFile
 
+from bs4 import BeautifulSoup
+from fixtures import Case, archive
+from interactions import build as interact
+from odf import draw, opendocument, presentation, table, text
+from pilot import stable_package
 from pptx import Presentation
 from pptx.chart.data import CategoryChartData
 from pptx.enum.chart import XL_CHART_TYPE
 from pptx.util import Inches
-from odf import draw, opendocument, presentation, table, text
-from bs4 import BeautifulSoup
-
-from fixtures import Case, archive
-from interactions import build as interact
-from pilot import stable_package
 
 
 def feature(group, units):
@@ -40,7 +39,7 @@ def feature(group, units):
 
 
 def bitmap(label=None):
-    from PIL import Image,ImageDraw,ImageFont
+    from PIL import Image, ImageDraw, ImageFont
     im=Image.new("RGB",(420,110), (220,235,247))
     if label:
         ImageDraw.Draw(im).text((8,10),label,fill="black",font=ImageFont.truetype("arial.ttf",42))
@@ -148,8 +147,9 @@ def build(key):
 
 
 def verify_slide_export(data, fmt, group, slides):
-    from lxml import etree
     from collections import Counter
+
+    from lxml import etree
     with ZipFile(BytesIO(data)) as package:
         paths = [p for p in package.namelist() if p.endswith(".xml") and
                  (p.endswith("content.xml") if fmt == "ODP" else

@@ -9,8 +9,8 @@ from pathlib import Path
 from struct import pack
 from unittest.mock import patch
 
-from openpyxl import Workbook
 from bs4 import BeautifulSoup
+from openpyxl import Workbook
 from PIL import Image, ImageDraw, ImageFont
 from pptx import Presentation
 from pptx.util import Inches
@@ -62,6 +62,17 @@ def body(result):
 
 
 class TextFormats(unittest.TestCase):
+    def test_text_and_csv_can_start_with_bmp_initials(self):
+        for filename in ("notes.txt", "upload", "misnamed.bmp"):
+            with self.subTest(filename=filename):
+                document = convert(filename, b"BMO project notes")
+                self.assertEqual(document["format"], "txt")
+                self.assertEqual(body(document), "BMO project notes")
+
+        document = convert("metrics.csv", b"BMI,Height\n24,170\n25,165\n")
+        self.assertEqual(document["format"], "csv")
+        self.assertEqual(document["elements"][0]["rows"], [["BMI", "Height"], ["24", "170"], ["25", "165"]])
+
     def test_notebook_joins_a_unicode_pair_split_across_saved_stream_fragments(self):
         cells = [{"cell_type": "code", "source": "saved_example", "execution_count": 1,
                   "outputs": [{"output_type": "stream", "name": "stdout", "text": ["Start \ud83d", "\ude0a done"]}]}]
@@ -92,7 +103,7 @@ class TextFormats(unittest.TestCase):
         self.assertNotIn("chunks", r)
 
     def test_csv_multiline_ragged_and_trailing_empty(self):
-        r = convert("quotes.csv", 'name;note;tax\nMia;"line 1\nline 2";\nBob;paid'.encode())
+        r = convert("quotes.csv", b'name;note;tax\nMia;"line 1\nline 2";\nBob;paid')
         self.assertEqual(r["elements"][0]["rows"][1], ["Mia", "line 1\nline 2", ""])
         self.assertEqual(r["status"], "complete")
         self.assertTrue(r["warnings"])
@@ -208,6 +219,106 @@ class TextFormats(unittest.TestCase):
 
 
 class OfficeFormats(unittest.TestCase):
+    def test_word_lists_inherit_numbering_from_paragraph_styles(self):
+        from docx import Document
+        from docx.enum.style import WD_STYLE_TYPE
+
+        word = Document()
+        style = word.styles.add_style("Action", WD_STYLE_TYPE.PARAGRAPH)
+        style.base_style = word.styles["List Number"]
+        word.add_paragraph("Prepare", style=style)
+        word.add_paragraph("Submit", style="List Number")
+        word.add_paragraph("Attachment", style="List Bullet")
+        cancelled = word.add_paragraph("Unnumbered", style=style)
+        cancelled._p.get_or_add_pPr().get_or_add_numPr().get_or_add_numId().val = 0
+        doc = convert("actions.docx", office_bytes(word))
+        self.assertEqual(doc["status"], "complete")
+        first, second, bullet, plain = doc["elements"]
+        self.assertEqual([(e["type"], e["list_kind"], e["list_level"]) for e in (first, second, bullet)],
+                         [("list_item", "ol", 0), ("list_item", "ol", 0), ("list_item", "ul", 0)])
+        self.assertEqual(first["list_id"], second["list_id"])
+        self.assertEqual(plain["type"], "paragraph")
+        self.assertEqual([item.text.strip() for item in BeautifulSoup(doc["document_html"], "html.parser").select("ol > li")],
+                         ["Prepare", "Submit"])
+
+    def test_word_nested_list_level_uses_style_binding_and_direct_overrides(self):
+        ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+        styles = f'''<w:styles {ns}><w:style w:type="paragraph" w:styleId="Substep"><w:pPr>
+          <w:numPr><w:numId w:val="4"/></w:numPr></w:pPr></w:style></w:styles>'''
+        numbering = f'''<w:numbering {ns}><w:abstractNum w:abstractNumId="2">
+          <w:lvl w:ilvl="0"><w:numFmt w:val="decimal"/></w:lvl>
+          <w:lvl w:ilvl="1"><w:pStyle w:val="Substep"/><w:numFmt w:val="decimal"/></w:lvl>
+          </w:abstractNum><w:num w:numId="4"><w:abstractNumId w:val="2"/>
+          <w:lvlOverride w:ilvl="1"><w:lvl w:ilvl="1"><w:pStyle w:val="Substep"/>
+          <w:numFmt w:val="bullet"/></w:lvl></w:lvlOverride></w:num></w:numbering>'''
+        document = f'''<w:document {ns}><w:body>
+          <w:p><w:pPr><w:pStyle w:val="Substep"/></w:pPr><w:r><w:t>Check details</w:t></w:r></w:p>
+          <w:p><w:pPr><w:pStyle w:val="Substep"/><w:numPr><w:ilvl w:val="0"/></w:numPr></w:pPr>
+          <w:r><w:t>Continue</w:t></w:r></w:p></w:body></w:document>'''
+        doc = convert("steps.docx", package({"word/document.xml": document, "word/numbering.xml": numbering,
+                                             "word/styles.xml": styles}), preview=False)
+        self.assertEqual([(e["list_kind"], e["list_level"]) for e in doc["elements"]], [("ul", 1), ("ol", 0)])
+
+    def test_worksheet_embedded_chart_keeps_anchor_titles_and_series(self):
+        import xlsxwriter
+
+        stream = io.BytesIO()
+        with xlsxwriter.Workbook(stream) as book:
+            sheet = book.add_worksheet("Accounts")
+            sheet.write_row("A1", ["Month", "Revenue"])
+            sheet.write_row("A2", ["January", 100])
+            sheet.write_row("A3", ["February", 200])
+            chart = book.add_chart({"type": "column"})
+            chart.set_title({"name": "Projected revenue, excluding VAT"})
+            chart.add_series({"name": "=Accounts!$B$1", "categories": "=Accounts!$A$2:$A$3",
+                              "values": "=Accounts!$B$2:$B$3"})
+            sheet.insert_chart("D2", chart)
+            book.add_worksheet("After chart").write("B1", "Final sheet")
+
+        data = stream.getvalue()
+        doc = convert("accounts.xlsx", data)
+        self.assertEqual(doc["status"], "complete")
+        title, series = [e for e in doc["elements"] if e.get("chart_path")]
+        self.assertEqual(title["text"], "Projected revenue, excluding VAT")
+        for element in (title, series):
+            self.assertEqual((element["sheet"], element["cell"]), ("Accounts", "D2"))
+            self.assertIn("end_cell", element)
+        self.assertEqual(series["rows"], [["Category", "Revenue"], ["January", "100"], ["February", "200"]])
+        self.assertEqual(doc["elements"][-1]["text"], "Final sheet")
+        self.assertIn('data-cell="D2"', doc["document_html"])
+
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            parts = {n: z.read(n) for n in z.namelist() if n != title["chart_path"]}
+        partial = convert("broken-chart.xlsx", package(parts), preview=False)
+        self.assertEqual(partial["status"], "partial")
+        self.assertTrue(any("Accounts" in warning and "chart" in warning for warning in partial["warnings"]))
+        self.assertEqual(partial["elements"][-1]["text"], "Final sheet")
+
+    def test_worksheet_embedded_chart_without_cached_values_keeps_references(self):
+        from openpyxl.chart import BarChart, Reference
+
+        book = Workbook()
+        sheet = book.active
+        sheet.title = "Accounts"
+        sheet.append(["Month", "Revenue"])
+        sheet.append(["January", 100])
+        sheet.append(["February", 200])
+        chart = BarChart()
+        chart.title = "Projected revenue, excluding VAT"
+        chart.add_data(Reference(sheet, min_col=2, min_row=1, max_row=3), titles_from_data=True)
+        chart.set_categories(Reference(sheet, min_col=1, min_row=2, max_row=3))
+        sheet.add_chart(chart, "D2")
+
+        doc = convert("accounts.xlsx", office_bytes(book), preview=False)
+        self.assertEqual(doc["status"], "complete", doc["warnings"])
+        chart_items = [e for e in doc["elements"] if e.get("cell") == "D2" and e["sheet"] == "Accounts"]
+        title, categories, values, series = chart_items
+        self.assertEqual(title["text"], "Projected revenue, excluding VAT")
+        self.assertEqual((categories["axis"], categories["text"]), ("cat", "'Accounts'!$A$2:$A$3"))
+        self.assertEqual((values["axis"], values["text"]), ("val", "'Accounts'!$B$2:$B$3"))
+        self.assertEqual(series["series_name_ref"], "'Accounts'!B1")
+        self.assertEqual(series["rows"], [["Category", "Revenue"], ["January", "100"], ["February", "200"]])
+
     def test_word_table_keeps_omitted_grid_slots(self):
         ns = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
         data = package({"word/document.xml": f'''<w:document {ns}><w:body><w:tbl>
@@ -231,7 +342,7 @@ class OfficeFormats(unittest.TestCase):
         placeholder = next(p for p in slide.placeholders if p.placeholder_format.type == PP_PLACEHOLDER.PICTURE)
         data = image_bytes("PNG")
         picture = placeholder.insert_picture(io.BytesIO(data))
-        with patch("parsers.office.image_elements", return_value=[{"type":"paragraph", "text":"Caption"}]) as read:
+        with patch("parsers.visual.image_elements", return_value=[{"type":"paragraph", "text":"Caption"}]) as read:
             result = convert("presentation.pptx", office_bytes(deck))
         self.assertEqual(result["status"], "complete")
         self.assertEqual([(e["text"],e["slide"],e["shape"]) for e in result["elements"]],
@@ -299,19 +410,20 @@ class OfficeFormats(unittest.TestCase):
         second = deck.slides.add_slide(deck.slide_layouts[6])
         second.shapes.add_table(1, 1, 0, 0, Inches(3), Inches(2)).table.cell(0, 0).text = "Cell"
         second.shapes.add_picture(io.BytesIO(image_bytes("PNG")), 0, 0)
-        with patch("parsers.visual.image_page", return_value=[{"type": "paragraph", "text": "Picture text"}]):
+        with patch("parsers.visual.read_scan", return_value=[{"type": "paragraph", "text": "Picture text"}]):
             r = convert("deck", office_bytes(deck))
         self.assertEqual([e["slide"] for e in r["elements"]], [1, 1, 2, 2])
         self.assertEqual(r["elements"][1]["type"], "speaker_notes")
         self.assertEqual(r["elements"][2]["rows"], [["Cell"]])
         self.assertEqual(r["elements"][-1]["method"], "ocr")
+        self.assertEqual(r["elements"][-1]["text"], "Picture text")
 
 
 class VisualFormats(unittest.TestCase):
     @unittest.skipUnless(shutil.which("tesseract"), "Tesseract required for animated scan extraction")
     def test_lossy_webp_restoration_frame_preserves_only_printed_pages(self):
         size = (720, 192)
-        font = ImageFont.truetype("arialbd.ttf", 43)
+        font = ImageFont.load_default(size=43)
 
         def printed(label, ink):
             page = Image.new("RGB", size, (251, 251, 251))
@@ -342,6 +454,12 @@ class VisualFormats(unittest.TestCase):
             response = convert("animation.png", data)
         self.assertEqual([(e["page"], e["text"]) for e in response["elements"]],
                          [(1, "(0, 128, 0)"), (2, "(0, 0, 255)")])
+
+    def test_bmp_with_nonzero_reserved_fields_is_detected_without_a_filename(self):
+        data = image_bytes("BMP")
+        with patch("parsers.visual.read_scan", return_value=[{"type": "paragraph", "text": "Read me"}]):
+            document = convert("upload", data[:6] + b"TEST" + data[10:])
+        self.assertEqual(document["format"], "bmp")
 
     def test_packed_bmp_alpha_is_composited_against_white(self):
         header = pack("<2sIHHI", b"BM", 74, 0, 0, 70)
@@ -394,7 +512,12 @@ class VisualFormats(unittest.TestCase):
 
     def test_pdf_uses_the_default_visibility_of_optional_text_layers(self):
         from pypdf import PdfWriter
-        from pypdf.generic import ArrayObject, DictionaryObject, NameObject, TextStringObject
+        from pypdf.generic import (
+            ArrayObject,
+            DictionaryObject,
+            NameObject,
+            TextStringObject,
+        )
 
         source = io.BytesIO()
         doc = canvas.Canvas(source, pagesize=(540, 640))
@@ -440,12 +563,14 @@ class VisualFormats(unittest.TestCase):
 
     def test_all_images_content_sniffing_and_multiframe(self):
         for fmt in ["PNG", "JPEG", "GIF", "BMP", "WEBP", "TIFF"]:
-            with self.subTest(fmt=fmt), patch("parsers.visual.image_page", return_value=[{"type": "paragraph", "text": "Read me"}]):
+            with self.subTest(fmt=fmt), patch("parsers.visual.read_scan", return_value=[{"type": "paragraph", "text": "Read me"}]):
                 r = convert("wrong.doc", image_bytes(fmt))
                 self.assertEqual(r["format"], fmt.lower())
                 self.assertEqual(r["elements"][0]["page"], 1)
-        with patch("parsers.visual.image_page", side_effect=[[{"type": "paragraph", "text": "One"}], []]):
+                self.assertEqual(body(r), "Read me")
+        with patch("parsers.visual.read_scan", side_effect=[[{"type": "paragraph", "text": "One"}], []]):
             r = convert("scan", image_bytes("TIFF", save_all=True, append_images=[scan("SECOND")]))
+        self.assertEqual(body(r), "One")
         self.assertEqual(r["status"], "partial")
         self.assertIn("frame 2", r["warnings"][0])
 
@@ -494,7 +619,7 @@ class VisualFormats(unittest.TestCase):
     def test_pdf_search_overlay_does_not_duplicate_the_same_printed_line(self):
         def draw(canvas):
             image = Image.new("L", (720, 192), 251)
-            font = ImageFont.truetype("arialbd.ttf", 43)
+            font = ImageFont.load_default(size=43)
             ImageDraw.Draw(image).text((46, 55), "STOCK POSTED", font=font, fill=19)
             canvas.drawImage(ImageReader(image), 40, 260, width=476, height=127)
             canvas.drawImage(ImageReader(image), 40, 110, width=476, height=127)
@@ -598,7 +723,7 @@ Action: delayed
         mail.get_payload()[1].add_related(image_bytes("PNG"), maintype="image", subtype="png", cid="<fig>")
         mail.add_attachment(b"Name,Qty\nBob,2", maintype="application", subtype="octet-stream", filename="items.csv")
         mail.add_attachment(b"MZ\x00", maintype="application", subtype="octet-stream", filename="unknown.exe")
-        with patch("parsers.visual.image_page", return_value=[{"type": "paragraph", "text": "Picture"}]):
+        with patch("parsers.visual.read_scan", return_value=[{"type": "paragraph", "text": "Picture"}]):
             r = convert("message.bin", mail.as_bytes())
         self.assertEqual(r["format"], "eml")
         self.assertEqual(r["status"], "partial")
@@ -716,8 +841,11 @@ class PublicationFormats(unittest.TestCase):
                          [("paragraph", "Panel"), ("caption", "Filed diagram"), ("paragraph", "Printed legend")])
 
 
-@unittest.skipUnless(JAR.exists() and shutil.which("java"), "Install the Apache Tika compatibility runtime")
+requires_tika = unittest.skipUnless(JAR.is_file() and shutil.which("java"), "Install the Apache Tika compatibility runtime")
+
+
 class CompatibilityFormats(unittest.TestCase):
+    @requires_tika
     def test_real_binary_office_and_outlook_documents(self):
         for name in ["testWORD.doc", "testPPT.ppt", "testEXCEL.xls", "testEXCEL.xlsb", "testMSG.msg"]:
             file = Path(__file__).parent / "fixtures/tika" / name
@@ -728,6 +856,7 @@ class CompatibilityFormats(unittest.TestCase):
                 self.assertEqual(r["parser"], "apache-tika")
                 self.assertGreater(len(body(r)), 10)
 
+    @requires_tika
     def test_binary_fallback_identifies_extensionless_wordperfect(self):
         file = Path(__file__).parent / "fixtures/tika/wordperfect.wpd"
         r = convert("upload", file.read_bytes())

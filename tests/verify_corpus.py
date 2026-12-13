@@ -8,9 +8,9 @@ import re
 import sys
 import time
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from email import policy
 from email.parser import BytesParser
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError
@@ -18,10 +18,10 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree as ET
 
-from PIL import Image
 from bs4 import BeautifulSoup
-from openpyxl import load_workbook
 from jsonschema import Draft202012Validator
+from openpyxl import load_workbook
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = json.loads((ROOT / "tests/corpus_sources.json").read_text())
@@ -318,7 +318,7 @@ def main():
                         assert "".join(r["text"] for r in cell["runs"]) == el["rows"][cell["row"]][cell["column"]]
             check(name, data, result, args.fetch)
             return name, None
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - report failures across the entire corpus.
             return name, f"{type(exc).__name__}: {exc}"
 
     failures = 0

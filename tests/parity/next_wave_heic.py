@@ -1,16 +1,15 @@
 """HEIF relationships, colour properties and source-labelled camera documents."""
 
+import subprocess
 from io import BytesIO
 from pathlib import Path
 from struct import pack, unpack_from
-import subprocess
 from tempfile import TemporaryDirectory
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
 import piexif
 import pillow_heif
-
 from fixtures import PairedCase
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 from visual_track_heic import atom, atoms, edit_container
 
 
@@ -116,7 +115,7 @@ def rotate_mirror(image, alternate):
 
 def additional(key,group,probe,alternate):
     from next_wave import specimen
-    from next_wave_visual import labels,render
+    from next_wave_visual import labels, render
 
     lines=labels(probe)
     size=(741,404)

@@ -3,9 +3,8 @@
 from io import BytesIO
 from struct import pack, unpack_from
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
-
 from fixtures import PairedCase
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 
 def nibbles(pixels):

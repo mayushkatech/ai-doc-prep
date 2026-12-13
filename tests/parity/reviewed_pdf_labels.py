@@ -1,12 +1,11 @@
 """Correct labels for frozen PDFs where rendering mode 3 persisted after an OCR overlay."""
 
+import json
 from dataclasses import replace
 from hashlib import sha256
-import json
 from pathlib import Path
 
 from fixtures import PairedCase
-
 
 # Independent PDFium renders at 144 dpi have no ink in the omitted bounds.
 # The same source commands paint the preceding line in mode 0 and put the

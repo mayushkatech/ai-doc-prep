@@ -1,13 +1,9 @@
 import io
 import json
 import re
-from itertools import islice
-
-import olefile
+from itertools import islice, pairwise
 
 from .common import ParseError, archive, decode, delimiter, extension
-from .legacy import identify_binary
-from .opc import main_part
 
 ALIASES = {"jpg": "jpeg", "tif": "tiff", "htm": "html", "xhtml": "html",
            "markdown": "md", "text": "txt", "log": "txt", "docm": "docx",
@@ -16,14 +12,75 @@ ALIASES = {"jpg": "jpeg", "tif": "tiff", "htm": "html", "xhtml": "html",
            "ndjson": "jsonl", "wpd": "application/vnd.wordperfect", "wp": "application/vnd.wordperfect"}
 
 SIGNATURES = [(b"\x89PNG\r\n\x1a\n", "png"), (b"\xff\xd8\xff", "jpeg"),
-              (b"GIF87a", "gif"), (b"GIF89a", "gif"), (b"BM", "bmp"),
+              (b"GIF87a", "gif"), (b"GIF89a", "gif"),
               (b"II*\0", "tiff"), (b"MM\0*", "tiff"),
               (b"II+\0\x08\0\0\0", "tiff"), (b"MM\0+\0\x08\0\0", "tiff")]
 
 LARGE_FORMAT_MESSAGE = "Inputs above 20 MB must be standalone PDF, XLSX or raster image files."
 
 
-def detect(name, data, *, large_workbook=False, large_input=False):
+def _has_mail_headers(sample: bytes, hint: str) -> bool:
+    # The email reader needs ASCII field names in the original bytes. Decoding
+    # first could route UTF-16 notes to a reader that cannot see their headers.
+    headers = sample.replace(b"\r\n", b"\n").replace(b"\r", b"\n").partition(b"\n\n")[0]
+    fields = re.findall(rb"^(From|To|Subject|Date|MIME-Version|Content-Type|Message-ID):",
+                        headers, re.MULTILINE | re.IGNORECASE)
+    if hint == "eml":
+        return bool(fields)
+    # Ordinary notes also have From and Subject headings. Require a contiguous
+    # header block with an address or a message-specific field before inferring mail.
+    names = {field.lower() for field in fields}
+    if len(names) < 2:
+        return False
+    if headers.startswith(b"From "):  # Unix envelope line, e.g. git format-patch
+        headers = headers.partition(b"\n")[2]
+    headers = re.sub(rb"\n[ \t]+", b" ", headers)
+    if not all(re.match(rb"[!-9;-~]+:", line) for line in headers.splitlines()):
+        return False
+    return bool(names & {b"message-id", b"mime-version", b"content-type"} or
+                re.search(rb"^(?:from|to|cc):.*\S@\S", headers, re.MULTILINE | re.IGNORECASE))
+
+
+def _has_pipe_table(sample: str) -> bool:
+    if "|" not in sample:
+        return False
+    for header, separator in pairwise(sample.splitlines()):
+        if "|" not in header or "|" not in separator:
+            continue
+        if header.startswith(("    ", "\t")) or separator.startswith(("    ", "\t")):
+            continue
+        if re.match(r"-[ \t]", separator.lstrip()):  # Markdown list marker
+            continue
+        alignment = separator.strip().removeprefix("|").removesuffix("|").split("|")
+        if not all(re.fullmatch(r":?-+:?", cell.strip()) for cell in alignment):
+            continue
+        # Escaped pipes belong to the header cell, not the column count.
+        title = header.strip().replace(r"\|", " ").removeprefix("|").removesuffix("|")
+        if title.strip() and title.count("|") + 1 == len(alignment):
+            return True
+    return False
+
+
+def _decode_text(data: bytes, hint: str) -> str | None:
+    try:
+        return decode(data, allow_vertical_tab=hint in {"csv", "tsv"})[0]
+    except (UnicodeError, ParseError):
+        return None
+
+
+def _wordperfect_42(data: bytes) -> bool:
+    # Headerless DOS files can be identified as text/plain by the generic
+    # detector. Require a complete leading settings record (same code at both
+    # ends) and paired bold controls around actual text, never a suffix alone.
+    settings = re.match(rb"(?s)(?:([\xc0\xcb]).{4}\1|([\xc2\xca]).\2|\xce..\xce)", data)
+    if not settings:
+        return False
+    body = data[settings.end():8192]
+    spans = re.finditer(rb"\x9d([^\x9c\x9d]+)\x9c", body)
+    return any(re.search(rb"[!-~]", span[1]) for span in spans)
+
+
+def detect(name, data, *, large_workbook=False, large_input=False, registry=None):
     ext = extension(name)
     hint = ALIASES.get(ext, ext)
     if re.match(rb"[\x00\t\r\n ]{0,64}%PDF-", data[:80]):
@@ -32,6 +89,19 @@ def detect(name, data, *, large_workbook=False, large_input=False):
     for magic, fmt in SIGNATURES:
         if data.startswith(magic):
             return fmt
+    if data.startswith(b"BM"):
+        # The BM prefix also occurs in ordinary text. Check the reserved words,
+        # or the DIB and pixel offset for producers that use the reserved fields.
+        if data[6:10] == b"\0" * 4:
+            return "bmp"
+        pixel_offset = int.from_bytes(data[10:14], "little")
+        dib_size = int.from_bytes(data[14:18], "little")
+        # A truncated bitmap may still declare a valid offset and DIB header.
+        size = len(data)
+        if size >= 18 and dib_size in {12, 40, 52, 56, 64, 108, 124}:
+            size = max(size, int.from_bytes(data[2:6], "little"))
+        if dib_size >= 12 and 14 + dib_size <= pixel_offset <= size:
+            return "bmp"
     if data[:80].removeprefix(b"\xef\xbb\xbf").lstrip(b" \t\r\n").startswith(b"{\\rtf"):
         return "rtf"
     if data.startswith(b"\xffWPC") and data[8:11] == b"\x01\x0a\x02":
@@ -58,6 +128,9 @@ def detect(name, data, *, large_workbook=False, large_input=False):
                 if part in names:
                     return fmt
             if "[Content_Types].xml" in names and "_rels/.rels" in names:
+                if registry is not None and not ({"zip", "docx", "xlsx", "pptx", "xlsb"} & registry.entries.keys()):
+                    raise ParseError("unsupported", "No package reader is enabled.")
+                from .opc import main_part
                 main = main_part(z, "")
                 if main in names and main.endswith(".xml"):
                     from defusedxml import ElementTree as ET
@@ -71,13 +144,18 @@ def detect(name, data, *, large_workbook=False, large_input=False):
                 for kind, fmt in [("text", "odt"), ("spreadsheet", "ods"), ("presentation", "odp")]:
                     types["application/vnd.oasis.opendocument." + kind] = fmt
                 if mime in types:
+                    if registry is not None:
+                        registry.resolve(types[mime])
                     if "META-INF/manifest.xml" in names and b"encryption-data" in z.read("META-INF/manifest.xml"):
                         raise ParseError("encrypted", "The OpenDocument package is encrypted.", types[mime])
                     return types[mime]
             if "[Content_Types].xml" in names and hint in {"docx", "xlsx", "xlsb", "pptx"}:
                 raise ParseError("damaged", "Office package is missing its main document part.", hint)
             return "zip"
-    if data.startswith(olefile.MAGIC):
+    if data.startswith(bytes.fromhex("d0cf11e0a1b11ae1")):
+        if registry is not None and not registry.ole_enabled:
+            raise ParseError("unsupported", "No OLE reader is enabled.")
+        import olefile
         with olefile.OleFileIO(io.BytesIO(data)) as document:
             streams = {p[0].lower() for p in document.listdir()}
             if "encryptedpackage" in streams or "encryptioninfo" in streams:
@@ -86,26 +164,39 @@ def detect(name, data, *, large_workbook=False, large_input=False):
                                 ("powerpoint document", "ppt"), ("__properties_version1.0", "msg")]:
                 if stream in streams:
                     return fmt
-        return identify_binary(data)
-    if data.startswith((b"MZ", b"\x7fELF", b"\x1f\x8b", b"Rar!", b"7z\xbc\xaf")):
+        return detect_binary(data, registry)
+    # MZ initials can begin a note. Reject bare and binary signatures before
+    # custom detectors or the legacy binary fallback can claim an executable.
+    text = None
+    unsupported = data.startswith((b"\x7fELF", b"\x1f\x8b", b"Rar!", b"7z\xbc\xaf"))
+    if data.startswith(b"MZ"):
+        text = _decode_text(data, hint)
+        unsupported = text is None or len(text.rstrip()) <= 2
+    if unsupported:
         raise ParseError("unsupported", "No document reader is registered for this binary format.")
-    try:
-        text, _ = decode(data, allow_vertical_tab=hint in {"csv", "tsv"})
-    except (UnicodeError, ParseError):
-        return identify_binary(data)
+    if registry is not None:
+        for fmt, matches in registry.detectors:
+            if matches(name, data):
+                return fmt
+    if text is None:
+        text = _decode_text(data, hint)
+    if text is None:
+        if _wordperfect_42(data):
+            return "application/vnd.wordperfect; version=4.2"
+        return detect_binary(data, registry)
     sample = text.lstrip()[:8192]
     if hint in {"org", "rst"}:
         return hint
     # README files often start with an HTML badge before their first heading.
-    markup = re.sub(r"\A(?:(?:<!--.*?-->|<\?(?!xml\b).*?\?>)\s*)+", "", sample, flags=re.I | re.S)
-    document_root = re.match(r"(?:<\?xml[^>]*>\s*)?(?:<!doctype\b|<html\b|<\?xml\b)", markup, re.I)
-    html_root = re.match(r"(?:<!doctype\s+html\b|<html\b)", markup, re.I)
+    markup = re.sub(r"\A(?:(?:<!--.*?-->|<\?(?!xml\b).*?\?>)\s*)+", "", sample, flags=re.IGNORECASE | re.DOTALL)
+    document_root = re.match(r"(?:<\?xml[^>]*>\s*)?(?:<!doctype\b|<html\b|<\?xml\b)", markup, re.IGNORECASE)
+    html_root = re.match(r"(?:<!doctype\s+html\b|<html\b)", markup, re.IGNORECASE)
     if hint == "xml" and sample.startswith("<") and not html_root:
         return "xml"
     if hint != "txt" and not document_root and sample.startswith("<") and (
             hint == "md" or re.search(r"(?m)^#{1,6}\s+\S", sample)):
         return "md"
-    if re.match(r"(?:<\?xml[^>]*>\s*)?(?:<!doctype\s+html|<(?:html|body|head|article|div|p|pre|h[1-6]|table)\b)", markup, re.I):
+    if re.match(r"(?:<\?xml[^>]*>\s*)?(?:<!doctype\s+html|<(?:html|body|head|article|div|p|pre|h[1-6]|table)\b)", markup, re.IGNORECASE):
         return "html"
     if re.match(r"<(?:\?xml\b|[A-Za-z_:][\w.:-]*[\s/>])", markup):
         return "xml" if hint != "html" else "html"
@@ -120,7 +211,7 @@ def detect(name, data, *, large_workbook=False, large_input=False):
     if hint == "jsonl":
         return "jsonl"
     if sample.startswith(("{", "[")):
-        lines = list(islice((s.strip() for s in io.StringIO(text) if s.strip()), 2))
+        lines = list(islice((s.strip() for s in io.StringIO(text, newline=None) if s.strip()), 2))
         if len(lines) == 2 and all(s.startswith(("{", "[")) for s in lines):
             try:
                 for line in lines:
@@ -139,9 +230,7 @@ def detect(name, data, *, large_workbook=False, large_input=False):
                     return "txt"
     if sample.startswith(("{", "[")) and (hint == "json" or re.match(r'[\[{]\s*(?:["{\[\d}\]\-]|true|false|null)', sample)):
         return "json"
-    headers = re.split(r"\r?\n\r?\n", sample, maxsplit=1)[0]
-    mail = re.findall(r"^(From|To|Subject|Date|MIME-Version|Content-Type|Message-ID):", headers, re.M | re.I)
-    if len(set(k.lower() for k in mail)) >= 2 or (hint == "eml" and mail):
+    if _has_mail_headers(data[:8192], hint):
         return "eml"
     if hint in {"csv", "tsv"}:
         return hint
@@ -150,6 +239,8 @@ def detect(name, data, *, large_workbook=False, large_input=False):
         return "md"
     if sample.startswith("#!") or hint in {"sh", "ps1", "py", "bash"}:
         return "txt"
+    if _has_pipe_table(text[:8192]):
+        return "md"
     if hint == "txt":
         paragraphs = text[:8192].splitlines()
         if any(not line.strip() for line in paragraphs[1:-1]) and (
@@ -167,3 +258,10 @@ def detect(name, data, *, large_workbook=False, large_input=False):
     if hint in {"eml", "json", "xml", "html"}:
         return hint
     return "txt"
+
+
+def detect_binary(data, registry):
+    if registry is not None and not registry.allow_tika_detection:
+        raise ParseError("unsupported", "No enabled detector recognizes this binary format.")
+    from .legacy import identify_binary
+    return identify_binary(data)

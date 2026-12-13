@@ -6,13 +6,11 @@ from email.message import EmailMessage
 from email.parser import BytesParser
 from functools import lru_cache
 
-from bs4 import BeautifulSoup
-
 from api_cases import FORMATS
+from bs4 import BeautifulSoup
 from next_wave import specimen
 from wave_405 import zip_bytes
 from wave_605 import check as check_intake
-
 
 FIRST, LAST = 805, 1004
 VARIANTS = 5
@@ -20,7 +18,7 @@ WORKFLOWS = ("canonical source", "renamed HTML export", "mail with a related bod
 BEFORE, AFTER = "Current packet manifest", "Signed transfer receipt"
 ALIASES = {"JPEG": "jpg", "TIFF": "tif", "HTML": "htm", "MD": "markdown", "TXT": "log",
            "JSONL": "ndjson", "WPD": "wp", "EML": "mhtml"}
-SIGNATURES = frozenset("BMP DOC DOCX EPUB GIF HEIC JPEG MSG ODP ODS ODT PDF PNG PPT PPTX RTF TIFF WEBP WPD XLS XLSB XLSX XML ZIP".split())
+SIGNATURES = frozenset(["BMP", "DOC", "DOCX", "EPUB", "GIF", "HEIC", "JPEG", "MSG", "ODP", "ODS", "ODT", "PDF", "PNG", "PPT", "PPTX", "RTF", "TIFF", "WEBP", "WPD", "XLS", "XLSB", "XLSX", "XML", "ZIP"])
 
 
 def planned():

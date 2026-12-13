@@ -1,0 +1,157 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / ${{ matrix.profile }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+        profile: [python, full]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Check workspace JavaScript
+        run: node --check web/workspace.js
+
+      - name: Create a clean Python environment
+        shell: python
+        run: |
+          import os
+          import venv
+          from pathlib import Path
+
+          env = Path(os.environ["RUNNER_TEMP"]) / "aidocprep-venv"
+          venv.create(env, with_pip=True)
+          with open(os.environ["GITHUB_PATH"], "a", encoding="utf-8") as paths:
+              print(env / ("Scripts" if os.name == "nt" else "bin"), file=paths)
+
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-test.txt
+      - name: Set up the offline test tokenizer
+        run: python -m aidocprep.tokenizer
+      - name: Install package build tools
+        if: matrix.profile == 'full'
+        run: python -m pip install build
+      - name: Check Python dependencies
+        run: python -m pip check
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: matrix.profile == 'full'
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install Linux readers and fonts
+        if: matrix.profile == 'full' && runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng fonts-noto-core libwpd-tools
+          command -v wpd2text
+      - name: Install Windows OCR
+        if: matrix.profile == 'full' && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install tesseract --version=5.5.0.20241111 -y --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Add-Content -Path $env:GITHUB_PATH -Value "$env:ProgramFiles\Tesseract-OCR"
+      - name: Supply Noto fonts when Windows lacks Nirmala UI
+        if: matrix.profile == 'full' && runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (Test-Path "$env:WINDIR\Fonts\Nirmala.ttc") { return }
+          $fonts = Join-Path $env:RUNNER_TEMP "noto"
+          New-Item -ItemType Directory -Force -Path $fonts | Out-Null
+          $base = "https://raw.githubusercontent.com/notofonts/noto-fonts/ffebf8c1ee449e544955a7e813c54f9b73848eac/hinted/ttf"
+          $hashes = @{
+            NotoSansTamil = "6532db33b8b264abe3a098a40619feb489b5ddf5ab1d2b46e72b51eeb548001b"
+            NotoSansDevanagari = "385e78e6359a9d88a0f243d53b1209d7548361ba2194e2b9ec779bcaa7e8949d"
+          }
+          foreach ($name in $hashes.Keys) {
+            $file = Join-Path $fonts "$name-Regular.ttf"
+            Invoke-WebRequest -Uri "$base/$name/$name-Regular.ttf" -OutFile $file
+            if ((Get-FileHash $file -Algorithm SHA256).Hash -ne $hashes[$name]) { throw "Checksum mismatch for $name" }
+          }
+          Add-Content -Path $env:GITHUB_ENV -Value "AIDOCPREP_TEST_FONTS=$fonts"
+      - name: Verify tools and install checksum-verified models and Tika
+        if: matrix.profile == 'full'
+        shell: bash
+        run: |
+          java -version
+          javac -version
+          tesseract --version
+          tesseract --list-langs | grep -x 'eng'
+          python setup_ocr.py
+          python setup_tika.py
+
+      - name: Build the SDK distributions
+        if: matrix.profile == 'full'
+        run: python -m build
+
+      - name: Run tests and check required coverage
+        shell: bash
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          set -eo pipefail
+          required=(
+            test_slide_order_tables_notes_and_picture_text
+            test_all_images_content_sniffing_and_multiframe
+            test_email_alternatives_inline_images_attachment_and_quotes
+          )
+          if [[ "$PROFILE" == python ]]; then
+            # Hosted runners include system Java. Restrict only the test process.
+            test_path=$(dirname "$(command -v python)")
+            PATH="$test_path" python -c 'import shutil; assert not any(map(shutil.which, ("java", "javac", "tesseract", "wpd2text")))'
+            unset PYTHONPATH
+          else
+            test_path=$PATH
+            export PYTHONPATH=tests
+            export AIDOCPREP_TEST_INSTALL=1
+            required+=(
+              test_real_binary_office_and_outlook_documents
+              test_mixed_language_image_and_pdf
+              test_independent_invoice_and_dispatch_documents
+              test_wheel_txt
+              test_source_distribution
+              test_wheel_pdf_without_ocr
+              test_wheel_full_docx_and_java
+              test_wheel_sources_and_notices
+              test_sdist_manifest
+              test_wheel_manifest
+              test_historical_ledger_checksums
+            )
+            if [[ "$RUNNER_OS" == Linux ]]; then
+              required+=(test_wordperfect_42_dos_formatting_and_disguised_extension)
+            fi
+          fi
+
+          log="$RUNNER_TEMP/unittest.log"
+          PATH="$test_path" python -m unittest discover -s tests -v 2>&1 | tee "$log"
+          for test in "${required[@]}"; do
+            if ! grep -Eq "^$test \(.*\) \.\.\. ok" "$log"; then
+              echo "Required test did not pass: $test" >&2
+              exit 1
+            fi
+          done

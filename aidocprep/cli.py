@@ -1,0 +1,204 @@
+"""Single-file command and shared conversion and publication helpers."""
+
+import argparse
+import os
+import stat
+import sys
+import tempfile
+from contextlib import contextmanager, redirect_stdout
+from pathlib import Path
+
+from converter import MAX_BYTES
+from parsers.formatting import html_parts
+
+from . import ParseError, create_converter, saved_elements, write_chunks, write_markdown
+from .tokenizer import _ENCODINGS
+
+SUFFIXES = {"json": ".json", "html": ".html", "md": ".md", "chunks": ".jsonl"}
+
+
+def _options(command):
+    command.add_argument("--format", choices=SUFFIXES, default="json")
+    command.add_argument("--ocr", choices=("auto", "off"), default="auto")
+    chunks = command.add_argument_group("chunk options")
+    chunks.add_argument("--limit", type=int, help="Maximum tokens per chunk (default 512).")
+    chunks.add_argument("--overlap", type=int, help="Maximum repeated tokens (default 64).")
+    chunks.add_argument("--tokenizer", choices=_ENCODINGS, help="Local vocabulary (default o200k_base).")
+
+
+def _arguments(argv):
+    parser = argparse.ArgumentParser(prog="aidocprep", allow_abbrev=False)
+    commands = parser.add_subparsers(dest="command", required=True)
+    convert = commands.add_parser("convert", help="Convert one document.", allow_abbrev=False)
+    convert.add_argument("input", type=Path, metavar="INPUT")
+    convert.add_argument("-o", "--output", default="-", help="New file, or - for stdout (default).")
+    _options(convert)
+    batch = commands.add_parser("batch", help="Convert a directory tree.", allow_abbrev=False)
+    batch.add_argument("input", type=Path, metavar="INPUT_DIR")
+    batch.add_argument("-o", "--output", required=True, metavar="OUTPUT_DIR")
+    batch.add_argument("--retry-failed", action="store_true", help="Retry failed or interrupted files.")
+    _options(batch)
+    args = parser.parse_args(argv)
+    if args.command == "batch" and args.output == "-":
+        parser.error("Batch conversion requires an output directory.")
+    if args.format == "chunks":
+        args.limit = 512 if args.limit is None else args.limit
+        args.overlap = 64 if args.overlap is None else args.overlap
+        args.tokenizer = args.tokenizer or "o200k_base"
+        if not 1 <= args.limit <= 1_000_000 or not 0 <= args.overlap < args.limit:
+            parser.error("Use 0 <= overlap < limit <= 1000000.")
+    elif any(value is not None for value in (args.limit, args.overlap, args.tokenizer)):
+        parser.error("--limit, --overlap and --tokenizer require --format chunks.")
+    return args
+
+
+def is_link(info):
+    """Treat Windows junctions and other reparse points as links, too."""
+    return stat.S_ISLNK(info.st_mode) or bool(
+        getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+    )
+
+
+def _check_name(path):
+    if os.name == "nt":
+        reserved = os.path.isreserved(path.name) if hasattr(os.path, "isreserved") else (
+            path.is_reserved() or ":" in path.name or path.name.endswith((" ", "."))
+        )
+        if reserved:
+            raise OSError(f"Reserved output name {path.name!r}.")
+
+
+def check_directory(path, *, create=False):
+    """Check each ancestor before creating or traversing the next one."""
+    path = path.absolute()
+    for parent in (*reversed(path.parents), path):
+        if parent.name not in ("", ".."):
+            _check_name(parent)
+        try:
+            info = parent.lstat()
+        except FileNotFoundError:
+            if not create:
+                raise
+            parent.mkdir()
+            info = parent.lstat()
+        if is_link(info) or not stat.S_ISDIR(info.st_mode):
+            raise OSError(f"Expected a directory without links or reparse points at {parent}.")
+    return info
+
+
+def _publish(staged, destination):
+    # Windows rename and POSIX link both atomically refuse an existing name.
+    if os.name == "nt":
+        os.rename(staged, destination)
+    else:
+        os.link(staged, destination)
+
+
+@contextmanager
+def new_file(destination, *, update_manifest=None):
+    """Commit closed, flushed bytes without replacing even a dangling link."""
+    destination = destination.absolute()
+    _check_name(destination)
+    directory = check_directory(destination.parent)
+    if update_manifest is None and os.path.lexists(destination):
+        raise FileExistsError(f"Output already exists at {destination}.")
+    stream = tempfile.NamedTemporaryFile(dir=destination.parent, prefix=".aidocprep-", delete=False)
+    staged = Path(stream.name)
+    identity = os.fstat(stream.fileno())
+    try:
+        with stream:
+            yield stream
+            stream.flush()
+            os.fsync(stream.fileno())
+        if (not os.path.samestat(directory, check_directory(destination.parent)) or
+                not os.path.samestat(identity, staged.lstat())):
+            raise OSError("Output directory or temporary file changed during conversion.")
+        if update_manifest is None:
+            _publish(staged, destination)
+        else:
+            update_manifest(staged, destination)
+    finally:
+        try:
+            if os.path.samestat(identity, staged.lstat()):
+                staged.unlink()
+        except FileNotFoundError:
+            pass
+
+
+def _read(source):
+    info = source.lstat()
+    if is_link(info) or not stat.S_ISREG(info.st_mode):
+        raise OSError(f"Expected a regular input file at {source}.")
+    if info.st_size > MAX_BYTES:
+        raise ParseError("limit", "Choose a file up to 256 MB.")
+    with source.open("rb") as stream:
+        if not os.path.samestat(info, os.fstat(stream.fileno())):
+            raise OSError("Input changed while opening the file.")
+        data = stream.read(info.st_size + 1)
+        if len(data) != info.st_size:
+            raise OSError("Input changed while reading the file.")
+        return data
+
+
+def _render(source, output, args):
+    reader = create_converter(ocr=args.ocr, preview=False)
+    if args.format == "json":
+        meta, _ = reader.write_document(source.name, _read(source), output)
+        return meta
+    with tempfile.TemporaryFile() as document:
+        meta, _ = reader.write_document(source.name, _read(source), document)
+        if args.format == "md":
+            write_markdown(document, meta, output)
+        elif args.format == "html":
+            for part in html_parts(meta["source"], saved_elements(document), meta["status"], meta["warnings"]):
+                output.write(part.encode("utf-8", "backslashreplace"))
+        else:
+            full = dict(meta, elements=list(saved_elements(document)))
+            write_chunks(full, output, limit=args.limit, overlap=args.overlap, tokenizer=args.tokenizer)
+    return meta
+
+
+def convert_one(source, destination, args, *, on_ready=None):
+    """Stage even stdout until the complete conversion has succeeded."""
+    if destination is not None:
+        with new_file(destination) as stream, redirect_stdout(sys.stderr):
+            meta = _render(source, stream, args)
+            if on_ready:
+                # Let the batch identify and hash the staged bytes before
+                # publication. A destination may already have a different owner.
+                stream.flush()
+                on_ready(meta, stream)
+            return meta
+    with tempfile.TemporaryFile() as stream:
+        with redirect_stdout(sys.stderr):
+            meta = _render(source, stream, args)
+        stream.seek(0)
+        while data := stream.read(64 * 1024):
+            if sys.stdout.buffer.write(data) != len(data):
+                raise OSError("Incomplete write to stdout.")
+        sys.stdout.buffer.flush()
+        return meta
+
+
+def failure(exc):
+    return f"{exc.code}: {exc}" if isinstance(exc, ParseError) else str(exc)
+
+
+def main(argv=None):
+    try:
+        args = _arguments(argv)
+        if args.command == "batch":
+            from .batch import run_batch
+            return run_batch(args)
+        destination = None if args.output == "-" else Path(args.output)
+        meta = convert_one(args.input, destination, args)
+        for warning in meta["warnings"]:
+            print(f"{meta['status']}: {warning}", file=sys.stderr)
+        return 3 if meta["status"] == "partial" else 0
+    except SystemExit as exc:
+        return exc.code
+    except KeyboardInterrupt:
+        print("Conversion interrupted.", file=sys.stderr)
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f"aidocprep: {failure(exc)}", file=sys.stderr)
+    return 1

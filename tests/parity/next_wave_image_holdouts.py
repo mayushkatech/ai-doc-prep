@@ -3,10 +3,9 @@
 from dataclasses import replace
 from io import BytesIO
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
-
 from fieldwork_track import fact
 from next_wave_scan_holdouts import printed
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 
 def gif_holdout(key):
@@ -68,7 +67,15 @@ def gif_holdout(key):
 
 def webp_holdout(key):
     from next_wave import specimen
-    from next_wave_webp import animation_frame, background, chunk, chunks, encode, extended, graphic
+    from next_wave_webp import (
+        animation_frame,
+        background,
+        chunk,
+        chunks,
+        encode,
+        extended,
+        graphic,
+    )
 
     number = int(key[-3:])
     size = (721,401)
@@ -120,7 +127,13 @@ def webp_holdout(key):
 def heic_holdout(key):
     import pillow_heif
     from next_wave import specimen
-    from next_wave_heic import add_motion_track, assets, encode, rotate_mirror, stored_extents
+    from next_wave_heic import (
+        add_motion_track,
+        assets,
+        encode,
+        rotate_mirror,
+        stored_extents,
+    )
 
     number = int(key[-3:])
     source = ['FORKLIFT LOG','SERVICE NO 027']
@@ -134,8 +147,8 @@ def heic_holdout(key):
     elif number==398:
         data = rotate_mirror(im,False)
     elif number==399:
-        from visual_track_heic import atom, edit_container
         import piexif
+        from visual_track_heic import atom, edit_container
 
         im = printed(['DEPARTURE LOG','DEPARTURE LOG','SECOND SIGNATURE'],size=size)
         source = ['DEPARTURE LOG','DEPARTURE LOG','SECOND SIGNATURE']

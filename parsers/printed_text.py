@@ -9,13 +9,14 @@ from PIL import Image, ImageChops, ImageFont
 @lru_cache(maxsize=128)
 def font_at(name, size):
     try:
+        if name is None:
+            return ImageFont.load_default(size=size)
         return ImageFont.truetype(name, size)
     except OSError:
         return None
 
 
-@lru_cache(maxsize=8192)
-def ink(name, size, text):
+def render_ink(name, size, text):
     font = font_at(name, size)
     if font is None or not text:
         return None
@@ -27,6 +28,11 @@ def ink(name, size, text):
     if box is None:
         return None
     return raster.crop(box), x+box[0], y+box[1]
+
+
+@lru_cache(maxsize=8192)
+def ink(name, size, text):
+    return render_ink(name, size, text)
 
 
 def signature(image):
@@ -57,6 +63,8 @@ def profile_runs(profile):
 def token_ink(mask, box):
     a,b,c,d = box
     clipped = max(0,round(a)-2), max(0,round(b)-2), min(mask.width,round(c)+2), min(mask.height,round(d)+2)
+    if clipped[0] >= clipped[2] or clipped[1] >= clipped[3]:
+        return None
     token = mask.crop(clipped)
     bounds = token.getbbox()
     if not bounds:
@@ -66,9 +74,11 @@ def token_ink(mask, box):
 
 
 FONTS = ("arial.ttf", "LiberationSans-Regular.ttf", "DejaVuSans.ttf", "segoeui.ttf")
+NUMERIC_FONTS = (*FONTS, "consola.ttf", "LiberationMono-Regular.ttf", "DejaVuSansMono.ttf", None)
 
 
 def identify(mask, tokens):
+    fonts = NUMERIC_FONTS if any(c.isdecimal() for t in tokens for c in t["text"]) else FONTS
     for token in sorted(tokens, key=lambda t: len(t["text"]), reverse=True):
         word = token["text"]
         if not (3 <= len(word) <= 32 and word.isalnum()):
@@ -77,7 +87,7 @@ def identify(mask, tokens):
         if not observed:
             continue
         shape, top = observed
-        for name in FONTS:
+        for name in fonts:
             reference = metric(name, 50, word)
             if not reference:
                 continue
@@ -119,10 +129,11 @@ def verified_word(mask, box, guessed, name, size, baseline):
         crop = part.getbbox()
         part = part.crop(crop)
         sample = part.width, part.height, signature(part)
-        def error(c):
-            return mismatch(sample,shapes[c]) + abs(box[1]+crop[1]-baseline-shapes[c][3])
-        letter = min(shapes,key=error)
-        if error(letter) > 5:
+        offset = box[1] + crop[1] - baseline
+        errors = ((mismatch(sample, shape) + abs(offset - shape[3]), char)
+                  for char, shape in shapes.items())
+        score, letter = min(errors, key=lambda match: match[0])
+        if score > 5:
             break
         letters.append(letter)
     else:
@@ -171,6 +182,8 @@ def verified_line(gray, box, tokens):
         region = mask.crop((a,0,b,mask.height)).getbbox()
         word_box = a,region[1],b,region[3]
         guess = "".join(t["text"] for t in local if a-1 <= (t["bbox"][0]+t["bbox"][2])/2 <= b+1)
+        if len(guess) > 64:
+            return None
         word = verified_word(mask,word_box,guess,name,size,baseline)
         if not word:
             return None
@@ -181,4 +194,27 @@ def verified_line(gray, box, tokens):
                 parts.append(" ")
         parts.append(word)
         previous = word,a
-    return "".join(parts) or None
+    result = "".join(parts)
+    original = " ".join(t["text"] for t in tokens)
+    if result != original and any(c.isdecimal() for c in result + original):
+        # A clipped or faint word can disappear from the binary mask.
+        if len(original) > 256 or not all(token_ink(mask, t["bbox"]) for t in local):
+            return None
+        # Fractional placement can make an isolated digit look like a letter.
+        # Require a better fit of the entire printed line, including punctuation.
+        stamp = mask.crop(mask.getbbox())
+
+        def errors(text):
+            # A whole line is used only once. Keep it out of the glyph cache.
+            sample = render_ink(name, size, text)
+            if not sample or sample[0].size != stamp.size:
+                return stamp.width * stamp.height
+            return ImageChops.difference(stamp, sample[0]).histogram()[255]
+
+        prior = errors(original)
+        if not prior:
+            return original
+        changed = errors(result)
+        if changed > .05 * stamp.histogram()[255] or changed >= prior:
+            return None
+    return result or None

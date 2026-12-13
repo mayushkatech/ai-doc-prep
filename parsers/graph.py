@@ -52,7 +52,7 @@ def graph_table(data):
 
 def ppt_objects(path, mode):
     proc = subprocess.run(helper_command("GraphObjects", "-Xmx384m", path, mode),
-                          capture_output=True, timeout=45)
+                          check=False, capture_output=True, timeout=45)
     if proc.returncode:
         raise ValueError("Legacy graph extraction needs a Java development kit with source launch support.")
     for line in proc.stdout.splitlines():

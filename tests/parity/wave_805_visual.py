@@ -2,12 +2,10 @@
 
 from io import BytesIO
 
+from fieldwork_track import fact
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen.canvas import Canvas
-
-from fieldwork_track import fact
-
 
 LABELS = ("STOCK POSTED", "RECEIPT CHECKED", "RELEASE SIGNED", "INVOICE CLOSED", "FREIGHT ENTERED")
 TAIL = "COUNTER COPY"

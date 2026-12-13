@@ -7,7 +7,6 @@ from lxml import etree
 from .common import ParseError, archive
 from .opc import relationships
 
-
 STRICT = "http://purl.oclc.org/ooxml/"
 TRANSITIONAL = "http://schemas.openxmlformats.org/"
 

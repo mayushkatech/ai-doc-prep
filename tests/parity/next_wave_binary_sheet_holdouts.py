@@ -5,7 +5,6 @@ from io import BytesIO
 from struct import pack, unpack_from
 from zipfile import ZipFile
 
-from fieldwork_track import fact
 from office_track_export import desktop_export
 from office_track_sheets import Grid
 
@@ -15,8 +14,8 @@ def biff8_holdout(key, number):
     import xlrd
     import xlwt
     from next_wave import specimen
-    from next_wave_legacy import xls
     from next_wave_biff import biff8
+    from next_wave_legacy import xls
     from office_track_sheets import xlsx
 
     if number==397:
@@ -86,13 +85,13 @@ def biff8_holdout(key, number):
 
 
 def biff12_holdout(key, number):
-    from openpyxl import load_workbook
-    from openpyxl.cell.rich_text import CellRichText, TextBlock
-    from openpyxl.cell.text import InlineFont
-    from legacy_grid_track import binary_records,varint
+    from legacy_grid_track import binary_records, varint
     from next_wave import specimen
     from next_wave_workflows import bundle
     from office_track_sheets import xlsx
+    from openpyxl import load_workbook
+    from openpyxl.cell.rich_text import CellRichText, TextBlock
+    from openpyxl.cell.text import InlineFont
     from pilot import stable_package
 
     grid = Grid()

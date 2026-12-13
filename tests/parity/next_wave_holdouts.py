@@ -6,7 +6,6 @@ from zipfile import ZIP_DEFLATED
 from fieldwork_track import fact
 from fixtures import archive
 
-
 # Each entry was authored as export bytes and expected cells as separate
 # literals. None goes through the development csv.writer recipes.
 TABLES = {
@@ -118,14 +117,14 @@ TEXT_EXPORTS = {
 }
 
 XML_EXPORTS = {
-    "XML-397": ('<catalog><tag xmlns:a="urn:show:hall" a:ref="West">Open</tag>'
-                '<tag xmlns:a="urn:show:stage" a:ref="East">Closed</tag></catalog>',
+    "XML-397": (('<catalog><tag xmlns:a="urn:show:hall" a:ref="West">Open</tag>'
+                '<tag xmlns:a="urn:show:stage" a:ref="East">Closed</tag></catalog>'),
                 [("Open", "/catalog[1]/tag[1]", {"attributes": {"{urn:show:hall}ref":"West"}}),
                  ("Closed", "/catalog[1]/tag[2]", {"attributes": {"{urn:show:stage}ref":"East"}})]),
     "XML-398": ('<closings xmlns:r="urn:reporting/receipts/close"><r:id a="7%2F">First closing</r:id></closings>',
                 [("First closing", "/closings[1]/{urn:reporting/receipts/close}id[1]", {"attributes":{"a":"7%2F"}})]),
-    "XML-399": ('<proof xml:space="preserve"><copy>  Signed  </copy><copy xml:space="default"><line>Signed</line>'
-                '</copy><copy>  Signed  </copy></proof>',
+    "XML-399": (('<proof xml:space="preserve"><copy>  Signed  </copy><copy xml:space="default"><line>Signed</line>'
+                '</copy><copy>  Signed  </copy></proof>'),
                 [("  Signed  ", "/proof[1]/copy[1]", {}), ("Signed", "/proof[1]/copy[2]/line[1]", {}),
                  ("  Signed  ", "/proof[1]/copy[3]", {})]),
     "XML-400": ('<batch><tariff band="A&#x9;B\nC">Shipping</tariff></batch>',
@@ -137,8 +136,8 @@ XML_EXPORTS = {
                  ("31", "/closeout[1]/ticket[1]", {})]),
     "XML-403": ('<daily>Received <?archival step=signed?>at noon<late>Retained</late></daily>',
                 [("Received at noon", "/daily[1]", {}), ("Retained", "/daily[1]/late[1]", {})]),
-    "XML-404": ('<root><caption><![CDATA[Text &amp;]]> &amp; <id>Workshop 38</id> after</caption>'
-                '<final>Signed</final></root>',
+    "XML-404": (('<root><caption><![CDATA[Text &amp;]]> &amp; <id>Workshop 38</id> after</caption>'
+                '<final>Signed</final></root>'),
                 [("Text &amp; & ", "/root[1]/caption[1]", {}), ("Workshop 38", "/root[1]/caption[1]/id[1]", {}),
                  (" after", "/root[1]/caption[1]", {"xml_content": "tail"}), ("Signed", "/root[1]/final[1]", {})]),
 }

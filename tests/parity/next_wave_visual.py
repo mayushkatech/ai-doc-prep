@@ -3,10 +3,9 @@
 from io import BytesIO
 from struct import pack
 
-from PIL import Image, ImageDraw, ImageFont
-
 from fieldwork_track import fact
 from fixtures import PairedCase
+from PIL import Image, ImageDraw, ImageFont
 
 
 def render(lines, *, dimensions=(740, 326), origin=33):
@@ -51,7 +50,6 @@ def gif87(image, alternate):
 
 def heic_grid(image, alternate):
     import pillow_heif
-
     from visual_track_heic import atoms, heic_scan
 
     if alternate:
@@ -158,7 +156,13 @@ def page_facts(lines, page=1, *, ocr=True):
 
 def tagged_pdf(key, probe, alternate):
     from pypdf import PdfReader, PdfWriter
-    from pypdf.generic import ArrayObject, BooleanObject, DictionaryObject, NameObject, NumberObject
+    from pypdf.generic import (
+        ArrayObject,
+        BooleanObject,
+        DictionaryObject,
+        NameObject,
+        NumberObject,
+    )
     from reportlab.pdfgen.canvas import Canvas
 
     lines = labels(probe)

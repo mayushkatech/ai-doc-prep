@@ -1,11 +1,10 @@
 """Corroborate a partly covered unit price with nearby print and receipt arithmetic."""
 
-from decimal import Decimal
 import re
+from decimal import Decimal
 
 from .pdf_ocr import line_groups
 from .photo_detail import bounds
-
 
 _ONE_ITEM = re.compile(r"1 ?[xX×]")
 _UNIT_PRICE = re.compile(r"[1-9][0-9]{2,7}")
@@ -40,7 +39,6 @@ def _glyph(crop, index, *, fragment=False):
 
 def _fit_right_edge(fragment, sample):
     import cv2
-    import numpy as np
     import numpy as np
 
     height, width = fragment.shape

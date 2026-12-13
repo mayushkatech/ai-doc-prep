@@ -1,17 +1,18 @@
 """Binary PowerPoint fixtures written with Apache POI HSLF."""
 import atexit
 import base64
-from dataclasses import replace
 import hashlib
 import os
-from pathlib import Path
 import subprocess
 import tempfile
+from dataclasses import replace
+from pathlib import Path
 
 from fixtures import Case, PairedCase
 from interactions import build as interact
 from literals import FIELDS
-from office_track_slides import feature, check as slide_checks
+from office_track_slides import check as slide_checks
+from office_track_slides import feature
 
 ROOT=Path(__file__).resolve().parents[2]
 WRITER=Path(__file__).with_name("BinaryDeck.java")
@@ -52,17 +53,17 @@ def encode(recipe):
         process=subprocess.Popen(["java","-Xmx512m","-Djava.awt.headless=true","-cp",str(folder)+os.pathsep+str(JAR),"BinaryDeck"],
                                  stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,encoding="utf-8")
         atexit.register(close)
-    tmp=tempfile.NamedTemporaryFile(dir=folder,delete=False,suffix=".ppt")
-    tmp.close()
+    with tempfile.NamedTemporaryFile(dir=folder, delete=False, suffix=".ppt") as tmp:
+        source = Path(tmp.name)
     try:
-        process.stdin.write(b64(tmp.name)+"\t"+b64(recipe)+"\n")
+        process.stdin.write(b64(str(source))+"\t"+b64(recipe)+"\n")
         process.stdin.flush()
         message=process.stdout.readline().strip()
         if message!="OK":raise RuntimeError("HSLF writer failed: "+message)
-        Path(tmp.name).replace(dest)
+        source.replace(dest)
         return dest.read_bytes()
     finally:
-        Path(tmp.name).unlink(missing_ok=True)
+        source.unlink(missing_ok=True)
 
 
 def item(kind,text,**fields):

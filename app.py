@@ -2,12 +2,14 @@ import argparse
 import json
 import mimetypes
 import os
-import shutil
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
+from contextlib import nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from itertools import chain
 from pathlib import Path
 from threading import BoundedSemaphore
 from urllib.parse import parse_qs, urlsplit
@@ -20,10 +22,30 @@ if __name__ == "__main__" and sys.prefix == sys.base_prefix:
 
 from converter import MAX_BYTES, ParseError, convert, saved_elements, write_document
 from parsers.formatting import document_html, html_parts
-
+from parsers.markdown_export import write_markdown
 
 STATIC = Path(__file__).parent / "web"
 SLOTS = BoundedSemaphore(2)
+
+
+def preview_excerpt(element):
+    """Return a bounded plain-text view when the first whole element cannot fit."""
+    def shorten(value, limit):
+        return value if len(value) <= limit else value[:limit - 1] + "…"
+
+    if element["type"] == "table":
+        rows = element["rows"]
+        shown = [[shorten(cell, 160) for cell in row[:10]] for row in rows[:10]]
+        unit = "row" if len(rows) == 1 else "rows"
+        note = f"Showing {len(shown):,} of {len(rows):,} {unit}."
+        if any(len(row) > 10 for row in rows[:10]):
+            note += " Showing up to 10 columns."
+        if any(len(cell) > 160 for row in rows[:10] for cell in row[:10]):
+            note += " Long cell values are shortened."
+        return {"id": element["id"], "type": "table", "rows": shown,
+                "row_count": len(rows), "note": note}
+    return {"id": element["id"], "type": "paragraph", "text": shorten(element["text"], 2000),
+            "note": "Showing a plain-text excerpt."}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -34,7 +56,12 @@ class Handler(BaseHTTPRequestHandler):
     def reply_headers(self, status, length, media):
         self.send_response(status)
         self.send_header("Content-Type", media)
-        self.send_header("Content-Length", str(length))
+        if length is None:
+            # Progressive HTTP/1.0 responses end when this connection closes.
+            self.close_connection = True
+            self.send_header("Connection", "close")
+        else:
+            self.send_header("Content-Length", str(length))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
@@ -42,45 +69,84 @@ class Handler(BaseHTTPRequestHandler):
     def as_json(self, status, data):
         self.reply(status, json.dumps(data, ensure_ascii=False).encode("utf-8", "backslashreplace"), "application/json")
 
-    def workspace(self, name, payload):
+    def workspace(self, name, payload, *, progressive=False, include_markdown=False):
         # Export files are Blobs in the browser. Only the preview enters the DOM.
-        with tempfile.TemporaryFile() as doc, tempfile.TemporaryFile() as html:
+        with (
+            tempfile.TemporaryFile() as doc,
+            tempfile.TemporaryFile() as html,
+            (tempfile.TemporaryFile() if include_markdown else nullcontext()) as markdown,
+        ):
             sample = []
             meta, count = write_document(name, payload, doc, preview_elements=sample)
             args = (meta["status"], meta["warnings"])
-            preview = document_html(meta["source"], sample, *args)
-            summary = dict(meta, elements=sample, element_count=count, document_html=preview)
             doc_size = doc.tell()
-            for part in html_parts(meta["source"], saved_elements(doc), *args):
-                html.write(part.encode("utf-8", "backslashreplace"))
-            boundary = secrets.token_hex(24)
-            def part_header(field, media):
-                return (f'--{boundary}\r\nContent-Disposition: form-data; name="{field}"; filename="{field}"\r\n'
-                        f'Content-Type: {media}\r\n\r\n').encode("ascii")
+            elements = saved_elements(doc)
+            summary = dict(meta, elements=sample, element_count=count)
+            preview = sample
+            if count and not sample:
+                first = next(elements)
+                excerpt = preview_excerpt(first)
+                summary["excerpt"] = excerpt
+                # Only complete canonical elements receive data-id in document_html.
+                preview = [{k: v for k, v in excerpt.items() if k != "id"}]
+                elements = chain((first,), elements)
+                del first
+            summary["document_html"] = document_html(meta["source"], preview, *args)
             summary_data = json.dumps(summary, ensure_ascii=True).encode("ascii")
-            parts = [(part_header("preview", "application/json"), summary_data, len(summary_data)),
-                     (part_header("document", "application/json"), doc, doc_size),
-                     (part_header("html", "text/html"), html, html.tell())]
+            boundary = secrets.token_hex(24)
+
+            def part_header(field, media, size=None):
+                length = f"Content-Length: {size}\r\n" if size is not None else ""
+                return (f'--{boundary}\r\nContent-Disposition: form-data; name="{field}"; filename="{field}"\r\n'
+                        f'Content-Type: {media}\r\n{length}\r\n').encode("ascii")
+
+            def render_exports():
+                for part in html_parts(meta["source"], elements, *args):
+                    html.write(part.encode("utf-8", "backslashreplace"))
+                if markdown is not None:
+                    write_markdown(doc, meta, markdown)
+
+            first_header = part_header("preview", "application/json", len(summary_data) if progressive else None)
+            exports = [(part_header("document", "application/json"), doc),
+                       (part_header("html", "text/html"), html)]
+            if markdown is not None:
+                exports.append((part_header("markdown", "text/markdown"), markdown))
             end = f'--{boundary}--\r\n'.encode("ascii")
-            length = sum(len(header) + size + 2 for header, _, size in parts) + len(end)
-            self.reply_headers(200, length, "multipart/form-data; boundary=" + boundary)
-            for header, body, _ in parts:
-                self.wfile.write(header)
-                if isinstance(body, bytes):
-                    self.wfile.write(body)
-                else:
+            length = None
+            if not progressive:
+                render_exports()
+                length = (len(first_header) + len(summary_data) + 2 + doc_size + html.tell() +
+                          (markdown.tell() if markdown is not None else 0) +
+                          sum(len(header) + 2 for header, _ in exports) + len(end))
+            try:
+                self.reply_headers(200, length, "multipart/form-data; boundary=" + boundary)
+                self.wfile.write(first_header)
+                self.wfile.write(summary_data)
+                self.wfile.write(b"\r\n")
+                if progressive:
+                    self.wfile.flush()
+                    render_exports()
+                for header, body in exports:
+                    self.wfile.write(header)
                     body.seek(0)
                     shutil.copyfileobj(body, self.wfile)
-                self.wfile.write(b"\r\n")
-            self.wfile.write(end)
+                    self.wfile.write(b"\r\n")
+                self.wfile.write(end)
+            except (OSError, ValueError):
+                # Headers have gone out. Leave the multipart body incomplete
+                # instead of appending a second HTTP response on failure.
+                self.close_connection = True
 
     def do_GET(self):
         path = urlsplit(self.path).path
         if path == "/schemas/folio-document-v1.json":
             path = "/schemas/aidocprep-document-v1.json"
-        if path not in {"/", "/style.css", "/workspace.js", "/samples/payment-terms.docx", "/schemas/aidocprep-document-v1.json"}:
+        if path not in {"/", "/style.css", "/workspace.js", "/samples/payment-terms.docx",
+                        "/schemas/aidocprep-document-v1.json", "/schemas/aidocprep-chunks-v1.json"}:
             return self.send_error(404)
         file = STATIC / ("index.html" if path == "/" else path[1:])
+        if not file.is_file():
+            return self.send_error(404)
         self.reply(200, file.read_bytes(), mimetypes.guess_type(file.name)[0] or "text/plain")
 
     def do_POST(self):
@@ -101,7 +167,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ParseError("damaged", "The upload ended before all bytes arrived.")
             name = query.get("name", [""])[0]
             if request.path == "/api/workspace":
-                return self.workspace(name, payload)
+                return self.workspace(name, payload, progressive=query.get("progressive") == ["1"],
+                                      include_markdown=query.get("include_markdown") == ["1"])
             if request.path == "/api/document":
                 with tempfile.TemporaryFile() as output:
                     write_document(name, payload, output)
@@ -126,7 +193,10 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Start the local document workspace.")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--container", action="store_true",
+                        help="Listen on container interfaces. Publish the port on host loopback only.")
     args = parser.parse_args()
-    with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
-        print(f"Document workspace: http://127.0.0.1:{args.port}", flush=True)
+    host = "0.0.0.0" if args.container else "127.0.0.1"
+    with ThreadingHTTPServer((host, args.port), Handler) as server:
+        print(f"Document workspace: http://{host}:{args.port}", flush=True)
         server.serve_forever()

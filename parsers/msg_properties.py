@@ -10,8 +10,8 @@ from tempfile import TemporaryDirectory
 
 import olefile
 
-from .textual import html_elements
 from .legacy_tools import helper_command
+from .textual import html_elements
 
 
 def outlook(data, child, report):

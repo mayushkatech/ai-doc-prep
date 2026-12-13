@@ -124,7 +124,7 @@ def build(key):
             elif n == 183:
                 doc.paragraph("Body 47")
                 ref=doc.story("Page 1")
-                typ,packet=doc.packets[-1]
+                typ,_packet=doc.packets[-1]
                 contents=encode("Page ")+function(0xda,4,flags=3)+b"1"+function(0xda,5,flags=3)+b"\xcc"
                 doc.packets[-1]=(typ,struct.pack("<HII",1,10,len(contents))+contents)
                 doc.body.extend(function(0xd6,2,b"\x03\x00",refs=(ref,)))

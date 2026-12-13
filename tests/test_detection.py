@@ -1,0 +1,159 @@
+import io
+import shutil
+import unittest
+import zipfile
+from unittest.mock import patch
+
+from PIL import Image
+
+from converter import ParseError, create_converter
+from parsers.detect import detect
+
+
+def package(**files):
+    output = io.BytesIO()
+    with zipfile.ZipFile(output, "w") as archive:
+        for name, data in files.items():
+            archive.writestr(name, data)
+    return output.getvalue()
+
+
+def bitmap():
+    image = Image.new("RGB", (2, 1), "white")
+    image.putpixel((0, 0), (0, 0, 0))
+    output = io.BytesIO()
+    image.save(output, "BMP")
+    return output.getvalue()
+
+
+class DetectionTests(unittest.TestCase):
+    def setUp(self):
+        self.reader = create_converter(ocr="off")
+
+    def test_headerless_wordperfect_needs_settings_and_formatted_text(self):
+        settings = bytes.fromhex("c20ac2ca4aca")
+        body = b"\x9dCapital account\x9c P-0004\nDebit 21.07\n"
+        for prefix in (settings, bytes.fromhex("c00549094ac0"), bytes.fromhex("cb0a01f601cb")):
+            self.assertEqual(detect("unknown", prefix + body), "application/vnd.wordperfect; version=4.2")
+        self.assertEqual(detect("note.wpd", b"Ordinary text"), "txt")
+        with patch("parsers.detect.detect_binary", return_value="other"):
+            for data in (settings + body.replace(b"\x9c", b""), body, b"\xc2\x01\xcb" + body):
+                self.assertNotEqual(detect("receipt.wpd", data), "application/vnd.wordperfect; version=4.2")
+        with patch("parsers.legacy.shutil.which", return_value=None), self.assertRaises(ParseError) as raised:
+            self.reader.convert("unknown", settings + body)
+        self.assertEqual(raised.exception.code, "dependency")
+        with self.assertRaises(ParseError) as raised:
+            create_converter("txt").convert("note.txt", settings + body)
+        self.assertEqual(raised.exception.code, "unsupported")
+
+    @unittest.skipUnless(shutil.which("wpd2text"), "Requires libwpd")
+    def test_headerless_wordperfect_keeps_visible_text_without_formatting_bytes(self):
+        data = bytes.fromhex("c20ac2ca4aca") + b"\x9dCapital account\x9c P-0004\nDebit 21.07\n"
+        doc = self.reader.convert("receipt.wpd", data)
+        self.assertEqual((doc["status"], doc["parser"]), ("complete", "libwpd"))
+        words = " ".join(el["text"] for el in doc["elements"]).split()
+        self.assertEqual(words, "Capital account P-0004 Debit 21.07".split())
+
+    def test_initials_in_text_and_delimited_data(self):
+        for encoding in ("utf-8", "cp1252", "utf-16", "utf-16-le", "utf-16-be"):
+            with self.subTest(encoding=encoding):
+                note = "MZ café rates changed."
+                doc = self.reader.convert("memo", note.encode(encoding))
+                self.assertEqual((doc["format"], doc["status"], doc["warnings"]), ("txt", "complete", []))
+                self.assertEqual(doc["elements"][0]["text"], note)
+
+                source = "BM id,net\n001,-9.50\n002,1.05"
+                doc = self.reader.convert("inventory.bmp", source.encode(encoding))
+                self.assertEqual((doc["format"], doc["status"]), ("csv", "complete"))
+                self.assertEqual(doc["warnings"], ["Detected CSV content in a file named .bmp."])
+                self.assertEqual(doc["elements"][0]["rows"], [["BM id", "net"], ["001", "-9.50"], ["002", "1.05"]])
+
+    def test_renamed_and_truncated_bitmaps(self):
+        bmp = bitmap()
+        for data in (bmp, bmp[:6] + b"TEST" + bmp[10:]):
+            with self.subTest(reserved=data[6:10]):
+                doc = self.reader.convert("report.csv", data)
+                self.assertEqual(doc["format"], "bmp")
+                self.assertIn("Detected BMP content in a file named .csv.", doc["warnings"])
+                self.assertEqual(doc["elements"][0]["pixel_size"], [2, 1])
+                with self.assertRaises(ParseError) as caught:
+                    self.reader.convert("report", data[:18])
+                self.assertEqual((caught.exception.code, caught.exception.fmt), ("damaged", "bmp"))
+
+    def test_binary_inputs_never_fall_back_to_text(self):
+        for data, code in ((b"MZ", "unsupported"), (b"MZ\x90", "unsupported"),
+                           (b"MZ\0", "unsupported"), (b"MZ\x90\0" + bytes(128), "unsupported"),
+                           (b"PK\x03\x04", "damaged"), (b"%PDF-1.5", "damaged"),
+                           (b"\x89PNG\r\n\x1a\n", "damaged")):
+            with self.subTest(prefix=data[:8]), self.assertRaises(ParseError) as caught:
+                self.reader.convert("note.txt", data)
+            self.assertEqual(caught.exception.code, code)
+
+    def test_plain_headings_and_renamed_message(self):
+        for name in ("notes.txt", "notes"):
+            for separator in ("\n", "\n\n"):
+                with self.subTest(name=name, separator=separator):
+                    memo = "From: Inventory\nSubject: Backlog" + separator + "Pending review"
+                    doc = self.reader.convert(name, memo.encode())
+                    self.assertEqual((doc["format"], doc["status"], doc["warnings"]), ("txt", "complete", []))
+                    self.assertEqual("\n\n".join(e["text"] for e in doc["elements"]), memo)
+
+        message = b"From: stock@example.org\r\nSubject: Inventory\r\n backlog\r\n\r\nPending review"
+        doc = self.reader.convert("notes.txt", message)
+        self.assertEqual((doc["format"], doc["status"]), ("eml", "complete"))
+        self.assertEqual(doc["warnings"], ["Detected EML content in a file named .txt."])
+        self.assertEqual(doc["elements"][0]["headers"]["Subject"], "Inventory backlog")
+        self.assertEqual(doc["elements"][1]["text"], "Pending review")
+
+        for encoding in ("utf-16", "utf-16-le", "utf-16-be"):
+            with self.subTest(encoding=encoding):
+                note = message.decode().encode(encoding)
+                doc = self.reader.convert("notes", note)
+                self.assertEqual((doc["format"], doc["status"]), ("txt", "complete"))
+                self.assertEqual("\r\n\r\n".join(e["text"] for e in doc["elements"]), message.decode())
+
+    def test_markdown_alignment_row_distinguishes_pipe_tables(self):
+        for data in (b"| Item | Refund |\n|---|---:|\n| A10 | 40 |",
+                     b"Item | Refund\n:--- | :---:\nA10 | 40"):
+            with self.subTest(data=data):
+                doc = self.reader.convert("upload", data)
+                self.assertEqual((doc["format"], doc["status"], doc["warnings"]), ("md", "complete", []))
+                self.assertEqual(doc["elements"][0]["rows"], [["Item", "Refund"], ["A10", "40"]])
+
+        for name, row in (("upload", "A10|40"), ("upload", "---|40"), ("upload", "- | -"), ("data.csv", "---|---:")):
+            with self.subTest(name=name, row=row):
+                doc = self.reader.convert(name, f"Item|Refund\n{row}".encode())
+                self.assertEqual(doc["format"], "csv")
+                self.assertEqual(doc["elements"][0]["rows"], [["Item", "Refund"], row.split("|")])
+
+    def test_json_lines_preserve_records_and_line_numbers(self):
+        for newline in ("\n", "\r\n", "\r"):
+            with self.subTest(newline=newline):
+                records = ['{"id":"001","net":-1.40}', '{"id":"002","net":1.04}']
+                doc = self.reader.convert("upload", (newline * 2).join(records).encode())
+                self.assertEqual((doc["format"], doc["status"], doc["warnings"]), ("jsonl", "complete", []))
+                self.assertEqual([(e["line"], e["text"]) for e in doc["elements"]],
+                                 [(1, records[0]), (3, records[1])])
+
+    def test_disabled_formats_cannot_be_read_as_plain_text(self):
+        reader = create_converter("txt")
+        for fmt, data in (("bmp", bitmap()), ("csv", b"BM item,count\nA,1"),
+                          ("md", b"Item|Cost\n---|---\nA|1"), ("jsonl", b'{"x":1}\n{"x":2}')):
+            with self.subTest(fmt=fmt), self.assertRaises(ParseError) as caught:
+                reader.convert("notes.txt", data)
+            self.assertEqual((caught.exception.code, caught.exception.fmt), ("unsupported", fmt))
+
+    def test_zip_children_retain_formats_paths_and_limits(self):
+        nested = package(memo="MZ beyond the depth limit")
+        for _ in range(3):
+            nested = package(child=nested)
+        data = package(**{"data.bmp": "BM id,count\nA,1", "deep": nested,
+                          "disabled": bitmap(), "memo": "MZ notes"})
+        doc = create_converter(["zip", "txt", "csv"]).convert("batch", data)
+        self.assertEqual((doc["format"], doc["status"]), ("zip", "partial"))
+        self.assertEqual([(e["id"], e["source_path"], e["source_format"], e["text"]) for e in doc["elements"]],
+                         [("e1", ["data.bmp"], "csv", "BM id | count\nA | 1"),
+                          ("e2", ["memo"], "txt", "MZ notes")])
+        self.assertIn("data.bmp: Detected CSV content in a file named .bmp.", doc["warnings"])
+        self.assertTrue(any("disabled (unsupported)" in w for w in doc["warnings"]))
+        self.assertTrue(any("memo (limit)" in w for w in doc["warnings"]))

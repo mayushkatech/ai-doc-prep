@@ -3,9 +3,8 @@
 from io import BytesIO
 from struct import pack, unpack_from
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
-
 from fixtures import PairedCase
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 
 def chunks(data):
@@ -53,9 +52,9 @@ def background(size,*frames,color=(255,255,255,0)):
 
 
 def native(key,group,probe,alternate):
-    from next_wave import specimen
-    from next_wave_visual import labels,render
     import numpy as np
+    from next_wave import specimen
+    from next_wave_visual import labels, render
 
     lines=labels(probe)
     size=(741 if group==10 else 740,390)

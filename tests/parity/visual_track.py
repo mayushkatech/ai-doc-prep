@@ -1,16 +1,23 @@
 """Pixel-authored visual fixtures with expected transcripts and source positions."""
 
-from io import BytesIO
 import re
 import unicodedata
-
-from PIL import Image, ImageDraw, ImageFont, ImageOps
-from reportlab.lib.utils import ImageReader
-from reportlab.pdfgen.canvas import Canvas
+from functools import partial
+from io import BytesIO
 
 from fixtures import Case, PairedCase
 from interactions import build as interactions
-from visual_track_codecs import bmp_scan, jpeg_scan, png_scan, tiff_scan, gif_scan, webp_scan
+from PIL import Image, ImageDraw, ImageFont, ImageOps
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen.canvas import Canvas
+from visual_track_codecs import (
+    bmp_scan,
+    gif_scan,
+    jpeg_scan,
+    png_scan,
+    tiff_scan,
+    webp_scan,
+)
 from visual_track_heic import heic_scan
 
 FORMATS = ("BMP", "GIF", "HEIC", "JPEG", "PDF", "PNG", "TIFF", "WEBP")
@@ -109,9 +116,10 @@ def build(key):
 
 def submit_without_heic(case):
     """Simulate a missing optional package in a one-shot HTTP server isolated from all other requests."""
-    from pathlib import Path
     import subprocess
     import sys
+    from pathlib import Path
+
     from run import submit
     root=Path(__file__).resolve().parents[2]
     script="""import sys
@@ -203,7 +211,7 @@ def native(key):
     if fmt=="TIFF" and group==3:
         ends={}
         for label,big in [("little-endian",False),("big-endian",True)]:
-            item=interactions(key,lambda units,alternate=False: make(units,alternate,big))
+            item=interactions(key,partial(make, big_endian=big))
             if isinstance(item,PairedCase):
                 ends.update({label+"-"+name:part for name,part in item.specimens.items()})
             else: ends[label]=item

@@ -130,11 +130,10 @@ def zip_case(key, group, probe, *, alternate=False, marker="Workshop A47"):
                 assert unpack_from("<II", data, header + 18) == (0xffffffff, 0xffffffff)
                 extra = header + 30 + unpack_from("<H", data, header + 26)[0]
                 assert unpack_from("<H", data, extra)[0] == 1
-        if group == 1:
-            # Python releases without Unicode Path support keep the primary
-            # directory filename. Qualify the actual supported path policy.
-            if selected not in inspected.namelist():
-                next(label for label in facts if label["fields"]["source_path"] == [selected])["fields"]["source_path"] = [name]
+        # Some Python versions keep the primary ZIP filename instead of its Unicode alias.
+        if group == 1 and selected not in inspected.namelist():
+            entry = next(label for label in facts if label["fields"]["source_path"] == [selected])
+            entry["fields"]["source_path"] = [name]
     case = specimen(key, data, "ZIP checklist case group " + str(group + 1), "Python ZIP writer with verified directory",
                     facts=facts, warnings=warnings)
     return replace(case, status="partial" if group in {7, 9} else "complete")

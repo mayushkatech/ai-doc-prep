@@ -1,32 +1,21 @@
-import io
 import hashlib
+import io
 import shutil
 import subprocess
 import tempfile
 import zlib
 from contextlib import contextmanager
-from itertools import groupby, islice
-from unicodedata import category
+from itertools import groupby, islice, pairwise
+from pathlib import Path
 from statistics import median
 from struct import unpack_from
-from pathlib import Path
 from threading import Lock
+from unicodedata import category
 
-import pdfplumber
-from pdfplumber.utils.exceptions import MalformedPDFException, PdfminerException
-from pdfminer.layout import LTChar, LTFigure, LTTextBox, LTTextBoxVertical
-from pdfplumber.utils import extract_text
-from pdfminer.pdfdocument import PDFPasswordIncorrect
-from pdfminer.pdftypes import resolve1
 from PIL import Image, ImageOps
 
 from .common import ParseError, paragraphs, table
-from .ocr_language import choose_reader, layout_words
-from .pdf_visibility import load_visible_page
-from .pdf_ocr import bounds, scanned_page, union, words, review_fields, raster_grids
-from .scan_layout import paper_surface, scan_bands, separated_layout
-from .photo_ocr import graphic_regions, photo_elements, photographed
-
+from .pdf_geometry import bounds, union
 
 # PDFium requires serialized access across threads.
 RENDER_LOCK = Lock()
@@ -44,7 +33,7 @@ def ocr(image, options=(), *, languages="eng", directory=()):
             if directory and options and options[-1] in {"tsv", "makebox"}:
                 config = "tessedit_create_tsv=1" if options[-1] == "tsv" else "tessedit_create_boxfile=1"
                 options = (*options[:-1], "-c", config)
-            result = subprocess.run([exe, str(path), "stdout", *directory, "-l", languages, *options], capture_output=True, timeout=45)
+            result = subprocess.run([exe, str(path), "stdout", *directory, "-l", languages, *options], check=False, capture_output=True, timeout=45)
         except subprocess.TimeoutExpired as exc:
             raise ParseError("limit", "OCR exceeded the per-image time limit.") from exc
         if result.returncode:
@@ -52,8 +41,24 @@ def ocr(image, options=(), *, languages="eng", directory=()):
         return result.stdout.decode("utf-8", "replace").strip()
 
 
-def ruled_image_tables(image, tokens):
+def image_reviews(tokens, conflicts, revisions):
+    from .pdf_ocr import review_fields
+
+    readings = []
+    for text, box, confidence, *_ in tokens:
+        word = {"text": text, "bbox": box, "confidence": confidence}
+        if box in revisions:
+            word["reason"] = "revised_reading"
+        elif box in conflicts:
+            word["reason"] = "conflicting_readings"
+        readings.append(word)
+    return review_fields(readings)
+
+
+def ruled_image_tables(image, tokens, conflicts=(), revisions=()):
     """Assign OCR words to cells only when both horizontal and vertical ruling is visible."""
+    from .pdf_ocr import raster_grids
+
     width, height = image.size
     # Vertical strokes are detected in a bounded preview. Use unscaled cell coordinates
     # and darkness profiles from the original scan when distinguishing row borders.
@@ -67,17 +72,20 @@ def ruled_image_tables(image, tokens):
         band = gray.crop((left, top, right, bottom+1)).point(lambda v: 255 if v < 175 else 0)
         projection = band.resize((1, band.height), Image.Resampling.BOX).tobytes()
         borders = []
-        for dark, ys in groupby(range(len(projection)), lambda y: projection[y] >= 211):
+        for dark, ys in groupby(range(len(projection)), lambda y, pixels=projection: pixels[y] >= 211):
             if dark:
                 lines = list(ys)
                 borders.append(top + (lines[0] + lines[-1]) / 2)
         if len(borders) < 3:
             continue
+        # The outer rule centers can lie inside the grid. Include the full
+        # edge cells so no word removed from the page is lost at a border.
+        borders[0], borders[-1] = grid.bbox[1], grid.bbox[3]
         inside_tokens = [t for t in tokens if center_in(t[1], grid.bbox)]
         if not inside_tokens:
             continue
         rows, confidence, reviews = [], [], []
-        for row_index, (y0,y1) in enumerate(zip(borders,borders[1:])):
+        for row_index, (y0,y1) in enumerate(pairwise(borders)):
             row, scores = [], []
             for column, (x0,_,x1,_) in enumerate(grid.cells):
                 cell = [t for t in inside_tokens if center_in(t[1], (x0,y0,x1,y1))]
@@ -90,9 +98,8 @@ def ruled_image_tables(image, tokens):
                     lines[-1].append(t)
                 row.append("\n".join(" ".join(t[0] for t in sorted(line,key=lambda t:t[1][0])) for line in lines))
                 scores.append(min((t[2] for t in cell), default=None))
-                for text, rect, score, _ in cell:
-                    if score < 60:
-                        reviews.append({"row":row_index,"column":column,"text":text,"bbox":rect,"confidence":score})
+                marked = image_reviews(cell, conflicts, revisions)
+                reviews.extend(dict(word, row=row_index, column=column) for word in marked.get("ocr_review", []))
             rows.append(row)
             confidence.append(scores)
         if sum(any(row) for row in rows) >= 2:
@@ -101,6 +108,9 @@ def ruled_image_tables(image, tokens):
 
 def rotated_raster_table(image):
     """Read a ruled raster label whose tall cells contain sideways print."""
+    from .ocr_language import words
+    from .pdf_ocr import raster_grids
+
     preview = image.convert("L")
     preview.thumbnail((700, 900), Image.Resampling.LANCZOS)
     if min(preview.size) < 150:
@@ -140,7 +150,7 @@ def rotated_raster_table(image):
         return candidates[0]
 
     rows, confidences, orientations = [], [], set()
-    for top, bottom in zip(borders, borders[1:]):
+    for top, bottom in pairwise(borders):
         row, scores = [], []
         for left, _, right, _ in grid.cells:
             rect = (round(left)+4, top+4, round(right)-4, bottom-4)
@@ -171,6 +181,8 @@ def rotated_raster_table(image):
 
 
 def image_page(image, report, *, reader=None):
+    from .ocr_language import choose_reader, layout_words, recheck_identifiers, words
+
     if reader is None:
         reader = choose_reader(image, ocr, report)
     groups = {}
@@ -178,7 +190,9 @@ def image_page(image, report, *, reader=None):
     if not tokens and image.width > 2*image.height:
         tokens = list(words(image, reader, 7))
     tokens, punctuation_repairs = without_zero_width_colons(image, reader, tokens)
-    tables = list(ruled_image_tables(image, tokens)) if tokens else []
+    tokens, revised = recheck_identifiers(image, reader, tokens, conflicts)
+    punctuation_repairs.update(revised)
+    tables = list(ruled_image_tables(image, tokens, conflicts, punctuation_repairs)) if tokens else []
     if tables:
         tokens = [t for t in tokens if not any(center_in(t[1], grid["bbox"]) for grid in tables)]
     for text, box, confidence, group in tokens:
@@ -194,6 +208,7 @@ def image_page(image, report, *, reader=None):
             initial = reader(crop, ("--psm", "10"))
             if len(initial) == 1 and initial.isupper() and reader(crop, ("--psm", "13")) == initial:
                 tokens[0] = (initial, rect, score)
+                punctuation_repairs.add(rect)
         box = union(t[1] for t in tokens)
         a,b,c,d = box
         confidence = median(t[2] for t in tokens)
@@ -201,9 +216,7 @@ def image_page(image, report, *, reader=None):
             continue
         blocks.append({"type":"paragraph", "text":" ".join(t[0] for t in tokens), "bbox":box,
                        "ocr_confidence":round(confidence),
-                       **review_fields([{"text":t,"bbox":r,"confidence":c, **(
-                           {"reason": "revised_reading"} if r in punctuation_repairs else
-                           {"reason": "conflicting_readings"} if r in conflicts else {})} for t,r,c in tokens]),
+                       **image_reviews(tokens, conflicts, punctuation_repairs),
                        "word_height":word_height})
     if reader is not ocr:
         blocks.sort(key=lambda block: (block["bbox"][1], block["bbox"][0]))
@@ -483,11 +496,23 @@ def image_elements(data, report, *, skip_solid_background=False, embedded=False)
                     if blank and not embedded:
                         report.skip(f"No OCR text on image frame {page_number}.")
                         continue
-                elements = read_scan(bg, report, image_fallback=True)
-                if not elements and embedded:
+                if report.recognition.mode == "off":
+                    report.skip(f"OCR disabled for image frame {page_number}.")
+                    yield {"type": "image", "text": "", "page": page_number, "pixel_size": list(bg.size),
+                           "ocr_status": "disabled"}
+                    continue
+                if report.recognition.custom:
+                    elements = list(report.recognition.blocks(bg))
+                else:
+                    elements = read_scan(bg, report, image_fallback=True)
+                if not elements and embedded and not report.recognition.custom:
+                    from .photo_ocr import photo_elements
                     elements = photo_elements(bg)
                 if not elements:
-                    regions = graphic_regions(bg) if embedded else None
+                    regions = None
+                    if embedded and not report.recognition.custom:
+                        from .photo_ocr import graphic_regions
+                        regions = graphic_regions(bg)
                     if regions is not None:
                         yield {"type":"image", "text":"", "page":page_number, "pixel_size":list(bg.size),
                                "image_sha256":hashlib.sha256(data).hexdigest(),
@@ -507,6 +532,65 @@ def render_regions(page):
     resolution = min(175, 72 * 3000 / max(page.width, page.height))
     with RENDER_LOCK:
         return page.to_image(resolution=resolution)
+
+
+def visible_content(page):
+    """CroppedPage retains raster and glyph boxes that only touch the crop boundary."""
+    def has_area(obj):
+        return obj["x0"] < obj["x1"] and obj["top"] < obj["bottom"]
+
+    images = list(dict.fromkeys(bounds(obj) for obj in page.images if has_area(obj)))
+    chars = any(has_area(char) for char in page.chars)
+    # Vertical and horizontal vector strokes can paint ink with a zero-area box.
+    content = bool(images or chars or page.lines or page.rects or page.curves)
+    return images, chars, content
+
+
+def visible_tables(page):
+    from pdfplumber.table import Table
+    from pdfplumber.utils import calculate_area, get_bbox_overlap
+
+    tables = page.find_tables()
+    if page.cropbox == page.mediabox:
+        return tables
+    # Find the ruled cells before cropping: a cut through a cell can remove its
+    # closing border. Extract characters only from the visible part of each cell.
+    result = []
+    for table in tables:
+        cells = []
+        for cell in table.cells:
+            overlap = get_bbox_overlap(cell, page.cropbox)
+            if overlap and calculate_area(overlap) > 0:
+                cells.append(overlap)
+        if cells:
+            result.append(Table(page, cells))
+    return result
+
+
+def contains_box(outer, inner):
+    return (outer[0] <= inner[0] and outer[1] <= inner[1]
+            and inner[2] <= outer[2] and inner[3] <= outer[3])
+
+
+def outside_cells(page, line, cells):
+    """Keep visible glyphs that pdfplumber's half-open cell bounds did not claim."""
+    from pdfminer.layout import LTChar
+
+    chars, boxes, pieces = [], [], []
+    left, top, right, bottom = page.cropbox
+    for obj in line:
+        if isinstance(obj, LTChar):
+            box = bounds(page.process_object(obj))
+            x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+            if not (left <= x < right and top <= y < bottom):
+                continue
+            if any(a <= x < c and b <= y < d for a, b, c, d in cells):
+                continue
+            chars.append(obj)
+            boxes.append(box)
+        # Preserve spaces inserted by PDFMiner between glyphs.
+        pieces.append(obj.get_text())
+    return "".join(pieces).strip(), chars, union(boxes) if boxes else None
 
 
 def full_page_scan(page):
@@ -578,6 +662,11 @@ def lighten_reversed_bands(image):
 
 
 def scan_blocks(bitmap, report, *, image_fallback=False, native_raster=False):
+    from .ocr_language import choose_reader
+    from .pdf_ocr import raster_grids
+    from .photo_ocr import photo_elements, photographed
+    from .scan_layout import paper_surface, separated_layout
+
     if photographed(bitmap):
         _, shaded = paper_surface(bitmap)
         if not shaded:
@@ -609,6 +698,8 @@ def scan_blocks(bitmap, report, *, image_fallback=False, native_raster=False):
 
 
 def read_scan(bitmap, report, *, image_fallback=False):
+    from .scan_layout import scan_bands
+
     bands = scan_bands(bitmap)
     result = []
     for start, end in bands:
@@ -627,10 +718,12 @@ def read_scan(bitmap, report, *, image_fallback=False):
 
 def scan_elements(page, resolution, report):
     with RENDER_LOCK:
-        bitmap = page.to_image(resolution=resolution, antialias=True).original
-    x, y = page.bbox[:2]
-    sx, sy = page.width / bitmap.width, page.height / bitmap.height
-    for item in read_scan(bitmap, report):
+        rendered = page.to_image(resolution=resolution, antialias=True)
+    bitmap = rendered.original
+    x, y, right, bottom = rendered.bbox
+    sx, sy = (right - x) / bitmap.width, (bottom - y) / bitmap.height
+    items = report.recognition.blocks(bitmap) if report.recognition.custom else read_scan(bitmap, report)
+    for item in items:
         for entry in [item, *item.get("ocr_review", [])]:
             a,b,c,d = entry["bbox"]
             entry["bbox"] = (x+a*sx,y+b*sy,x+c*sx,y+d*sy)
@@ -651,8 +744,11 @@ def region_elements(rendered, bbox, cache, report, *, table_only=False):
         if key not in cache:
             if len(cache) >= 1024:
                 del cache[next(iter(cache))]
-            ruled = rotated_raster_table(crop)
-            cache[key] = [ruled] if ruled else ([] if table_only else list(image_page(crop, report)))
+            if report.recognition.custom:
+                cache[key] = list(report.recognition.blocks(crop))
+            else:
+                ruled = rotated_raster_table(crop)
+                cache[key] = [ruled] if ruled else ([] if table_only else list(image_page(crop, report)))
         def page_box(box):
             return tuple((left if i % 2 == 0 else top) + (rect[i % 2] + value)/scale for i,value in enumerate(box))
         for block in cache[key]:
@@ -665,7 +761,8 @@ def region_elements(rendered, bbox, cache, report, *, table_only=False):
 def center_in(bbox, container):
     x0, y0, x1, y1 = bbox
     a, b, c, d = container
-    return a <= (x0 + x1) / 2 <= c and b <= (y0 + y1) / 2 <= d
+    # Assign a word centered on a shared grid edge to exactly one cell.
+    return a <= (x0 + x1) / 2 < c and b <= (y0 + y1) / 2 < d
 
 
 def native_line_covers(block, native_lines):
@@ -695,6 +792,8 @@ def native_line_covers(block, native_lines):
 
 def flate_streams(page):
     # PDFMiner discards compressed bytes during parsing and tolerates decode errors.
+    from pdfminer.pdftypes import resolve1
+
     for entry in page.page_obj.contents:
         stream = resolve1(entry)
         if getattr(stream, "rawdata", None) and not stream.decipher:
@@ -718,6 +817,8 @@ def damaged_empty_stream(streams):
 
 def repair_fragmented_text(page, items, glyphs):
     """Reassemble neighboring native boxes when punctuation was painted separately."""
+    from pdfplumber.utils import extract_text
+
     punctuation = {i for i, item in enumerate(items)
                    if item["text"].strip() and all(category(c).startswith("P") or c.isspace() for c in item["text"])}
     if not punctuation:
@@ -758,6 +859,8 @@ def repair_fragmented_text(page, items, glyphs):
 
 
 def pdf_text_boxes(layout):
+    from pdfminer.layout import LTFigure, LTTextBox, LTTextBoxVertical
+
     upright = [box for box in layout if isinstance(box, LTTextBox) and not isinstance(box, LTTextBoxVertical)]
     margin = [box for box in layout if isinstance(box, LTTextBoxVertical)]
     if margin:
@@ -781,6 +884,15 @@ def pdf_text_boxes(layout):
 
 
 def pdf(data, report):
+    import pdfplumber
+    from pdfminer.layout import LTChar
+    from pdfminer.pdfdocument import PDFPasswordIncorrect
+    from pdfplumber.utils import calculate_area, get_bbox_overlap
+    from pdfplumber.utils.exceptions import MalformedPDFException, PdfminerException
+
+    from .pdf_layout import NativeLine, native_layout
+    from .pdf_visibility import load_visible_page
+
     try:
         document = pdfplumber.open(io.BytesIO(data), laparams={"boxes_flow": 0.5, "all_texts": True, "detect_vertical": True})
     except (PDFPasswordIncorrect, PdfminerException) as exc:
@@ -798,14 +910,17 @@ def pdf(data, report):
             try:
                 compressed = list(flate_streams(page))
                 load_visible_page(page)
-                tables = page.find_tables()
+                tables = visible_tables(page)
                 cropped = page.cropbox != page.mediabox
-                if cropped:
-                    tables = [t for t in tables if center_in(t.bbox, page.cropbox)]
-                if not page.chars and page.images:
+                # Use one rendered area for text, raster and vector recognition decisions.
+                visible_page = page.crop(page.cropbox, strict=False) if cropped else page
+                image_boxes, has_chars, has_content = visible_content(visible_page)
+                if not has_chars and image_boxes and report.recognition.mode != "off":
                     resolution = full_page_scan(page)
+                    if report.recognition.custom and resolution is None:
+                        resolution = min(175, 72 * 3000 / max(page.width, page.height))
                     scanned = list(scan_elements(page, resolution, report)) if resolution else []
-                    if not scanned:
+                    if not scanned and not report.recognition.custom:
                         with RENDER_LOCK:
                             rendered = page.to_image(resolution=min(300, 72 * 4200 / max(page.width, page.height)),
                                                      antialias=True)
@@ -813,7 +928,9 @@ def pdf(data, report):
                             scanned = list(region_elements(rendered, bounds(page.images[0]), ocr_cache, report, table_only=True))
                         if not scanned:
                             bitmap = rendered.original
-                            scanned = scanned_page(page, bitmap, tables, choose_reader(bitmap, ocr, report), report)
+                            from .ocr_language import choose_reader
+                            from .pdf_ocr import scanned_page
+                            scanned = scanned_page(visible_page, bitmap, tables, choose_reader(bitmap, ocr, report), report)
                     if not scanned:
                         report.skip(f"No readable content on PDF page {number}.")
                         yield {"type": "page", "text": "", "page": number, "page_status": "no_readable_text"}
@@ -822,59 +939,63 @@ def pdf(data, report):
                     previous_table = None
                     continue
                 regions = [t.bbox for t in tables]
-                items = []
-                glyphs = []
+                # A ragged grid can leave free text inside its outer rectangle.
+                full_grids = [region for found, region in zip(tables, regions)
+                              if sum(map(calculate_area, found.cells)) == calculate_area(region)]
                 native_lines = []
-                # PDFMiner's text boxes follow inferred column reading order.
-                for box in pdf_text_boxes(page.layout):
-                    lines = []
-                    line_bounds = []
-                    box_chars = []
+                lines = []
+                left, top = page.mediabox[:2]
+                for group, box in enumerate(pdf_text_boxes(page.layout)):
                     for line in box:
-                        bbox = (line.x0, page.height - line.y1, line.x1, page.height - line.y0)
-                        if cropped and not center_in(bbox, page.cropbox):
+                        bbox = (line.x0 + left, page.height - line.y1 + top,
+                                line.x1 + left, page.height - line.y0 + top)
+                        if cropped and not get_bbox_overlap(bbox, page.cropbox):
                             continue
                         text = line.get_text().strip()
-                        if text:
-                            chars = [c for c in line if isinstance(c, LTChar)]
-                            overlay = bool(chars) and all(getattr(c, "unpainted", False) for c in chars)
-                            native_lines.append((bbox, text, overlay))
-                            if any(center_in(bbox, region) for region in regions):
+                        if not text:
+                            continue
+                        chars = [c for c in line if isinstance(c, LTChar)]
+                        overlay = bool(chars) and all(getattr(c, "unpainted", False) for c in chars)
+                        native_lines.append((bbox, text, overlay))
+                        # Only split lines at crop or grid edges. Ordinary interior
+                        # lines already belong to the ruled table in their entirety.
+                        if any(contains_box(region, bbox) for region in full_grids):
+                            continue
+                        cells = [cell for found, region in zip(tables, regions) if get_bbox_overlap(bbox, region)
+                                 for cell in found.cells if get_bbox_overlap(bbox, cell)]
+                        if cells or (cropped and not contains_box(page.cropbox, bbox)):
+                            text, chars, bbox = outside_cells(page, line, cells)
+                            if not text:
                                 continue
-                            lines.append(text)
-                            line_bounds.append(bbox)
-                            box_chars.extend(chars)
-                    if lines:
-                        glyphs.append(box_chars)
-                        x0, y0, x1, y1 = zip(*line_bounds)
-                        items.append({"type": "paragraph", "text": "\n".join(lines),
-                                      "bbox": (min(x0), min(y0), max(x1), max(y1))})
+                        lines.append(NativeLine(group, text, bbox, chars))
+                items, glyphs, extras = native_layout(lines, regions)
                 items = repair_fragmented_text(page, items, glyphs)
-                if not items and not tables and page.chars:
-                    source = page.crop(page.cropbox, strict=False) if cropped else page
-                    items.extend(paragraphs(source.extract_text() or ""))
-                last_table = None
-                extras = []
-                for i, found in enumerate(tables, 1):
+                if not items and not tables and not extras and has_chars and not native_lines:
+                    items.extend(paragraphs(visible_page.extract_text() or ""))
+                for found in tables:
                     rows = [[str(c or "") for c in r] for r in found.extract()]
-                    if not rows:
+                    if not rows or (cropped and not any(cell.strip() for row in rows for cell in row)):
                         continue
-                    item = table(rows, bbox=found.bbox, table_ref=f"p{number}-t{i}")
-                    if (previous_table and rows[0] == previous_table[0] and
-                            found.bbox[1] < page.height * .3):
+                    extras.append(table(rows, bbox=found.bbox))
+                last_table = None
+                extras.sort(key=lambda item: (item["bbox"][1], item["bbox"][0]))
+                for i, item in enumerate(extras, 1):
+                    item["table_ref"] = f"p{number}-t{i}"
+                    header = item["rows"][0]
+                    if (previous_table and header == previous_table[0] and
+                            item["bbox"][1] < page.height * .3):
                         item["possible_continuation_of"] = previous_table[1]
-                    if found.bbox[3] > page.height * .7:
-                        last_table = (rows[0], item["table_ref"])
-                    extras.append(item)
+                    if item["bbox"][3] > page.height * .7:
+                        last_table = (header, item["table_ref"])
                 previous_table = last_table
-                if page.chars:
-                    image_boxes = list(dict.fromkeys((im["x0"], im["top"], im["x1"], im["bottom"]) for im in page.images))
-                elif page.objects:
-                    image_boxes = [page.bbox]
-                else:
-                    image_boxes = []
+                if not has_chars and has_content:
+                    # Vector outlines can contain readable lettering even without PDF text objects.
+                    image_boxes = [page.cropbox]
                 rendered = None
                 ocr_locations = set()
+                if image_boxes and report.recognition.mode == "off":
+                    report.skip(f"OCR disabled for page content on PDF page {number}.")
+                    image_boxes = []
                 for box in image_boxes:
                     try:
                         if rendered is None:
@@ -891,7 +1012,7 @@ def pdf(data, report):
                     items.insert(pos, extra)
                 if not items:
                     state = "blank"
-                    if page.objects:
+                    if has_content:
                         state = "no_readable_text"
                         report.skip(f"No readable content on PDF page {number}.")
                     elif damaged_empty_stream(compressed):

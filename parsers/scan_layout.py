@@ -1,11 +1,11 @@
 """Read separated columns and captions on a paper-backed scan."""
-from itertools import groupby
+from itertools import groupby, pairwise
 from math import cos, radians, sin
 from statistics import median
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
-from .ocr_language import LanguageReader, MODEL_DIR, SCRIPTS, words
+from .ocr_language import MODEL_DIR, REVIEW_THRESHOLD, SCRIPTS, LanguageReader, words
 from .pdf_ocr import line_groups, review_fields, union
 from .printed_text import verified_line
 
@@ -102,9 +102,10 @@ def scan_rows(gray, mask):
         for left, right in spans(band.getprojection()[0], gap=max(16, round(height*1.6))):
             box = (left, top, right, bottom)
             patch = gray.crop(box)
-            if min(patch.size) > 45 and patch.histogram()[255] < .02*patch.width*patch.height:
-                # A continuous-tone rectangular illustration sitting apart from the text.
-                if sum(bool(n) for n in patch.histogram()[:220]) > 64:
+            if min(patch.size) > 45:
+                histogram = patch.histogram()
+                # A continuous-tone illustration sits apart from the text.
+                if histogram[255] < .02 * patch.width * patch.height and sum(bool(n) for n in histogram[:220]) > 64:
                     graphics = True
                     continue
             boxes.append(box)
@@ -124,7 +125,7 @@ def without_registration_bars(gray, mask):
         bars = spans(band.getprojection()[0])
         if len(bars) < 12 or any(right-left > .35 * height for left, right in bars):
             continue
-        intervals = [b[0]-a[0] for a, b in zip(bars, bars[1:])]
+        intervals = [b[0]-a[0] for a, b in pairwise(bars)]
         widths = [right-left for left, right in bars]
         if max(widths)-min(widths) > 1:
             continue
@@ -168,7 +169,7 @@ def without_margin_punches(gray, mask):
         if len(boxes) != len(bands):
             continue
         x0 = [box[0] for box in boxes]
-        pitch = [b[1]-a[1] for a,b in zip(boxes,boxes[1:])]
+        pitch = [b[1]-a[1] for a,b in pairwise(boxes)]
         if max(x0)-min(x0) > 2 or max(pitch)-min(pitch) > 2:
             continue
         begin, end = (right, right+5) if left == 0 else (left-5, left)
@@ -330,7 +331,7 @@ def scan_bands(image):
         if not similar:
             break
     boundaries.append(image.height)
-    return list(zip(boundaries,boundaries[1:]))
+    return list(pairwise(boundaries))
 
 
 def text_angle(mask):
@@ -339,7 +340,7 @@ def text_angle(mask):
     def strength(angle):
         turned = sample.rotate(angle,Image.Resampling.BILINEAR,expand=True)
         profile = turned.resize((1,turned.height),Image.Resampling.BOX).tobytes()
-        return sum((a-b)**2 for a,b in zip(profile,profile[1:]))*turned.width**2
+        return sum((a-b)**2 for a,b in pairwise(profile))*turned.width**2
     base = strength(0)
     best, angle = max((strength(a),a) for a in (-5,-4,-3,-2,-1,0,1,2,3,4,5))
     if not angle or best < 1.65*base:
@@ -378,9 +379,7 @@ def script_line(crop, reader):
     observed = list(words(crop,probe,7))
     for lang in installed:
         low, high = scripts[lang]
-        def supported(text):
-            return sum(low <= ch <= high and ch.isalnum() for ch in text) >= 2
-        anchors = {text for text, _, conf, _ in observed if conf >= 80 and supported(text)}
+        anchors = {text for text, _, conf, _ in observed if conf >= 80 and sum(low <= ch <= high and ch.isalnum() for ch in text) >= 2}
         if anchors:
             confirm = LanguageReader(recognize,[lang,"eng"],directory,False)
             readings = list(words(crop,confirm,7))
@@ -402,6 +401,14 @@ def close_dot_matrix(crop):
             size = period//2*2+1
             return crop.filter(ImageFilter.MinFilter(size)).filter(ImageFilter.MaxFilter(size))
     return None
+
+
+def line_element(tokens, verified):
+    box = union(t["bbox"] for t in tokens)
+    text = verified or " ".join(t["text"] for t in tokens)
+    review = review_fields([{"text": text, "bbox": box, "word_readings": tokens}])
+    return {"type": "paragraph", "text": text, "bbox": box,
+            "ocr_confidence": round(median(t["confidence"] for t in tokens)), **review}
 
 
 def read_line(gray, box, reader):
@@ -447,9 +454,7 @@ def read_line(gray, box, reader):
                 tokens = [{"text":s, "bbox":(left+a-padding,top+b-padding,left+c-padding,top+d-padding),
                            "confidence":conf} for s,(a,b,c,d),conf,_ in readings]
                 verified = " ".join(t["text"] for t in tokens)
-        return {"type":"paragraph", "text":verified or " ".join(t["text"] for t in tokens),
-                "bbox":union(t["bbox"] for t in tokens),
-                "ocr_confidence":round(median(t["confidence"] for t in tokens)), **review_fields(tokens)}, bool(verified)
+        return line_element(tokens, verified), bool(verified)
 
 
 def separated_layout(image, reader):
@@ -488,11 +493,12 @@ def separated_layout(image, reader):
     if any(bottom-top > max(100, gray.height*.16) and bottom-top > (right-left)*.45
            for row in rows for left,top,right,bottom in row):
         return []
-    columns = any(parallel_rows(a,b) for a,b in zip(rows,rows[1:]))
+    columns = any(parallel_rows(a,b) for a,b in pairwise(rows))
     layout_evidence = columns or graphics or shaded or interiors is not None or marks_removed or bool(angle)
     if (not layout_evidence and len(rows)>=2 and all(len(row)==1 for row in rows)
             and max(row[0][0] for row in rows)-min(row[0][0] for row in rows)<gray.width*.04):
-        tokens = [{"text":text,"bbox":box,"confidence":conf} for text,box,conf,_ in words(gray,reader,6)]
+        tokens = [{"text": text, "bbox": box, "confidence": conf, "group": group}
+                  for text, box, conf, group in words(gray, reader, 6)]
         lines = line_groups(tokens)
         if len(lines)==len(rows) and all(row[0][1]-2 <= (line[0]["bbox"][1]+line[0]["bbox"][3])/2 <= row[0][3]+2
                                          for row,line in zip(rows,lines)):
@@ -509,10 +515,20 @@ def separated_layout(image, reader):
                         continue
                     if min(t["confidence"] for t in line)<65:
                         break
-                grouped.append({"type":"paragraph","text":verified or " ".join(t["text"] for t in line),
-                                "bbox":union(t["bbox"] for t in line),
-                                "ocr_confidence":round(median(t["confidence"] for t in line)),**review_fields(line)})
+                grouped.append(line_element(line, verified))
             else:
+                # A weak reading normally falls through to paragraph OCR. Keep
+                # that grouping when glyph checks rescue a compact paragraph.
+                reviews = [w for block in grouped for w in block.get("ocr_review", [])]
+                if (any(t["confidence"] < REVIEW_THRESHOLD for t in tokens)
+                        and any(w.get("reason") == "revised_reading" for w in reviews)
+                        and len({t["group"] for t in tokens}) == 1
+                        and all(b[1]-a[3] <= 2 * min(a[3]-a[1], b[3]-b[1])
+                                for a, b in pairwise(row[0] for row in rows))):
+                    return [{"type": "paragraph", "text": " ".join(b["text"] for b in grouped),
+                             "bbox": union(b["bbox"] for b in grouped),
+                             "ocr_confidence": round(median(t["confidence"] for t in tokens)),
+                             "ocr_review": reviews}]
                 return grouped
     if sum(map(len, rows)) > (96 if layout_evidence else 12):
         return []

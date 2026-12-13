@@ -4,18 +4,17 @@ import hashlib
 import io
 import json
 import re
-from defusedxml import ElementTree as ET
-from PIL import Image
+from xml.etree.ElementTree import ParseError as XMLParseError
 
 from .common import decode
-from .textual import MARKDOWN, html_elements
+from .textual import html_elements, markdown_renderer
 
 
 def multiline(value):
     if isinstance(value, list) and all(isinstance(line, str) for line in value):
         value = "".join(value)
     if not isinstance(value, str):
-        raise ValueError("expected text or an array of lines")
+        raise TypeError("expected text or an array of lines")
     if re.search(r"[\ud800-\udfff]", value):
         value = value.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
     return value
@@ -24,7 +23,8 @@ def multiline(value):
 def display(bundle, child, report, position):
     # Representations within a MIME bundle describe the same saved output.
     if not isinstance(bundle, dict):
-        raise ValueError("expected a MIME bundle")
+        raise TypeError("expected a MIME bundle")
+    disabled_images = []
     for mime in ("text/html", "text/markdown", "application/json", "text/latex",
                  "image/png", "image/jpeg", "application/javascript", "text/plain",
                  "image/svg+xml", *(k for k in bundle if k.endswith("+json"))):
@@ -35,9 +35,10 @@ def display(bundle, child, report, position):
             if mime in {"text/html", "text/markdown"}:
                 markup = multiline(value)
                 if mime == "text/markdown":
-                    markup = MARKDOWN.render(markup)
+                    markup = markdown_renderer().render(markup)
                 items = html_elements(markup)
             elif mime == "image/svg+xml":
+                from defusedxml import ElementTree as ET
                 root = ET.fromstring(multiline(value))
                 items = [{"type": "image", "text": " ".join("".join(n.itertext()) for n in root.iter()
                           if n.tag.rsplit("}", 1)[-1] in {"text", "title", "desc"}),
@@ -46,6 +47,7 @@ def display(bundle, child, report, position):
                 image = base64.b64decode("".join(multiline(value).split()), validate=True)
                 items = list(child(position + "." + mime.split("/")[1], image))
                 if not items and "text/plain" not in bundle:
+                    from PIL import Image
                     with Image.open(io.BytesIO(image)) as picture:
                         picture.verify()
                         items = [{"type": "image", "text": "", "width": picture.width, "height": picture.height,
@@ -57,13 +59,20 @@ def display(bundle, child, report, position):
                           "text": multiline(value)}]
             found = False
             for item in items:
+                if item.get("ocr_status") == "disabled" and not item["text"]:
+                    if not disabled_images or disabled_images[0]["mime_type"] == mime:
+                        disabled_images.append(dict(item, mime_type=mime))
+                    continue
                 if item["text"].strip() or item["type"] == "image":
                     yield dict(item, mime_type=mime)
                     found = True
             if found:
                 return
-        except (ValueError, TypeError, OSError, ET.ParseError):
+        except (ValueError, TypeError, OSError, XMLParseError):
             report.skip(f"Unreadable {mime} representation at {position}.")
+    if disabled_images:
+        yield from disabled_images
+        return
     report.skip(f"No readable representation at {position} ({', '.join(bundle)}).")
 
 
@@ -126,17 +135,13 @@ def notebook(data, report, child):
             if language and kind == "code":
                 meta["language"] = language
             if kind == "markdown":
-                items = html_elements(MARKDOWN.render(source))
+                items = html_elements(markdown_renderer().render(source), empty_fallback=source)
             else:
                 if kind not in {"raw", "code"}:
                     report.skip(f"Retained source for unknown cell type {kind} in cell {number}.")
                 items = [{"type": "code" if kind == "code" else "paragraph", "text": source}]
-            found = False
             for item in items:
                 yield {**item, **meta, "part": "cell_source"}
-                found = True
-            if not found:
-                yield {"type": "paragraph", "text": source, **meta, "part": "cell_source"}
             attachments = cell.get("attachments", {})
             if not isinstance(attachments, dict):
                 report.skip(f"Malformed attachment list in notebook cell {number}.")

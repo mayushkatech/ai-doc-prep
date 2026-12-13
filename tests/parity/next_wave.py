@@ -7,11 +7,10 @@ from api_cases import FORMATS, ROOT
 from fieldwork_track import check as check_facts
 from fixtures import Case
 
-
 FIRST, LAST = 205, 404
 HOLDOUT_FIRST = 397
 CHECKLISTS = ROOT / "tests/parity/next-checklists"
-ROW = re.compile(r"^\| ([A-Z0-9]+-\d{3}) \|", re.M)
+ROW = re.compile(r"^\| ([A-Z0-9]+-\d{3}) \|", re.MULTILINE)
 
 
 def is_holdout(key):
@@ -49,21 +48,21 @@ def recipes():
     from next_wave_epub_holdouts import RECIPES as epub_holdouts
     from next_wave_gif import RECIPES as gif
     from next_wave_heic import RECIPES as heic
-    from next_wave_image_holdouts import RECIPES as image_holdouts
     from next_wave_holdouts import RECIPES as holdouts
+    from next_wave_image_holdouts import RECIPES as image_holdouts
     from next_wave_jpeg import RECIPES as jpeg
     from next_wave_legacy import RECIPES as legacy
+    from next_wave_mailroom_holdouts import RECIPES as mailroom_holdouts
     from next_wave_markup import RECIPES as markup
     from next_wave_markup_holdouts import RECIPES as markup_holdouts
-    from next_wave_mailroom_holdouts import RECIPES as mailroom_holdouts
     from next_wave_msg import RECIPES as msg
     from next_wave_odf import RECIPES as odf
     from next_wave_odf_holdouts import RECIPES as odf_holdouts
+    from next_wave_office import RECIPES as office
     from next_wave_pdf import RECIPES as pdf
     from next_wave_pdf_holdouts import RECIPES as pdf_holdouts
     from next_wave_ppt import RECIPES as ppt
     from next_wave_pptx import RECIPES as pptx
-    from next_wave_office import RECIPES as office
     from next_wave_raster import RECIPES as raster
     from next_wave_scan_holdouts import RECIPES as scan_holdouts
     from next_wave_slide_holdouts import RECIPES as slide_holdouts

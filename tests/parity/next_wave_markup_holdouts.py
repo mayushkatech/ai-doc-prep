@@ -4,13 +4,12 @@ import json
 
 from fieldwork_track import fact
 
-
 HTML = [
     ('<article><p aria-hidden="true">Consolidation ticket</p><p>Consolidation ticket</p></article>',
      [fact('Consolidation ticket', count=2)], []),
-    ('<table><caption>East depot records</caption><thead><tr><th>Dock</th><th>Serial</th></tr></thead>'
+    (('<table><caption>East depot records</caption><thead><tr><th>Dock</th><th>Serial</th></tr></thead>'
      '<tbody><tr><td>Dock A</td><td>T041</td></tr></tbody><tbody><tr><td>Dock B</td><td>T042</td></tr></tbody>'
-     '<tfoot><tr><th>Review</th><td>029</td></tr></tfoot></table>',
+     '<tfoot><tr><th>Review</th><td>029</td></tr></tfoot></table>'),
      [fact('East depot records', type='caption'), fact(rows=[['Dock','Serial'],['Dock A','T041'],['Dock B','T042'],['Review','029']])], []),
     ('<dl><dt>Intake</dt><dt>Intake desk</dt><dd>Open until dusk</dd><dt>Returns</dt><dd>Open until dusk</dd></dl>',
      [fact('Intake', type='definition_term'), fact('Intake desk: Open until dusk', label='Intake desk'),
@@ -19,14 +18,14 @@ HTML = [
      [fact('Leave before noon and sign TR.')], ['2030-01-04','transfer register']),
     ('<p dir="rtl">الطلب <bdi dir="ltr">Q-018A</bdi> جاهز</p><p>Final transfer 58</p>',
      [fact('الطلب Q-018A جاهز'), fact('Final transfer 58')], []),
-    ('<article><p>North attendant</p><blockquote><p>Open from noon</p></blockquote>'
-     '<p>South attendant</p><blockquote><p>Open from noon</p></blockquote></article>',
+    (('<article><p>North attendant</p><blockquote><p>Open from noon</p></blockquote>'
+     '<p>South attendant</p><blockquote><p>Open from noon</p></blockquote></article>'),
      [fact('North attendant'), fact('Open from noon', count=2, quote_depth=1), fact('South attendant'),
       fact('Open from noon', count=2, quote_depth=1)], []),
     ('<p><textarea>  Review of pallet 087</textarea></p><pre>    Review of pallet 087\n    Countersigned</pre>',
      [fact('Review of pallet 087', type='paragraph'), fact('    Review of pallet 087\n    Countersigned', type='code')], []),
-    ('<template><h2>Visit schedule</h2><p>Superseded draft</p></template><h2>Visit schedule</h2>'
-     '<p>Label <code>&lt;exit&gt;</code> &amp; marker 016.</p>',
+    (('<template><h2>Visit schedule</h2><p>Superseded draft</p></template><h2>Visit schedule</h2>'
+     '<p>Label <code>&lt;exit&gt;</code> &amp; marker 016.</p>'),
      [fact('Visit schedule', type='heading', level=2), fact('Label <exit> & marker 016.')], ['Superseded draft']),
 ]
 
@@ -94,8 +93,8 @@ ORG = [
     ('#+BEGIN_QUOTE\nFirst archived copy.\n\n: FILE NOTE 047\n\nVerified after close.\n#+END_QUOTE',
      [fact('First archived copy.', quote_depth=1), fact('FILE NOTE 047\n', quote_depth=1, type='code'),
       fact('Verified after close.', quote_depth=1)], []),
-    ('#+begin_src text\nPersistent label\n#+END_SRC\n\n#+RESULTS:\n: Filed at 072\n\n'
-     '* Archived note\n#+begin_example\nFiled at 072\n#+END_EXAMPLE',
+    (('#+begin_src text\nPersistent label\n#+END_SRC\n\n#+RESULTS:\n: Filed at 072\n\n'
+     '* Archived note\n#+begin_example\nFiled at 072\n#+END_EXAMPLE'),
      [fact('Persistent label\n', type='code'), fact('Filed at 072\n', type='code', count=2),
       fact('Archived note', type='heading'), fact('Filed at 072\n', type='code', count=2)], []),
 ]
@@ -167,7 +166,7 @@ def notebook(key):
         for source, saved in [('capture_A','Default owner 018'),('capture_B','New kernel owner 019')]:
             item = add('code',source,source,identity='old-collision',execution_count=1)
             output(item,'stream',saved,name='stdout',text=saved)
-    return json.dumps(dict(nbformat=4, nbformat_minor=5, metadata={}, cells=cells), ensure_ascii=True), facts, []
+    return json.dumps({'nbformat': 4, 'nbformat_minor': 5, 'metadata': {}, 'cells': cells}, ensure_ascii=True), facts, []
 
 
 SOURCES = {'HTML': HTML, 'MD': MD, 'ORG': ORG, 'RST': RST, 'RTF': RTF}

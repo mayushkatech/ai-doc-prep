@@ -50,6 +50,7 @@ def separate_number_marker(image, text, quad):
 
 def refine_photo(image, original, reader):
     from copy import copy
+
     import cv2
     import numpy as np
     from PIL import Image

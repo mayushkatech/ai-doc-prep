@@ -1,6 +1,7 @@
 """XML source locations are declared with each hand-authored markup fragment."""
 
 from xml.dom.minidom import parseString
+
 from fixtures import Case
 from interactions import build
 

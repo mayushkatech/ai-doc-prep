@@ -3,9 +3,8 @@
 from io import BytesIO
 from struct import pack, unpack_from
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps, PngImagePlugin
-
 from fixtures import PairedCase
+from PIL import Image, ImageDraw, ImageFont, ImageOps, PngImagePlugin
 
 
 def native_png_chunks(data):
@@ -54,7 +53,7 @@ def png(key, group, probe, alternate):
         labels_by_page.append([2, "FILING IS CLOSED"])
         absent = ["PREVIEW COVER"]
     elif group in {4, 5, 6}:
-        width, height = im.size
+        _width, height = im.size
         first = render(lines, dimensions=im.size).convert("RGBA")
         start = first.copy()
         visible = "PUBLISHED BALANCE"
@@ -135,10 +134,10 @@ def png(key, group, probe, alternate):
 
 
 def tiff(key, group, probe, alternate):
-    from next_wave import specimen
-    from next_wave_visual import labels, render
     import numpy as np
     import tifffile
+    from next_wave import specimen
+    from next_wave_visual import labels, render
 
     lines = labels(probe)
     first = render(lines)
@@ -189,7 +188,7 @@ def tiff(key, group, probe, alternate):
     elif group == 7:
         transformed = first.transpose(Image.Transpose.TRANSPOSE)
         tifffile.imwrite(buffer, np.asarray(transformed), photometric="rgb",
-                         extratags=[(274, "H", 1, 5 if not alternate else 5, False)],
+                         extratags=[(274, "H", 1, 5, False)],
                          rowsperstrip=60 if alternate else 77)
         data = buffer.getvalue()
     elif group == 8:
@@ -285,10 +284,11 @@ def png_layout(key, group, probe, alternate):
 
 def tiff_layout(key,group,probe,alternate):
     from dataclasses import replace
-    from next_wave import specimen
-    from next_wave_visual import labels, render
+
     import numpy as np
     import tifffile
+    from next_wave import specimen
+    from next_wave_visual import labels, render
 
     lines=labels(probe)
     size=(740,400)

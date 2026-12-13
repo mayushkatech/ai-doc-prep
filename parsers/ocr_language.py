@@ -1,17 +1,18 @@
 """Local script selection and sparse text recovery for raster documents."""
-from functools import lru_cache
-from pathlib import Path
 import csv
 import io
+import re
 import shutil
 import subprocess
 import unicodedata
+from functools import lru_cache
 
-from PIL import Image, ImageChops, ImageFilter
+from PIL import Image, ImageChops, ImageFilter, ImageOps
+
+from setup_ocr import DIRECTORY as MODEL_DIR
 
 from .common import ParseError
 
-MODEL_DIR = Path(__file__).resolve().parent.parent / ".runtime" / "tessdata"
 SCRIPTS = {"tam": ("\u0b80", "\u0bff"), "hin": ("\u0900", "\u097f")}
 REVIEW_THRESHOLD = 60
 
@@ -21,7 +22,12 @@ def words(image, reader, mode):
     for record in csv.DictReader(io.StringIO(result), delimiter="\t", quoting=csv.QUOTE_NONE):
         if record["level"] == "5" and record["text"] and record["text"].strip():
             x, y, w, h = (int(record[k]) for k in ("left", "top", "width", "height"))
-            yield record["text"].strip(), (x, y, x+w, y+h), float(record["conf"]), (record["block_num"], record["par_num"])
+            text = record["text"].strip()
+            # Tesseract can append a non-joiner to a Tamil word ending in pulli.
+            # Leave word-internal shaping controls and other scripts intact.
+            if text.endswith("\u0bcd\u200c"):
+                text = text[:-1]
+            yield text, (x, y, x+w, y+h), float(record["conf"]), (record["block_num"], record["par_num"])
 
 
 @lru_cache(maxsize=1)
@@ -31,7 +37,7 @@ def language_data():
     exe = shutil.which("tesseract")
     if not exe:
         raise ParseError("dependency", "Local OCR requires Tesseract on PATH.")
-    result = subprocess.run([exe, "--list-langs"], capture_output=True, timeout=15)
+    result = subprocess.run([exe, "--list-langs"], check=False, capture_output=True, timeout=15)
     available = result.stdout.decode("utf-8", "replace").splitlines()
     return tuple(lang for lang in SCRIPTS if lang in available), ()
 
@@ -73,7 +79,10 @@ class LanguageReader:
 def choose_reader(image, recognize, report):
     langs, directory = language_data()
     if len(langs) < len(SCRIPTS):
-        warning = "Some OCR language models are unavailable. Run setup_ocr.py to enable English, Tamil and Hindi."
+        warning = (
+            "Some OCR language models are unavailable. Run python -m setup_ocr "
+            "(setup_ocr.py in a checkout) to enable English, Tamil and Hindi."
+        )
         if warning not in report.warnings:
             report.warnings.append(warning)
     if not langs or min(image.size) < 10:
@@ -102,8 +111,10 @@ def sparse_words(image, reader, limit):
 
 
 def spelling(text):
+    # Signs and separators distinguish amounts even when every digit agrees.
+    punctuation = "+-−.,٫٬" if any(c.isdecimal() for c in text) else ""
     return "".join(c for c in unicodedata.normalize("NFC", text.casefold())
-                   if unicodedata.category(c)[0] in {"L", "M", "N"})
+                   if c in punctuation or unicodedata.category(c)[0] in {"L", "M", "N"})
 
 
 def merge_readings(primary, candidates, conflicts):
@@ -148,3 +159,47 @@ def layout_words(image, reader):
     if max(image.size) > 1440:
         merge_readings(primary, sparse_words(image, reader, 1440), conflicts)
     return primary, {primary[i][1] for i in conflicts}
+
+
+def recheck_identifiers(image, reader, tokens, conflicts):
+    """Recheck suspect doubled separators in large, clearly separated printed IDs."""
+    from .printed_text import profile_runs
+
+    revised = set()
+    result = list(tokens)
+    attempts = 0
+    for index, (text, box, confidence, group) in enumerate(tokens):
+        if attempts >= 4:
+            break
+        if confidence >= REVIEW_THRESHOLD or box in conflicts:
+            continue
+        parts = re.fullmatch(r"([A-Za-z]{2,32})([-_/:]{2})([0-9]{2,32})", text)
+        if not parts:
+            continue
+        a, b, c, d = box
+        if not (48 <= d - b <= 320 and d - b < c - a <= 2400):
+            continue
+        # Separate ink columns must support exactly one fewer symbol. Never
+        # remove a separator merely because the spelling looks unusual.
+        attempts += 1
+        patch = image.crop(box).convert("L")
+        mask = patch.point(lambda value: 255 if value < 140 else 0)
+        if len(list(profile_runs(mask.getprojection()[0]))) != len(text) - 1:
+            continue
+        region = max(0, a - 4), max(0, b - 6), min(image.width, c + 4), min(image.height, d + 6)
+        crop = image.crop(region).convert("L")
+        choices = {parts[1] + char + parts[3] for char in parts[2]}
+        for height in (32, 48):
+            size = round(crop.width * height / crop.height), height
+            scaled = crop.resize(size, Image.Resampling.LANCZOS)
+            try:
+                reading = list(words(ImageOps.expand(scaled, border=16, fill=255), reader, 7))
+            except ParseError:
+                break
+            if len(reading) != 1 or reading[0][2] < 85 or reading[0][0] not in choices:
+                break
+            choices = {reading[0][0]}
+        else:
+            result[index] = (reading[0][0], box, confidence, group)
+            revised.add(box)
+    return result, revised

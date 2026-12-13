@@ -1,19 +1,19 @@
 """Native BIFF8 and BIFF12 cell fixtures with independent source coordinates."""
 
-from datetime import date
-from io import BytesIO
 import struct
+from datetime import date
+from functools import partial
+from io import BytesIO
 
 import olefile
-from openpyxl.utils.cell import coordinate_to_tuple
 import xlwt
-from xlwt.Cell import FormulaCell
-
 from fixtures import Case
 from interactions import build as interact
-from office_track_sheets import Grid, legacy_encoder, xlsx
 from office_track_export import convert, desktop_export
+from office_track_sheets import Grid, legacy_encoder, xlsx
+from openpyxl.utils.cell import coordinate_to_tuple
 from pilot import stable_package
+from xlwt.Cell import FormulaCell
 
 
 def ids():
@@ -147,8 +147,7 @@ def build(key):
             suffix = int(label[-2:]) if target else 0
             if target and (fmt, group) in {("XLS", 7), ("XLSB", 6)}:
                 sheet = "台帳"
-            def cell(column, value, **props):
-                grid.cell(sheet, row, column, value, **props)
+            cell = partial(grid.cell, sheet, row)
             if not target:
                 cell(1, label)
                 continue

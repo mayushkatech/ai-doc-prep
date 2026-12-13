@@ -4,10 +4,9 @@ import unittest
 from lxml import etree
 from pptx import Presentation
 from pptx.util import Inches
-
-from converter import convert
 from test_formats import office_bytes
 
+from converter import convert
 
 DRAWING = "http://schemas.openxmlformats.org/drawingml/2006/main"
 DRAWING_2010 = "http://schemas.microsoft.com/office/drawing/2010/main"

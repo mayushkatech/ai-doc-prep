@@ -2,11 +2,10 @@
 from io import BytesIO
 from zipfile import ZipFile
 
+from fixtures import archive
 from odf import draw, presentation, style, svg, table, text
 from odf.namespaces import PRESENTATIONNS, STYLENS, XMLNS
 from odf.opendocument import OpenDocumentPresentation, OpenDocumentText
-
-from fixtures import archive
 from office_track_slides import bitmap
 
 

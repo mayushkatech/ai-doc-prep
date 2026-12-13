@@ -1,13 +1,13 @@
 """Native text and presentation features in small, labelled OpenDocument packages."""
 
-from xml.sax.saxutils import escape
-from pathlib import Path
 from io import BytesIO
-from zipfile import ZIP_STORED, ZIP_DEFLATED, ZipFile
-from lxml import etree
+from pathlib import Path
+from xml.sax.saxutils import escape
+from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 from fixtures import Case, archive
 from interactions import build as interact
+from lxml import etree
 from office_track_slides import bitmap
 
 
@@ -84,7 +84,7 @@ def build(key):
             v = escape(label)
             meta = {"slide": i} if fmt == "ODP" else {}
             page = f"Page_{i}"
-            def expect(text, **props):
+            def expect(text, *, meta=meta, **props):
                 gold.append({"text": text, **meta, **props})
             if not target:
                 content = para(v)

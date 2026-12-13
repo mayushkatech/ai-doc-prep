@@ -1,0 +1,50 @@
+name: Rehearse SDK release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact version in pyproject.toml
+        type: string
+        required: true
+      upload_for_review:
+        description: Maintainer authorized this run to upload the SDK bundle as a workflow artifact
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: "1"
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Prepare installation checks
+        run: |
+          python -m pip install build -r requirements-test.txt
+          python -m pip check
+          python setup_tika.py
+      - name: Build and test at the selected commit
+        run: python release.py "$VERSION"
+      - name: Save the SDK files for seven days for review
+        if: inputs.upload_for_review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aidocprep-${{ inputs.version }}-candidate-${{ github.sha }}
+          path: output/aidocprep-${{ inputs.version }}-${{ github.sha }}/
+          if-no-files-found: error
+          retention-days: 7

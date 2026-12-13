@@ -1,15 +1,13 @@
 """Image recovery, document boundaries and public-export fixtures."""
 from dataclasses import replace
 from io import BytesIO
-from pathlib import Path
-import struct
 
 import numpy as np
 import tifffile
-from PIL import Image, ImageDraw
 from fixtures import Case, PairedCase
-from visual_track import place, encode, text_font
-from visual_track_codecs import bmp_scan, jpeg_scan, dump
+from PIL import Image, ImageDraw
+from visual_track import encode, place, text_font
+from visual_track_codecs import bmp_scan, jpeg_scan
 
 
 def build(key):

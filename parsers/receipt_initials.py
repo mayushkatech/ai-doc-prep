@@ -9,7 +9,6 @@ from .common import ParseError
 from .ocr_language import MODEL_DIR
 from .photo_detail import bounds
 
-
 _WORD = re.compile(r"[A-Za-z]+")
 _RECEIPT_WORDS = frozenset({"ayam", "bayar", "goreng", "ikan", "jumlah", "kembali", "minuman", "nasi",
                             "pajak", "pedas", "polos", "sambal", "tahu", "telur", "tempe", "tunai"})

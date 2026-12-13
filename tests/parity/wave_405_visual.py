@@ -2,11 +2,9 @@
 
 from io import BytesIO
 
+from fieldwork_track import fact
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 from reportlab.pdfgen.canvas import Canvas
-
-from fieldwork_track import fact
-
 
 LINES = ("RECEIPT APPROVED", "RELEASE VERIFIED", "REGISTRY UPDATED", "PAYMENT RECORDED", "TRANSFER POSTED")
 TAIL = "ARCHIVE CLOSED"

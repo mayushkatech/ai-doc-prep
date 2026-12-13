@@ -3,14 +3,21 @@ import shutil
 import unittest
 
 from PIL import Image, ImageDraw, ImageFont
-from reportlab.lib.utils import ImageReader
 from reportlab.graphics.barcode.code128 import Code128
+from reportlab.lib.utils import ImageReader
+from test_formats import pdf_bytes
 
 from converter import convert
-from parsers.pdf_ocr import grid_element, raster_grids, reread_identifier, reread_mask, resolve_glyphs, valid_gstin
+from parsers.pdf_ocr import (
+    grid_element,
+    raster_grids,
+    reread_identifier,
+    reread_mask,
+    resolve_glyphs,
+    valid_gstin,
+)
+from parsers.scan_layout import field_interiors, ordered_boxes, unrotate
 from parsers.visual import enhance_faint_lines, native_line_covers
-from parsers.scan_layout import ordered_boxes, field_interiors, unrotate
-from test_formats import pdf_bytes
 
 
 def jpeg(image):
@@ -24,7 +31,8 @@ def branded_pdf(brand, title, ref, url, color):
         banner = Image.new("RGB", (940, 104), "white")
         brush = ImageDraw.Draw(banner)
         brush.text((15, 16), brand, font=ImageFont.load_default(40), fill=color)
-        brush.polygon([(254, 52), (276, 30), (298, 52), (276, 74)], fill=color)
+        # A smaller diamond can be segmented as a comma at its left tip by Tesseract 5.3.
+        brush.polygon([(252, 52), (276, 28), (300, 52), (276, 76)], fill=color)
         brush.text((555, 26), title, font=ImageFont.load_default(30), fill="black")
         canvas.drawImage(jpeg(banner), 8, 430, width=380, height=42)
         for i, value in enumerate(("Reference", ref, "12050", "60320", "ORDER", "TOTAL")):
@@ -89,11 +97,40 @@ def layered_statement(mask, ref, tax_id, footer):
 
 class RasterDocumentOCR(unittest.TestCase):
     @unittest.skipUnless(shutil.which("tesseract"), "Tesseract is required for raster OCR")
+    def test_cropped_scan_exports_only_visible_table_words_at_their_page_positions(self):
+        bitmap = Image.new("RGB", (800, 1000), "white")
+        brush = ImageDraw.Draw(bitmap)
+        font = ImageFont.load_default(29)
+        for y, row in [(305, ("HIDDEN", "ALPHA", "BRAVO")), (405, ("OMITTED", "DELTA", "ECHO"))]:
+            for x, word in zip((48, 324, 561), row):
+                brush.text((x, y), word, "black", font=font)
+
+        def draw(canvas, raster):
+            canvas.drawImage(raster, 0, 0, 400, 500)
+            canvas.setCropBox((140, 250, 390, 375))
+            canvas.setStrokeGray(.80)
+            canvas.setLineWidth(.3)
+            for x in (12, 140, 260, 386):
+                canvas.line(x, 260, x, 360)
+            for y in (260, 310, 360):
+                canvas.line(12, y, 386, y)
+
+        for encoding, raster in [("JPEG", jpeg(bitmap)), ("lossless", ImageReader(bitmap))]:
+            with self.subTest(encoding=encoding):
+                doc = convert("scan.pdf", pdf_bytes(lambda canvas: draw(canvas, raster)))
+                self.assertEqual(doc["status"], "complete", doc["warnings"])
+                self.assertEqual([e["type"] for e in doc["elements"]], ["table"])
+                table = doc["elements"][0]
+                self.assertEqual(table["rows"], [["ALPHA", "BRAVO"], ["DELTA", "ECHO"]])
+                self.assertEqual(tuple(table["bbox"]), (140, 140, 386, 240))
+                self.assertEqual(table["column_edges"], [140, 260, 386])
+                for (x0, y0, x1, y1), top in zip(table["row_bboxes"], (140, 190), strict=True):
+                    self.assertTrue(140 <= x0 < 260 < x1 <= 386)
+                    self.assertTrue(top <= y0 < y1 <= top + 50)
+
+    @unittest.skipUnless(shutil.which("tesseract"), "Tesseract is required for raster OCR")
     def test_bilevel_scan_keeps_only_printed_colons(self):
-        try:
-            font = ImageFont.truetype("arial.ttf", 39)
-        except OSError:
-            self.skipTest("The bilevel regression uses Arial")
+        font = ImageFont.load_default(size=42)
         for expected in ("PAYMENT RECORDED", "PAYMENT: RECORDED"):
             with self.subTest(expected=expected):
                 image = Image.new("L", (617, 172), 248)

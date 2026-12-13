@@ -10,6 +10,7 @@ from pilot import stable_package
 
 def chart_deck(key, group, probe, marker, alternate):
     from base64 import b64encode
+
     from deck_native_track import bitmap, graph_object
     from markup_track_ppt import b64, encode
     from next_wave import specimen
@@ -41,11 +42,11 @@ def chart_deck(key, group, probe, marker, alternate):
 
 
 def native(key, group, probe, marker, alternate=False):
+    from next_wave import specimen
     from PIL import Image, ImageDraw, ImageFont
     from pptx import Presentation
     from pptx.oxml.ns import qn
     from pptx.util import Inches
-    from next_wave import specimen
 
     if group in {1, 5}:
         return chart_deck(key, group, probe, marker, alternate)

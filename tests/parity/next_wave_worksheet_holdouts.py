@@ -6,7 +6,6 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from fieldwork_track import fact
 
-
 TRANSITIONAL = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 STRICT = "http://purl.oclc.org/ooxml/spreadsheetml/main"
 PKG = "http://schemas.openxmlformats.org/package/2006/relationships"
@@ -95,8 +94,8 @@ def build(key):
         sheet_row(9, [text('D9','Late report 020')], ['Late report 020'])
         worksheet_filters = '<autoFilter ref="A1:B2"><filterColumn colId="0"><filters><filter val="Other outlet"/></filters></filterColumn></autoFilter>'
     elif number == 401:
-        sheet_row(82, ['<c r="J82" t="inlineStr"><is><r><rPr><b/></rPr><t xml:space="preserve">  Final </t></r>'
-                       '<r><rPr><i/></rPr><t xml:space="preserve"> receipt </t></r></is></c>'], ['  Final  receipt '])
+        sheet_row(82, [('<c r="J82" t="inlineStr"><is><r><rPr><b/></rPr><t xml:space="preserve">  Final </t></r>'
+                       '<r><rPr><i/></rPr><t xml:space="preserve"> receipt </t></r></is></c>')], ['  Final  receipt '])
         expected[-1]['fields']['formatted_cells'] = [{'row':0,'column':0,'runs':[
             {'text':'  Final ','marks':['bold']},{'text':' receipt ','marks':['italic']}]}]
     elif number == 402:

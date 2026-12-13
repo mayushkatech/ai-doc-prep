@@ -2,18 +2,12 @@ import csv
 import io
 import json
 import re
-
-from bs4 import BeautifulSoup, NavigableString, Tag
-from defusedxml import ElementTree as ET
-from defusedxml.common import EntitiesForbidden
-from lxml import etree
-from markdown_it import MarkdownIt
-from .rtf import rtf_elements
+from functools import cache
+from itertools import chain
 
 from .common import STANDARD_BYTES, ParseError, decode, delimiter, table
 from .formatting import formatted, run
 
-MARKDOWN = MarkdownIt("commonmark", {"html": True}).enable(["table", "strikethrough"])
 # A field cannot exceed the delimited upload byte limit. Set the
 # process-wide reader limit once rather than changing it during a request.
 csv.field_size_limit(max(csv.field_size_limit(), STANDARD_BYTES))
@@ -69,6 +63,8 @@ def html_block(runs):
 
 
 def html_content(node, preserve_space=False):
+    from bs4 import NavigableString, Tag
+
     runs = []
     for child in node.descendants:
         if type(child) is NavigableString:
@@ -151,17 +147,100 @@ def restore_ppt_layout(body, layout, soup):
 HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 
 
-def html_elements(markup, format_hint=None, *, slide_layout=None, encoding=None, report=None):
+_CSS_TOKEN = re.compile(r'''/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\])*+"?|'(?:\\.|[^'\\])*+'?|\\.|[-\w]+|\S''', re.S)
+_DISPLAY = set("""
+    none contents block inline run-in flow flow-root list-item inline-block flex inline-flex grid inline-grid
+    table inline-table table-row-group table-header-group table-footer-group table-row table-cell
+    table-column-group table-column table-caption ruby ruby-base ruby-text ruby-base-container ruby-text-container
+    inherit initial unset revert revert-layer
+""".split())
+_DISPLAY.update(f"{outer} {inner}" for outer in ("block", "inline", "run-in")
+                for inner in ("flow", "flow-root", "table", "flex", "grid", "ruby", "list-item"))
+_VISIBILITY = {"hidden", "visible", "inherit", "initial", "unset", "revert", "revert-layer"}
+
+
+def _declarations(style):
+    # A semicolon inside a string, comment or function (e.g. a data URL)
+    # cannot introduce a new declaration.
+    tokens = []
+    depth = 0
+    for match in _CSS_TOKEN.finditer(style):
+        token = match[0]
+        if token.startswith("/*"):
+            continue
+        if not depth:
+            if token == ";":
+                yield tokens
+                tokens = []
+            else:
+                tokens.append(token)
+        if token in "([{":
+            depth += 1
+        elif depth and token in ")]}":
+            depth -= 1
+    yield tokens
+
+
+def _inline_visibility(style):
+    style = style.lower()
+    values = {}
+    if "display" not in style and "visibility" not in style:
+        return values
+    important = set()
+    for tokens in _declarations(style):
+        if len(tokens) < 3 or tokens[1] != ":" or tokens[0] not in {"display", "visibility"}:
+            continue
+        name = tokens[0]
+        priority = tokens[-2:] == ["!", "important"]
+        if name in important and not priority:
+            continue
+        value = " ".join(tokens[2:-2] if priority else tokens[2:])
+        if value not in (_DISPLAY if name == "display" else _VISIBILITY):
+            continue
+        values[name] = value
+        if priority:
+            important.add(name)
+    return values
+
+
+def _filter_hidden(soup):
+    from bs4 import NavigableString
+
+    # Store by identity because BeautifulSoup tags compare by markup. Resolve
+    # visibility top down, then strip hidden text without losing visible children.
+    invisible = {}
+    removed = False
+    for tag in soup.find_all(True):
+        if tag.parent is None:
+            continue
+        style = _inline_visibility(tag.get("style", ""))
+        if (tag.name in {"script", "style", "template", "head", "noscript", "iframe"}
+                or tag.has_attr("hidden") or style.get("display") == "none"):
+            tag.decompose()
+            removed = True
+            continue
+        visibility = style.get("visibility")
+        if visibility == "hidden" or (visibility not in {"visible", "initial"} and id(tag.parent) in invisible):
+            invisible[id(tag)] = tag
+    for tag in reversed(invisible.values()):
+        for child in reversed(tag.contents):
+            if isinstance(child, NavigableString):
+                child.extract()
+        # Visibility keeps table geometry, including spans and empty rows.
+        if not tag.contents and tag.name not in {"td", "th", "tr"}:
+            tag.decompose()
+    return removed or bool(invisible)
+
+
+def html_elements(markup, format_hint=None, *, slide_layout=None, encoding=None, report=None, empty_fallback=None):
+    from bs4 import BeautifulSoup, NavigableString, Tag
+
     table_tag = b"<table" if isinstance(markup, bytes) else "<table"
     parser = "html5lib" if not format_hint and table_tag in markup.lower() else "html.parser"
     soup = BeautifulSoup(markup, parser, from_encoding=encoding)
     if report is not None and soup.head and soup.head.title:
         report.title = soup.head.title.get_text().strip()
-    for hidden in soup.find_all(["script", "style", "template", "head", "noscript", "iframe"]):
-        hidden.decompose()
-    for hidden in soup.select("[hidden]"):
-        if hidden.parent is not None:
-            hidden.decompose()
+    filtered = _filter_hidden(soup)
     if format_hint in {"org","rst"}:
         for backlink in soup.select('a[role="doc-backlink"]'):
             backlink.decompose()
@@ -258,7 +337,7 @@ def html_elements(markup, format_hint=None, *, slide_layout=None, encoding=None,
                 yield from flush()
                 for child in node.children:
                     for el in walk(child):
-                        yield dict(el, admonition=sorted(kinds)[0])
+                        yield dict(el, admonition=min(kinds))
                 yield from flush()
                 return
         if tag in {"figcaption", "aidocprep-image-description"}:
@@ -430,8 +509,12 @@ def html_elements(markup, format_hint=None, *, slide_layout=None, encoding=None,
             yield from walk(child)
         if block:
             yield from flush()
-    yield from walk(soup)
-    yield from flush()
+    elements = chain(walk(soup), flush())
+    if empty_fallback is not None:
+        # A notebook cell needs a placeholder, but restoring its raw Markdown
+        # after dropping hidden HTML would expose the text we just removed.
+        yield next(elements, {"type": "paragraph", "text": "" if filtered else empty_fallback})
+    yield from elements
 
 
 def padded_quoted_fields(text, separator):
@@ -452,6 +535,12 @@ def delimited_rows(text, separator):
     return rows, None
 
 
+@cache
+def markdown_renderer():
+    from markdown_it import MarkdownIt
+    return MarkdownIt("commonmark", {"html": True}).enable(["table", "strikethrough"])
+
+
 def markdown_document(text):
     opening = re.match(r"\A---[ \t]*(?:\r\n|\n|\r)", text)
     if opening:
@@ -465,45 +554,53 @@ def markdown_document(text):
             if re.match(r"[A-Za-z_][\w.-]*:(?:[ \t]|$)", first):
                 yield {"type": "paragraph", "part": "front_matter", "text": metadata}
                 text = text[opening.end()+end.end():]
-    yield from html_elements(MARKDOWN.render(text))
+    yield from html_elements(markdown_renderer().render(text))
+
+
+def parse_delimited(fmt, data, report):
+    """Release decoded input and any recovery buffers before projecting the table."""
+    text, encoding = decode(data, allow_vertical_tab=True)
+    directive = re.match(r"sep=([,;\t|])(?:\r\n|\r|\n)", text, re.IGNORECASE) if fmt == "csv" else None
+    if directive:
+        sep = directive[1]
+        text = text[directive.end():]
+    else:
+        sep = "\t" if fmt == "tsv" else delimiter(text, ",")
+    rows, error = delimited_rows(text, sep)
+    if error:
+        corrected = padded_quoted_fields(text, sep)
+        if corrected != text:
+            recovered, recovery_error = delimited_rows(corrected, sep)
+            if recovery_error is None or len(recovered) >= len(rows):
+                rows, error = recovered, recovery_error
+    if error:
+        line, exc = error
+        line += bool(directive)
+        if not rows:
+            raise ParseError("damaged", f"Delimited text is malformed at line {line}: {exc}") from exc
+        report.skip(f"Stopped at malformed record ending on line {line}: {exc}.")
+    if len({len(r) for r in rows}) > 1:
+        report.warnings.append("Rows have different cell counts. Original row lengths were retained.")
+    return rows, sep, encoding
 
 
 def parse_text(fmt, data, report):
+    if fmt == "txt":
+        from .plain_text import parse_plain
+        yield from parse_plain(data, report)
+        return
     if fmt == "rtf":
+        from .rtf import rtf_elements
         yield from rtf_elements(data, report)
         return
-    text, encoding = decode(data, allow_vertical_tab=fmt in {"csv", "tsv"})
+    if fmt in {"csv", "tsv"}:
+        rows, sep, encoding = parse_delimited(fmt, data, report)
+        if rows:
+            yield table(rows, delimiter=sep, encoding=encoding)
+        return
+    text, encoding = decode(data)
     if fmt == "md":
         yield from markdown_document(text)
-    elif fmt == "txt":
-        newline = r"(?:\r\n|\r(?!\n)|(?<!\r)\n)"
-        for block in re.split(rf"{newline}(?:[ \t]*{newline})+|\f", text):
-            if block.strip():
-                yield {"type": "paragraph", "text": block.strip("\r\n")}
-    elif fmt in {"csv", "tsv"}:
-        directive = re.match(r"sep=([,;\t|])(?:\r\n|\r|\n)", text, re.I) if fmt == "csv" else None
-        if directive:
-            sep = directive[1]
-            text = text[directive.end():]
-        else:
-            sep = "\t" if fmt == "tsv" else delimiter(text, ",")
-        rows, error = delimited_rows(text, sep)
-        if error:
-            corrected = padded_quoted_fields(text, sep)
-            if corrected != text:
-                recovered, recovery_error = delimited_rows(corrected, sep)
-                if recovery_error is None or len(recovered) >= len(rows):
-                    rows, error = recovered, recovery_error
-        if error:
-            line, exc = error
-            line += bool(directive)
-            if not rows:
-                raise ParseError("damaged", f"Delimited text is malformed at line {line}: {exc}") from exc
-            report.skip(f"Stopped at malformed record ending on line {line}: {exc}.")
-        if rows:
-            if len({len(r) for r in rows}) > 1:
-                report.warnings.append("Rows have different cell counts. Original row lengths were retained.")
-            yield table(rows, delimiter=sep, encoding=encoding)
     elif fmt == "html":
         yield from html_elements(text, report=report)
     elif fmt == "jsonl":
@@ -524,12 +621,21 @@ def parse_text(fmt, data, report):
         from .json_records import records
         yield from records(text)
     elif fmt == "xml":
+        from defusedxml import ElementTree as ET
+        from defusedxml.common import EntitiesForbidden
+
         # Expat accepts Unicode input but cannot decode UTF-32 from bytes.
         try:
             root = ET.fromstring(text if encoding == "utf-32" else data)
         except EntitiesForbidden:
             # Resolve local replacements under libxml2's depth and amplification limits.
             # A resolver also blocks filesystem access through parameter entities.
+            from lxml import etree
+
+            class RejectExternalXML(etree.Resolver):
+                def resolve(self, url, public_id, context):
+                    raise ParseError("unsupported", "External XML resources are disabled.", "xml")
+
             parser = etree.XMLParser(resolve_entities="internal", load_dtd=False, no_network=True,
                                      remove_comments=True, remove_pis=True)
             parser.resolvers.add(RejectExternalXML())
@@ -538,11 +644,6 @@ def parse_text(fmt, data, report):
             except etree.XMLSyntaxError as exc:
                 raise ParseError("unsupported", "Unable to read XML with restricted entity declarations.", "xml") from exc
         yield from xml_fields(root)
-
-
-class RejectExternalXML(etree.Resolver):
-    def resolve(self, url, public_id, context):
-        raise ParseError("unsupported", "External XML resources are disabled.", "xml")
 
 
 def xml_fields(root):

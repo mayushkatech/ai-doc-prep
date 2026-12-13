@@ -6,14 +6,13 @@ from striprtf.striprtf import rtf_to_text
 from .common import table
 from .formatting import formatted, run
 
-
 PROPERTIES = {
     "b": "bold", "i": "italic", "ul": "underline", "strike": "strikethrough",
     "striked": "double_strikethrough", "super": "superscript", "sub": "subscript",
     "caps": "all_caps", "scaps": "small_caps", "v": "hidden", "highlight": "highlight",
     "deleted": "deletion", "revised": "insertion",
 }
-CONTROL = re.compile(r"\\([A-Za-z]+)(-?\d+)? ?|\\(?:'[0-9a-fA-F]{2}|.)|[{}]", re.S)
+CONTROL = re.compile(r"\\([A-Za-z]+)(-?\d+)? ?|\\(?:'[0-9a-fA-F]{2}|.)|[{}]", re.DOTALL)
 ALTERNATE_HEADER = re.compile(r"[ \t\r\n]*(\{)\\\*[ \t\r\n]*\\ud(?![A-Za-z0-9-]) ?")
 # Neither Latin-1 bytes nor an RTF UTF-16 code unit can produce these tokens.
 BASE = 0xF0000

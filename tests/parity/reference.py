@@ -2,13 +2,13 @@
 
 import argparse
 import importlib
-import importlib.metadata as metadata
-import os
-import sysconfig
 import json
+import os
 import platform
+import sysconfig
 import time
 import traceback
+from importlib import metadata
 from pathlib import Path
 
 
@@ -28,7 +28,7 @@ def run(path):
         raise RuntimeError("Expected unstructured 0.27.39")
     try:
         outcome["auto_route"] = detect_filetype(file_path=str(path)).value
-    except Exception:
+    except Exception:  # noqa: BLE001 - record third-party routing failures for this specimen.
         outcome["routing_error"] = traceback.format_exc()
     name = {"eml": "email", "txt": "text", "jsonl": "ndjson", "xls": "xlsx",
             **dict.fromkeys(("png", "jpeg", "tiff", "bmp", "webp", "heic"), "image")}.get(fmt, fmt)
@@ -63,7 +63,7 @@ def run(path):
     outcome["options"] = {k: v for k, v in opts.items() if k != "filename"}
     try:
         outcome["elements"] = [e.to_dict() for e in partition(**opts)]
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - preserve the reference partitioner failure as evidence.
         outcome["error_type"] = type(exc).__name__
         outcome["error"] = traceback.format_exc()
     return outcome
@@ -84,7 +84,7 @@ if __name__ == "__main__":
         start = time.monotonic()
         try:
             result = run(path)
-        except Exception:
+        except Exception:  # noqa: BLE001 - record setup failures and continue the reference batch.
             result = {"setup_error": traceback.format_exc()}
         result["seconds"] = round(time.monotonic() - start, 3)
         dest = path.parent / "reference.json"

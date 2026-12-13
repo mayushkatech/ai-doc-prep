@@ -1,0 +1,25 @@
+# Only reviewed runtime files enter the build context.
+**
+!Dockerfile
+!container/requirements.lock
+!LICENSE
+!THIRD_PARTY_NOTICES.md
+!app.py
+!converter.py
+!setup_ocr.py
+!setup_tika.py
+!aidocprep/*.py
+!parsers/*.py
+!parsers/*.java
+!web/index.html
+!web/style.css
+!web/workspace.js
+!web/schemas/aidocprep-*.json
+!web/samples/payment-terms.docx
+!.runtime/tika-app-3.4.0.jar
+!.runtime/photo-ocr/en_PP-OCRv5_rec_mobile.onnx
+!.runtime/tessdata/eng.traineddata
+!.runtime/tessdata/ara.traineddata
+!.runtime/tessdata/hin.traineddata
+!.runtime/tessdata/ind.traineddata
+!.runtime/tessdata/tam.traineddata

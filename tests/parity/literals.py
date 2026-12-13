@@ -1,26 +1,25 @@
 """Independently labelled passages for the literal-fidelity tracks."""
 
-from email import policy
-from email.message import EmailMessage
-from html import escape
-from io import BytesIO, StringIO
 import csv
 import json
 import re
 import unicodedata
+from dataclasses import replace
+from email import policy
+from email.message import EmailMessage
+from html import escape
+from io import BytesIO, StringIO
 from zipfile import ZIP_STORED
 
 from docx import Document
+from fixtures import Case, PairedCase, archive
+from odf import draw, opendocument, table, text
 from openpyxl import Workbook
+from pilot import stable_package
 from pptx import Presentation
 from pptx.util import Inches
-from odf import draw, opendocument, table, text
 
-from fixtures import Case, PairedCase, archive
-from dataclasses import replace
-from pilot import stable_package
-
-FORMATS = "TXT MD HTML XML JSON JSONL IPYNB EML DOCX XLSX PPTX ODT ODP ODS RTF ZIP CSV TSV".split()
+FORMATS = ["TXT", "MD", "HTML", "XML", "JSON", "JSONL", "IPYNB", "EML", "DOCX", "XLSX", "PPTX", "ODT", "ODP", "ODS", "RTF", "ZIP", "CSV", "TSV"]
 FIELDS = {
     161: [("Account", "000047"), ("Comparison", "47")],
     162: [("Debit", "−12.50"), ("Credit", "+12.50")],

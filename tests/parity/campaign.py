@@ -7,12 +7,12 @@ from collections import Counter
 from hashlib import sha256
 from pathlib import Path
 
-from api_cases import PLANS, ROOT
-from fieldwork_track import ids as extension_ids
 import next_wave
 import wave_405
 import wave_605
 import wave_805
+from api_cases import PLANS, ROOT
+from fieldwork_track import ids as extension_ids
 from visual_track_holdout import MANIFEST, label_identity, reviewed_anchors
 
 BASE = ROOT / ".runtime/parity"
@@ -23,7 +23,7 @@ def main(reports=None, output=BASE):
     output = output.resolve()
     planned = {}
     for path in sorted(PLANS.glob("*.md")):
-        ids = re.findall(r"^\| ([A-Z0-9]+-\d{3}) \|", path.read_text(encoding="utf-8"), re.M)
+        ids = re.findall(r"^\| ([A-Z0-9]+-\d{3}) \|", path.read_text(encoding="utf-8"), re.MULTILINE)
         if ids != [f"{path.stem.upper()}-{i:03}" for i in range(1, 201)]:
             raise ValueError(f"Checklist is missing or repeating a row in {path}")
         planned[path.stem.upper()] = ids

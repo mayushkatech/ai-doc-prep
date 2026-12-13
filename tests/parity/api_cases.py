@@ -6,10 +6,9 @@ from io import BytesIO
 from pathlib import Path
 from zipfile import ZIP_STORED
 
+from fixtures import Case, archive
 from PIL import Image, ImageDraw, ImageFont
 from reportlab.pdfgen.canvas import Canvas
-
-from fixtures import Case, archive
 
 ROOT = Path(__file__).resolve().parents[2]
 PLANS = Path(__file__).resolve().with_name("checklists")

@@ -1,21 +1,26 @@
-import json
 import hashlib
-import struct
+import json
 import shutil
+import struct
 import subprocess
-from tempfile import TemporaryDirectory
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from setup_tika import JAR
+
 from .common import ParseError, paragraphs
-from .graph import ppt_objects, slide_supplements, with_slide_supplements
-from .textual import html_elements
 
 
 def metafile_elements(fmt, data, report):
     from .visual import image_elements
 
-    native = [el for el in tika(fmt, data, report) if el["text"].strip()]
+    native = []
+    if not report.restrict_legacy and report.recognition.mode == "auto":
+        native = [el for el in tika(fmt, data, report) if el["text"].strip()]
+    elif report.recognition.mode == "off":
+        report.skip(f"OCR disabled for embedded {fmt.upper()} drawing.")
+        yield {"type": "image", "text": "", "image_format": fmt, "ocr_status": "disabled"}
+        return
     if native:
         yield from native
         return
@@ -40,7 +45,7 @@ def identify_binary(data):
         raise ParseError("unsupported", "Unrecognized binary. Install the Java compatibility reader for additional detection.")
     try:
         result = subprocess.run(["java", "-Xmx192m", "-jar", str(JAR), "-d", "-"],
-                                input=data, capture_output=True, timeout=20)
+                                check=False, input=data, capture_output=True, timeout=20)
     except subprocess.TimeoutExpired as exc:
         raise ParseError("limit", "Binary format detection timed out.") from exc
     mime = result.stdout.decode("ascii", "replace").strip().lower()
@@ -58,22 +63,27 @@ def tika(fmt, data, report, child=None):
             path = Path(tmp) / "source.wpd"
             path.write_bytes(data)
             try:
-                result = subprocess.run([tool, str(path)], capture_output=True, timeout=60)
+                result = subprocess.run([tool, str(path)], check=False, capture_output=True, timeout=60)
             except subprocess.TimeoutExpired as exc:
                 raise ParseError("limit", "WordPerfect conversion timed out.", fmt) from exc
             if result.returncode:
                 raise ParseError("damaged", "The WordPerfect reader could not decode the document.", fmt)
             yield from paragraphs(result.stdout.decode("utf-8", "replace"))
         return
+    if report.restrict_legacy or report.recognition.mode != "auto":
+        raise ParseError("unsupported", "The Tika reader requires the default unrestricted parser and OCR configuration.", fmt)
+    from .graph import ppt_objects, slide_supplements, with_slide_supplements
+    from .textual import html_elements
+
     if not JAR.is_file() or not shutil.which("java"):
-        raise ParseError("dependency", "Install Java 17+ and run python setup_tika.py for this format.")
+        raise ParseError("dependency", "Install Java 17+ and run python -m setup_tika for this format.")
     with TemporaryDirectory() as tmp:
         path = Path(tmp) / ("input.bin" if "/" in fmt else "input." + fmt)
         path.write_bytes(data)
         try:
             process = subprocess.run(["java", "-Xmx384m", "-Djava.awt.headless=true", "-Dfile.encoding=UTF-8", "-jar", str(JAR),
                                       *(["--digest=sha256"] if fmt == "ppt" else []), "-J", "-x", str(path)],
-                                     cwd=tmp, capture_output=True, timeout=60)
+                                     check=False, cwd=tmp, capture_output=True, timeout=60)
         except subprocess.TimeoutExpired as exc:
             raise ParseError("limit", "The compatibility parser exceeded its 60-second limit.") from exc
         try:

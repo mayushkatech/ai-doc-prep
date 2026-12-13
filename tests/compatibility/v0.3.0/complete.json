@@ -1,0 +1,4 @@
+{"elements":[
+{"type":"paragraph","text":"Résumé A001","id":"e1"},
+{"type":"paragraph","text":"Paid ₹42","id":"e2"}
+],"schema_version":"1.0","source":"notes.txt","format":"txt","parser":"aidocprep-text","status":"complete","warnings":[]}

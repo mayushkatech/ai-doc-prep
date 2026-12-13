@@ -6,7 +6,7 @@ from email.message import EmailMessage
 from io import BytesIO
 from pathlib import Path
 from xml.etree import ElementTree as ET
-from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from docx import Document
 from docx.oxml import OxmlElement
@@ -42,10 +42,10 @@ def stable_package(data, edits=None):
                 node.text = "2020-01-01T00:00:00Z"
         parts["docProps/core.xml"] = etree.tostring(root)
     with ZipFile(target, "w") as out:
-        for name, data in parts.items():
+        for name, payload in parts.items():
             out.writestr(
                 ZipInfo(name, date_time=(2020, 1, 1, 0, 0, 0)),
-                data,
+                payload,
                 compress_type=ZIP_DEFLATED,
             )
     return target.getvalue()
@@ -63,7 +63,7 @@ def shared_strings(parts):
         cell = cellroot.find(".//{*}c[@r='B1']")
         cell.clear()
         cell.attrib.update(r="B1", t="s")
-        ET.SubElement(cell, "{%s}v" % MAIN).text = "0"
+        ET.SubElement(cell, f"{{{MAIN}}}v").text = "0"
 
     edit_xml(parts, "xl/worksheets/sheet1.xml", replace)
     edit_xml(
@@ -71,7 +71,7 @@ def shared_strings(parts):
         "[Content_Types].xml",
         lambda r: ET.SubElement(
             r,
-            "{%s}Override" % CTYPE,
+            f"{{{CTYPE}}}Override",
             {
                 "PartName": "/xl/sharedStrings.xml",
                 "ContentType": "application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml",
@@ -83,7 +83,7 @@ def shared_strings(parts):
         "xl/_rels/workbook.xml.rels",
         lambda r: ET.SubElement(
             r,
-            "{%s}Relationship" % PKG,
+            f"{{{PKG}}}Relationship",
             {
                 "Id": "rIdStrings",
                 "Type": OFFICE + "/sharedStrings",
@@ -285,7 +285,7 @@ def docx_cases(Case):
                     "word/_rels/document.xml.rels",
                     lambda r: ET.SubElement(
                         r,
-                        "{%s}Relationship" % PKG,
+                        f"{{{PKG}}}Relationship",
                         {
                             "Id": "rMissing",
                             "Type": OFFICE + "/aFChunk",

@@ -2,6 +2,7 @@
 
 import json
 from decimal import Decimal
+
 from fixtures import Case
 from interactions import build
 

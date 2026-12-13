@@ -31,6 +31,14 @@ def data_attrs(fields, keys, prefix=""):
     return "".join(attrs)
 
 
+def safe_link(href):
+    """Limit active links in derived formats to web, email and local anchors."""
+    try:
+        return href.startswith("#") or urlsplit(href).scheme.lower() in {"http", "https", "mailto"}
+    except ValueError:
+        return False
+
+
 def inline_html(runs):
     parts = []
     for r in runs:
@@ -52,14 +60,9 @@ def inline_html(runs):
             value = f"<span{attrs}>{value}</span>"
         href = r.get("href")
         if href:
-            linked = False
-            try:
-                if href.startswith("#") or urlsplit(href).scheme.lower() in {"http", "https", "mailto"}:
-                    value = f'<a href="{escape(href, quote=True)}">{value}</a>'
-                    linked = True
-            except ValueError:
-                pass
-            if not linked:
+            if safe_link(href):
+                value = f'<a href="{escape(href, quote=True)}">{value}</a>'
+            else:
                 value = f'<span data-href="{escape(href, quote=True)}">{value}</span>'
         parts.append(value)
     return "".join(parts)
@@ -68,35 +71,50 @@ def inline_html(runs):
 def html_blocks(elements):
     blocks = []
     lists = []
+    list_story = None
 
     def close_list():
-        _, tag = lists.pop()
+        _, tag, _ = lists.pop()
         blocks.append(f"</li></{tag}>")
 
     for e in elements:
         kind = e["type"]
+        ordinal = None
         if kind == "list_continuation":
             while lists and lists[-1][0] > e["list_level"]:
                 close_list()
         elif kind == "list_item":
             level = e.get("list_level", 0)
             tag = "ol" if e.get("list_kind") == "ol" else "ul"
-            while lists and lists[-1][0] > level:
+            if tag == "ol" and isinstance(e.get("list_ordinal"), int):
+                ordinal = int(e["list_ordinal"])
+            # Word can reuse the same list instance in unrelated stories.
+            instance = e.get("list_id") if "list_kind" in e else None
+            story = None
+            if instance is not None:
+                story = (e.get("source_path"), e.get("part"), e.get("note_id"), e.get("comment_id"), e.get("shape"))
+            # Adjacent boxes can omit their IDs and share the same placement.
+            new_box = e.get("text_box_paragraph") == 1
+            while lists and (new_box or list_story != story or lists[-1][0] > level):
                 close_list()
+            list_story = story
             if lists and lists[-1][0] == level:
-                if lists[-1][1] == tag:
+                if lists[-1][1:] == (tag, instance):
                     blocks.append("</li>")
                 else:
                     close_list()
             if not lists or lists[-1][0] < level:
-                blocks.append(f"<{tag}>")
-                lists.append((level, tag))
+                start = f' start="{ordinal}"' if ordinal is not None else ""
+                blocks.append(f"<{tag}{start}>")
+                lists.append((level, tag, instance))
         else:
             while lists:
                 close_list()
         attrs = "".join(f' data-{key}="{escape(str(e[key]), quote=True)}"' for key in
                         ("id", "page", "sheet", "slide", "part", "row", "cell", "author",
                          "table_depth", "source_row", "source_column", "list_level") if key in e)
+        if ordinal is not None:
+            attrs += f' value="{ordinal}"'
         if e.get("source_path"):
             attrs += f' data-source-path="{escape(" / ".join(e["source_path"]), quote=True)}"'
         attrs += data_attrs(e, ("bbox", "ocr_confidence", "method", "note_id", "comment_id", "date",
@@ -106,6 +124,8 @@ def html_blocks(elements):
                                 "cell_id", "execution_count", "output_index", "output_type", "mime_type"))
         if kind not in {"paragraph", "heading", "table", "list_item", "code"}:
             attrs += data_attrs({"kind": kind}, ("kind",))
+        yield from blocks
+        blocks.clear()
         if kind == "table":
             rich = {(c["row"], c["column"]): c["runs"] for c in e.get("formatted_cells", [])}
             cell_attrs = {(c["row"], c["column"]): dict(c) for c in e.get("cell_structure", [])}
@@ -114,8 +134,11 @@ def html_blocks(elements):
             for span in e.get("spans", []):
                 if span["kind"] == "gridSpan" and span["value"].isdecimal():
                     cell_attrs.setdefault((span["row"]-1, span["cell"]-1), {})["colspan"] = int(span["value"])
-            blocks.append(f"<table{attrs}>")
+            yield f"<table{attrs}>"
             for i, row in enumerate(e["rows"]):
+                if not (rich or cell_attrs or records or confidence):
+                    yield "<tr>" + "".join(f"<td>{escape(value)}</td>" for value in row) + "</tr>"
+                    continue
                 cells = []
                 for j, value in enumerate(row):
                     info = cell_attrs.get((i, j), {})
@@ -129,17 +152,15 @@ def html_blocks(elements):
                         spans += data_attrs({"ocr_confidence": confidence[i][j]}, ("ocr_confidence",))
                     content = inline_html(rich[i, j]) if (i, j) in rich else escape(value)
                     cells.append(f"<{cell_tag}{spans}>{content}</{cell_tag}>")
-                blocks.append("<tr>" + "".join(cells) + "</tr>")
-            blocks.append("</table>")
+                yield "<tr>" + "".join(cells) + "</tr>"
+            yield "</table>"
         else:
             tag = {"list_item": "li", "code": "pre", "quoted_reply": "blockquote"}.get(kind, "p")
             if kind == "heading":
                 tag = f'h{min(6, max(1, e["level"]))}'
             value = inline_html(e["runs"]) if "runs" in e else escape(e["text"])
             end = "" if kind == "list_item" else f"</{tag}>"
-            blocks.append(f"<{tag}{attrs}>{value}{end}")
-        yield from blocks
-        blocks.clear()
+            yield f"<{tag}{attrs}>{value}{end}"
     while lists:
         close_list()
     yield from blocks

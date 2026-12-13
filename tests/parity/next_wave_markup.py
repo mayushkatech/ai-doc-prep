@@ -12,14 +12,14 @@ def html_recipe(group, marker, alternate):
         return (f'<p aria-hidden="{"false" if alternate else "true"}">{marker}</p><p>{marker}</p>',
                 [fact(marker, count=2)], [], {})
     if group == 1:
-        return (f"<table><caption>{decorated}</caption><thead><tr><th>Route</th><th>Total</th></tr></thead>"
+        return ((f"<table><caption>{decorated}</caption><thead><tr><th>Route</th><th>Total</th></tr></thead>"
                 "<tbody><tr><td>South</td><td>18</td></tr></tbody><tbody><tr><td>North</td><td>11</td></tr></tbody>"
-                "<tfoot><tr><th>All rows</th><td>29</td></tr></tfoot></table>",
+                "<tfoot><tr><th>All rows</th><td>29</td></tr></tfoot></table>"),
                 [fact(marker, type="caption"), fact(rows=[["Route", "Total"], ["South", "18"], ["North", "11"], ["All rows", "29"]])],
                 [], {})
     if group == 2:
-        return (f"<dl><dt>Evening desk</dt><dt>{decorated}</dt><dd>Contact the attendant</dd>"
-                "<dt>Late desk</dt><dd>Leave a call-back number</dd></dl>",
+        return ((f"<dl><dt>Evening desk</dt><dt>{decorated}</dt><dd>Contact the attendant</dd>"
+                "<dt>Late desk</dt><dd>Leave a call-back number</dd></dl>"),
                 [fact("Evening desk", type="definition_term"),
                  fact(marker + ": Contact the attendant", type="field", label=marker),
                  fact("Late desk: Leave a call-back number", type="field", label="Late desk")], [], {})
@@ -31,15 +31,15 @@ def html_recipe(group, marker, alternate):
         return (f"<p><ruby>East<rp>(</rp><rt>east branch</rt><rp>)</rp></ruby> {decorated} 07 June</p>",
                 [fact("East " + marker + " 07 June")], [], {})
     if group == 5:
-        return ('<p><time datetime="2024-06-07">Friday</time> '
-                f'<abbr title="Destination Management Office">DMO</abbr> {decorated}</p>',
+        return (('<p><time datetime="2024-06-07">Friday</time> '
+                f'<abbr title="Destination Management Office">DMO</abbr> {decorated}</p>'),
                 [fact("Friday DMO " + marker)], ["2024-06-07", "Destination Management Office"], {})
     if group == 6:
         return (f'<iframe title="Cedar schedule"><p>{decorated}</p><p>Inactive frame note</p></iframe><p>{marker}</p>',
                 [fact(marker)], ["Cedar schedule", "Inactive frame note", "<p>"], {})
     if group == 7:
-        return (f'<ol start="{9 if alternate else 7}"><li>Unloading</li><li value="13">{decorated}</li>'
-                '<li>Handover<ul><li>Wheel inspection</li></ul></li></ol>',
+        return ((f'<ol start="{9 if alternate else 7}"><li>Unloading</li><li value="13">{decorated}</li>'
+                '<li>Handover<ul><li>Wheel inspection</li></ul></li></ol>'),
                 [fact("Unloading", type="list_item", list_kind="ol", list_level=0),
                  fact(marker, type="list_item", list_kind="ol", list_level=0),
                  fact("Handover", type="list_item", list_kind="ol", list_level=0),
@@ -49,8 +49,8 @@ def html_recipe(group, marker, alternate):
         return (f'<p dir="rtl">\u0627\u0644\u0645\u062e\u0632\u0646 {bidi} \u0645\u0641\u062a\u0648\u062d</p>',
                 [fact("\u0627\u0644\u0645\u062e\u0632\u0646 " + marker + " \u0645\u0641\u062a\u0648\u062d")], [], {})
     if group == 9:
-        return (f"<article><p>{decorated} confirms:</p><blockquote><p>Verified at noon</p></blockquote>"
-                "<p>Depot clerk confirms:</p><blockquote><p>Verified at noon</p></blockquote></article>",
+        return ((f"<article><p>{decorated} confirms:</p><blockquote><p>Verified at noon</p></blockquote>"
+                "<p>Depot clerk confirms:</p><blockquote><p>Verified at noon</p></blockquote></article>"),
                 [fact(marker + " confirms:"), fact("Verified at noon", count=2, quote_depth=1),
                  fact("Depot clerk confirms:"), fact("Verified at noon", count=2, quote_depth=1)], [], {})
     if group == 10:
@@ -189,7 +189,7 @@ def notebook_case(key, group, probe, alternate, marker="Cedar manifest 47"):
         for sheet_index, sheet in enumerate(worksheets, 1):
             for item in sheet["cells"]:
                 index += 1
-                owner = dict(worksheet_index=sheet_index, worksheet_name=sheet["name"], notebook_cell=index)
+                owner = {"worksheet_index": sheet_index, "worksheet_name": sheet["name"], "notebook_cell": index}
                 facts.append(fact(item.get("source", item.get("input")), part="cell_source", **owner))
                 for out in item.get("outputs", []):
                     facts.append(fact(out["text"], part="cell_output", **owner))

@@ -1,14 +1,13 @@
 """Project-local legacy encoders. Cache the exported bytes by writer version and source."""
 
+import atexit
 import hashlib
 import json
-import atexit
-from pathlib import Path
 import subprocess
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from pilot import ROOT
-
 
 _apps = {}
 _lo_profile = None
@@ -50,7 +49,7 @@ def libreoffice_export(data, src, dest):
             output = {"doc": "doc:MS Word 97", "ppt": "ppt:MS PowerPoint 97"}.get(dest, dest)
             run = subprocess.run([str(binary), "-env:UserInstallation=" + Path(_lo_profile.name).as_uri(),
                                   "--headless", "--convert-to", output, "--outdir", str(out), str(source)],
-                                 capture_output=True, timeout=90)
+                                 check=False, capture_output=True, timeout=90)
             if run.returncode or not (out / ("source." + dest)).is_file():
                 raise RuntimeError(f"LibreOffice export failed: {(run.stdout + run.stderr).decode(errors='replace')}")
             (out / ("source." + dest)).replace(target)

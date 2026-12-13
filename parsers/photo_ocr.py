@@ -3,14 +3,15 @@ from functools import lru_cache
 from pathlib import Path
 from statistics import median
 from threading import Lock
+
 from PIL import ImageFilter
+
 from setup_ocr import PHOTO_MODEL
 
+from .confirm_ink import confirm_faint_letters
 from .pdf_ocr import line_groups
 from .photo_detail import refine_photo
-from .confirm_ink import confirm_faint_letters
 from .receipt_ocr import refine_receipt
-
 
 _lock = Lock()
 

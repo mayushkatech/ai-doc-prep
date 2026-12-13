@@ -1,15 +1,14 @@
 """Run native Office helpers from classes compiled once per application process."""
 
+import shutil
+import subprocess
 from functools import cache
 from os import pathsep
 from pathlib import Path
-import shutil
-import subprocess
 from tempfile import TemporaryDirectory
 from threading import Lock
 
 from setup_tika import JAR
-
 
 _compile_lock = Lock()
 

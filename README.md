@@ -1,41 +1,162 @@
 # AIDocPrep
 
-AIDocPrep prepares PDFs, Office documents, emails, and scans for AI workflows. It runs locally and preserves document structure and source references. Drop in a document, inspect its detected format and extraction status, then choose **Download AI-ready JSON** to save the whole document in a versioned JSON format. The HTML preview is available separately. Select **Source details** to inspect a page region, worksheet cell, slide, or attachment path.
+AIDocPrep converts PDFs, Office files, emails and scans into ordered JSON, HTML, Markdown and source-linked chunks on your computer. Use the Python SDK in your own code or open the browser workspace to inspect page regions, worksheet cells, slides and attachment paths. Check the extraction status and warnings before using the result.
 
-## Run on Windows
+## Quick start
 
-From this project directory, run `python app.py` and open <http://127.0.0.1:8765>. The launcher uses the project's installed virtual environment. The service listens on loopback and uses temporary files for tools that need them.
+Version 1.0.0 targets **Python 3.14 on Windows and Ubuntu Linux**. Package metadata allows Python 3.12 and newer. See the [compatibility policy and upgrade guide](#compatibility-and-upgrades) for tested platforms and stable interfaces. The [Git checkout](https://github.com/mayushkatech/ai-doc-prep) includes the SDK, workspace, Word sample and tests. The Python wheel and source distribution contain the SDK, command line and setup helpers. The workspace runs from the checkout or a [local container](container/README.md).
 
-The Windows setup below uses Python 3.14. For OCR, install Tesseract with English language data and make sure it is on PATH. For legacy document conversion, put Java 17 or newer on PATH.
+Start in the root of a checkout of this version, or in the directory containing your SDK archive. Create and activate a virtual environment once for the setup you choose.
+
+**Windows PowerShell** with the Python launcher
 
 ```powershell
 py -3.14 -m venv .venv
-.\.venv\Scripts\python -m pip install -r requirements.txt
-.\.venv\Scripts\python setup_tika.py
-.\.venv\Scripts\python setup_ocr.py
-.\.venv\Scripts\python app.py
+.\.venv\Scripts\Activate.ps1
 ```
 
-Open <http://127.0.0.1:8765>, select **Try a Word sample**, then choose **Download AI-ready JSON**.
+If script execution is restricted, use `.\.venv\Scripts\python.exe` in place of `python` below.
 
-Run `setup_ocr.py` once to install the checksum-verified English, Tamil, Hindi, Arabic and Indonesian Tesseract models and the English photographic recognizer in the project runtime. AIDocPrep checks each scan for Tamil and Devanagari lettering and can read them alongside English. AIDocPrep also checks isolated lines for Arabic. Photographs use local RapidOCR detection and recognition. On standalone images it can reread faint print with local contrast adjustment and suppress the color of a red stamp when recovering black text. The additional reading must agree with the page orientation before AIDocPrep uses it. For Indonesian receipts, it can reread a clipped initial when visible ink and nearby words support the correction. Extraction runs locally. If the local model set is missing, AIDocPrep uses installed system languages and reports the missing coverage. The Apache Tika setup script downloads a pinned JAR and verifies its SHA-256 digest.
+**Ubuntu** with Python 3.14 and its `venv` module installed
+
+```bash
+python3.14 -m venv .venv
+source .venv/bin/activate
+```
+
+### Python SDK
+
+Choose **one** install command. TXT conversion uses only the standard library.
+
+| Profile | From a checkout | From a local wheel |
+| --- | --- | --- |
+| Minimal, including TXT | `python -m pip install .` | `python -m pip install ./aidocprep-1.0.0-py3-none-any.whl` |
+| Native PDF text and tables | `python -m pip install ".[pdf]"` | `python -m pip install "./aidocprep-1.0.0-py3-none-any.whl[pdf]"` |
+| Full Python readers | `python -m pip install ".[full]"` | `python -m pip install "./aidocprep-1.0.0-py3-none-any.whl[full]"` |
+
+For a source distribution, substitute `aidocprep-1.0.0.tar.gz` for the wheel filename. To try the SDK, run `python` and paste this example. It prints `complete e1 First paragraph.`
+
+```python
+from aidocprep import create_converter
+
+reader = create_converter("txt", preview=False)
+doc = reader.convert("notes.txt", b"First paragraph.\n\nSecond paragraph.")
+first = doc["elements"][0]
+print(doc["status"], first["id"], first["text"])
+```
+
+For native PDFs, use `create_converter("pdf", ocr="off")`. The full profile adds Office, image and other readers. Scans and legacy files can also need [external tools](#ocr-and-legacy-documents).
+
+### Command line
+
+The SDK install provides `aidocprep`. Use `python -m aidocprep` to select the interpreter explicitly. Install the full readers for Word, spreadsheets and scans. From a checkout with those readers installed, try these examples with new output paths.
+
+```sh
+aidocprep convert web/samples/payment-terms.docx --format md
+aidocprep convert web/samples/payment-terms.docx --format html -o terms.html
+aidocprep convert web/samples/payment-terms.docx --ocr off -o terms.json
+```
+
+The default is JSON on stdout. Use `--format json|html|md|chunks` and `--output PATH` to create a file. Choose `--ocr auto` (default) or `--ocr off`. Diagnostics and warnings go to stderr. File exports are staged next to the destination, then published only if that name is free. Use `--output` when protecting existing files matters. Shell redirection can truncate a file before the program starts.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Complete |
+| 1 | Conversion, file or output failure |
+| 2 | Invalid arguments |
+| 3 | Partial extraction with recovered content |
+
+For folders, use a separate output tree. A batch walks regular files in deterministic order, skips links and processes one input at a time. A file named `invoices/april.pdf` produces `invoices/april.pdf.md` for Markdown. The manifest records relative paths, warnings and status. A failure takes priority over a partial result.
+
+```sh
+aidocprep batch input-folder --output export-folder --format md
+aidocprep batch input-folder --output export-folder --format md --retry-failed
+```
+
+Keep `manifest.json` with the outputs. A retry verifies the recorded SHA-256 digest of every prior complete or partial export. If a file has been changed or removed, restore the original or choose a new output directory. Fix the reported issue, then retry with the same folders and conversion options. Completed and partial files stay in place. Retry only covers failures and pending entries in the manifest. New inputs are ignored. Use a new output tree for changed documents. Ctrl+C saves progress. A forced shutdown can leave a temporary file or a completed output recorded as pending. Inspect these files before retrying. An existing destination is always preserved and reported as a conflict. Batch preflight rejects overlapping trees and case-insensitive output collisions.
+
+### Markdown and retrieval chunks
+
+Use Markdown for compact reading. Use JSON when you need precise locations, revision metadata or OCR evidence. The SDK writes a full Markdown export from the same binary JSON spool without repeating extraction.
+
+```python
+from tempfile import TemporaryFile
+from aidocprep import write_document, write_markdown
+
+with TemporaryFile() as document, open("note.md", "xb") as output:
+    meta, count = write_document("note.txt", b"Delivery is due on Tuesday.", document)
+    write_markdown(document, meta, output)
+```
+
+For retrieval, install the optional chunks extra and explicitly stage a vocabulary while online. Choose a persistent local directory for `TIKTOKEN_CACHE_DIR` and set it in both the setup and conversion environments. Without an override, tiktoken uses its temporary cache, which the OS can clear. Missing or corrupt data stops chunk creation. Conversion never fetches a replacement.
+
+```sh
+python -m pip install ".[full,chunks]"
+python -m aidocprep.tokenizer o200k_base
+aidocprep convert web/samples/payment-terms.docx --format chunks --limit 512 --overlap 64 -o terms.jsonl
+```
+
+For the alternative vocabulary, run `python -m aidocprep.tokenizer cl100k_base` and pass `--tokenizer cl100k_base`. The limit is 1 to 1,000,000 tokens. Overlap must be an integer from zero to one less than the limit. Specify both when choosing a limit of 64 or less.
+
+```python
+from aidocprep import convert, iter_chunks
+
+doc = convert("note.txt", b"Delivery is due on Tuesday.", preview=False)
+for chunk in iter_chunks(doc, limit=512, overlap=64):
+    print(chunk["text"], chunk["spans"])
+```
+
+`write_chunks(doc, binary_output, **options)` writes UTF-8 JSON Lines and returns the number of chunks. Pass the complete v1 document. The [chunk schema](web/schemas/aidocprep-chunks-v1.json) describes one line. The document digest covers compact, sorted-key UTF-8 JSON without `document_html`. Each line includes its own digest, tokenizer, count, extraction status and source spans. To reconstruct text, take spans with role `content` in order, slice `chunk["text"][span["chunk_start"]:span["chunk_end"]]` and concatenate by `element_id`. The result matches the original element text. All offsets are zero-based Unicode code points with exclusive ends. Ignore repeated context and overlap during reconstruction.
+
+Headings and table headers consume the same budget as body text. Overlap is a maximum. Nested elements stay separate because different attachments can have identical paths. Empty elements produce no text spans. Worksheet citations distinguish the source row from the displayed table row (`display_row`). Unverified cell addresses are omitted. Keep the source JSON for empty elements and warnings. Chunking currently loads the complete document in memory.
+
+### Browser workspace
+
+From the Git checkout, install the full Python dependencies and start the local server. The Word sample works without Java or OCR.
+
+```sh
+python -m pip install -r requirements.txt
+python app.py --port 8765
+```
+
+Open <http://127.0.0.1:8765> and select **Try a Word sample**. Expect **Complete** and two elements. Choose **Download AI-ready JSON**. In `payment-terms.docx.json`, the first paragraph marks `30 days` with `strikethrough` and `15 days` with `underline`. **Save HTML preview** saves the formatted document. **Download Markdown** saves the entire extraction as UTF-8, including content beyond the preview. Use **Elements** → **Source details** to inspect locations. For a scan with flagged readings, choose **Review in Elements**. Use **Previous** and **Next** or the left and right arrow keys on the focused reading. Compare the highlighted text or cell with the original at the indicated box. Review is read-only. **End review** returns to the normal elements view. Press Ctrl+C in the terminal to stop the server.
+
+### OCR and legacy documents
+
+Install only the tools you need. On Windows, put Tesseract with English data on `PATH` for scans and a JDK 17 or newer (`java` and `javac`) on `PATH` for Apache Tika and Office helpers. On Ubuntu, the following installs both, plus multilingual test fonts and `wpd2text` for WordPerfect 4.2.
+
+```bash
+sudo apt-get update
+sudo apt-get install tesseract-ocr tesseract-ocr-eng openjdk-21-jdk-headless fonts-noto-core libwpd-tools
+```
+
+With the full Python dependencies installed, run the corresponding setup commands before starting conversion. Both work in the checkout and with the installed SDK. Each downloads missing assets and verifies SHA-256 hashes.
+
+```sh
+python -m setup_ocr
+python -m setup_tika
+```
+
+The helpers and readers use `.runtime/` when imported from the checkout and `~/.aidocprep/runtime/` under your home directory when installed. To share assets or choose another writable directory, set `AIDOCPREP_RUNTIME` **before setup and conversion**. Use the same absolute path in both sessions. Restart the workspace after changing assets.
+
+OCR setup installs English, Tamil, Hindi, Arabic and Indonesian Tesseract models and an English photographic recognizer. AIDocPrep checks scans for Tamil and Devanagari alongside English and checks isolated lines for Arabic. Without local language models, it checks system languages and warns about missing coverage. Photographs use local RapidOCR detection and recognition. For standalone images, AIDocPrep can reread faint print, suppress red stamps over black text and check the orientation of a second reading. On Indonesian receipts it can reread a clipped initial when ink and nearby words support the correction. Tika setup installs the Apache Tika 3.4.0 JAR.
 
 ## Detection and coverage
 
-Binary signatures, ZIP package contents and compound-file streams take priority over the filename. For text, the engine checks markup, mail headers, delimiters and encoding. Ambiguous text formats use filename hints. Extension mismatches appear in the warnings.
+Strong binary signatures, ZIP package contents and compound-file streams take priority over the filename. A `BM` or `MZ` prefix can also begin ordinary text. The reader checks file structure, encoding, markup, mail headers and delimiters to distinguish cases such as Markdown pipe tables and delimited records. Ambiguous text formats use filename hints. Extension mismatches appear in the warnings.
 
 | Input | Output and tested behavior |
 | --- | --- |
-| PDF | Text boxes in inferred reading order, ruled tables, page numbers and bounding boxes. English, Tamil and Hindi OCR reads image regions on mixed pages. For image-only PDFs, AIDocPrep uses OCR positions and available vector grid lines to recover table cells. Pages made of small text images retain one row per printed line, including empty cells and continuation lines. JSON includes row coordinates, column boundaries and cell OCR confidence. Repeated printed character shapes help resolve ambiguous codes. AIDocPrep rereads labelled IFSC codes and GST identifiers from the pixels and checks candidate formats. Small-print columns are reread at higher magnification. Recognized geometric emblems retain their page coordinates. OCR of unfamiliar fonts and blurred scans may still need visual review. Tables with matching headers at adjacent page boundaries can carry a possible-continuation reference. Interactive PDFs retain named fields and values, page-linked URLs, outline destinations and text annotations. Inline typography remains approximate. |
-| DOCX | Main-body paragraphs, headings, nested list levels, table cells and merge properties, headers, footers, footnotes and endnotes. Inserted and deleted text carry separate revision marks. Nested tables retain their position within surrounding cell text, including rows and cells inside Word content controls. The package relationships locate the main body and internal imports. Bookmarks and content-control checkbox states are exported. Embedded Windows metafiles use the local Java development kit and OCR when they contain bitmap text. Unreadable imports and embedded drawings can trigger partial status. |
-| XLSX | One element per populated row with sheet and cell addresses. Formula text, available cached values, formatted Excel dates, merged ranges and hidden sheet state are retained. Cell font marks and partially styled rich strings retain their text boundaries. Classic Excel notes retain their cell addresses, authors and formatted text. The export also records defined names, cell hyperlinks, list validations, conditional formatting formulas, populated hidden rows and chart sheets. Sparse coordinates stay sparse. Formulas are never executed. |
+| PDF | Native text boxes retain page numbers and bounding boxes. The reader infers column order around spanning headings. Ruled tables take priority. Repeated row and column alignments can identify a borderless table. Ambiguous rows can remain paragraphs. English, Tamil and Hindi OCR reads image regions on mixed pages. For image-only PDFs, AIDocPrep uses OCR positions and available vector grid lines to recover table cells. Pages made of small text images retain one row per printed line, including empty cells and continuation lines. JSON includes row coordinates, column boundaries and cell OCR confidence. Repeated printed character shapes help resolve ambiguous codes. AIDocPrep rereads labelled IFSC codes and GST identifiers from the pixels and checks candidate formats. Small-print columns are reread at higher magnification. Recognized geometric emblems retain their page coordinates. OCR of unfamiliar fonts and blurred scans may still need visual review. Tables with matching headers at adjacent page boundaries can carry a possible-continuation reference. Interactive PDFs retain named fields and values, page-linked URLs, outline destinations and text annotations. Inline typography remains approximate. |
+| DOCX | Main-body paragraphs, headings, table cells and merge properties, headers, footers, footnotes and endnotes. Lists retain levels and style inheritance. Numbered items use `list_ordinal` for starts and restarts. Text box paragraphs appear at their source anchors with available shape IDs and positions. Floating boxes can appear in a different order on the printed page. Inserted and deleted text carry separate revision marks. Nested tables retain their position within surrounding cell text, including rows and cells inside Word content controls. The package relationships locate the main body and internal imports. Bookmarks and content-control checkbox states are exported. Embedded Windows metafiles use the local Java development kit and OCR when they contain bitmap text. Unreadable imports and embedded drawings can trigger partial status. |
+| XLSX | One element per populated row with sheet and cell addresses. Formula text, available cached values, formatted Excel dates, merged ranges and hidden sheet state are retained. Cell font marks and partially styled rich strings retain their text boundaries. Classic Excel notes retain their cell addresses, authors and formatted text. The export also records defined names, cell hyperlinks, list validations, conditional formatting formulas and populated hidden rows. Charts on worksheets and chart sheets retain titles, locations and available cached series values. For missing chart caches, the reader looks up local A1 references and uses stored cell values or cached formula results. Unresolved references stay in the export with a warning and partial status. Sparse coordinates stay sparse. Formulas are never executed. |
 | PPTX | Slides in presentation order with text boxes, grouped shapes, tables, speaker notes and OCR for embedded raster pictures. Native chart series retain cached categories and values at their slide position. Direct run formatting is retained in text boxes, tables and notes. Legacy MS Graph objects retain numeric datasheet rows and available preview labels. Strict Open XML presentations, hidden slides, SmartArt text, native equations and embedded Excel workbooks are supported. Other unsupported shapes produce warnings. |
 | EML | Decoded headers, one representation of each alternative body, including semantic formatting when available, plain-text quoted replies and recursively parsed MIME attachments, including inline pictures. Nested items retain their source paths. |
 | CSV / TSV | CSV delimiter detection and Excel `sep=` directives. TSV uses tabs even when values contain commas. Both retain embedded line breaks, escaped quotes, empty cells, unequal row lengths and completed records before malformed quoting. |
 | TXT / Markdown / RTF | Plain-text line breaks including carriage-return-only files, Markdown headings, nested lists, fenced code and pipe tables, plus RTF Unicode text and cell boundaries. RTF preserves headers, footers, footnotes, paragraph boundaries, direct character formatting, strikethrough, and explicit formatting resets in paragraphs and cells. Plain and delimited text support UTF-8, BOM-marked UTF-16/32, recognizable BOM-less UTF-16 and Windows-1252. |
 | JSON Lines / NDJSON | Retains the exact JSON text and original line number of each valid record. Reports malformed lines and continues with later records. Two initial standalone objects or arrays identify extensionless files. Use a filename hint for single records or scalar streams. |
 | Jupyter notebook | Reads v4 Markdown, code, raw cells, attachments and saved outputs in cell order. Records distinguish cell source from output, including streams, errors, rich displays and OCR from embedded raster outputs. Code is read as text. Legacy worksheets retain their cell order and worksheet identity. Saved cell tags, supported SVG and JSON displays, and fenced-code language labels are exported. |
-| HTML / JSON / XML | HTML page titles, headings (including headings in lists and table cells), paragraphs, lists and tables, JSON top-level records with pointers, and XML fields with tags, attributes, empty elements and mixed text in source order, including significant whitespace. |
+| HTML / JSON / XML | HTML titles, headings (including those in lists and table cells), paragraphs, lists and tables. The reader skips `hidden` and inline `display:none` content. Inline `visibility:hidden` keeps table slots and allows explicitly visible descendants. It ignores stylesheets and scripts. JSON retains top-level records with pointers. XML retains tags, attributes, empty elements and mixed text in source order, including significant whitespace. |
 | PNG / JPEG / TIFF / GIF / BMP / WebP | Local OCR with frame numbers, image orientation handling and white backgrounds for transparency. |
 | ZIP | Recursively parses readable members in memory, retains nested paths and reports skipped members. |
 | ODT / ODS / ODP | ODF retains named bookmarks and spreadsheet named ranges. ODT reads body styles, image alternatives and master-page headers and footers. ODS retains sheet names, sparse cell addresses, repeats, formula caches and form labels. ODS and ODP resolve named text and paragraph styles for bold, italic, underline and strikethrough. ODP retains slide order, speaker notes, text and OCR for supported embedded images. |
@@ -43,17 +164,21 @@ Binary signatures, ZIP package contents and compound-file streams take priority 
 | DOC / XLS / XLSB / PPT / MSG | Apache Tika compatibility extraction. Spreadsheet tables retain available sheet names, PPT text retains available slide numbers, and MSG preserves attachment paths. Embedded legacy PPT graph datasheets use a local Java development kit (17+) and Apache POI. |
 | Additional binary documents | Apache Tika identifies binary formats, including extensionless WordPerfect. WordPerfect 4.2 extraction requires libwpd’s `wpd2text` on PATH (Debian package `libwpd-tools`). Other MIME types are best effort. |
 
-OCR accuracy depends on scan quality. PDF column order and table detection are inferred from layout. Borderless tables, unusual reading orders and non-text figures can require review even when parsing finishes. A complete status describes execution of the selected reader, rather than a guarantee of semantic accuracy. The engine does not unlock password-protected files.
+OCR can compare printed amounts and identifiers against the shapes of characters in the scan. Results depend on scan quality and can vary with the availability of matching local fonts such as Consolas. AIDocPrep bundles no fonts. PDF column order and table detection are inferred from layout. Borderless tables, unusual reading orders and non-text figures can require review even when parsing finishes. A complete status means the selected reader finished. Verify critical values against the source. The engine does not unlock password-protected files.
 
 OCR elements can carry an `ocr_review` array. Each entry identifies a word in the exported text and its bounding box. A measured Tesseract score below 60 is flagged on the 0–100 scale. Comparable scores with different spellings at the same position can trigger `conflicting_readings`. A word changed by the identifier or glyph recovery logic can instead carry `reason: "revised_reading"`. Table entries include zero-based row and column indexes. PDF coordinates use page points and image coordinates use oriented pixels, measured from the top left. A high score can still accompany an incorrect reading, and words the engine completely misses have no score.
 
 ## API
 
-POST raw bytes as `application/octet-stream` to `/api/document`. A URL-encoded filename can resolve ambiguous text formats. This returns the same JSON as **Download AI-ready JSON**. The machine-readable [v1 schema](web/schemas/aidocprep-document-v1.json) is served at `/schemas/aidocprep-document-v1.json`.
+POST raw bytes as `application/octet-stream` to `/api/document`. A URL-encoded filename can resolve ambiguous text formats. This returns the same JSON as **Download AI-ready JSON**. The machine-readable [v1 schema](https://github.com/mayushkatech/ai-doc-prep/blob/main/web/schemas/aidocprep-document-v1.json) is served at `/schemas/aidocprep-document-v1.json`.
 
 ```powershell
 curl.exe --fail-with-body -H "Content-Type: application/octet-stream" --data-binary "@report.pdf" "http://127.0.0.1:8765/api/document?name=report.pdf" -o report.json
 ```
+
+By default, `POST /api/workspace` returns a multipart response with exactly three parts. The bounded `preview` comes first, followed by the full JSON `document` and the full `html` export.
+
+To opt into progressive delivery, POST the bytes of `file.csv` to `/api/workspace?name=file.csv&progressive=1`. After extraction, the server sends the preview with its byte length before building the full HTML. Add `&include_markdown=1` to request a fourth part named `markdown` with media type `text/markdown`. The browser requests both options and keeps downloads disabled until it receives and validates all four parts. If the transfer stops early, retry the conversion.
 
 Successful documents contain `schema_version`, `source`, `format`, `parser`, `status`, `warnings` and `elements`. Read the elements in array order. Use `rows` for tables, `runs` for character-level meaning and `source_path` to trace content inside containers. Ordered IDs are local to the conversion. The existing `/api/convert` endpoint adds `document_html` for applications that need the preview. In JSON, each element retains its text and source metadata. Where available, ordered `runs` identify the exact characters affected by formatting. Tables identify styled cells by zero-based row and column. For example, a Word strikethrough becomes `<s>30 days</s>` in HTML and a run marked `strikethrough` in JSON. A tracked deletion in DOCX becomes `<del>` and a `deletion` mark. Use the HTML or the runs when the distinction matters. The plain text includes both phrases.
 
@@ -61,37 +186,150 @@ DOCX extraction supports bold, italic, underline, single and double strikethroug
 
 DOCX runs also retain hidden text, small caps, all caps and authored drawing descriptions. Review comments carry their source IDs, authors and dates. Comment ranges mark the affected runs, including ranges that cross paragraphs or table cells. Tracked runs carry the original change type, including moves, and any revision ID, author and date recorded by Word. Explicitly designated table header rows produce HTML header cells.
 
-For spreadsheet ingestion, use each cell's address to locate it in a sparse row. XLSX records preserve the underlying value and available number format, so a value of `0.125` with format `0.0%` can be interpreted as 12.5%. Elapsed-time cells also expose total seconds. HTML cells expose the address, formula and available cached result in separate data attributes. For OCR, the HTML carries the available bounding boxes and confidence scores, including per-cell scores where the parser supplies them. The HTML head records conversion status and warnings for consumers reading the standalone export.
+For spreadsheet ingestion, use each cell's address to locate it in a sparse row. XLSX records preserve the underlying value and available number format, so a value of `0.125` with format `0.0%` can be interpreted as 12.5%. Elapsed-time cells also expose total seconds. For uncached chart data, the reader accepts single cells or one-dimensional ranges of up to 10,000 points, with limits of 50,000 points and 8,388,608 characters per workbook. It never opens external workbooks. HTML cells expose the address, formula and available cached result in separate data attributes. For OCR, the HTML carries the available bounding boxes and confidence scores, including per-cell scores where the parser supplies them. The HTML head records conversion status and warnings for consumers reading the standalone export.
 
 - **Complete** (HTTP 200) means the selected reader finished. Informational warnings can include a filename mismatch or irregular CSV row lengths.
 - **Partial** (HTTP 200) retains recovered content and explains skipped pages, parts, attachments or configured limits.
 - **Failed** returns a non-success HTTP status with a machine-readable code and explanation. Examples include `encrypted`, `damaged`, `unsupported`, `no_content`, `empty`, `limit` and `dependency`. Errors include the detected format when known.
 
-AIDocPrep processes every PDF page and every populated worksheet row in source order. A PDF page with no extracted text has a page element identifying it as blank, unreadable, or lacking readable text. The canonical API writes records incrementally to a temporary file and returns one JSON document when conversion finishes. The browser keeps a bounded inline preview and downloads the full JSON and HTML exports.
+AIDocPrep processes every PDF page and every populated worksheet row in source order. A PDF page with no extracted text has a page element identifying it as blank, unreadable, or lacking readable text. The canonical API writes records incrementally to a temporary file and returns one JSON document when conversion finishes.
+
+The workspace preview includes up to 120 whole elements from the first 256 KiB of JSON. If the first element exceeds that limit, the browser shows a separate excerpt. For tables, the excerpt shows up to 10 rows and 10 columns plus the total row count. All workspace downloads include the full conversion. The workspace writes HTML row by row, but a CSV still occupies memory as one table.
 
 Standalone PDFs, XLSX workbooks and raster images can be up to 256 MiB. Other inputs and nested files can be up to 20 MiB each. Standalone XLSX worksheet XML is read row by row with a 1 GiB expanded package limit and an 80 MiB budget for other parts. Other ZIP packages have an 80 MiB expanded limit. All packages allow at most 3,000 entries. Nested processing has a four-level nesting limit, a 100-file budget and an 80 MiB aggregate input budget. Image readers process up to 100 frames. Up to two local conversions run concurrently. This service is intended for single-user use on loopback.
 
-## Regression tests
+## Configuring the Python converter
 
-Use the Python 3.14 environment from the Windows setup. The pinned test dependencies require at least Python 3.12.
+The examples work from a checkout or with an installed SDK. Existing `from converter import ...` imports still work. To stream JSON to a binary file and read its elements back, use `write_document` and `saved_elements`. This example uses an in-memory file.
 
-```powershell
-.\.venv\Scripts\python -m pip install -r requirements-test.txt
-.\.venv\Scripts\python -m unittest discover -s tests -v
+```python
+from io import BytesIO
+from aidocprep import create_converter, saved_elements
+
+reader = create_converter(formats=["txt", "pdf"], ocr="off", preview=False)
+out = BytesIO()
+metadata, count = reader.write_document("notes.txt", b"One.\n\nTwo.", out)
+assert metadata["status"] == "complete" and count == 2
+assert [e["text"] for e in saved_elements(out)] == ["One.", "Two."]
 ```
 
-Tests generate synthetic PDFs, images, MIME messages, modern Office files and malformed inputs. Compatibility tests use small binary fixtures from Apache Tika, with attribution in [the fixture directory](tests/fixtures/tika/SOURCES.md). Live OCR and Java compatibility tests run when their runtimes are installed.
+The converter selects the reader by detected content. A disabled format produces an `unsupported` error. In a ZIP or email, that member generates a warning and the other members can still be read. Enable the container format and each attachment format you want to extract. A picture used internally by a PDF or slide follows the enclosing reader’s OCR setting. The original `convert` and `write_document` functions and the web app use the full default configuration.
 
+### Adding or replacing a reader
+
+A `ParserSpec` supplies a metadata label and a zero-argument loader. The loader returns a function that yields document elements. Loaders run on first use within each top-level conversion. Children share the loaded readers and limits. Custom detectors are ordered pairs of a format ID and a predicate taking the filename and bytes. Built-in file signatures take precedence.
+
+```python
+from aidocprep import ParserSpec, create_converter
+
+def read_note(data, context):
+    yield {"type": "paragraph", "text": data.removeprefix(b"NOTE!").decode("utf-8")}
+
+reader = create_converter(
+    formats=["note", "txt", "zip"],
+    parsers={"note": ParserSpec("note-reader", lambda: read_note)},
+    detectors=[("note", lambda name, data: data.startswith(b"NOTE!"))],
+)
+assert reader.convert("attachment", b"NOTE!Hello")["elements"][0]["text"] == "Hello"
+```
+
+Register under a built-in format ID such as `"txt"` to replace its reader. Use `context.report.skip(reason)` for partial results and `yield from context.child(name, payload)` for attachments. The core supplies document-wide element IDs.
+
+### Choosing OCR
+
+- `ocr="auto"` selects the existing local OCR pipeline when scanning is needed.
+- `ocr="off"` keeps native content and records warnings for skipped scan regions. Image-only PDF pages keep their positions.
+- `ocr=provider_factory` calls your factory on the first recognition request in each top-level conversion. It returns a callable accepting a Pillow image and yielding dictionaries with `text`, a pixel-space `bbox` of `(left, top, right, bottom)`, and optional `confidence` from 0 to 100. Coordinates start at the top left of the supplied raster. The converter maps these boxes into PDF page coordinates and shares the provider with nested documents.
+
+Inline DOCX and ODT image text uses the existing run format, which records text and image provenance. Standalone raster and PDF OCR elements also retain block coordinates and supplied confidence.
+
+The Apache Tika reader may dispatch its own embedded parsers and OCR inside Java. It reports `unsupported` when a format allowlist, parser customization or nondefault OCR policy would require control over that dispatch. The default full converter continues to support its legacy formats.
+
+## Compatibility and upgrades
+
+Version 1.0.0 starts the stable 1.x line. A client using the interfaces below can upgrade within 1.x without changing its calls or rewriting its saved documents. This also applies to the reviewed 0.3.0 examples in the Git checkout. Package, document, chunk and batch versions are distinct.
+
+Patch releases fix defects. Minor releases may add optional capabilities. Readers can improve text, order, formatting and warnings in either kind of release. Pin the application, dependencies, models and fonts if you need to reproduce an earlier extraction. A breaking change requires a new major version of the affected contract, a changelog entry and a migration guide covering old data and rollback. A new schema gets a new URL. Existing v1 URLs keep their v1 meaning. Deprecations are documented before removal.
+
+### Platforms
+
+| Environment | Evidence and support |
+| --- | --- |
+| Windows 11 x64, CPython 3.14 | Local Windows test target with Python-only and full profiles |
+| Ubuntu 24.04 x86-64, CPython 3.14 | Local Linux test target with both profiles, including the full Java and OCR runtime |
+| Windows Server 2025 and Ubuntu 24.04, CPython 3.14 | Hosted CI matrix in the checkout's `.github/workflows/ci.yml`. Check both profiles at the proposed release commit before distribution. |
+| Other systems and Python versions | Package metadata permits Python 3.12 and later. Compatibility outside the tested matrix is unverified. Optional wheels and external tools may be unavailable. |
+
+The [installation guide](#quick-start) separates the dependency-free SDK from PDF, full and chunk features. A wheel upgrade does not install the browser workspace, Java, OCR programs, language data or tokenizer vocabularies.
+
+### Stable Python imports
+
+Import from `aidocprep`. Existing direct imports of the original converter functions and types from `converter` remain supported.
+
+| Interface | Contract |
+| --- | --- |
+| `create_converter(formats, *, parsers, detectors, ocr, preview)` | All arguments are optional. The default enables built-in readers, automatic local OCR and HTML. Returns a `Converter`. |
+| `convert(name, data, *, preview=True)` and `Converter.convert` | Accept filename and bytes. Return a document dictionary. The instance method inherits its preview setting unless overridden. Use `preview=False` for the canonical schema. |
+| `write_document(name, data, output)` and `Converter.write_document` | Write one complete document to a binary stream and return metadata and element count. Discard unfinished output after an exception. |
+| `saved_elements`, `document_html`, `write_markdown` | Replay an SDK spool or render ordered content. Retain the original JSON for metadata and audit. |
+| `iter_chunks`, `write_chunks` | Consume the full document and produce chunk dictionaries or UTF-8 JSON Lines with source references. |
+| `ParseError` | Inspect `code` and optional format information in `fmt`. Local file errors may raise `OSError`. Invalid arguments and missing tokenizer data can also fail before conversion. |
+
+For [custom readers](#adding-or-replacing-a-reader), keep using `ParserSpec(label, loader)`, detector pairs and the documented reader arguments. Readers yield elements and can use `context.child` and `context.report.skip`. The converter assigns IDs. For [custom OCR](#choosing-ocr), provide a factory returning a callable that accepts a Pillow image and yields text with pixel boxes and optional confidence. The factory is lazy and shared within a conversion. Internal registry types, parser modules and browser DOM selectors are implementation details.
+
+### Command-line guarantees
+
+The console command and `python -m aidocprep` accept the same arguments.
+
+- `convert INPUT [-o OUTPUT]` writes to stdout by default. Use `-` for stdout or provide a new file path.
+- `batch INPUT_DIR -o OUTPUT_DIR [--retry-failed]` writes a separate output tree with a versioned manifest. Keep the input tree, output tree, settings and previously successful files unchanged for retries. Preserve the manifest with the files.
+- Both accept `--output` for `-o`, `--format json|html|md|chunks` (default JSON) and `--ocr auto|off` (default auto). Chunk options are `--limit`, `--overlap` and `--tokenizer`. Defaults are 512, 64 and `o200k_base`. The alternative vocabulary is `cl100k_base`.
+- Exit 0 means complete, 1 means failure, 2 means invalid usage and 3 means partial recovery. In batches, failure takes precedence over partial recovery. Diagnostics go to stderr. Message wording can change.
+
+### Local HTTP and saved data
+
+POST raw bytes with `Content-Type: application/octet-stream`, a byte `Content-Length` and an optional URL-encoded `name` query parameter. HTTP 200 can carry either `complete` or `partial`. Inspect `status` and `warnings` before consuming the result.
+
+| Route | Successful response |
+| --- | --- |
+| `/api/document` | Document v1 JSON with `schema_version` equal to `"1.0"` |
+| `/api/convert` | Document plus `document_html`. Remove that extra property before canonical validation. |
+| `/api/workspace` | Multipart form data in order with `preview`, `document` and `html`. Only `include_markdown=1` adds a fourth part, `markdown`. With `progressive=1` the preview has its own byte length. Require a complete final boundary before saving exports. |
+
+The document contains the full element array. The preview can contain a bounded prefix and a separate excerpt. Use the complete exports for downstream processing. JSON failures carry `status: "failed"`, a machine-readable `code`, an `error` description and sometimes `format`. Handle 400 for malformed values, 413 for upload limits, 415 for media type, 422 for conversion errors, 429 for busy and 500 for local I/O. Treat an interrupted response as a failed transfer. Preserve unfamiliar error codes for diagnostics.
+
+GET `/schemas/aidocprep-document-v1.json` or the legacy alias `/schemas/folio-document-v1.json` for the same document schema. Element IDs start at `e1` and follow array order within one export. Keep the original document alongside any citations. IDs may change on re-extraction. Retain nested `source_path` components, page or slide numbers and cell addresses when present.
+
+GET `/schemas/aidocprep-chunks-v1.json` for the separate chunk schema. Each line is a v1 object with its document digest, chunk ID, token counts and spans. Offsets are zero-based Unicode code points with exclusive ends. Join only `content` spans by element ID in stream order to reconstruct text. Overlap and repeated context are additional reading aids. Honor closed objects in both schemas and tolerate extra properties only where permitted.
+
+For EPUB, use `part` for the chapter path and `spine_index` for its one-based reading position. An outer attachment path remains in `source_path`. Notebook `notebook_cell` and `output_index` are one-based. Use `part` to distinguish cell source from saved output. TXT paragraphs can contain multiple lines. Use `splitlines()` on their text if you need logical lines. Terminal newline preservation is unspecified.
+
+### Upgrade from 0.3.0 and roll back
+
+1. Preserve the old environment, wheel, source files, batch outputs and manifest. Make a fresh environment for 1.0.0. Install the same extras and configure the same local resources. For an existing minimal environment use `python -m pip install --upgrade ./aidocprep-1.0.0-py3-none-any.whl`.
+2. Update the workspace checkout and reload the browser together. No changes to the v1 client or saved JSON are required. In the Git checkout, compare the [complete document](tests/compatibility/v0.3.0/complete.json), [partial document](tests/compatibility/v0.3.0/partial.json), [partial chunks](tests/compatibility/v0.3.0/partial.chunks.jsonl) and [failed response](tests/compatibility/v0.3.0/failed.json).
+3. To roll back, restore the earlier environment and checkout or reinstall the retained 0.3.0 wheel and its dependencies. Use the saved outputs. Avoid mixing new batch work into an older output directory.
+
+From the 1.0.0 checkout, rehearse both directions with two local wheels in a disposable environment. Adjust paths to the archives.
+
+```sh
+python tests/compatibility/rehearse_upgrade.py ../aidocprep-0.3.0-py3-none-any.whl ./dist/aidocprep-1.0.0-py3-none-any.whl
+```
+
+Use `--pillow-wheel PATH` with a matching local Pillow wheel for the installed OCR provider probe. The checkout's [compatibility tests](tests/compatibility/README.md) also exercise both versioned schemas and the optional tokenizer.
+
+## Contributing and support
+
+See the [contributor guide](https://github.com/mayushkatech/ai-doc-prep/blob/main/CONTRIBUTING.md) for a smaller checkout, regression tests, package checks and a synthetic bug report. Tests generate PDFs, images, MIME messages, modern Office files and malformed inputs. The full suite also exercises local OCR and Java when installed. The [measurement guide](https://github.com/mayushkatech/ai-doc-prep/blob/main/tests/quality/README.md) explains how to score synthetic examples and compare large-file memory use and preview times.
+
+Report suspected vulnerabilities privately to [sundararaj@mayushkatech.com](mailto:sundararaj@mayushkatech.com). Follow the [security guide](https://github.com/mayushkatech/ai-doc-prep/blob/main/SECURITY.md) and keep real documents, extracted text, logs and downloads out of reports. The workspace is for one local user and has no authentication. It uses temporary files during conversion.
 
 ### Public document corpus
 
-With AIDocPrep running, run `.\.venv\Scripts\python tests/verify_corpus.py --fetch` to download missing public samples, verify their hashes and test the HTTP API. Subsequent runs use the cached files. Use `--non-pdf` for the 48 non-PDF samples. Add `--anonymous` to submit all documents under the same extensionless filename. The live check validates each AI document against the v1 schema and compares its elements with the preview response. Each sample has a content or structure assertion in addition to format, completion and document-order checks. The [corpus manifest](tests/corpus_sources.json) records the source, any transformation and the expected digest.
+The [current corpus](https://github.com/mayushkatech/ai-doc-prep/blob/main/tests/corpus_sources.json) has **49 documents across 32 formats**. The verifier checks the v1 schema, ordered IDs, agreement between the JSON and preview responses, and selected content or structure in each document. A LibreOffice Word fixture checks comment ranges and formatting. Six image encodings use the same published scan. The binary Census workbook was exported from XLSX with Excel.
 
-The corpus spans 49 files across 32 formats, including government documents, a conference deck, technical specifications, public datasets and upstream compatibility fixtures. A LibreOffice Word fixture checks the exact ranges and formatting of review comments. The six image encodings use the same published scan, and the binary Census workbook was exported from the source XLSX with Excel. Keeping the content fixed makes cross-format differences visible.
-
-
-The initial implementation passed 26 of the 40 document checks. The updated readers passed all 40 with their original filenames. Examples include an exact four-year budget table recovered from both PPT and PPTX, all 41 slides of a FOSDEM talk in source order, and all 22 EPUB spine entries associated with their chapter files. The assertions check specific content and structure in these samples. OCR checks use known phrases from the scanned page.
+The **historical 40-document check** went from 26 to 40 passes with original filenames. It covered a four-year budget table in PPT and PPTX, 41 slides in source order and 22 EPUB spine entries with their chapter files. Those results apply only to the earlier set. Report current results out of 49 and keep named and extensionless runs separate.
 
 ## License
 
-AIDocPrep is available under the [MIT License](LICENSE). Third-party fixtures retain their upstream terms. See the [Apache Tika fixture notices](tests/fixtures/tika/SOURCES.md) and the [public corpus manifest](tests/corpus_sources.json) for source attribution.
+The [MIT License](https://github.com/mayushkatech/ai-doc-prep/blob/main/LICENSE) covers AIDocPrep's own code. See [third-party notices](https://github.com/mayushkatech/ai-doc-prep/blob/main/THIRD_PARTY_NOTICES.md) and [Apache Tika fixture attribution](https://github.com/mayushkatech/ai-doc-prep/blob/main/tests/fixtures/tika/SOURCES.md) for separate terms and redistribution holds. Both SDK archives include `LICENSE` and `THIRD_PARTY_NOTICES.md`.

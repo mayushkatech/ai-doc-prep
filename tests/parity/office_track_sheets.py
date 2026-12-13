@@ -6,16 +6,15 @@ from io import BytesIO
 from xml.etree import ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
-from bs4 import BeautifulSoup
-from openpyxl import Workbook
-from openpyxl.comments import Comment
-from openpyxl.utils.cell import get_column_letter, coordinate_to_tuple
 import xlsxwriter
-
+from bs4 import BeautifulSoup
 from fixtures import Case, archive
 from interactions import build as interact
-from pilot import stable_package, MAIN, CTYPE, PKG, OFFICE
 from office_track_export import convert as office_export
+from openpyxl import Workbook
+from openpyxl.comments import Comment
+from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter
+from pilot import CTYPE, MAIN, OFFICE, PKG, stable_package
 
 PREFIX = "urn:oasis:names:tc:opendocument:xmlns:"
 NS = {k: PREFIX + v + ":1.0" for k,v in
@@ -28,7 +27,7 @@ ACCOUNT = '#,##0;(#,##0)'
 def node(parent, name, **attrs):
     def qn(s):
         p, local = s.split(":")
-        return "{%s}%s" % (NS[p],local)
+        return f"{{{NS[p]}}}{local}"
     return ET.SubElement(parent,qn(name),{qn(k):str(v) for k,v in attrs.items()})
 
 
@@ -102,7 +101,7 @@ def xlsx(grid, alternate):
 
 def ods(grid, alternate):
     from odf.opendocument import load
-    root = ET.Element("{%s}document-content"%NS["office"], {"{%s}version"%NS["office"]:"1.3"})
+    root = ET.Element("{{{}}}document-content".format(NS["office"]), {"{{{}}}version".format(NS["office"]):"1.3"})
     book = node(node(root,"office:body"),"office:spreadsheet")
     for title,data in grid.sheets.items():
         sheet = node(book,"table:table", **{"table:name":title})
@@ -156,7 +155,7 @@ def ods(grid, alternate):
                     node(note,"dc:creator").text = "Ledger editor"
                     node(note,"dc:date").text = "2020-01-01T00:00:00"
                     node(note,"text:p").text = p["note"]
-    manifest = ET.Element("{%s}manifest"%NS["manifest"])
+    manifest = ET.Element("{{{}}}manifest".format(NS["manifest"]))
     for path,mime in [("/",ODS_MIME),("content.xml","text/xml")]:
         node(manifest,"manifest:file-entry",**{"manifest:full-path":path,"manifest:media-type":mime})
     data = archive([("mimetype",ODS_MIME.encode(),ZIP_STORED),("content.xml",ET.tostring(root,encoding="utf-8",xml_declaration=True),ZIP_DEFLATED),
@@ -176,37 +175,35 @@ def structural(group, units):
         page = "Ledger"
         if group in {11,17}:
             page = f"Z{ix:03}"
-        def c(row,col,val,**props):
-            grid.cell(page,n+row,col,val,**props)
         if not feature:
             if group in {11,17}:
                 # Keep long anchor sequences in one tab immediately before the target.
                 page = "Anchors" + str(ix) if not label.startswith("Anchor ") else "Anchors"
-            c(0,1,label)
+            grid.cell(page, n, 1,label)
             n += 1
         elif group == 10:
-            c(0,1,"Left " + label); c(0,4,"Right " + label); n+=1
+            grid.cell(page, n, 1,"Left " + label); grid.cell(page, n, 4,"Right " + label); n+=1
         elif group in {11,17}:
             for base,amount in [("Z",int(label[-2:])),("A",int(label[-2:])+3)]:
                 page = f"{base}{ix:03}"
                 grid.cell(page,1,1,"Total"); grid.cell(page,1,2,amount)
             n+=1
         elif group == 12:
-            c(0,1,label); c(0,2,"0007",typed={"XLSX":"string","ODS":"string"}); c(0,3,7,typed={"XLSX":"number","ODS":"float"}); n+=1
+            grid.cell(page, n, 1,label); grid.cell(page, n, 2,"0007",typed={"XLSX":"string","ODS":"string"}); grid.cell(page, n, 3,7,typed={"XLSX":"number","ODS":"float"}); n+=1
         elif group == 13:
-            c(0,1,label); grid.merges[page].append(f"A{n}:C{n}")
-            for j,value in enumerate(("West","Middle","East"),1): c(1,j,value)
+            grid.cell(page, n, 1,label); grid.merges[page].append(f"A{n}:C{n}")
+            for j,value in enumerate(("West","Middle","East"),1): grid.cell(page, n + 1, j,value)
             n+=2
         elif group == 14:
-            c(0,1,label); c(0,3,0,typed={"XLSX":"number","ODS":"float"}); c(0,4,"-"); n+=1
+            grid.cell(page, n, 1,label); grid.cell(page, n, 3,0,typed={"XLSX":"number","ODS":"float"}); grid.cell(page, n, 4,"-"); n+=1
         elif group == 15:
-            c(0,1,label); c(3,1,label); n+=4
+            grid.cell(page, n, 1,label); grid.cell(page, n + 3, 1,label); n+=4
         elif group == 16:
-            amount=int(label[-2:]); c(0,1,label); c(0,2,-amount,display=f"({amount})",format=ACCOUNT); n+=1
+            amount=int(label[-2:]); grid.cell(page, n, 1,label); grid.cell(page, n, 2,-amount,display=f"({amount})",format=ACCOUNT); n+=1
         elif group == 18:
-            c(0,1,"First " + label + "\nSecond " + label); n+=1
+            grid.cell(page, n, 1,"First " + label + "\nSecond " + label); n+=1
         else:
-            c(0,1,"North " + label); c(0,2,17); c(3,3,"South " + label); c(3,4,28); c(5,1,"Note " + label); n+=6
+            grid.cell(page, n, 1,"North " + label); grid.cell(page, n, 2,17); grid.cell(page, n + 3, 3,"South " + label); grid.cell(page, n + 3, 4,28); grid.cell(page, n + 5, 1,"Note " + label); n+=6
     return grid
 
 
@@ -246,9 +243,10 @@ def build(key):
     if n<=160:
         return interact(key,writer)
     if 161<=n<=176 or n in (191,192):
-        from literals import FIELDS
         from dataclasses import replace
+
         from fixtures import PairedCase
+        from literals import FIELDS
         def labelled(rows):
             g=Grid()
             for i, (a,b) in enumerate(rows,1):
@@ -400,7 +398,7 @@ def native(key, units, alternate):
     byaddr={c["cell"]:c for c in gold["cells"] if c["sheet"]=="Ledger"}
     if fmt=="XLSX":
         def edit(parts):
-            def tag(local): return "{%s}%s"%(MAIN,local)
+            def tag(local): return f"{{{MAIN}}}{local}"
             book=ET.fromstring(parts["xl/workbook.xml"])
             if g==7:
                 for s in book.findall(".//{*}sheet"): s.set("state",states[s.get("name")])
@@ -417,8 +415,8 @@ def native(key, units, alternate):
                 rel=ET.fromstring(parts["xl/_rels/workbook.xml.rels"])
                 ct=ET.fromstring(parts["[Content_Types].xml"])
                 if not any(r.get("Type","").endswith("sharedStrings") for r in rel):
-                    ET.SubElement(rel,"{%s}Relationship"%PKG,Id="rIdBenchShared",Type=OFFICE+"/sharedStrings",Target="sharedStrings.xml")
-                    ET.SubElement(ct,"{%s}Override"%CTYPE,PartName="/xl/sharedStrings.xml",ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml")
+                    ET.SubElement(rel,f"{{{PKG}}}Relationship",Id="rIdBenchShared",Type=OFFICE+"/sharedStrings",Target="sharedStrings.xml")
+                    ET.SubElement(ct,f"{{{CTYPE}}}Override",PartName="/xl/sharedStrings.xml",ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml")
                 parts["xl/_rels/workbook.xml.rels"]=ET.tostring(rel); parts["[Content_Types].xml"]=ET.tostring(ct)
             for ri,val in targets:
                 a,b="A"+str(ri),"B"+str(ri)
@@ -469,7 +467,7 @@ def native(key, units, alternate):
         r=1
         for tr in tab.findall("{*}table-row"):
             expanded[r]=tr
-            r+=int(tr.get("{%s}number-rows-repeated"%NS["table"],1))
+            r+=int(tr.get("{{{}}}number-rows-repeated".format(NS["table"]),1))
         if g==7:
             styles=node(root,"office:automatic-styles")
             style=node(styles,"style:style",**{"style:name":"Marked","style:family":"text"})
@@ -479,11 +477,11 @@ def native(key, units, alternate):
             if g==2:
                 byaddr[f"B{ri}"].pop("number_format",None)
             elif g==3:
-                cells[1].set("{%s}formula"%NS["table"],"of:=40+7")
+                cells[1].set("{{{}}}formula".format(NS["table"]),"of:=40+7")
                 byaddr[f"B{ri}"].update(formula="of:=40+7",cached="47")
             elif g==4:
-                cells[1].set("{%s}value-type"%NS["office"],"time")
-                cells[1].set("{%s}time-value"%NS["office"],"PT51H")
+                cells[1].set("{{{}}}value-type".format(NS["office"]),"time")
+                cells[1].set("{{{}}}time-value".format(NS["office"]),"PT51H")
                 byaddr[f"B{ri}"].update(value_type="time",cached="PT51H")
             elif g==6:
                 cell=cells[0]
