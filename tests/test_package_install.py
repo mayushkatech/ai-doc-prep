@@ -31,9 +31,9 @@ class SDKTests(unittest.TestCase):
             self.assertIs(getattr(aidocprep, name), getattr(converter, name))
 
     def test_checkout_runtime_and_override(self):
-        with patch.dict(os.environ, AIDOCPREP_RUNTIME=""):
+        with patch("parsers.runtime.os", environ={}) as runtime_os:
             self.assertEqual(runtime_directory(), ROOT / ".runtime")
-            os.environ["AIDOCPREP_RUNTIME"] = "other runtime"
+            runtime_os.environ["AIDOCPREP_RUNTIME"] = "other runtime"
             self.assertEqual(runtime_directory(), Path("other runtime").resolve())
 
     def test_profiles_match_checkout_dependencies(self):
