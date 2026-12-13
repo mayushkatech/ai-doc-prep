@@ -145,12 +145,25 @@ def pdfium_revisions(content: bytes) -> dict:
     return result
 
 
+def chromium_revision(content: bytes, version: str, revision: str) -> dict:
+    """Corroborate the branch snapshot independently using the numbered Chromium release."""
+    pin = json.loads(LOCK.read_bytes())["inputs"]["pdf.chromium"]
+    require(pin["url"] == f"https://chromium.googlesource.com/chromium/src/+/{version}/DEPS?format=TEXT",
+            "Chromium and wheel versions differ")
+    deps = base64.b64decode(content, validate=True)
+    revisions = re.findall(rb"^  'pdfium_revision': '([0-9a-f]{40})',$", deps, re.MULTILINE)
+    require(revisions == [revision.encode()], "Chromium and PDFium revisions differ")
+    return {"version": version, "pdfium_revision": revision, "deps_sha256": digest(deps)}
+
+
 def pdfium(inputs: dict, sources: dict, wheel: dict) -> dict:
     info = json.loads(wheel["pypdfium2_raw/version.json"])
     require(info["origin"] == "sourcebuild-toolchained" and info["flags"] == [],
             "Unexpected PDFium build")
     branch = f"refs/heads/chromium/{info['build']}"
     revision = json.loads(inputs["pdf.ref"].removeprefix(b")]}'\n"))[branch]["value"]
+    version = ".".join(str(info[k]) for k in ("major", "minor", "build", "patch"))
+    chromium = chromium_revision(inputs["pdf.chromium"], version, revision)
     source = f"pdfium-{revision}"
     builder, = [p for p in sources if p.startswith("native/pdfium-build/")]
     with tarfile.open(fileobj=BytesIO(sources[builder])) as tar:
@@ -166,7 +179,7 @@ def pdfium(inputs: dict, sources: dict, wheel: dict) -> dict:
     with tarfile.open(fileobj=BytesIO(sources[f"native/pdfium-source/{revision}.tar.gz"])) as tar:
         deps = tar.extractfile(f"{source}/DEPS").read()
     require(deps == base64.b64decode(inputs["pdf.gitdeps"]), "PDFium DEPS mismatch")
-    return {"wheel": info, "branch": branch, "observed_head": revision,
+    return {"wheel": info, "branch": branch, "observed_head": revision, "chromium": chromium,
             "checkout_configuration": "minimal", "deps_sha256": digest(deps),
             "declared_git_dependencies": pdfium_revisions(deps)}
 

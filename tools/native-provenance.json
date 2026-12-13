@@ -78,6 +78,10 @@
       "url": "https://pdfium.googlesource.com/pdfium/+/6688c576fd851f4159c6fae39396da50939de110/DEPS?format=TEXT",
       "sha256": "eb676b491df0ac46d164d060f87ea109451d684bfc55093472fa737928d168bd"
     },
+    "pdf.chromium": {
+      "url": "https://chromium.googlesource.com/chromium/src/+/159.0.8149.0/DEPS?format=TEXT",
+      "sha256": "cdcc29a0e7f63a1701b34c1e1ec68a1fff0a33d4e55934ae2fb8aa44cc2c8ab0"
+    },
     "pdf.commitbuild": {
       "url": "https://raw.githubusercontent.com/pypdfium2-team/pypdfium2/03134b8716ca8791cefedb3ed7e3db12bbe865dd/setupsrc/base.py",
       "sha256": "011f785e28f160e87bc26c1e2c9478c80673b5b4e6486e383f74b5661ec59a2c"

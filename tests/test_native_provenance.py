@@ -48,6 +48,18 @@ class NativeProvenance(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Publisher"):
             native.publication(path, {**record, "publisher": {}}, raw, False)
 
+    def test_chromium_release_must_pin_the_same_pdfium_revision(self):
+        revision = "a" * 40
+        line = f"  'pdfium_revision': '{revision}',\n".encode()
+        encoded = base64.b64encode(line)
+        checked = native.chromium_revision(encoded, "159.0.8149.0", revision)
+        self.assertEqual(checked["deps_sha256"], native.digest(line))
+        with self.assertRaisesRegex(ValueError, "versions differ"):
+            native.chromium_revision(encoded, "159.0.8149.1", revision)
+        for invalid in (b"", line + line, line.replace(revision.encode(), b"b" * 40)):
+            with self.assertRaisesRegex(ValueError, "revisions differ"):
+                native.chromium_revision(base64.b64encode(invalid), "159.0.8149.0", revision)
+
     def test_pdfium_deps_preserve_conditions_without_executing_code(self):
         sample = b"""
 vars = {"base": "https://example.org", "rev": "1234567890123456789012345678901234567890"}

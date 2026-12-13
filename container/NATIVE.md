@@ -75,8 +75,11 @@ defaults to pin 8149 and a minimal checkout. The wheel reports
 The [version writer](https://github.com/pypdfium2-team/pypdfium2/blob/a618c900bc03ab071e5ee8aea3c196a935cfa8a7/setupsrc/_build_helpers.py)
 deliberately omits the hash for numbered builds.
 
-The recorded [branch head](https://pdfium.googlesource.com/pdfium/+/refs/heads/chromium/8149)
-is `6688c576fd851f4159c6fae39396da50939de110`. All 5,251 regular files in
+The [Linux build job](https://github.com/pypdfium2-team/pypdfium2/actions/runs/42640517128/job/129240809046)
+used branch 8149 and reported version 159.0.8149.0. The check requires
+[that Chromium version's dependency list](https://chromium.googlesource.com/chromium/src/+/159.0.8149.0/DEPS)
+and the recorded [branch head](https://pdfium.googlesource.com/pdfium/+/refs/heads/chromium/8149)
+to agree on `6688c576fd851f4159c6fae39396da50939de110`. All 5,251 regular files in
 the locked mirror matched Google's archive in the initial review. The checker
 compares the locked [DEPS](https://pdfium.googlesource.com/pdfium/+/6688c576fd851f4159c6fae39396da50939de110/DEPS)
 with Google's copy and records 41 top-level Git pins and their conditions.
@@ -87,6 +90,11 @@ obtain the builder's resolved revision log or rebuild from pinned sources
 and repeat the image review.
 
 ### NumPy and the Fortran runtime
+
+The [OpenBLAS Linux build job](https://github.com/MacPython/openblas-libs/actions/runs/39048610721/job/117442315051)
+records the OpenBLAS checkout, GCC and GFortran 14.2.1-11 and the static
+runtime object selection. Preserve the job log with the wheel provenance
+and review the upstream compilation process separately.
 
 The NumPy wheel's OpenBLAS library and the published
 [scipy-openblas64 0.3.34.237.2 wheel](https://pypi.org/project/scipy-openblas64/0.3.34.237.2/)
