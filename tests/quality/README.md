@@ -17,3 +17,19 @@ Each matched pair gives correct and labelled counts for scored examples. Text co
 Cell indices in errors are zero-based element, row and column. Spreadsheet addresses also check sparse cells. Owners compare labelled page, part, sheet, row, method and bounding box where present. Boxes allow five units per edge for rasterization, in PDF points or image pixels from top left. Credit note review marks must match the recognized word at each labelled index and its page and ink box, including after correction.
 
 A pass meets every label and has complete status. Partial means the reader returned a document with discrepancies. Conversion failures and unrun cases exit nonzero. Always inspect the summary, including skips and each partial case, before comparing versions.
+
+## Large-document benchmark
+
+From the candidate checkout, run the following on an otherwise idle machine. Supply a second local checkout of the beta to compare both versions in the same Python environment. Use `--runs 5` alone for a single checkout. Add `--progressive` to request early previews on a candidate that supports them. The baseline always uses the default route.
+
+```powershell
+python tests/quality/large.py --runs 5 --baseline-root ../beta
+```
+
+The benchmark and `test_large_documents.py` share fixture generators with fixed timestamps and PDF identifiers. The PDF has 103 pages and 21 MiB of padding. The workbook spans two sheets and 50,002 rows. The CSV has 100,001 rows in one table. Each checkout gets one discarded warm-up per case. The runner alternates checkout order, starts a fresh loopback server for each request and writes JSON to standard output.
+
+* `peak_bytes` measures the server process high-water mark including imports and upload buffers. It uses peak working set on Windows and peak resident memory on Unix. Fixture generation, client memory and child processes are excluded.
+* `temporary_bytes` sums the logical sizes of the two workspace export spools. It excludes filesystem overhead and reader scratch files. `largest_element_bytes` counts the largest serialized JSON element without its separator. A single CSV table still needs its rows and projected text in memory.
+* Timings start immediately before the POST. `preview_part_ms` measures receipt of the first complete part. `preview_ms` measures when the workspace can use it, after the complete transfer by default or after the length-delimited preview in progressive mode. `complete_ms` ends at the last response byte. Browser parsing and painting require separate UI checks.
+
+The report includes input and export SHA-256 hashes, sizes, individual runs and medians. Compare only matching input hashes. The command fails if exports differ across runs or checkouts. With a baseline it also fails unless the CSV median peak saving exceeds the baseline peak range (maximum minus minimum). Review PDF and workbook peaks and timings for regressions. A single measured run is useful only for testing the harness.

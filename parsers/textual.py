@@ -557,6 +557,33 @@ def markdown_document(text):
     yield from html_elements(markdown_renderer().render(text))
 
 
+def parse_delimited(fmt, data, report):
+    """Release decoded input and any recovery buffers before projecting the table."""
+    text, encoding = decode(data, allow_vertical_tab=True)
+    directive = re.match(r"sep=([,;\t|])(?:\r\n|\r|\n)", text, re.IGNORECASE) if fmt == "csv" else None
+    if directive:
+        sep = directive[1]
+        text = text[directive.end():]
+    else:
+        sep = "\t" if fmt == "tsv" else delimiter(text, ",")
+    rows, error = delimited_rows(text, sep)
+    if error:
+        corrected = padded_quoted_fields(text, sep)
+        if corrected != text:
+            recovered, recovery_error = delimited_rows(corrected, sep)
+            if recovery_error is None or len(recovered) >= len(rows):
+                rows, error = recovered, recovery_error
+    if error:
+        line, exc = error
+        line += bool(directive)
+        if not rows:
+            raise ParseError("damaged", f"Delimited text is malformed at line {line}: {exc}") from exc
+        report.skip(f"Stopped at malformed record ending on line {line}: {exc}.")
+    if len({len(r) for r in rows}) > 1:
+        report.warnings.append("Rows have different cell counts. Original row lengths were retained.")
+    return rows, sep, encoding
+
+
 def parse_text(fmt, data, report):
     if fmt == "txt":
         from .plain_text import parse_plain
@@ -566,33 +593,14 @@ def parse_text(fmt, data, report):
         from .rtf import rtf_elements
         yield from rtf_elements(data, report)
         return
-    text, encoding = decode(data, allow_vertical_tab=fmt in {"csv", "tsv"})
+    if fmt in {"csv", "tsv"}:
+        rows, sep, encoding = parse_delimited(fmt, data, report)
+        if rows:
+            yield table(rows, delimiter=sep, encoding=encoding)
+        return
+    text, encoding = decode(data)
     if fmt == "md":
         yield from markdown_document(text)
-    elif fmt in {"csv", "tsv"}:
-        directive = re.match(r"sep=([,;\t|])(?:\r\n|\r|\n)", text, re.IGNORECASE) if fmt == "csv" else None
-        if directive:
-            sep = directive[1]
-            text = text[directive.end():]
-        else:
-            sep = "\t" if fmt == "tsv" else delimiter(text, ",")
-        rows, error = delimited_rows(text, sep)
-        if error:
-            corrected = padded_quoted_fields(text, sep)
-            if corrected != text:
-                recovered, recovery_error = delimited_rows(corrected, sep)
-                if recovery_error is None or len(recovered) >= len(rows):
-                    rows, error = recovered, recovery_error
-        if error:
-            line, exc = error
-            line += bool(directive)
-            if not rows:
-                raise ParseError("damaged", f"Delimited text is malformed at line {line}: {exc}") from exc
-            report.skip(f"Stopped at malformed record ending on line {line}: {exc}.")
-        if rows:
-            if len({len(r) for r in rows}) > 1:
-                report.warnings.append("Rows have different cell counts. Original row lengths were retained.")
-            yield table(rows, delimiter=sep, encoding=encoding)
     elif fmt == "html":
         yield from html_elements(text, report=report)
     elif fmt == "jsonl":
