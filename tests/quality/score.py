@@ -41,9 +41,8 @@ def near(box, target):
 
 
 def owner_fields(label):
-    # Treat every declared source attribute as a constraint. Content, cell
-    # addresses, list ordinals and approximate coordinates have separate checks.
-    return label.keys() - {"text", "rows", "addresses", "list_ordinal", "bbox"}
+    # Content, cell addresses and approximate coordinates have separate checks.
+    return label.keys() - {"text", "rows", "addresses", "bbox"}
 
 
 def located(el, label):

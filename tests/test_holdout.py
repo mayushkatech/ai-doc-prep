@@ -64,6 +64,61 @@ class ReleaseHoldout(unittest.TestCase):
         self.assertEqual(match_facts([{"text": "ID"}] * 3, [{"text": "ID ID"}]), [True, True, False])
         self.assertEqual(match_facts([{"text": "B"}, {"text": "A"}], [{"text": "A B"}]), [True, False])
 
+    def test_facts_require_whole_tokens_including_signs_and_combining_marks(self):
+        for fact, values in {
+            "AB4": ("AB4//8", "Z//AB4", "AB4::8", "Z::AB4", "AB4/-8", "Z-/AB4",
+                    "AB4./:8", "AB4–7", "AB4/", "AB4\u200b8", '"AB4"extra'),
+            "-12.30": ("--12.30", "99-12.30", "−-12.30"),
+            "12.30": ("12.30..9", "12.30%", "−12.30", "12.30\u0301"),
+            "word": ("word\u0301s", "word\u0301"),
+            "_A": ("x_A",), "ID.": ("ID.123",), "two words": ("two  words",),
+        }.items():
+            for value in values:
+                with self.subTest(fact=fact, value=value):
+                    self.assertEqual(match_facts([{"text": fact}], [{"text": value}]), [False])
+        facts = [{"text": "ID"}] * 2
+        for text, hits in (("ID//ID", [False, False]), ("ID//8 ID.", [True, False]),
+                           ("ID, ID!", [True, True]), ('"ID" [ID]', [True, True])):
+            self.assertEqual(match_facts(facts, [{"text": text}]), hits)
+        self.assertEqual(match_facts([{"text": "AB4"}, {"text": "-12.30"}, {"text": "AB4//8"}],
+                                     [{"text": "(AB4) (-12.30) AB4//8"}]), [True] * 3)
+
+    def test_exact_tokens_elsewhere_cannot_rescue_incomplete_attachment_facts(self):
+        owner = ["invoice.txt"]
+        self.label["facts"] = [{"text": text, "source_path": owner} for text in ("Issuer", "AB4", "-3.25")]
+        correct = "Issuer AB4 -3.25"
+        for status in ("complete", "partial"):
+            self.label["status"] = status
+            self.seal()
+            first = {"text": correct, "source_path": owner}
+            self.convert.return_value.update(
+                status=status, warnings=["secret"] if status == "partial" else [],
+                elements=[first, {"text": correct, "source_path": ["copy.txt"]}],
+            )
+            self.assertEqual(self.report()[0], 0)
+            for text in ("Issuer AB4//8 -3.25", "Issuer Z::AB4 -3.25", "Issuer AB4 --3.25",
+                         "Issuer\u0301 AB4 -3.25"):
+                with self.subTest(status=status, text=text):
+                    first["text"] = text
+                    code, report = self.report()
+                    self.assertEqual(code, 1)
+                    self.assertEqual(report["cases"]["case-001"]["mismatches"], ["facts"])
+                    for field in ("ids", "amounts"):
+                        self.assertEqual(report["critical"]["matched"][field], [1, 1])
+
+    def test_list_ordinal_binds_text_even_when_words_and_block_counts_match(self):
+        self.label.pop("facts")
+        self.label.pop("amounts")
+        self.label["elements"] = [{"text": "AB4", "list_ordinal": 1}, {"text": "AB4 AB4", "list_ordinal": 2}]
+        self.seal()
+        self.convert.return_value["elements"] = [dict(el) for el in self.label["elements"]]
+        self.assertEqual(self.report()[0], 0)
+        first, second = self.convert.return_value["elements"]
+        first["text"], second["text"] = second["text"], first["text"]
+        code, report = self.report()
+        self.assertEqual(code, 1)
+        self.assertEqual(report["critical"]["matched"]["owners"], [0, 2])
+
     def test_changed_or_missing_input_is_unrun(self):
         self.source.write_bytes(b"edited")
         for _ in range(2):

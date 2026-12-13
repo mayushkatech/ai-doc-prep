@@ -64,17 +64,20 @@ def load_holdout() -> tuple[dict, Path, str]:
     return labels, sources, expected
 
 
+def fact_pattern(text: str) -> re.Pattern[str]:
+    """Match a whole literal phrase, allowing only paired wrappers and sentence punctuation."""
+    forms = [text]
+    forms.extend(left + text + right for left, right in ('""', "''", "“”", "‘’", "()", "[]", "{}"))
+    literal = "|".join(map(re.escape, forms))
+    return re.compile(r"(?<!\S)(?:" + literal + r")[.,;:!?]?(?!\S)")
+
+
 def match_facts(facts: list[dict[str, Any]], elements: list[dict[str, Any]]) -> list[bool]:
     """Require each literal occurrence on its own declared element, in reading order."""
     matched = []
     start, offset = 0, 0
     for fact in facts:
-        text = fact["text"]
-        # A suffix of an ID or an unsigned fragment of a negative amount is not a match.
-        signs = r"+\-\u2212\ufe63\uff0b\uff0d"
-        left = rf"(?<![\w{signs}])(?<!\w[./:])(?<!\d[,٫٬])" if text[0].isalnum() else ""
-        right = rf"(?![\w{signs}]|[./:]\w|[,٫٬]\d)" if text[-1].isalnum() else ""
-        pattern = re.compile(left + re.escape(text) + right)
+        pattern = fact_pattern(fact["text"])
         for i in range(start, len(elements)):
             element = elements[i]
             if any(k not in element or element[k] != v for k, v in fact.items() if k != "text"):
