@@ -29,9 +29,94 @@
     "sha256": "ea6d9f76ebebb2575505539928505514a1ed9023ba3713d99c4bca674515f9a7",
     "text": true
   },
+  "tests/audits/2026-12-07-docker-100x100-round2/report.md": {
+    "review": "Reviewed audit summary or guide, no source excerpts",
+    "sha256": "86ae53c41510de67a5295671d2bd731e8aa560dcd1faeccbe790a3f73b7f15e6",
+    "text": true
+  },
+  "tests/audits/2026-12-07-docker-100x100-round2/summary.json": {
+    "review": "Reviewed audit summary or guide, no source excerpts",
+    "sha256": "978deaa7e74fcb4f088d212c10d3c7f32e3ef4907a98ea0faf8e1e662175b29b",
+    "text": true
+  },
+  "tests/audits/2026-12-07-docker-100x100-round3/report.md": {
+    "review": "Reviewed audit summary or guide, no source excerpts",
+    "sha256": "9e91d97ba1ae57ded025e924a1a9a93ef4107c62a80437ce98df91d740b7f6e9",
+    "text": true
+  },
+  "tests/audits/2026-12-07-docker-100x100-round3/summary.json": {
+    "review": "Reviewed audit summary or guide, no source excerpts",
+    "sha256": "6ad583013f28c9f0c285206d6b637c3a4d4d7e156be71e37a041e2e04d356eeb",
+    "text": true
+  },
+  "tests/audits/2026-12-07-docker-100x100-round4/report.md": {
+    "review": "Reviewed audit summary or guide, no source excerpts",
+    "sha256": "344be99eb6cf69fcadf1a91f386a7489cbcb38ac67fc124208b8d30eee2c2894",
+    "text": true
+  },
+  "tests/audits/2026-12-07-docker-100x100-round4/summary.json": {
+    "review": "Reviewed audit summary or guide, no source excerpts",
+    "sha256": "5e4a910ae478eeba8e4703cb6c5dd150cf8f4e85dbe64b357df1012784342e73",
+    "text": true
+  },
+  "tests/audits/2026-12-07-docker-100x100-round5/report.md": {
+    "review": "Reviewed audit summary or guide, no source excerpts",
+    "sha256": "0d3e208877668d55d2adac55463e3151f45f93d9469bc61764f121290453c3f0",
+    "text": true
+  },
+  "tests/audits/2026-12-07-docker-100x100-round5/summary.json": {
+    "review": "Reviewed audit summary or guide, no source excerpts",
+    "sha256": "021e625e5f245249b6fbacad3c8c3fdfb0c8c3a8c21202156f71547bbc90e19c",
+    "text": true
+  },
+  "tests/audits/2026-12-07-docker-100x100-round6/report.md": {
+    "review": "Reviewed audit summary or guide, no source excerpts",
+    "sha256": "21d309f9ec53c68f0b3e109adb3d4a93981777f995d9597b22117a520d7be0a3",
+    "text": true
+  },
+  "tests/audits/2026-12-07-docker-100x100-round6/summary.json": {
+    "review": "Reviewed audit summary or guide, no source excerpts",
+    "sha256": "55247c680b4e73d8f287b6cd09f6e266b4f9a4455d1f52423040ae182c179e2f",
+    "text": true
+  },
+  "tests/audits/2026-12-07-docker-100x100-round7/report.md": {
+    "review": "Reviewed audit summary or guide, no source excerpts",
+    "sha256": "e5c6cd23c4d3752f2259eb89975282cb8a3a7176a0a9481f47a662fd8edfb713",
+    "text": true
+  },
+  "tests/audits/2026-12-07-docker-100x100-round7/summary.json": {
+    "review": "Reviewed audit summary or guide, no source excerpts",
+    "sha256": "73661a1427b09e8491229b61eafc00e9d93f5818a70d6ef9e15dc3c81afa965a",
+    "text": true
+  },
+  "tests/audits/2026-12-07-docker-100x100-round8/report.md": {
+    "review": "Reviewed audit summary or guide, no source excerpts",
+    "sha256": "fe9518d30030a87126e06d57db81eecd4fbc6c61db49769f28099003e3b0c600",
+    "text": true
+  },
+  "tests/audits/2026-12-07-docker-100x100-round8/summary.json": {
+    "review": "Reviewed audit summary or guide, no source excerpts",
+    "sha256": "d086d53e587be06849d8c330c74fedb043563944661968daa53ceb9d37a610e2",
+    "text": true
+  },
+  "tests/audits/2026-12-07-docker-100x100/report.md": {
+    "review": "Reviewed audit summary or guide, no source excerpts",
+    "sha256": "4fd7b74fa07ecd3fe6e91ec2940ce7f8b5c8652a298a8eedc279efcbe1c2bf1e",
+    "text": true
+  },
+  "tests/audits/2026-12-07-docker-100x100/summary.json": {
+    "review": "Reviewed audit summary or guide, no source excerpts",
+    "sha256": "96302ec9d751ffbb0ba770209b25fe783b72682c05896d3c3a9f973cb7905974",
+    "text": true
+  },
   "tests/audits/2026-12-07-public-100.json": {
     "review": "Reduced public evidence, no document contents",
     "sha256": "f381213f866c19af7421b4833eb0c06ff65bdc7f928a1c4e7d0678f29ebf46a9",
+    "text": true
+  },
+  "tests/audits/2026-12-07-public-100.md": {
+    "review": "Reviewed audit summary or guide, no source excerpts",
+    "sha256": "ca1e305edb0350954fc1933806b2108f1164079bef05ba9f170205275cae7c1d",
     "text": true
   },
   "tests/audits/2026-12-07-public-documents.json": {
@@ -39,9 +124,19 @@
     "sha256": "387bae12115cc11302e458d30eb7ff0a520f25f18c1fa1d0480c2b30f65ed920",
     "text": true
   },
+  "tests/audits/2026-12-07-public-documents.md": {
+    "review": "Reviewed audit summary or guide, no source excerpts",
+    "sha256": "0fc690465563e449fa2caef2ecf42a427b6e9a688bd9c23ad332d2d568e7a6cd",
+    "text": true
+  },
   "tests/audits/2026-12-08-parser-fixes.json": {
     "review": "Reduced public evidence, no document contents",
     "sha256": "1ec7dd102a1afc8f98882dd84961705ba8245e24af87f239d4494f5845261e23",
+    "text": true
+  },
+  "tests/audits/README.md": {
+    "review": "Reviewed audit summary or guide, no source excerpts",
+    "sha256": "a33d414cb144ee89cc5b696401b2bdf914e3f1e2ba54061d1a2f6b0d9ce0c6b5",
     "text": true
   },
   "tests/audits/SHA256SUMS": {

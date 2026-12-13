@@ -16,6 +16,8 @@ class DistributionPolicy(unittest.TestCase):
         for name, data in [
             ("manual.docx", b"PK"), ("cache.json", b"\0"),
             ("tests/fixtures/book.txt", b"new content"),
+            ("tests/audits/new/report.md", b"copied excerpt"),
+            ("tests/audits/new/summary.json", b"{}"),
             ("inputs.py", b'content = "UEsDB' + b"A" * 120 + b'"'),
         ]:
             with self.subTest(name=name), self.assertRaises(ValueError):

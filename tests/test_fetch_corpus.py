@@ -55,10 +55,19 @@ class CorpusSetupTests(unittest.TestCase):
         info = {"url": "https://example.invalid/sample.txt", "sha256": hashlib.sha256(payload).hexdigest()}
         with tempfile.TemporaryDirectory() as directory, patch.object(fetch_corpus, "CACHE", Path(directory)), \
                 patch.dict(fetch_corpus.SOURCES, {name: info}), patch.object(fetch_corpus, "urlopen") as network:
-            network.side_effect = [io.BytesIO(b"unrecognized"), io.BytesIO(payload)]
+            def response(data, url):
+                stream = io.BytesIO(data)
+                stream.geturl = lambda: url
+                return stream
+
+            network.side_effect = [response(payload, "http://example.invalid/sample.txt"),
+                                   response(b"unrecognized", info["url"]), response(payload, info["url"])]
+            with self.assertRaisesRegex(ValueError, "redirect"):
+                fetch_corpus.read_input(name, fetch=True)
+            self.assertFalse((Path(directory) / name).exists())
             with self.assertRaisesRegex(ValueError, "SHA-256 mismatch"):
                 fetch_corpus.read_input(name, fetch=True)
             self.assertFalse((Path(directory) / name).exists())
             self.assertEqual(fetch_corpus.read_input(name, fetch=True), payload)
             self.assertEqual(fetch_corpus.read_input(name), payload)
-            self.assertEqual(network.call_count, 2)
+            self.assertEqual(network.call_count, 3)

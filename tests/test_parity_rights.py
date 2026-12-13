@@ -27,6 +27,7 @@ with patch.object(sys, "path", [str(PARITY), *sys.path]):
     import markup_holdouts
     import wp_second_producer as wp
     from encrypted_samples import RTF_ENVELOPE, encrypted_odf
+    from zip_cases import LOCKED
     from fixtures import Case
     from source_facts import fingerprint, json_fingerprint, matches, offsets
 
@@ -130,6 +131,11 @@ class LocalSources(unittest.TestCase):
             (Path(tmp) / "WPD-008.wpd").write_bytes(b"mismatch")
             with self.assertRaises(ValueError):
                 wp.export(8)
+
+    def test_zip_marker_has_only_project_plaintext(self):
+        with pyzipper.AESZipFile(BytesIO(LOCKED)) as package:
+            self.assertEqual(package.namelist(), ["locked.txt"])
+            self.assertEqual(package.read("locked.txt", pwd=b"fixture-only"), b"Private fixture marker")
 
     def test_rtf_marker_has_only_project_plaintext_and_one_sibling(self):
         with pyzipper.AESZipFile(BytesIO(RTF_ENVELOPE)) as package:

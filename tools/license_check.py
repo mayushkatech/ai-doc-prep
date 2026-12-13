@@ -95,6 +95,7 @@ def asset_check(name, payload, approved):
             payload = payload.replace(b"\r\n", b"\n")
         require(hashlib.sha256(payload).hexdigest() == expected, f"Asset changed, review {name}")
         return
+    require(not name.startswith("tests/audits/"), f"Unreviewed audit file at {name}")
     require(name in SPECIAL or Path(name).suffix in TEXT, f"Unreviewed file type at {name}")
     require(b"\0" not in payload, f"Unreviewed binary at {name}")
     payload.decode("utf8")
@@ -106,6 +107,13 @@ def asset_check(name, payload, approved):
 
 def check_files():
     registry = read_json(TOOLS / "reviewed-assets.json")
+    ledger = "tests/audits/SHA256SUMS"
+    require(ledger in registry, "Missing review of the historical ledger checksums")
+    for line in (ROOT / ledger).read_text(encoding="ascii").splitlines():
+        digest, name = line.split("  ")
+        require(name not in registry and re.fullmatch(r"tests/audits/[^/]+/files\.jsonl", name)
+                and SHA.fullmatch(digest), f"Unexpected audit entry {name}")
+        registry[name] = {"sha256": digest, "text": True}
     names = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")[:-1]
     for name in names:
         path = ROOT / name

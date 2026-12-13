@@ -47,6 +47,8 @@ def read_input(name, fetch=False):
         if not info["url"].startswith("https://"):
             raise ValueError(f"Expected HTTPS for {name}")
         with urlopen(info["url"], timeout=60) as response:
+            if not response.geturl().startswith("https://"):
+                raise ValueError("Unexpected redirect away from HTTPS")
             data = response.read(MAX_BYTES + 1)
         if len(data) > MAX_BYTES:
             raise ValueError(f"Download exceeds 20 MiB for {name}")
