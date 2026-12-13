@@ -318,14 +318,33 @@ class WordStyles:
                 yield from visit(child, marks, href, changes, shape, native)
 
         inherited.update(REVISIONS[r["type"]] for r in revisions)
+        # A zero-width note reference can follow the final box. Keep just this
+        # paragraph's segments until their ownership is settled before spooling.
+        segments = []
+        last_host = None
         runs = []
         for item in visit(paragraph, inherited, box.href if box else None, revisions):
             if isinstance(item, TextBox):
                 if runs:
-                    yield runs, references
-                    runs, references = [], {}
-                yield item
+                    if any(r["text"].strip() for r in runs):
+                        last_host, references = references, {}
+                        segments.append((runs, last_host))
+                    else:
+                        segments.append((runs, {}))
+                    runs = []
+                segments.append(item)
             else:
                 runs.append(item)
+        if segments and references and not any(r["text"].strip() for r in runs):
+            if last_host is not None:
+                for key, ids in references.items():
+                    last_host.setdefault(key, []).extend(ids)
+            else:
+                # A box-only host has no text element. Its references describe
+                # the anchor, separately from those inside the text box.
+                anchor = segments[-1]
+                anchor.shape = {**anchor.shape, "anchor_references": references}
+            references = {}
+        yield from segments
         if runs:
             yield runs, references

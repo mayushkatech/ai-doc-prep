@@ -158,6 +158,47 @@ class WordDrawings(unittest.TestCase):
                          [("Lead", 4), ("One", 4), ("Two", 5), ("Other", 4), ("Tail", None), ("Resume", 5)])
         self.assertEqual([ol["start"] for ol in html.find_all("ol", recursive=False)], ["4", "4", "4", "5"])
 
+    def test_host_references_survive_a_trailing_anchor_without_absorbing_box_references(self):
+        for kind in ("footnote", "endnote", "comment"):
+            before, after, internal = [f'<w:r><w:{kind}Reference w:id="{i}"/></w:r>' for i in (1, 2, 3)]
+            notes = "".join(f'<w:{kind} w:id="{i}">{para(f"Note {i}")}</w:{kind}>' for i in (1, 2, 3))
+            parts = {f"word/{kind}s.xml": f'<w:{kind}s {NS}>{notes}</w:{kind}s>'}
+            inside = f'<w:p><w:r><w:t>Box</w:t></w:r>{internal}</w:p>'
+            for graphic in (vml(inside), drawing(shape(inside))):
+                for trailing in (True, False):
+                    with self.subTest(kind=kind, vml=graphic.startswith("<w:pict"), trailing=trailing):
+                        tail = "" if trailing else "<w:r><w:t>Tail</w:t></w:r>"
+                        body = (f'<w:p><w:r><w:t>Lead</w:t></w:r>{before}<w:r>{graphic}</w:r>'
+                                f'{after}{tail}</w:p>{para("Next")}')
+                        expected = ["Lead", "Box"] + ([] if trailing else ["Tail"])
+                        items, _ = self.assert_order(word(body, **parts), expected + ["Next", "Note 1", "Note 2", "Note 3"])
+                        refs = [["1", "2"], ["3"]] if trailing else [["1"], ["3"], ["2"]]
+                        self.assertEqual([e.get(kind + "_ids") for e in items], refs + [None] * 4)
+
+    def test_references_stay_in_their_table_cell_and_out_of_the_box(self):
+        inside = '<w:p><w:r><w:t>Box</w:t><w:footnoteReference w:id="3"/></w:r></w:p>'
+        host = (f'<w:p><w:r><w:t>Lead</w:t>{vml(inside)}</w:r>'
+                '<w:r><w:footnoteReference w:id="2"/></w:r></w:p>')
+        grid = f'<w:tbl><w:tr><w:tc>{host}</w:tc><w:tc>{para("Neighbor")}</w:tc></w:tr></w:tbl>'
+        stream = io.BytesIO()
+        write_document("cell.docx", word(grid + para("After")), stream)
+        table, following = json.loads(stream.getvalue())["elements"]
+        self.assertEqual(table["rows"], [["Lead\nBox", "Neighbor"]])
+        cell, = table["formatted_cells"]
+        self.assertEqual((cell["row"], cell["column"]), (0, 0))
+        self.assertEqual([r.get("footnote_ids") for r in cell["runs"]], [["2"], None, ["3"]])
+        self.assertNotIn("footnote_ids", following)
+
+    def test_box_only_host_references_belong_to_anchor_not_box(self):
+        inside = '<w:p><w:r><w:t>Box</w:t><w:footnoteReference w:id="3"/></w:r></w:p>'
+        for graphic in (vml(inside), drawing(shape(inside))):
+            body = (f'<w:p><w:r>{graphic}</w:r><w:r><w:footnoteReference w:id="2"/></w:r></w:p>'
+                    + para("Next"))
+            items, _ = self.assert_order(word(body), ["Box", "Next"])
+            self.assertEqual(items[0]["shape"]["anchor_references"], {"footnote_ids": ["2"]})
+            self.assertEqual(items[0]["footnote_ids"], ["3"])
+            self.assertNotIn("footnote_ids", items[1])
+
     def test_choice_and_comment_holdout(self):
         with patch.object(sys, "path", [str(TESTS / "parity"), *sys.path]):
             from next_wave_word_holdouts import build

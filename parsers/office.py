@@ -171,7 +171,7 @@ def word_nodes(parent, part, report, styles, import_part=None, revisions=(), lin
                 continue
             runs, references = item
             if in_cell:
-                yield {"runs": runs}
+                yield {"runs": runs, **references}
                 continue
             content = formatted(runs)
             if content["text"]:
@@ -185,7 +185,14 @@ def word_nodes(parent, part, report, styles, import_part=None, revisions=(), lin
             if index:
                 yield run("\n")
             meta = {k: block[k] for k in ("shape", "text_box_paragraph") if k in block}
-            for piece in block.get("runs") or [run(block["text"])]:
+            for position, piece in enumerate(block.get("runs") or [run(block["text"])]):
+                if not position:
+                    # Cell paragraphs have no element of their own. Attach each
+                    # reference once, preserving any active comment ranges.
+                    for key in ("footnote_ids", "endnote_ids", "comment_ids"):
+                        if key in block:
+                            ids = dict.fromkeys([*piece.get(key, ()), *block[key]])
+                            piece = {**piece, key: list(ids)}
                 yield {**meta, **piece} if meta else piece
 
     for n in parent:
