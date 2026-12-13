@@ -8,6 +8,8 @@
 - Route headerless WordPerfect 4.2 files with recognized settings and paired bold controls to libwpd so formatting bytes stay out of the text.
 - Recheck low-confidence printed identifiers with two adjacent separators against the source pixels at two scales. Revised readings retain their source box and review flag.
 - Add versioned beta examples, a two-way wheel upgrade check and a separate local qualification procedure for unseen documents.
+- Generate the Word demo from three original XML parts and exclude test fixtures and audit data from source downloads.
+- Preserve cell addresses and type information across sparse rows in HTML exports of legacy spreadsheets.
 
 ### Migration
 
@@ -18,7 +20,7 @@ Upgrade the wheel or checkout from 0.3.0. Keep existing v1 JSON and chunk files.
 - Full runtime qualification targets Python 3.14 on Windows and Ubuntu. Other Python versions permitted by package metadata need separate verification.
 - OCR, table detection and reading order are estimates. Verify critical identifiers and amounts against the source. Spreadsheet formulas are not recalculated.
 - Chunks need the complete document in memory and an explicitly installed vocabulary. A single large table can dominate memory use.
-- The workspace is for local single-user use. Public redistribution of the full repository snapshot and container image requires separate review.
+- The workspace is for local single-user use. Source downloads omit the test corpus. Redistribution of an unfiltered repository copy or a prebuilt container image remains on hold.
 
 ## v0.3.0 (beta prerelease)
 

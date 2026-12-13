@@ -32,4 +32,6 @@ Run `python tests/verify_corpus.py --port 8766` against the running image with t
 
 ## Local use and distribution
 
+The [1.0.0 image review](DISTRIBUTION.md) records the inspected build, remaining source and licensing gaps, and checks for a new image. Build locally from a checkout. The release does not include a prebuilt image.
+
 [Third-party notices](../THIRD_PARTY_NOTICES.md) identify dependencies and assets under review. The build allowlist excludes developer environments, tests, user documents, generated output and cached corpus files. It includes the bundled Word demonstration used by the sample button. The runtime checks the exact JAR and model digests during the offline build step. Keep the image local. Before distributing an image, review the actual layers, notices, embedded tools, models, demonstration and source-access arrangements. Debian package names and versions can be matched to [Debian Sources](https://sources.debian.org/) and the [Snapshot archive](https://snapshot.debian.org/). Retain matching source, build instructions and licenses for any distribution requiring them. A package list alone is insufficient.

@@ -114,3 +114,9 @@ Get-Content SHA256SUMS | ForEach-Object {
 The manual [prerelease workflow](.github/workflows/prerelease.yml) uses the same command. Leave the workflow artifact upload off unless the maintainer authorizes that upload. Even a temporary workflow artifact may be publicly accessible. Neither path creates tags or publishes a release.
 
 Before distribution, attach the tested SHA, checksums, platform results, skips, corpus and browser checks and known limitations to the review. Require successful hosted CI on Windows and Ubuntu at that commit. Reconcile each archive with the notices and resolve any holds affecting it. Git snapshots and runtime bundles need separate review. Obtain maintainer authorization for each tag and each external upload. See the [compatibility policy](README.md#compatibility-and-upgrades) for the two-way upgrade rehearsal. Record [independent qualification](tests/quality/README.md#release-holdout) separately from development results.
+
+### Publish the reviewed files
+
+The release source ZIP and tarball use the exclusions in `.gitattributes`. Compare both hosted downloads with `git archive` at the reviewed commit before tagging, then verify the tagged downloads. Keep test materials, local caches and prebuilt images out of release uploads. Attach the six files produced by `release.py` to the GitHub release and verify their bytes after download.
+
+For PyPI, configure a [trusted publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) for project `aidocprep`, repository `mayushkatech/ai-doc-prep`, workflow `publish.yml` and environment `pypi`. After the GitHub release is public, run [Publish verified SDK to PyPI](.github/workflows/publish.yml) from `main`. Enter the version without the leading `v` and the lowercase SHA-256 of the reviewed local `SHA256SUMS` file. The workflow verifies and uploads only the existing wheel and sdist. Confirm that both hashes on PyPI match the release.

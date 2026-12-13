@@ -3,6 +3,7 @@
 import base64
 import csv
 import hashlib
+import io
 import os
 import stat
 import subprocess
@@ -52,6 +53,27 @@ class ReleaseNotesTests(unittest.TestCase):
 @unittest.skipUnless(os.environ.get("AIDOCPREP_TEST_INSTALL") == "1",
                      "Set AIDOCPREP_TEST_INSTALL=1 with a full checkout and built SDK archives")
 class ReleaseContentsTests(unittest.TestCase):
+    def test_source_download_includes_only_reviewed_files(self):
+        # The release ZIP and tarball come from Git, independently of MANIFEST.in.
+        approved = subprocess.check_output([
+            "git", "ls-tree", "-r", "--name-only", "HEAD", "--", "aidocprep", "parsers",
+        ], cwd=ROOT, text=True).splitlines()
+        self.assertTrue(all(name.endswith((".py", ".java")) for name in approved))
+        approved += [
+            ".dockerignore", ".gitattributes", ".gitignore", "CHANGELOG.md", "Dockerfile",
+            "LICENSE", "MANIFEST.in", "README.md", "SECURITY.md", "THIRD_PARTY_NOTICES.md",
+            "app.py", "converter.py", "pyproject.toml", "requirements-pdf.txt", "requirements.txt",
+            "setup_ocr.py", "setup_tika.py", "container/DISTRIBUTION.md", "container/README.md",
+            "container/lock.py", "container/requirements.lock", "web/index.html", "web/style.css",
+            "web/workspace.js", "web/samples/payment-terms.docx",
+            "web/schemas/aidocprep-chunks-v1.json", "web/schemas/aidocprep-document-v1.json",
+        ]
+        payload = subprocess.check_output(["git", "archive", "--format=tar", "HEAD"], cwd=ROOT)
+        with tarfile.open(fileobj=io.BytesIO(payload)) as archive:
+            files = [entry for entry in archive if not entry.isdir()]
+            self.assertTrue(all(entry.isfile() for entry in files))
+            self.assertCountEqual([entry.name for entry in files], approved)
+
     def sdk_sources(self):
         modules = subprocess.check_output(
             ["git", "ls-files", "aidocprep/*.py", "parsers/*.py", "parsers/*.java"],

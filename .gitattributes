@@ -1,3 +1,10 @@
 # Preserve upstream fixture bytes and notice formatting.
 tests/fixtures/**/*.rtf binary
 tests/fixtures/tika/*.txt -text whitespace=-blank-at-eol
+
+# Keep fixtures, audit data and checkout-only tools out of release downloads.
+/tests export-ignore
+/.github export-ignore
+/release.py export-ignore
+/requirements-test.txt export-ignore
+/CONTRIBUTING.md export-ignore

@@ -4,9 +4,11 @@ AIDocPrep converts PDFs, Office files, emails and scans into ordered JSON, HTML,
 
 ## Quick start
 
-Version 1.0.0 targets **Python 3.14 on Windows and Ubuntu Linux**. Package metadata allows Python 3.12 and newer. See the [compatibility policy and upgrade guide](#compatibility-and-upgrades) for tested platforms and stable interfaces. The [Git checkout](https://github.com/mayushkatech/ai-doc-prep) includes the SDK, workspace, Word sample and tests. The Python wheel and source distribution contain the SDK, command line and setup helpers. The workspace runs from the checkout or a [local container](container/README.md).
+Version 1.0.0 targets **Python 3.14 on Windows and Ubuntu Linux**. Package metadata allows Python 3.12 and newer. See the [compatibility policy and upgrade guide](#compatibility-and-upgrades) for tested platforms and stable interfaces. The [Git checkout](https://github.com/mayushkatech/ai-doc-prep) includes the SDK, workspace, Word sample and tests. The Python wheel and source distribution contain the SDK, command line and setup helpers. The workspace runs from the checkout or a [local container](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.0/container/README.md).
 
-Start in the root of a checkout of this version, or in the directory containing your SDK archive. Create and activate a virtual environment once for the setup you choose.
+The [v1.0.0 release](https://github.com/mayushkatech/ai-doc-prep/releases/tag/v1.0.0) includes the SDK wheel and source distribution. Choose the GitHub source ZIP or tarball to run the workspace with the Word demo. These downloads exclude the test corpus and contributor tooling. Use a full Git checkout to run tests.
+
+Start in the root of the extracted source tree, a checkout of this version, or the directory containing your SDK archive. Create and activate a virtual environment once for the setup you choose.
 
 **Windows PowerShell** with the Python launcher
 
@@ -307,7 +309,7 @@ For EPUB, use `part` for the chapter path and `spine_index` for its one-based re
 ### Upgrade from 0.3.0 and roll back
 
 1. Preserve the old environment, wheel, source files, batch outputs and manifest. Make a fresh environment for 1.0.0. Install the same extras and configure the same local resources. For an existing minimal environment use `python -m pip install --upgrade ./aidocprep-1.0.0-py3-none-any.whl`.
-2. Update the workspace checkout and reload the browser together. No changes to the v1 client or saved JSON are required. In the Git checkout, compare the [complete document](tests/compatibility/v0.3.0/complete.json), [partial document](tests/compatibility/v0.3.0/partial.json), [partial chunks](tests/compatibility/v0.3.0/partial.chunks.jsonl) and [failed response](tests/compatibility/v0.3.0/failed.json).
+2. Update the workspace checkout and reload the browser together. No changes to the v1 client or saved JSON are required. In the Git checkout, compare the [complete document](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.0/tests/compatibility/v0.3.0/complete.json), [partial document](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.0/tests/compatibility/v0.3.0/partial.json), [partial chunks](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.0/tests/compatibility/v0.3.0/partial.chunks.jsonl) and [failed response](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.0/tests/compatibility/v0.3.0/failed.json).
 3. To roll back, restore the earlier environment and checkout or reinstall the retained 0.3.0 wheel and its dependencies. Use the saved outputs. Avoid mixing new batch work into an older output directory.
 
 From the 1.0.0 checkout, rehearse both directions with two local wheels in a disposable environment. Adjust paths to the archives.
@@ -316,7 +318,7 @@ From the 1.0.0 checkout, rehearse both directions with two local wheels in a dis
 python tests/compatibility/rehearse_upgrade.py ../aidocprep-0.3.0-py3-none-any.whl ./dist/aidocprep-1.0.0-py3-none-any.whl
 ```
 
-Use `--pillow-wheel PATH` with a matching local Pillow wheel for the installed OCR provider probe. The checkout's [compatibility tests](tests/compatibility/README.md) also exercise both versioned schemas and the optional tokenizer.
+Use `--pillow-wheel PATH` with a matching local Pillow wheel for the installed OCR provider probe. The checkout's [compatibility tests](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.0/tests/compatibility/README.md) also exercise both versioned schemas and the optional tokenizer.
 
 ## Contributing and support
 

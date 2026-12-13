@@ -1,0 +1,55 @@
+name: Publish verified SDK to PyPI
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published stable release version without v
+        required: true
+        type: string
+      manifest_sha256:
+        description: SHA-256 of the locally verified SHA256SUMS file
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: pypi-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'mayushkatech/ai-doc-prep' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Verify released SDK files without running project code
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          MANIFEST_SHA: ${{ inputs.manifest_sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$MANIFEST_SHA" =~ ^[0-9a-f]{64}$ ]]
+          tag="v$VERSION"
+          [[ "$(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" == false ]]
+          wheel="aidocprep-$VERSION-py3-none-any.whl"
+          source="aidocprep-$VERSION.tar.gz"
+          gh release download "$tag" -R "$GITHUB_REPOSITORY" -p SHA256SUMS -p "$wheel" -p "$source"
+          printf '%s  SHA256SUMS\n' "$MANIFEST_SHA" | sha256sum --check --strict
+          mkdir dist
+          for file in "$wheel" "$source"; do
+            digest=$(awk -v name="$file" '$2 == name {print $1}' SHA256SUMS)
+            [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+            printf '%s  %s\n' "$digest" "$file" | sha256sum --check --strict
+            mv -- "$file" dist/
+          done
+      - name: Publish the two verified archives with Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
