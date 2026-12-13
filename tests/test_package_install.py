@@ -43,6 +43,7 @@ class SDKTests(unittest.TestCase):
         pins = {requirement.split("==")[0]: requirement for requirement in full}
         self.assertEqual(PROJECT["dependencies"], [])
         extras = PROJECT["optional-dependencies"]
+        self.assertEqual(extras["chunks"], ["tiktoken==0.14.0"])
         self.assertCountEqual(extras["full"], full)
         self.assertCountEqual(extras["pdf"], [pins[name] for name in pdf[1:]])
 
@@ -108,6 +109,9 @@ class PackageInstallTests(unittest.TestCase):
     def test_wheel_txt(self):
         self.install(WHEEL)
         self.check_txt()
+        source = self.work / "sample note.txt"
+        source.write_bytes(b"hello")
+        self.assertIn(b"hello", self.console("convert", source, "--format", "md"))
 
     def test_source_distribution(self):
         self.install(SDIST)
@@ -129,9 +133,21 @@ class PackageInstallTests(unittest.TestCase):
             assert all(find_spec(m) is None for m in ("zxingcpp", "rapidocr", "onnxruntime", "openpyxl"))
         """), data=native)
 
+    def console(self, *args):
+        executable = self.python.with_name("aidocprep.exe" if os.name == "nt" else "aidocprep")
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+        proc = subprocess.run([executable, *args], cwd=self.work, env=env, capture_output=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8", "replace"))
+        return proc.stdout
+
     def test_wheel_full_docx_and_java(self):
         self.assertTrue(JAR.is_file(), "Run python -m setup_tika before the full install test.")
         self.install(WHEEL, "[full]")
+        data = self.console("convert", ROOT / "web/samples/payment-terms.docx", "--format", "md")
+        self.assertIn(b"30 days", data)
+        self.assertIn(b"15 days", data)
+        self.assertIn(b"Approved", data)
         self.invoke("-c", textwrap.dedent("""
             import sys
             from aidocprep import convert

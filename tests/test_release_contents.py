@@ -67,7 +67,7 @@ class ReleaseContentsTests(unittest.TestCase):
 
     def test_sdist_manifest(self):
         sources = self.sdk_sources() + ["pyproject.toml", "MANIFEST.in", "README.md", *release.NOTICES]
-        egg_info = ["PKG-INFO", "SOURCES.txt", "dependency_links.txt", "requires.txt", "top_level.txt"]
+        egg_info = ["PKG-INFO", "SOURCES.txt", "dependency_links.txt", "entry_points.txt", "requires.txt", "top_level.txt"]
         manifest = sources + [f"aidocprep.egg-info/{name}" for name in egg_info]
         files = manifest + ["PKG-INFO", "setup.cfg"]
         with tarfile.open(SDIST) as archive:
@@ -90,7 +90,7 @@ class ReleaseContentsTests(unittest.TestCase):
     def test_wheel_manifest(self):
         info = f"{NAME}.dist-info"
         expected = self.sdk_sources() + [f"{info}/licenses/{name}" for name in release.NOTICES]
-        expected += [f"{info}/{name}" for name in ("METADATA", "WHEEL", "top_level.txt", "RECORD")]
+        expected += [f"{info}/{name}" for name in ("METADATA", "WHEEL", "entry_points.txt", "top_level.txt", "RECORD")]
         with zipfile.ZipFile(WHEEL) as archive:
             self.assertCountEqual(archive.namelist(), expected)
             for member in archive.infolist():
@@ -106,6 +106,8 @@ class ReleaseContentsTests(unittest.TestCase):
                 self.assertEqual(digest, "sha256=" + encoded.decode().rstrip("="), name)
                 self.assertEqual(size, str(len(payload)), name)
             self.check_metadata(archive.read(f"{info}/METADATA"))
+            self.assertEqual(archive.read(f"{info}/entry_points.txt").decode().splitlines(),
+                             ["[console_scripts]", "aidocprep = aidocprep.cli:main"])
 
     def test_historical_ledger_checksums(self):
         audits = ROOT / "tests/audits"

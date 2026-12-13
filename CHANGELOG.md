@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.3.0 (beta prerelease)
+
+### Changes
+
+- Download compact Markdown for the complete extraction from the workspace or write it from the Python SDK.
+- Convert files and folders with the aidocprep command. Retry failed batch entries from the local manifest.
+- Generate JSON Lines for retrieval with token budgets, document digests and source spans. Install a vocabulary explicitly before converting offline.
+- Navigate flagged OCR readings in the full document, including those outside the preview.
+- Build a local Linux x86-64 workspace image with a read-only root filesystem and temporary conversion storage.
+
+### Migration
+
+Existing SDK imports, v1 JSON and the three conversion endpoints remain compatible. The browser requests a fourth workspace part with `include_markdown=1`. Callers that omit the flag keep the original three parts. Upgrade the checkout and reload the workspace together. The installed CLI defaults to JSON on stdout. Treat exit 3 as a partial extraction and inspect stderr before using the result.
+
+### Known limitations
+
+- Markdown omits detailed formatting and confidence metadata. Keep JSON for auditing.
+- Chunks require the full document in memory. Context and overlap can shrink to accommodate the token limit. A budget too small for one character fails.
+- OCR confidence is approximate. Repeated words without exact character offsets can require checking the displayed source box.
+- Batch processing is sequential. Use a fresh output directory for a new run. Keep the manifest for retries.
+- The container is for local builds. Distribution of the image and full repository archive remains on hold.
+
 ## v0.2.0 (beta prerelease)
 
 This candidate targets Python 3.14 on Windows and Ubuntu Linux.

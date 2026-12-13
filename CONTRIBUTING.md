@@ -25,7 +25,7 @@ Use a Git checkout for development. A normal clone includes historical audit led
 ```sh
 git clone --depth 1 --filter=blob:none --sparse https://github.com/mayushkatech/ai-doc-prep.git
 cd ai-doc-prep
-git sparse-checkout set aidocprep parsers web tests/fixtures tests/parity tests/quality
+git sparse-checkout set aidocprep container parsers web tests/fixtures tests/parity tests/quality
 ```
 
 Git includes files in the root and directly under `tests/`. Run `git sparse-checkout disable` to restore the full tree before auditing release contents. A shallow clone still needs `git fetch --unshallow` for earlier history.
@@ -34,6 +34,7 @@ Create and activate a [Python 3.14 environment](README.md#quick-start) on Window
 
 ```sh
 python -m pip install -r requirements-test.txt
+python -m aidocprep.tokenizer
 python -m pip check
 python -m unittest discover -s tests -v
 node --check web/workspace.js
@@ -91,12 +92,13 @@ Start with a clean, full checkout at the commit under review. Use Python 3.14 an
 git status --short --branch
 git rev-parse HEAD
 python -m pip install build -r requirements-test.txt
+python -m aidocprep.tokenizer
 python -m pip check
 python setup_tika.py
-python release.py 0.2.0
+python release.py 0.3.0
 ```
 
-The command builds in a fresh directory, checks both archives against the expected sources, metadata and notices, verifies the [eight historical ledgers](tests/audits/README.md) and runs the isolated installation tests. It leaves `dist/` untouched. A successful run creates `output/aidocprep-0.2.0-<full-commit-SHA>/` with the wheel, source distribution, license, notices, `RELEASE_NOTES.md` and `SHA256SUMS`. The notes identify the tested commit and platform. Move the previous candidate to a safe location before repeating a run at the same commit.
+The command builds in a fresh directory, checks both archives against the expected sources, metadata and notices, verifies the [eight historical ledgers](tests/audits/README.md) and runs the isolated installation tests. It leaves `dist/` untouched. A successful run creates `output/aidocprep-0.3.0-<full-commit-SHA>/` with the wheel, source distribution, license, notices, `RELEASE_NOTES.md` and `SHA256SUMS`. The notes identify the tested commit and platform. Move the previous candidate to a safe location before repeating a run at the same commit.
 
 From the candidate directory, run `sha256sum -c SHA256SUMS` on Ubuntu. In PowerShell use the following to check every listed file.
 

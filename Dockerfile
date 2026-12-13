@@ -18,7 +18,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY container/requirements.lock ./container/
-RUN --mount=type=cache,target=/root/.cache/pip \
+RUN --mount=type=cache,target=/tmp/.cache/pip \
     python -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes \
     -r container/requirements.lock && python -m pip check
 

@@ -1,4 +1,4 @@
-# Third-party notices for AIDocPrep 0.2.0
+# Third-party notices for AIDocPrep 0.3.0
 
 The project [MIT license](https://opensource.org/license/mit) covers AIDocPrep's own code. Keep the full `LICENSE` with copies or substantial portions. It names **MAYUSHKA TECHNOLOGIES (OPC) PRIVATE LIMITED**, copyright 2026. The maintainer confirmed that the company is authorized to release the project-owned code under MIT.
 
@@ -78,6 +78,12 @@ The installed payloads of these three wheels matched the PyPI archives after acc
 - **[pypandoc](https://github.com/JessicaTegner/pypandoc).** The installed `pypandoc/files/pandoc.exe` reports Pandoc 3.9, SHA-256 `ddf6bd05c7f7f48f69e1d711f732dbbe4c53dea7a0603b9d8408fb83d6c394e0`. Preserve the wrapper's MIT notice and [Pandoc's copyright and component exceptions](https://github.com/jgm/pandoc/blob/3.9/COPYRIGHT) from `pypandoc/files/COPYRIGHT.txt`. The executable is GPLv2 or later, subject to those exceptions. [Source for 3.9](https://github.com/jgm/pandoc/tree/3.9) is a starting point for verification.
 - **Other binaries.** Preserve the licenses, copyright notices, conditions and disclaimers of each installed package and its components. Examples include PDFium's `BUILD_LICENSES`, ONNX Runtime's `ThirdPartyNotices.txt`, OpenCV's `LICENSE-3RD-PARTY.txt` including FFmpeg, Shapely's `LICENSE_GEOS`, Pillow's composite `LICENSE` and NumPy's bundled notices. Reconcile native libraries, fonts, runtimes and versions separately for each target.
 - **Source arrangements.** Before distributing GPL binaries, provide matching complete corresponding source including required build and installation scripts, or document a compliant alternative under the applicable license. For online GPLv2 distribution, one route is equivalent source access from the same place as the binary. Include the license and relevant notices. Check applicable LGPL source, replacement and relinking requirements. See [GPLv2 §3](https://opensource.org/license/gpl-2.0), [GPLv3 §6](https://opensource.org/license/gpl-3.0) and [LGPLv3 §4](https://opensource.org/license/lgpl-3-0). Upstream links in this inventory do not establish those arrangements.
+
+## Local container inventory
+
+The local Docker build targets Linux x86-64. It uses the digest in the Dockerfile for Python 3.14 on Debian trixie, the pinned OpenJDK 21, libwpd tools, Tesseract and English data, Noto fonts, system graphics libraries, and the Python wheels in `container/requirements.lock`. Each wheel is checked against its SHA-256. The image also includes the Word sample, Tika JAR, five traineddata files, photographic OCR model, browser files, SDK code and both project notices. The tokenizer package and vocabularies are separate optional installs. The image does not include the public regression corpus.
+
+Keep this image local. Record all resolved Debian packages, Python wheels, the base and the files in each image layer. Review embedded native tools, bundled fonts and dependencies as well as the sample and models. The Dockerfile and lock identify the build inputs. The container guide in the checkout covers inventory commands and matching source archives. Retain the applicable notices and source materials before considering redistribution.
 
 ## Optional offline retrieval tokenizer
 
