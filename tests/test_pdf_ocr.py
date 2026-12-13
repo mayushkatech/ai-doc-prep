@@ -31,7 +31,8 @@ def branded_pdf(brand, title, ref, url, color):
         banner = Image.new("RGB", (940, 104), "white")
         brush = ImageDraw.Draw(banner)
         brush.text((15, 16), brand, font=ImageFont.load_default(40), fill=color)
-        brush.polygon([(254, 52), (276, 30), (298, 52), (276, 74)], fill=color)
+        # A smaller diamond can be segmented as a comma at its left tip by Tesseract 5.3.
+        brush.polygon([(252, 52), (276, 28), (300, 52), (276, 76)], fill=color)
         brush.text((555, 26), title, font=ImageFont.load_default(30), fill="black")
         canvas.drawImage(jpeg(banner), 8, 430, width=380, height=42)
         for i, value in enumerate(("Reference", ref, "12050", "60320", "ORDER", "TOTAL")):
