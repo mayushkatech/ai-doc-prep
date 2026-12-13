@@ -3,6 +3,7 @@ import io
 import json
 import re
 from functools import cache
+from itertools import chain
 
 from .common import STANDARD_BYTES, ParseError, decode, delimiter, table
 from .formatting import formatted, run
@@ -146,7 +147,92 @@ def restore_ppt_layout(body, layout, soup):
 HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 
 
-def html_elements(markup, format_hint=None, *, slide_layout=None, encoding=None, report=None):
+_CSS_TOKEN = re.compile(r'''/\*.*?(?:\*/|\Z)|"(?:\\.|[^"\\])*+"?|'(?:\\.|[^'\\])*+'?|\\.|[-\w]+|\S''', re.S)
+_DISPLAY = set("""
+    none contents block inline run-in flow flow-root list-item inline-block flex inline-flex grid inline-grid
+    table inline-table table-row-group table-header-group table-footer-group table-row table-cell
+    table-column-group table-column table-caption ruby ruby-base ruby-text ruby-base-container ruby-text-container
+    inherit initial unset revert revert-layer
+""".split())
+_DISPLAY.update(f"{outer} {inner}" for outer in ("block", "inline", "run-in")
+                for inner in ("flow", "flow-root", "table", "flex", "grid", "ruby", "list-item"))
+_VISIBILITY = {"hidden", "visible", "inherit", "initial", "unset", "revert", "revert-layer"}
+
+
+def _declarations(style):
+    # A semicolon inside a string, comment or function (e.g. a data URL)
+    # cannot introduce a new declaration.
+    tokens = []
+    depth = 0
+    for match in _CSS_TOKEN.finditer(style):
+        token = match[0]
+        if token.startswith("/*"):
+            continue
+        if not depth:
+            if token == ";":
+                yield tokens
+                tokens = []
+            else:
+                tokens.append(token)
+        if token in "([{":
+            depth += 1
+        elif depth and token in ")]}":
+            depth -= 1
+    yield tokens
+
+
+def _inline_visibility(style):
+    style = style.lower()
+    values = {}
+    if "display" not in style and "visibility" not in style:
+        return values
+    important = set()
+    for tokens in _declarations(style):
+        if len(tokens) < 3 or tokens[1] != ":" or tokens[0] not in {"display", "visibility"}:
+            continue
+        name = tokens[0]
+        priority = tokens[-2:] == ["!", "important"]
+        if name in important and not priority:
+            continue
+        value = " ".join(tokens[2:-2] if priority else tokens[2:])
+        if value not in (_DISPLAY if name == "display" else _VISIBILITY):
+            continue
+        values[name] = value
+        if priority:
+            important.add(name)
+    return values
+
+
+def _filter_hidden(soup):
+    from bs4 import NavigableString
+
+    # Store by identity because BeautifulSoup tags compare by markup. Resolve
+    # visibility top down, then strip hidden text without losing visible children.
+    invisible = {}
+    removed = False
+    for tag in soup.find_all(True):
+        if tag.parent is None:
+            continue
+        style = _inline_visibility(tag.get("style", ""))
+        if (tag.name in {"script", "style", "template", "head", "noscript", "iframe"}
+                or tag.has_attr("hidden") or style.get("display") == "none"):
+            tag.decompose()
+            removed = True
+            continue
+        visibility = style.get("visibility")
+        if visibility == "hidden" or (visibility not in {"visible", "initial"} and id(tag.parent) in invisible):
+            invisible[id(tag)] = tag
+    for tag in reversed(invisible.values()):
+        for child in reversed(tag.contents):
+            if isinstance(child, NavigableString):
+                child.extract()
+        # Visibility keeps table geometry, including spans and empty rows.
+        if not tag.contents and tag.name not in {"td", "th", "tr"}:
+            tag.decompose()
+    return removed or bool(invisible)
+
+
+def html_elements(markup, format_hint=None, *, slide_layout=None, encoding=None, report=None, empty_fallback=None):
     from bs4 import BeautifulSoup, NavigableString, Tag
 
     table_tag = b"<table" if isinstance(markup, bytes) else "<table"
@@ -154,11 +240,7 @@ def html_elements(markup, format_hint=None, *, slide_layout=None, encoding=None,
     soup = BeautifulSoup(markup, parser, from_encoding=encoding)
     if report is not None and soup.head and soup.head.title:
         report.title = soup.head.title.get_text().strip()
-    for hidden in soup.find_all(["script", "style", "template", "head", "noscript", "iframe"]):
-        hidden.decompose()
-    for hidden in soup.select("[hidden]"):
-        if hidden.parent is not None:
-            hidden.decompose()
+    filtered = _filter_hidden(soup)
     if format_hint in {"org","rst"}:
         for backlink in soup.select('a[role="doc-backlink"]'):
             backlink.decompose()
@@ -427,8 +509,12 @@ def html_elements(markup, format_hint=None, *, slide_layout=None, encoding=None,
             yield from walk(child)
         if block:
             yield from flush()
-    yield from walk(soup)
-    yield from flush()
+    elements = chain(walk(soup), flush())
+    if empty_fallback is not None:
+        # A notebook cell needs a placeholder, but restoring its raw Markdown
+        # after dropping hidden HTML would expose the text we just removed.
+        yield next(elements, {"type": "paragraph", "text": "" if filtered else empty_fallback})
+    yield from elements
 
 
 def padded_quoted_fields(text, separator):
