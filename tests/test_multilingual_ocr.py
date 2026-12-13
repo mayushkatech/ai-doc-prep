@@ -1,6 +1,8 @@
 import io
+import os
 import shutil
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from PIL import Image, ImageDraw, ImageFont, features
@@ -11,6 +13,20 @@ from converter import convert
 from parsers.common import Report
 from parsers.ocr_language import choose_reader, language_data, merge_readings
 from parsers.pdf_ocr import RasterGrid, grid_element, review_fields
+
+
+def multilingual_fonts():
+    font_dir = os.environ.get("AIDOCPREP_TEST_FONTS")
+    if not font_dir:
+        try:
+            font = ImageFont.truetype("Nirmala.ttc", 44)
+            return font, font, font
+        except OSError:
+            pass
+    folder = Path(font_dir or ".")
+    return (ImageFont.truetype(folder / "NotoSansTamil-Regular.ttf", 44),
+            ImageFont.truetype(folder / "NotoSansDevanagari-Regular.ttf", 44),
+            ImageFont.load_default(size=44))
 
 
 class MultilingualOCR(unittest.TestCase):
@@ -69,14 +85,9 @@ class MultilingualOCR(unittest.TestCase):
         if len(language_data()[0]) != 2:
             self.skipTest("install Tamil and Hindi OCR models")
         try:
-            tamil = hindi = english = ImageFont.truetype("Nirmala.ttc", 44)
+            tamil, hindi, english = multilingual_fonts()
         except OSError:
-            try:
-                tamil = ImageFont.truetype("NotoSansTamil-Regular.ttf", 44)
-                hindi = ImageFont.truetype("NotoSansDevanagari-Regular.ttf", 44)
-            except OSError:
-                self.skipTest("requires Nirmala UI or the Noto Sans Tamil and Devanagari fonts")
-            english = ImageFont.load_default(size=44)
+            self.skipTest("requires Nirmala UI or the Noto Sans Tamil and Devanagari fonts")
         img = Image.new("RGB",(900,290),"white")
         draw = ImageDraw.Draw(img)
         lines = [("தமிழ் மொழி தகவல்", tamil), ("भारत सरकार विभाग", hindi), ("English sample", english)]
