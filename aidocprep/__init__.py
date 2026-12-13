@@ -11,6 +11,7 @@ from converter import (
     write_document,
 )
 from parsers.markdown_export import write_markdown
+from .chunks import iter_chunks, write_chunks
 
 __all__ = [
     "Converter",
@@ -22,4 +23,6 @@ __all__ = [
     "saved_elements",
     "write_document",
     "write_markdown",
+    "iter_chunks",
+    "write_chunks",
 ]
