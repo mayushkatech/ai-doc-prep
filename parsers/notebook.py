@@ -135,17 +135,13 @@ def notebook(data, report, child):
             if language and kind == "code":
                 meta["language"] = language
             if kind == "markdown":
-                items = html_elements(markdown_renderer().render(source))
+                items = html_elements(markdown_renderer().render(source), empty_fallback=source)
             else:
                 if kind not in {"raw", "code"}:
                     report.skip(f"Retained source for unknown cell type {kind} in cell {number}.")
                 items = [{"type": "code" if kind == "code" else "paragraph", "text": source}]
-            found = False
             for item in items:
                 yield {**item, **meta, "part": "cell_source"}
-                found = True
-            if not found:
-                yield {"type": "paragraph", "text": source, **meta, "part": "cell_source"}
             attachments = cell.get("attachments", {})
             if not isinstance(attachments, dict):
                 report.skip(f"Malformed attachment list in notebook cell {number}.")
