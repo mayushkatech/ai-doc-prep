@@ -103,6 +103,10 @@ jobs:
           python setup_ocr.py
           python setup_tika.py
 
+      - name: Build the SDK distributions
+        if: matrix.profile == 'full'
+        run: python -m build
+
       - name: Run tests and check required coverage
         shell: bash
         env:
@@ -122,10 +126,19 @@ jobs:
           else
             test_path=$PATH
             export PYTHONPATH=tests
+            export AIDOCPREP_TEST_INSTALL=1
             required+=(
               test_real_binary_office_and_outlook_documents
               test_mixed_language_image_and_pdf
               test_independent_invoice_and_dispatch_documents
+              test_wheel_txt
+              test_source_distribution
+              test_wheel_pdf_without_ocr
+              test_wheel_full_docx_and_java
+              test_wheel_sources_and_notices
+              test_sdist_manifest
+              test_wheel_manifest
+              test_historical_ledger_checksums
             )
             if [[ "$RUNNER_OS" == Linux ]]; then
               required+=(test_wordperfect_42_dos_formatting_and_disguised_extension)

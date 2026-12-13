@@ -1,0 +1,122 @@
+"""Run the archive and ledger checks with AIDOCPREP_TEST_INSTALL=1 after a build."""
+
+import base64
+import csv
+import hashlib
+import os
+import stat
+import subprocess
+import tarfile
+import tempfile
+import unittest
+import zipfile
+from email.parser import BytesHeaderParser
+from pathlib import Path
+
+import release
+from test_package_install import NAME, PROJECT, ROOT, SDIST, WHEEL
+
+
+class PrereleaseTests(unittest.TestCase):
+    def test_version_and_notes(self):
+        self.assertEqual(PROJECT["name"], "aidocprep")
+        self.assertEqual(PROJECT["license-files"], list(release.NOTICES))
+        with self.assertRaises(SystemExit):
+            release.release_notes("0.0.0", "abc")
+        notes = release.release_notes(PROJECT["version"], "abc")
+        for label in ("beta prerelease", "Migration", "Known limitations", "`abc`"):
+            self.assertIn(label, notes)
+        notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+        self.assertEqual(notices.splitlines()[0], f"# Third-party notices for AIDocPrep {release.VERSION}")
+
+    def test_checksums_cover_only_the_fresh_candidate(self):
+        with tempfile.TemporaryDirectory() as temp:
+            stage = Path(temp)
+            (stage / WHEEL.name).write_bytes(b"wheel")
+            (stage / SDIST.name).write_bytes(b"sdist")
+            stale = stage / "aidocprep-0.0.0.tar.gz"
+            stale.touch()
+            with self.assertRaises(SystemExit):
+                release.finish_bundle(stage, "notes")
+            stale.unlink()
+            release.finish_bundle(stage, "notes")
+            for name in release.NOTICES:
+                self.assertEqual((stage / name).read_bytes(), (ROOT / name).read_bytes())
+            checksums = (stage / "SHA256SUMS").read_text(encoding="ascii").splitlines()
+            expected = [WHEEL.name, SDIST.name, *release.NOTICES, "RELEASE_NOTES.md"]
+            self.assertCountEqual(checksums, [
+                f"{hashlib.sha256((stage / name).read_bytes()).hexdigest()}  {name}" for name in expected
+            ])
+
+
+@unittest.skipUnless(os.environ.get("AIDOCPREP_TEST_INSTALL") == "1",
+                     "Set AIDOCPREP_TEST_INSTALL=1 with a full checkout and built SDK archives")
+class ReleaseContentsTests(unittest.TestCase):
+    def sdk_sources(self):
+        modules = subprocess.check_output(
+            ["git", "ls-files", "aidocprep/*.py", "parsers/*.py", "parsers/*.java"],
+            cwd=ROOT, text=True,
+        ).splitlines()
+        return ["converter.py", "setup_ocr.py", "setup_tika.py", *modules]
+
+    def check_metadata(self, data):
+        metadata = BytesHeaderParser().parsebytes(data)
+        self.assertEqual(metadata.get_all("Name"), ["aidocprep"])
+        self.assertEqual(metadata.get_all("Version"), [PROJECT["version"]])
+        self.assertCountEqual(metadata.get_all("License-File"), release.NOTICES)
+
+    def test_sdist_manifest(self):
+        sources = self.sdk_sources() + ["pyproject.toml", "MANIFEST.in", "README.md", *release.NOTICES]
+        egg_info = ["PKG-INFO", "SOURCES.txt", "dependency_links.txt", "requires.txt", "top_level.txt"]
+        manifest = sources + [f"aidocprep.egg-info/{name}" for name in egg_info]
+        files = manifest + ["PKG-INFO", "setup.cfg"]
+        with tarfile.open(SDIST) as archive:
+            expected = [NAME, f"{NAME}/aidocprep", f"{NAME}/aidocprep.egg-info", f"{NAME}/parsers"]
+            expected += [f"{NAME}/{name}" for name in files]
+            self.assertCountEqual(archive.getnames(), expected)
+            for member in archive:
+                self.assertEqual(member.isfile(), member.name.removeprefix(f"{NAME}/") in files)
+                self.assertTrue(member.isfile() or member.isdir(), member.name)
+
+            def read(name):
+                return archive.extractfile(f"{NAME}/{name}").read()
+
+            self.assertCountEqual(read("aidocprep.egg-info/SOURCES.txt").decode().splitlines(), manifest)
+            for name in sources:
+                self.assertEqual(read(name), (ROOT / name).read_bytes(), name)
+            self.check_metadata(read("PKG-INFO"))
+            self.check_metadata(read("aidocprep.egg-info/PKG-INFO"))
+
+    def test_wheel_manifest(self):
+        info = f"{NAME}.dist-info"
+        expected = self.sdk_sources() + [f"{info}/licenses/{name}" for name in release.NOTICES]
+        expected += [f"{info}/{name}" for name in ("METADATA", "WHEEL", "top_level.txt", "RECORD")]
+        with zipfile.ZipFile(WHEEL) as archive:
+            self.assertCountEqual(archive.namelist(), expected)
+            for member in archive.infolist():
+                self.assertFalse(stat.S_ISLNK(member.external_attr >> 16), member.filename)
+            record = list(csv.reader(archive.read(f"{info}/RECORD").decode().splitlines()))
+            self.assertCountEqual([row[0] for row in record], expected)
+            for name, digest, size in record:
+                if name == f"{info}/RECORD":
+                    self.assertEqual((digest, size), ("", ""))
+                    continue
+                payload = archive.read(name)
+                encoded = base64.urlsafe_b64encode(hashlib.sha256(payload).digest())
+                self.assertEqual(digest, "sha256=" + encoded.decode().rstrip("="), name)
+                self.assertEqual(size, str(len(payload)), name)
+            self.check_metadata(archive.read(f"{info}/METADATA"))
+
+    def test_historical_ledger_checksums(self):
+        audits = ROOT / "tests/audits"
+        manifest = (audits / "SHA256SUMS").read_text(encoding="ascii").splitlines()
+        self.assertEqual(len(manifest), 8)
+        expected = []
+        for path in audits.glob("*/files.jsonl"):
+            name = path.relative_to(ROOT).as_posix()
+            # Git may check out CRLF on Windows. Verify the committed bytes on both platforms.
+            blob = subprocess.check_output(["git", "cat-file", "blob", f"HEAD:{name}"], cwd=ROOT)
+            expected.append(f"{hashlib.sha256(blob).hexdigest()}  {name}")
+            for filename in ("summary.json", "report.md"):
+                self.assertTrue(path.with_name(filename).is_file(), f"{name} missing {filename}")
+        self.assertCountEqual(manifest, expected)

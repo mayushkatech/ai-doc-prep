@@ -18,7 +18,7 @@ from setup_tika import JAR
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-DIST = ROOT / "dist"
+DIST = Path(os.environ.get("AIDOCPREP_TEST_DIST", ROOT / "dist"))
 NAME = f"aidocprep-{PROJECT['version']}"
 WHEEL = DIST / f"{NAME}-py3-none-any.whl"
 SDIST = DIST / f"{NAME}.tar.gz"

@@ -80,3 +80,33 @@ python tests/verify_corpus.py --port 8765 --anonymous
 ```
 
 The cache is under `.runtime/corpus/files/` in the checkout. Omit `--fetch` on later runs. Use `--non-pdf` to limit the check to the 48 non-PDF samples. Record the pass count and investigate each difference separately for each naming mode.
+
+## Rehearse an SDK prerelease
+
+Start with a clean, full checkout at the commit under review. Use Python 3.14 and a JDK with `java` and `javac` on `PATH`. The version must match `pyproject.toml`, the newest [changelog entry](CHANGELOG.md) and the [third-party notices](THIRD_PARTY_NOTICES.md).
+
+```sh
+git status --short --branch
+git rev-parse HEAD
+python -m pip install build -r requirements-test.txt
+python -m pip check
+python setup_tika.py
+python release.py 0.1.0
+```
+
+The command builds in a fresh directory, checks both archives against the expected sources, metadata and notices, verifies the [eight historical ledgers](tests/audits/README.md) and runs the isolated installation tests. It leaves `dist/` untouched. A successful run creates `output/aidocprep-0.1.0-<full-commit-SHA>/` with the wheel, source distribution, license, notices, `RELEASE_NOTES.md` and `SHA256SUMS`. The notes identify the tested commit and platform. Move the previous candidate to a safe location before repeating a run at the same commit.
+
+From the candidate directory, run `sha256sum -c SHA256SUMS` on Ubuntu. In PowerShell use the following to check every listed file.
+
+```powershell
+Get-Content SHA256SUMS | ForEach-Object {
+    $expected, $name = $_ -split "  ", 2
+    if ((Get-FileHash -LiteralPath $name -Algorithm SHA256 -ErrorAction Stop).Hash -ne $expected) {
+        throw "Checksum mismatch for $name"
+    }
+}
+```
+
+The manual [prerelease workflow](.github/workflows/prerelease.yml) uses the same command. Leave the workflow artifact upload off unless the maintainer authorizes that upload. Even a temporary workflow artifact may be publicly accessible. Neither path creates tags or publishes a release.
+
+Before distribution, attach the tested SHA, checksums, platform results, skips, corpus and browser checks and known limitations to the review. Require successful hosted CI on Windows and Ubuntu at that commit. Reconcile each archive with the notices and resolve any holds affecting it. Git snapshots and runtime bundles need separate review. Obtain maintainer authorization for each tag and each external upload. Mark any approved beta release as a prerelease.
