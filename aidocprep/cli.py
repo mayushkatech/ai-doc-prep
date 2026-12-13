@@ -164,7 +164,10 @@ def convert_one(source, destination, args, *, on_ready=None):
         with new_file(destination) as stream, redirect_stdout(sys.stderr):
             meta = _render(source, stream, args)
             if on_ready:
-                on_ready(meta, os.fstat(stream.fileno()))
+                # Let the batch identify and hash the staged bytes before
+                # publication. A destination may already have a different owner.
+                stream.flush()
+                on_ready(meta, stream)
             return meta
     with tempfile.TemporaryFile() as stream:
         with redirect_stdout(sys.stderr):
