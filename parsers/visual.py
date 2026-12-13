@@ -551,6 +551,27 @@ def visible_tables(page):
     return result
 
 
+def outside_cropped_cells(page, line, cells):
+    """Keep visible glyphs that pdfplumber's half-open cell bounds did not claim."""
+    from pdfminer.layout import LTChar
+
+    chars, boxes, pieces = [], [], []
+    left, top, right, bottom = page.cropbox
+    for obj in line:
+        if isinstance(obj, LTChar):
+            box = bounds(page.process_object(obj))
+            x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+            if not (left <= x < right and top <= y < bottom):
+                continue
+            if any(a <= x < c and b <= y < d for a, b, c, d in cells):
+                continue
+            chars.append(obj)
+            boxes.append(box)
+        # Preserve spaces inserted by PDFMiner between glyphs.
+        pieces.append(obj.get_text())
+    return "".join(pieces).strip(), chars, union(boxes) if boxes else None
+
+
 def full_page_scan(page):
     if (len(page.images) != 1 or page.cropbox != page.mediabox
             or set(page.objects) - {"figure", "image"}):
@@ -844,6 +865,7 @@ def pdf(data, report):
     import pdfplumber
     from pdfminer.layout import LTChar
     from pdfminer.pdfdocument import PDFPasswordIncorrect
+    from pdfplumber.utils import get_bbox_overlap
     from pdfplumber.utils.exceptions import MalformedPDFException, PdfminerException
 
     from .pdf_visibility import load_visible_page
@@ -904,14 +926,23 @@ def pdf(data, report):
                     box_chars = []
                     for line in box:
                         bbox = (line.x0, page.height - line.y1, line.x1, page.height - line.y0)
-                        if cropped and not center_in(bbox, page.cropbox):
+                        cells = []
+                        if cropped and tables:
+                            bbox = bounds(page.process_object(line))
+                            cells = [cell for found, region in zip(tables, regions) if get_bbox_overlap(bbox, region)
+                                     for cell in found.cells if get_bbox_overlap(bbox, cell)]
+                        if cropped and not cells and not center_in(bbox, page.cropbox):
                             continue
                         text = line.get_text().strip()
                         if text:
                             chars = [c for c in line if isinstance(c, LTChar)]
                             overlay = bool(chars) and all(getattr(c, "unpainted", False) for c in chars)
                             native_lines.append((bbox, text, overlay))
-                            if any(center_in(bbox, region) for region in regions):
+                            if cells:
+                                text, chars, bbox = outside_cropped_cells(page, line, cells)
+                                if not text:
+                                    continue
+                            elif not cropped and any(center_in(bbox, region) for region in regions):
                                 continue
                             lines.append(text)
                             line_bounds.append(bbox)
@@ -928,7 +959,7 @@ def pdf(data, report):
                 extras = []
                 for i, found in enumerate(tables, 1):
                     rows = [[str(c or "") for c in r] for r in found.extract()]
-                    if not rows:
+                    if not rows or (cropped and not any(cell.strip() for row in rows for cell in row)):
                         continue
                     item = table(rows, bbox=found.bbox, table_ref=f"p{number}-t{i}")
                     if (previous_table and rows[0] == previous_table[0] and
