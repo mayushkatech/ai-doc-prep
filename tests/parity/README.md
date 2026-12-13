@@ -128,16 +128,32 @@ section-owned office content, searchable scan overlays, and animation restoratio
 .\.venv\Scripts\python.exe tests/parity/run.py --format webp --range 985-1004
 ~~~
 
-## Replay all 35,140 cases
+## Replay the 35,140-case baseline
 
 ~~~powershell
 $env:PYTHONUTF8 = '1'
 $env:HF_HUB_OFFLINE = '1'
-.\.venv\Scripts\python.exe tests/parity/run.py --all --report
+$Baseline = '.runtime/parity/integrations/wave-805-full/qualified/campaign.json'
+.\.venv\Scripts\python.exe tests/parity/run.py --all --frozen-from $Baseline --reuse-reference-from $Baseline --report
 ~~~
 
-To replay IDs through 804 from an existing campaign index and build IDs 805–1004 from their current recipes, pass both `--frozen-from <campaign.json>` and `--frozen-through 804`. Pass `--reuse-reference-from <campaign.json>` to use that index for reference caching.
+To rebuild cases 805–1004 for one format while replaying the previous frozen inputs, use `--format <format> --range 1-1004 --frozen-from <earlier-index> --frozen-through 804`.
 
 Each of the two workers runs one format at a time and submits its fixtures to the public HTTP endpoint. The runner reuses a successful reference extraction only when the case and specimen, original filename, bytes and recorded reference environment agree. It scores both outputs again. Reference errors are retried.
 
 The integration directory under `.runtime/parity/integrations` contains one log per format and a `campaign.md` and `campaign.json` for that replay. Each entry in the JSON index points to its score and the surrounding evidence directory. The top-level campaign index also includes earlier runs. A completed replay can return a nonzero status when it records a mismatch. Check the unrun and blocked columns separately from either parser’s extraction results.
+
+## Select cases 1005–2004
+
+The campaign plans five waves of 200 IDs per format. The last 40 IDs in each wave are reserved for independent holdouts. The first ten IDs per format make up the 350-case pilot. Paired pilot cases submit both requests and require both source checks and agreement between the two full JSON responses.
+
+~~~powershell
+.\.venv\Scripts\python.exe tests/parity/run.py --campaign-wave 1005 --list-cases
+.\.venv\Scripts\python.exe tests/parity/run.py --format csv --range 1005-1014
+~~~
+
+The other wave selectors use `1205`, `1405`, `1605` and `1805`. They cover literal fidelity across encodings, provenance through nested structures, recovery at supported boundaries, and exact export metadata. Paired native and transported specimens must retain the original format and nested paths. The export checks include marked text in table cells and cell metadata across sparse spreadsheet rows.
+
+The intake wave uses the installed public corpus and the earlier qualified index for separately labelled native source material. Keep the index and its referenced evidence directories together. The remaining waves also include separately authored source documents in their holdout bands. Listing IDs requires no cached specimens. A listed ID records planned coverage only. A source-only pass means the labelled assertions passed without a reference comparison.
+
+Use `--all --list-cases` to list the complete new and historical inventory. After collecting the accepted cases in a single frozen index, use `--all --frozen-from $FrozenIndex --reuse-reference-from $FrozenIndex --report` to replay all 70,140 cases against one candidate.

@@ -3,6 +3,8 @@ import json
 from html import escape
 from urllib.parse import urlsplit
 
+from .worksheet_export import worksheet_rows
+
 TAGS = {"bold": "strong", "italic": "em", "strikethrough": "s", "double_strikethrough": "s",
         "underline": "u", "highlight": "mark", "subscript": "sub", "superscript": "sup",
         "insertion": "ins", "deletion": "del", "code": "code", "hidden": "span", "small_caps": "span", "all_caps": "span"}
@@ -68,6 +70,23 @@ def inline_html(runs):
     return "".join(parts)
 
 
+def _cell_records(element):
+    """Index native metadata by the displayed row and column, never by cell text."""
+    records = element.get("cells")
+    if not records:
+        return {}
+    if "row" in element or "sheet" not in element:
+        # XLSX and ODS already pair each compact row with its ordered records.
+        return {(0, j): record for j, record in enumerate(records)}
+    # XLS/XLSB grids can drop blank rows but retain gaps between columns.
+    aligned = worksheet_rows(element)
+    if not aligned:
+        return {}
+    by_address = {record["cell"]: record for record in records}
+    return {(i - 1, j - 1): by_address[address]
+            for i, (_, columns) in aligned.items() for j, address in columns.items()}
+
+
 def html_blocks(elements):
     blocks = []
     lists = []
@@ -129,7 +148,7 @@ def html_blocks(elements):
         if kind == "table":
             rich = {(c["row"], c["column"]): c["runs"] for c in e.get("formatted_cells", [])}
             cell_attrs = {(c["row"], c["column"]): dict(c) for c in e.get("cell_structure", [])}
-            records = e.get("cells", [])
+            records = _cell_records(e)
             confidence = e.get("cell_ocr_confidence", [])
             for span in e.get("spans", []):
                 if span["kind"] == "gridSpan" and span["value"].isdecimal():
@@ -144,8 +163,8 @@ def html_blocks(elements):
                     info = cell_attrs.get((i, j), {})
                     cell_tag = "th" if info.get("header") else "td"
                     spans = "".join(f' {key}="{int(info[key])}"' for key in ("rowspan", "colspan") if key in info)
-                    if i == 0 and j < len(records):
-                        spans += data_attrs(records[j], ("cell", "value_type", "raw_value", "number_format",
+                    if (i, j) in records:
+                        spans += data_attrs(records[i, j], ("cell", "value_type", "raw_value", "number_format",
                                             "duration_seconds", "formula", "formula_attributes", "cached", "currency",
                                             "repeated_columns", "number-columns-spanned", "number-rows-spanned"))
                     if i < len(confidence) and j < len(confidence[i]):

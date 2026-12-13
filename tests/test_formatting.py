@@ -13,10 +13,41 @@ from pptx.util import Inches
 from test_formats import office_bytes, package
 
 from converter import convert
+from parsers.common import table
+from parsers.formatting import document_html
 from setup_tika import JAR
 
 
 class SourceFormatting(unittest.TestCase):
+    def test_sparse_legacy_cell_attributes_follow_the_displayed_grid(self):
+        rows = [["Title", "", "Count"], [], ["", "Lot 0088", "Lot 0088"]]
+        cells = [
+            {"cell": "A1", "value": "Title"}, {"cell": "C1", "value": "Count"},
+            {"cell": "B4", "value": " "},
+            {"cell": "B8", "value_type": "number", "value": "88", "raw_value": "88",
+             "number_format": '"Lot "0000', "cached": "88"},
+            {"cell": "C8", "value_type": "string", "value": "Lot 0088"},
+        ]
+        grid = table(rows, sheet="Ledger", cells=cells)
+        html = BeautifulSoup(document_html("ledger.xls", [grid], "complete", []), "html.parser")
+        self.assertEqual([[td.get("data-cell") for td in tr.select("td")] for tr in html.select("tr")],
+                         [["A1", None, "C1"], [], [None, "B8", "C8"]])
+        item = html.select_one('td[data-cell="B8"]')
+        self.assertEqual((item.text, item["data-value-type"], item["data-raw-value"], item["data-cached"],
+                          item["data-number-format"]), ("Lot 0088", "number", "88", "88", '"Lot "0000'))
+        self.assertEqual(html.select_one('td[data-cell="C8"]')["data-value-type"], "string")
+
+    def test_legacy_cell_attributes_require_unambiguous_alignment(self):
+        records = [{"cell": "A2", "value": "east"}, {"cell": "D6", "value": "west"}]
+        for rows, expected in (([["east", "west"]], ["A2", "D6"]),  # Flat legacy fallback
+                               ([["east"], ["west"]], []),        # Column mismatch
+                               ([["east"], ["", "", "", "other"]], [])):
+            with self.subTest(rows=rows):
+                grid = table(rows, sheet="Ledger", cells=records)
+                html = BeautifulSoup(document_html("ledger.xlsb", [grid], "complete", []), "html.parser")
+                self.assertEqual([td["data-cell"] for td in html.select("td[data-cell]")], expected)
+                self.assertEqual([td.text for td in html.select("td")], [value for row in rows for value in row])
+
     def test_word_table_content_controls_and_nested_tables(self):
         def control(block):
             return f"<w:sdt><w:sdtContent>{block}</w:sdtContent></w:sdt>"

@@ -29,6 +29,7 @@ from urllib.request import Request, urlopen
 from uuid import uuid4
 
 import api_cases
+import campaign_wave
 import dependency_track
 import fieldwork_track
 import holdouts
@@ -65,7 +66,8 @@ SCHEMA = Draft202012Validator(
 )
 SOURCE_KINDS = {"error", "jsonl-error", "children", "wrapped-table", "wrapped"} | api_cases.API_KINDS
 SOURCE_FORMATS = {"ZIP", "IPYNB", "ODS", "ODP", "XLSB", "WPD", "GIF"}
-RECENT_WAVES = {"wave-405": wave_405, "wave-605": wave_605, "wave-805": wave_805}
+RECENT_WAVES = {"wave-405": wave_405, "wave-605": wave_605, "wave-805": wave_805,
+                campaign_wave.KIND: campaign_wave}
 
 
 def case_order(key):
@@ -106,6 +108,7 @@ def environment(reference_python):
         *sorted(Path(__file__).parent.glob("*.py")),
         *sorted(Path(__file__).parent.glob("*.java")),
         *sorted(Path(__file__).parent.glob("*.json")),
+        ROOT / "tests/corpus_sources.json",
         Path(__file__).with_name("reference.lock"),
         *sorted((ROOT / ".runtime/tessdata").glob("*.traineddata")),
     ]
@@ -605,6 +608,8 @@ def main():
     select.add_argument("--wave-405", action="store_true", help="Select cases 405–604 across all formats")
     select.add_argument("--wave-605", action="store_true", help="Select cases 605–804 across all formats")
     select.add_argument("--wave-805", action="store_true", help="Select cases 805–1004 across all formats")
+    select.add_argument("--campaign-wave", type=int, choices=campaign_wave.STARTS,
+                        help="Select a 200-case wave by its first ID")
     parser.add_argument("--list-cases", action="store_true", help="Print selected IDs without preparing fixtures")
     parser.add_argument("--report", action="store_true", help="Write the coverage report after the run")
     parser.add_argument("--reuse-reference-from", type=Path,
@@ -635,13 +640,15 @@ def main():
     args = parser.parse_args()
     previous_wave = set(next_wave.planned())
     recent = {kind: set(wave.planned()) for kind, wave in RECENT_WAVES.items()}
-    recent_ids = set().union(*recent.values())
-    planned_wave = previous_wave | recent_ids
+    planned_wave = previous_wave | set().union(*recent.values())
+    recent_ids = set().union(*(ids for kind, ids in recent.items() if kind != campaign_wave.KIND),
+                             campaign_wave.authored())
     original = {f"{fmt}-{number:03}" for fmt in api_cases.FORMATS for number in range(1, 205)}
     planned = original | planned_wave
     cutoff = args.frozen_through
-    if cutoff is not None and (not args.frozen_from or not 1 <= cutoff < wave_805.LAST):
-        parser.error(f"--frozen-through requires an index and a cutoff from 1 through {wave_805.LAST - 1}")
+    last_planned = max(int(key.rsplit("-", 1)[1]) for key in planned)
+    if cutoff is not None and (not args.frozen_from or not 1 <= cutoff < last_planned):
+        parser.error(f"--frozen-through requires an index and a cutoff from 1 through {last_planned - 1}")
     frozen = {}
     if args.frozen_from:
         frozen = {key: observation for key, observation in json.loads(args.frozen_from.read_bytes()).items()
@@ -722,6 +729,8 @@ def main():
         ids = sorted(recent["wave-605"] & (frozen.keys() | live))
     if args.wave_805:
         ids = sorted(recent["wave-805"] & (frozen.keys() | live), key=case_order)
+    if args.campaign_wave is not None:
+        ids = sorted(set(campaign_wave.planned(args.campaign_wave)) & (frozen.keys() | live), key=case_order)
     if args.exports:
         ids = sorted(export_ids)
     if args.api_boundaries:
@@ -958,6 +967,22 @@ def main():
             )
             if not all(combined["aidocprep_source"].values()):
                 combined["verdict"] = "AIDocPrep mismatch"
+        if {"canonical", "workspace"} <= parts.keys():
+            first = results[f"{key}/canonical"]
+            second = dict(results[f"{key}/workspace"])
+            artifact = second.pop("workspace", {})
+            combined["aidocprep_source"]["canonical and workspace JSON agree"] = (
+                first == second and bool(artifact.get("html"))
+            )
+            if not all(combined["aidocprep_source"].values()):
+                combined["verdict"] = "AIDocPrep mismatch"
+        if {"native", "transport"} <= parts.keys():
+            transport = cases[key].specimens["transport"]
+            if transport.kind == campaign_wave.KIND and transport.gold.get("compare_native"):
+                combined["aidocprep_source"]["native projection survives transport"] = campaign_wave.native_transport_agrees(
+                    transport, results[f"{key}/native"], results[f"{key}/transport"])
+                if not all(combined["aidocprep_source"].values()):
+                    combined["verdict"] = "AIDocPrep mismatch"
         summary.append(combined)
         write_json(run_dir / key / "score.json", combined)
     report = {

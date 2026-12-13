@@ -6,6 +6,7 @@ from collections import Counter
 from hashlib import file_digest
 from pathlib import Path
 
+from campaign_wave import is_holdout
 from reviewed_pdf_labels import revise_expected
 
 
@@ -89,7 +90,7 @@ def audit(index, baseline, *, workspace):
         replay_path = (index.parent / current["evidence"]).resolve()
         prior, replay = read(prior_path), read(replay_path)
         tally["executed"] += 1
-        tally["held_out"] += 193 <= int(number) <= 200 or 397 <= int(number) <= 404
+        tally["held_out"] += 193 <= int(number) <= 200 or 397 <= int(number) <= 404 or is_holdout(int(number))
         if any(not all(source_checks(part).values()) or not source_checks(part)
                for part in [replay, *specimens(replay).values()]):
             source_mismatches.append(key)

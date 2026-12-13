@@ -7,6 +7,7 @@ from collections import Counter
 from hashlib import sha256
 from pathlib import Path
 
+import campaign_wave
 import next_wave
 import wave_405
 import wave_605
@@ -27,7 +28,8 @@ def main(reports=None, output=BASE):
         if ids != [f"{path.stem.upper()}-{i:03}" for i in range(1, 201)]:
             raise ValueError(f"Checklist is missing or repeating a row in {path}")
         planned[path.stem.upper()] = ids
-    for key in [*sorted(extension_ids()), *next_wave.planned(), *wave_405.planned(), *wave_605.planned(), *wave_805.planned()]:
+    for key in [*sorted(extension_ids()), *next_wave.planned(), *wave_405.planned(), *wave_605.planned(),
+                *wave_805.planned(), *campaign_wave.planned()]:
         fmt, number = key.split("-")
         if fmt not in planned or int(number) != len(planned[fmt]) + 1:
             raise ValueError(f"Extension is disconnected from the numbered checklist at {key}")
@@ -71,14 +73,15 @@ def main(reports=None, output=BASE):
             "Each row counts only the observations from this integration run. The JSON index links "
             "each case to its assertions, fixture digest and parser evidence.")
     rows = ["# Document benchmark coverage", "", description, "",
-            "| Format | Executed | AIDocPrep source pass | Matched | Reference discrepancy | Source-only pass | AIDocPrep mismatch | Blocked | Unrun | Original holdouts executed | New holdouts executed |",
-            "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+            "| Format | Executed | AIDocPrep source pass | Matched | Reference discrepancy | Source-only pass | AIDocPrep mismatch | Blocked | Unrun | Original holdouts executed | 205–404 holdouts executed | Campaign holdouts executed |",
+            "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     def row(name, keys):
         seen = [k for k in keys if k in latest]
         counts = Counter(latest[k]["verdict"] for k in seen)
         numbers = [len(seen), sum(latest[k]["aidocprep_pass"] for k in seen), *(counts[v] for v in VERDICTS),
                    len(keys)-len(seen), sum(193 <= int(k.partition("-")[2]) <= 200 for k in seen),
-                   sum(next_wave.HOLDOUT_FIRST <= int(k.partition("-")[2]) <= next_wave.LAST for k in seen)]
+                   sum(next_wave.HOLDOUT_FIRST <= int(k.partition("-")[2]) <= next_wave.LAST for k in seen),
+                   sum(campaign_wave.is_holdout(int(k.partition("-")[2])) for k in seen)]
         return "| " + " | ".join([name, *map(str,numbers)]) + " |"
     rows.append(row("**Total**", [k for ids in planned.values() for k in ids]))
     rows.extend(row(fmt, ids) for fmt,ids in planned.items())
