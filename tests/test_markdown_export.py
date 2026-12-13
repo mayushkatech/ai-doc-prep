@@ -230,6 +230,21 @@ class MarkdownExport(unittest.TestCase):
                     "Attachment " + prefix + "fees.txt", "Notebook cell 1", "Price 97", parent, "Notebook cell 2", "Other",
                 ])
 
+    def test_outlook_attachment_part_does_not_repeat_the_recorded_path(self):
+        def attached(path, part):
+            return {"type": "paragraph", "text": "inside", "source_path": path, "part": part}
+
+        md = render(attached(["image.tif"], "/image.tif"),
+                    attached(["outer.msg", "files.zip", "image.tif"], "/files.zip"),
+                    attached(["same.msg", "same.msg"], "/same.msg"),
+                    attached(["parent.doc"], "/other.txt"))
+        self.assertEqual([h.text for h in parsed(md).select("h2")], [
+            "Attachment image.tif",
+            "Attachment outer.msg / files.zip / image.tif",
+            "Attachment same.msg / same.msg",
+            "Attachment parent.doc / other.txt",
+        ])
+
     def test_tika_embedded_paths_are_labeled_and_escaped(self):
         md = render({"type": "paragraph", "part": "/files/<img>.txt", "text": "inside"},
                     {"type": "paragraph", "part": "body", "text": "outside"})

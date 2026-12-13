@@ -255,8 +255,11 @@ def markdown_parts(name: str, elements: Iterable[dict], status: str, warnings: I
         if "attachment" in element:
             current += (element["attachment"],)
         elif str(element.get("part", "")).startswith("/"):
-            # Tika embedded resources can carry their path only in part.
-            current += (element["part"].lstrip("/") if current else element["part"],)
+            # Outlook also sets part to the attachment already in source_path.
+            # Keep every recorded path segment, including real repeated names.
+            part = element["part"]
+            if part.removeprefix("/") not in current:
+                current += (part.lstrip("/") if current else part,)
         position = tuple((key, element[key]) for key in ("notebook_cell", "page", "slide", "sheet")
                          if key in element)
         depth = element.get("quote_depth", int(element["type"] == "quoted_reply"))
