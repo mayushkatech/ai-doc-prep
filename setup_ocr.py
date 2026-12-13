@@ -4,7 +4,9 @@ import tempfile
 from pathlib import Path
 from urllib.request import urlopen
 
-DIRECTORY = Path(__file__).resolve().parent / ".runtime" / "tessdata"
+from parsers.runtime import runtime_directory
+
+DIRECTORY = runtime_directory() / "tessdata"
 PHOTO_MODEL = DIRECTORY.parent / "photo-ocr" / "en_PP-OCRv5_rec_mobile.onnx"
 PHOTO_SHA = "c3461add59bb4323ecba96a492ab75e06dda42467c9e3d0c18db5d1d21924be8"
 MODELS = {
