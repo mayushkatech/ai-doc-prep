@@ -551,7 +551,12 @@ def visible_tables(page):
     return result
 
 
-def outside_cropped_cells(page, line, cells):
+def contains_box(outer, inner):
+    return (outer[0] <= inner[0] and outer[1] <= inner[1]
+            and inner[2] <= outer[2] and inner[3] <= outer[3])
+
+
+def outside_cells(page, line, cells):
     """Keep visible glyphs that pdfplumber's half-open cell bounds did not claim."""
     from pdfminer.layout import LTChar
 
@@ -865,9 +870,10 @@ def pdf(data, report):
     import pdfplumber
     from pdfminer.layout import LTChar
     from pdfminer.pdfdocument import PDFPasswordIncorrect
-    from pdfplumber.utils import get_bbox_overlap
+    from pdfplumber.utils import calculate_area, get_bbox_overlap
     from pdfplumber.utils.exceptions import MalformedPDFException, PdfminerException
 
+    from .pdf_layout import NativeLine, native_layout
     from .pdf_visibility import load_visible_page
 
     try:
@@ -916,58 +922,54 @@ def pdf(data, report):
                     previous_table = None
                     continue
                 regions = [t.bbox for t in tables]
-                items = []
-                glyphs = []
+                # A ragged grid can leave free text inside its outer rectangle.
+                full_grids = [region for found, region in zip(tables, regions)
+                              if sum(map(calculate_area, found.cells)) == calculate_area(region)]
                 native_lines = []
-                # PDFMiner's text boxes follow inferred column reading order.
-                for box in pdf_text_boxes(page.layout):
-                    lines = []
-                    line_bounds = []
-                    box_chars = []
+                lines = []
+                left, top = page.mediabox[:2]
+                for group, box in enumerate(pdf_text_boxes(page.layout)):
                     for line in box:
-                        bbox = (line.x0, page.height - line.y1, line.x1, page.height - line.y0)
-                        cells = []
-                        if cropped and tables:
-                            bbox = bounds(page.process_object(line))
-                            cells = [cell for found, region in zip(tables, regions) if get_bbox_overlap(bbox, region)
-                                     for cell in found.cells if get_bbox_overlap(bbox, cell)]
-                        if cropped and not cells and not center_in(bbox, page.cropbox):
+                        bbox = (line.x0 + left, page.height - line.y1 + top,
+                                line.x1 + left, page.height - line.y0 + top)
+                        if cropped and not get_bbox_overlap(bbox, page.cropbox):
                             continue
                         text = line.get_text().strip()
-                        if text:
-                            chars = [c for c in line if isinstance(c, LTChar)]
-                            overlay = bool(chars) and all(getattr(c, "unpainted", False) for c in chars)
-                            native_lines.append((bbox, text, overlay))
-                            if cells:
-                                text, chars, bbox = outside_cropped_cells(page, line, cells)
-                                if not text:
-                                    continue
-                            elif not cropped and any(center_in(bbox, region) for region in regions):
+                        if not text:
+                            continue
+                        chars = [c for c in line if isinstance(c, LTChar)]
+                        overlay = bool(chars) and all(getattr(c, "unpainted", False) for c in chars)
+                        native_lines.append((bbox, text, overlay))
+                        # Only split lines at crop or grid edges. Ordinary interior
+                        # lines already belong to the ruled table in their entirety.
+                        if any(contains_box(region, bbox) for region in full_grids):
+                            continue
+                        cells = [cell for found, region in zip(tables, regions) if get_bbox_overlap(bbox, region)
+                                 for cell in found.cells if get_bbox_overlap(bbox, cell)]
+                        if cells or (cropped and not contains_box(page.cropbox, bbox)):
+                            text, chars, bbox = outside_cells(page, line, cells)
+                            if not text:
                                 continue
-                            lines.append(text)
-                            line_bounds.append(bbox)
-                            box_chars.extend(chars)
-                    if lines:
-                        glyphs.append(box_chars)
-                        x0, y0, x1, y1 = zip(*line_bounds)
-                        items.append({"type": "paragraph", "text": "\n".join(lines),
-                                      "bbox": (min(x0), min(y0), max(x1), max(y1))})
+                        lines.append(NativeLine(group, text, bbox, chars))
+                items, glyphs, extras = native_layout(lines, regions)
                 items = repair_fragmented_text(page, items, glyphs)
-                if not items and not tables and has_chars:
+                if not items and not tables and not extras and has_chars and not native_lines:
                     items.extend(paragraphs(visible_page.extract_text() or ""))
-                last_table = None
-                extras = []
-                for i, found in enumerate(tables, 1):
+                for found in tables:
                     rows = [[str(c or "") for c in r] for r in found.extract()]
                     if not rows or (cropped and not any(cell.strip() for row in rows for cell in row)):
                         continue
-                    item = table(rows, bbox=found.bbox, table_ref=f"p{number}-t{i}")
-                    if (previous_table and rows[0] == previous_table[0] and
-                            found.bbox[1] < page.height * .3):
+                    extras.append(table(rows, bbox=found.bbox))
+                last_table = None
+                extras.sort(key=lambda item: (item["bbox"][1], item["bbox"][0]))
+                for i, item in enumerate(extras, 1):
+                    item["table_ref"] = f"p{number}-t{i}"
+                    header = item["rows"][0]
+                    if (previous_table and header == previous_table[0] and
+                            item["bbox"][1] < page.height * .3):
                         item["possible_continuation_of"] = previous_table[1]
-                    if found.bbox[3] > page.height * .7:
-                        last_table = (rows[0], item["table_ref"])
-                    extras.append(item)
+                    if item["bbox"][3] > page.height * .7:
+                        last_table = (header, item["table_ref"])
                 previous_table = last_table
                 if not has_chars and has_content:
                     # Vector outlines can contain readable lettering even without PDF text objects.
