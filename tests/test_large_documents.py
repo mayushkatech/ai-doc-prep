@@ -1,9 +1,9 @@
 import io
+import json
 import unittest
 from tempfile import TemporaryFile
 from unittest.mock import patch
 
-from openpyxl import Workbook
 from pdfplumber.page import Page
 from pdfplumber.utils.exceptions import PdfminerException
 from PIL import Image, ImageDraw
@@ -11,6 +11,8 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 from converter import convert, saved_elements, write_document
+from parsers.formatting import html_blocks
+from quality.large import large_csv, large_pdf, large_workbook
 
 
 class WholeDocumentTests(unittest.TestCase):
@@ -51,34 +53,15 @@ class WholeDocumentTests(unittest.TestCase):
         self.assertEqual([e["page"] for e in doc["elements"] if e["text"] == "repeated figure"], [1, 2, 3])
 
     def test_pdf_pages_across_old_cutoff_and_large_upload(self):
-        buf = io.BytesIO()
-        c = canvas.Canvas(buf)
-        for page in range(1, 104):
-            if page != 101:
-                c.drawString(40, 600, f"Page {page}")
-            c.showPage()
-        c.save()
-        # Trailing PDF whitespace exceeds the previous upload cap without moving xref offsets.
-        # Put it before the final startxref so readers can still find the trailer.
-        head, trailer = buf.getvalue().rsplit(b"startxref", 1)
-        payload = head + b" " * (21 * 1024**2) + b"\nstartxref" + trailer
-        doc = convert("no-extension", payload, preview=False)
+        doc = convert("no-extension", large_pdf(), preview=False)
         self.assertEqual(doc["status"], "complete")
         self.assertEqual([e["page"] for e in doc["elements"]], list(range(1,104)))
         self.assertEqual(doc["elements"][100]["page_status"], "blank")
         self.assertEqual(doc["elements"][-1]["text"], "Page 103")
 
     def test_whole_workbook_with_sheet_transition_after_old_cutoff(self):
-        book = Workbook(write_only=True)
-        first = book.create_sheet("Records")
-        for row in range(1, 50002):
-            first.append([row])
-        last = book.create_sheet("Totals")
-        last.append(["=Records!A50001"])
-        buf = io.BytesIO()
-        book.save(buf)
         with TemporaryFile() as output:
-            meta, count = write_document("records.xlsx", buf.getvalue(), output)
+            meta, count = write_document("records.xlsx", large_workbook(), output)
             self.assertEqual((meta["status"], count), ("complete", 50002))
             for i, el in enumerate(saved_elements(output), 1):
                 self.assertEqual(el["id"], f"e{i}")
@@ -88,9 +71,43 @@ class WholeDocumentTests(unittest.TestCase):
                     self.assertEqual((el["sheet"], el["cells"][0]["formula"]), ("Totals", "Records!A50001"))
 
     def test_csv_crosses_both_row_and_cell_thresholds(self):
-        data = b"a,b,c,d,e\n" * 100000 + b"last,record,with,five,cells\n"
-        doc = convert("data.csv", data, preview=False)
+        doc = convert("data.csv", large_csv(), preview=False)
         self.assertEqual(doc["status"], "complete")
+        self.assertEqual(len(doc["elements"]), 1)
         rows = doc["elements"][0]["rows"]
         self.assertEqual(len(rows), 100001)
         self.assertEqual(rows[-1], ["last", "record", "with", "five", "cells"])
+
+    def test_multilingual_table_preserves_spool_bytes_and_replay(self):
+        field = '漢😀, "quoted"\r\n' * 6000
+        data = ('id,description\r\n01,"' + field.replace('"', '""') + '"\r\n').encode()
+        sample = []
+        output = io.BytesIO()
+        meta, count = write_document("data.csv", data, output, preview_elements=sample)
+        self.assertEqual((count, sample), (1, []))
+        element, = saved_elements(output)
+        self.assertEqual(element["rows"], [["id", "description"], ["01", field]])
+        self.assertEqual(element["text"], "id | description\n01 | " + field)
+        self.assertEqual(list(saved_elements(output)), [element])
+
+        def compact(value):
+            return json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode()
+
+        expected = b'{"elements":[\n' + compact(element) + b"\n]," + compact(meta)[1:]
+        self.assertEqual(output.getvalue(), expected)
+
+    def test_html_yields_each_row_before_asking_for_the_next(self):
+        visited = []
+
+        def rows():
+            for value in ("<&", "next"):
+                visited.append(value)
+                yield [value]
+
+        blocks = html_blocks([{"type": "list_item", "text": "Intro"},
+                              {"type": "table", "rows": rows()}])
+        self.assertEqual([next(blocks) for _ in range(4)], ["<ul>", "<li>Intro", "</li></ul>", "<table>"])
+        self.assertEqual(visited, [])
+        self.assertEqual(next(blocks), "<tr><td>&lt;&amp;</td></tr>")
+        self.assertEqual(visited, ["<&"])
+        self.assertEqual(list(blocks), ["<tr><td>next</td></tr>", "</table>"])

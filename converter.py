@@ -56,13 +56,29 @@ def saved_elements(output: BinaryIO) -> Iterator[dict]:
     """Read back elements from write_document's single-line-per-element encoding."""
     output.seek(0)
     output.readline()
-    for line in output:
-        if line.startswith(b"]"):
+    # On Windows TemporaryFile's iterator retains the last line across yields.
+    while line := output.readline().decode("utf-8"):
+        if line.startswith("]"):
             return
-        yield json.loads(line.rstrip(b"\r\n").removesuffix(b","))
+        # Drop the serialized copy before the consumer starts rendering a table.
+        if line.endswith((",\n", ",\r\n", ",")):
+            line = line.rstrip("\r\n")[:-1]
+        element = json.loads(line)
+        del line
+        yield element
+        del element
 
 
 _USE_DEFAULT = object()
+_JSON_WRITE_CHARS = 64 * 1024
+
+
+def _write_element(output: BinaryIO, element: dict) -> None:
+    encoded = json.dumps(element, ensure_ascii=False, separators=(",", ":"))
+    # Keep UTF-8 conversion bounded even for a single multi-MiB element.
+    for start in range(0, len(encoded), _JSON_WRITE_CHARS):
+        chunk = encoded[start:start + _JSON_WRITE_CHARS]
+        output.write(chunk.encode("utf-8", "backslashreplace"))
 
 
 class Converter:
@@ -111,11 +127,7 @@ class Converter:
         ):
             if count > 1:
                 output.write(b",\n")
-            output.write(
-                json.dumps(el, ensure_ascii=False, separators=(",", ":")).encode(
-                    "utf-8", "backslashreplace"
-                )
-            )
+            _write_element(output, el)
             if (
                 preview_elements is not None
                 and count <= 120

@@ -121,6 +121,8 @@ def html_blocks(elements):
                                 "cell_id", "execution_count", "output_index", "output_type", "mime_type"))
         if kind not in {"paragraph", "heading", "table", "list_item", "code"}:
             attrs += data_attrs({"kind": kind}, ("kind",))
+        yield from blocks
+        blocks.clear()
         if kind == "table":
             rich = {(c["row"], c["column"]): c["runs"] for c in e.get("formatted_cells", [])}
             cell_attrs = {(c["row"], c["column"]): dict(c) for c in e.get("cell_structure", [])}
@@ -129,8 +131,11 @@ def html_blocks(elements):
             for span in e.get("spans", []):
                 if span["kind"] == "gridSpan" and span["value"].isdecimal():
                     cell_attrs.setdefault((span["row"]-1, span["cell"]-1), {})["colspan"] = int(span["value"])
-            blocks.append(f"<table{attrs}>")
+            yield f"<table{attrs}>"
             for i, row in enumerate(e["rows"]):
+                if not (rich or cell_attrs or records or confidence):
+                    yield "<tr>" + "".join(f"<td>{escape(value)}</td>" for value in row) + "</tr>"
+                    continue
                 cells = []
                 for j, value in enumerate(row):
                     info = cell_attrs.get((i, j), {})
@@ -144,17 +149,15 @@ def html_blocks(elements):
                         spans += data_attrs({"ocr_confidence": confidence[i][j]}, ("ocr_confidence",))
                     content = inline_html(rich[i, j]) if (i, j) in rich else escape(value)
                     cells.append(f"<{cell_tag}{spans}>{content}</{cell_tag}>")
-                blocks.append("<tr>" + "".join(cells) + "</tr>")
-            blocks.append("</table>")
+                yield "<tr>" + "".join(cells) + "</tr>"
+            yield "</table>"
         else:
             tag = {"list_item": "li", "code": "pre", "quoted_reply": "blockquote"}.get(kind, "p")
             if kind == "heading":
                 tag = f'h{min(6, max(1, e["level"]))}'
             value = inline_html(e["runs"]) if "runs" in e else escape(e["text"])
             end = "" if kind == "list_item" else f"</{tag}>"
-            blocks.append(f"<{tag}{attrs}>{value}{end}")
-        yield from blocks
-        blocks.clear()
+            yield f"<{tag}{attrs}>{value}{end}"
     while lists:
         close_list()
     yield from blocks

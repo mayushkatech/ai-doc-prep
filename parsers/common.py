@@ -84,8 +84,17 @@ def paragraphs(text, markdown=False):
 
 
 def table(rows, **meta):
-    return {"type": "table", "text": "\n".join(" | ".join(row) for row in rows),
-            "rows": rows, **meta}
+    if isinstance(rows, list) and len(rows) == 1:
+        text = " | ".join(rows[0])
+    else:
+        # Joining a generator first materializes every row string.
+        with io.StringIO() as projection:
+            for i, row in enumerate(rows):
+                if i:
+                    projection.write("\n")
+                projection.write(" | ".join(row))
+            text = projection.getvalue()
+    return {"type": "table", "text": text, "rows": rows, **meta}
 
 
 def decode(data, *, allow_vertical_tab=False):
