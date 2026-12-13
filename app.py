@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from contextlib import nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from itertools import chain
 from pathlib import Path
@@ -21,6 +22,7 @@ if __name__ == "__main__" and sys.prefix == sys.base_prefix:
 
 from converter import MAX_BYTES, ParseError, convert, saved_elements, write_document
 from parsers.formatting import document_html, html_parts
+from parsers.markdown_export import write_markdown
 
 STATIC = Path(__file__).parent / "web"
 SLOTS = BoundedSemaphore(2)
@@ -67,9 +69,13 @@ class Handler(BaseHTTPRequestHandler):
     def as_json(self, status, data):
         self.reply(status, json.dumps(data, ensure_ascii=False).encode("utf-8", "backslashreplace"), "application/json")
 
-    def workspace(self, name, payload, *, progressive=False):
+    def workspace(self, name, payload, *, progressive=False, include_markdown=False):
         # Export files are Blobs in the browser. Only the preview enters the DOM.
-        with tempfile.TemporaryFile() as doc, tempfile.TemporaryFile() as html:
+        with (
+            tempfile.TemporaryFile() as doc,
+            tempfile.TemporaryFile() as html,
+            (tempfile.TemporaryFile() if include_markdown else nullcontext()) as markdown,
+        ):
             sample = []
             meta, count = write_document(name, payload, doc, preview_elements=sample)
             args = (meta["status"], meta["warnings"])
@@ -84,6 +90,7 @@ class Handler(BaseHTTPRequestHandler):
                 # Only complete canonical elements receive data-id in document_html.
                 preview = [{k: v for k, v in excerpt.items() if k != "id"}]
                 elements = chain((first,), elements)
+                del first
             summary["document_html"] = document_html(meta["source"], preview, *args)
             summary_data = json.dumps(summary, ensure_ascii=True).encode("ascii")
             boundary = secrets.token_hex(24)
@@ -93,18 +100,23 @@ class Handler(BaseHTTPRequestHandler):
                 return (f'--{boundary}\r\nContent-Disposition: form-data; name="{field}"; filename="{field}"\r\n'
                         f'Content-Type: {media}\r\n{length}\r\n').encode("ascii")
 
-            def render_html():
+            def render_exports():
                 for part in html_parts(meta["source"], elements, *args):
                     html.write(part.encode("utf-8", "backslashreplace"))
+                if markdown is not None:
+                    write_markdown(doc, meta, markdown)
 
             first_header = part_header("preview", "application/json", len(summary_data) if progressive else None)
             exports = [(part_header("document", "application/json"), doc),
                        (part_header("html", "text/html"), html)]
+            if markdown is not None:
+                exports.append((part_header("markdown", "text/markdown"), markdown))
             end = f'--{boundary}--\r\n'.encode("ascii")
             length = None
             if not progressive:
-                render_html()
+                render_exports()
                 length = (len(first_header) + len(summary_data) + 2 + doc_size + html.tell() +
+                          (markdown.tell() if markdown is not None else 0) +
                           sum(len(header) + 2 for header, _ in exports) + len(end))
             try:
                 self.reply_headers(200, length, "multipart/form-data; boundary=" + boundary)
@@ -113,7 +125,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(b"\r\n")
                 if progressive:
                     self.wfile.flush()
-                    render_html()
+                    render_exports()
                 for header, body in exports:
                     self.wfile.write(header)
                     body.seek(0)
@@ -129,9 +141,12 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/schemas/folio-document-v1.json":
             path = "/schemas/aidocprep-document-v1.json"
-        if path not in {"/", "/style.css", "/workspace.js", "/samples/payment-terms.docx", "/schemas/aidocprep-document-v1.json"}:
+        if path not in {"/", "/style.css", "/workspace.js", "/samples/payment-terms.docx",
+                        "/schemas/aidocprep-document-v1.json", "/schemas/aidocprep-chunks-v1.json"}:
             return self.send_error(404)
         file = STATIC / ("index.html" if path == "/" else path[1:])
+        if not file.is_file():
+            return self.send_error(404)
         self.reply(200, file.read_bytes(), mimetypes.guess_type(file.name)[0] or "text/plain")
 
     def do_POST(self):
@@ -152,7 +167,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ParseError("damaged", "The upload ended before all bytes arrived.")
             name = query.get("name", [""])[0]
             if request.path == "/api/workspace":
-                return self.workspace(name, payload, progressive=query.get("progressive") == ["1"])
+                return self.workspace(name, payload, progressive=query.get("progressive") == ["1"],
+                                      include_markdown=query.get("include_markdown") == ["1"])
             if request.path == "/api/document":
                 with tempfile.TemporaryFile() as output:
                     write_document(name, payload, output)

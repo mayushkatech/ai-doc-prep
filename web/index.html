@@ -27,7 +27,14 @@
         <button class="sample" id="sample">Try a Word sample</button>
       </section>
       <section class="panel output" aria-labelledby="outputTitle">
-        <div class="top"><h2 id="outputTitle">Conversion output</h2><div class="exports"><button id="download" disabled>Download AI-ready JSON</button><button id="downloadHtml" disabled>Save HTML preview</button></div></div>
+        <div class="top">
+          <h2 id="outputTitle">Conversion output</h2>
+          <div class="exports">
+            <button id="download" disabled>Download AI-ready JSON</button>
+            <button id="downloadHtml" disabled>Save HTML preview</button>
+            <button id="downloadMarkdown" disabled>Download Markdown</button>
+          </div>
+        </div>
         <div class="views" aria-label="Output view"><button aria-pressed="true" data-view="document">Document</button><button aria-pressed="false" data-view="elements">Elements</button><button aria-pressed="false" data-view="json">JSON</button></div>
         <p id="status" role="status"></p>
         <div id="review" role="group" aria-label="OCR review" hidden>

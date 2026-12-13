@@ -12,6 +12,7 @@ let result;
 let previewHtml;
 let documentFile;
 let htmlFile;
+let markdownFile;
 let elementCount = 0;
 let documentPreviewLimited = false;
 let remainingElements;
@@ -32,9 +33,10 @@ function node(tag, text, style) {
 
 function refreshControls() {
   byId("convert").disabled = !selected || busy;
-  const ready = !busy && documentFile && htmlFile;
+  const ready = !busy && documentFile && htmlFile && markdownFile;
   byId("download").disabled = !ready;
   byId("downloadHtml").disabled = !ready;
+  byId("downloadMarkdown").disabled = !ready;
 }
 
 // One element per UTF-8 line. A Blob slice can reopen a late flag without
@@ -236,7 +238,7 @@ function render() {
   if (view === "document") {
     if (documentPreviewLimited) {
       const note = result.excerpt?.note || "The inline preview is limited in size.";
-      output.append(node("p", note + (documentFile ? " Both downloads include all extracted content." : "")));
+      output.append(node("p", note + (documentFile ? " Downloads include all extracted content." : "")));
     }
     const frame = document.createElement("iframe");
     frame.setAttribute("sandbox", "");
@@ -390,7 +392,7 @@ function clearResult() {
   activeReview = null;
   remainingElements?.return();
   remainingElements = null;
-  documentFile = htmlFile = previewHtml = null;
+  documentFile = htmlFile = markdownFile = previewHtml = null;
 }
 
 function select(file) {
@@ -497,7 +499,7 @@ async function convert() {
   byId("status").textContent = "Converting " + selected.name + "…";
   try {
     if (selected.size > MAX_UPLOAD_BYTES) throw new Error("Choose a file up to 256 MB.");
-    const params = new URLSearchParams({name: selected.name, progressive: "1"});
+    const params = new URLSearchParams({name: selected.name, progressive: "1", include_markdown: "1"});
     const res = await fetch("/api/workspace?" + params, {
       method: "POST", headers: {"Content-Type": "application/octet-stream"}, body: selected,
       signal: controller.signal
@@ -518,6 +520,7 @@ async function convert() {
     const preview = exportPart(files, "preview", "application/json");
     const documentExport = exportPart(files, "document", "application/json");
     const htmlExport = exportPart(files, "html", "text/html");
+    const markdownExport = exportPart(files, "markdown", "text/markdown");
     const text = await preview.text();
     if (current !== version) return;
     if (early !== null && early !== text) {
@@ -526,6 +529,7 @@ async function convert() {
     if (early === null) setPreview(text);
     documentFile = documentExport;
     htmlFile = htmlExport;
+    markdownFile = markdownExport;
     remainingElements = readRemaining(documentFile, result.elements.length);
     indexReviews(documentFile);
     showStatus();
@@ -586,4 +590,5 @@ function download(file, extension) {
 }
 byId("download").onclick = () => download(documentFile, ".json");
 byId("downloadHtml").onclick = () => download(htmlFile, ".html");
+byId("downloadMarkdown").onclick = () => download(markdownFile, ".md");
 render();
