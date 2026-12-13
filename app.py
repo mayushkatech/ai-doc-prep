@@ -177,7 +177,10 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Start the local document workspace.")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--container", action="store_true",
+                        help="Listen on container interfaces. Publish the port on host loopback only.")
     args = parser.parse_args()
-    with ThreadingHTTPServer(("127.0.0.1", args.port), Handler) as server:
-        print(f"Document workspace: http://127.0.0.1:{args.port}", flush=True)
+    host = "0.0.0.0" if args.container else "127.0.0.1"
+    with ThreadingHTTPServer((host, args.port), Handler) as server:
+        print(f"Document workspace: http://{host}:{args.port}", flush=True)
         server.serve_forever()
