@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AIDocPrep retrieval chunk v1",
+  "description": "Each line of the UTF-8 JSON Lines export is one chunk. Offsets are zero-based Unicode code point indices with exclusive ends.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "source", "status", "document_sha256", "chunk_id",
+    "tokenizer", "limit", "overlap", "token_count", "text", "spans"
+  ],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "source": {"type": "string"},
+    "status": {"enum": ["complete", "partial"]},
+    "document_sha256": {
+      "$ref": "#/$defs/digest",
+      "description": "SHA-256 of compact, sorted-key UTF-8 v1 document JSON without document_html."
+    },
+    "chunk_id": {
+      "$ref": "#/$defs/digest",
+      "description": "SHA-256 of compact, sorted-key UTF-8 chunk JSON without chunk_id."
+    },
+    "tokenizer": {"enum": ["o200k_base", "cl100k_base"]},
+    "limit": {"type": "integer", "minimum": 1, "maximum": 1000000},
+    "overlap": {
+      "type": "integer", "minimum": 0, "maximum": 999999,
+      "description": "Maximum suffix overlap in tokens. Less than limit. Context also counts toward limit."
+    },
+    "token_count": {
+      "type": "integer", "minimum": 1, "maximum": 1000000,
+      "description": "Ordinary-token length of text, including all separators, context and overlap."
+    },
+    "text": {"type": "string", "minLength": 1},
+    "spans": {
+      "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/span"},
+      "contains": {"properties": {"role": {"const": "content"}}},
+      "description": "Read only content spans, in order per element_id, to reconstruct each source element's text. Extra newlines between elements have no span."
+    }
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "span": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["element_id", "start", "end", "chunk_start", "chunk_end", "role"],
+      "properties": {
+        "element_id": {"type": "string", "pattern": "^e[1-9][0-9]*$"},
+        "start": {"type": "integer", "minimum": 0, "description": "Start in element.text."},
+        "end": {"type": "integer", "minimum": 1, "description": "End in element.text."},
+        "chunk_start": {"type": "integer", "minimum": 0, "description": "Start in chunk text."},
+        "chunk_end": {"type": "integer", "minimum": 1, "description": "End in chunk text."},
+        "role": {"enum": ["content", "context", "overlap"]},
+        "source_path": {"type": "array", "items": {"type": "string"}},
+        "source_format": {"type": "string"},
+        "part": {"type": "string"},
+        "page": {"type": "integer"},
+        "slide": {"type": "integer"},
+        "sheet": {"type": "string"},
+        "notebook_cell": {"type": "integer"},
+        "attachment": {"type": "string"},
+        "source_row": {"type": "integer"},
+        "source_column": {"type": "integer"},
+        "row": {
+          "type": ["integer", "string"],
+          "description": "Source worksheet row when available, otherwise the one-based row within the table."
+        },
+        "columns": {
+          "type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 1},
+          "description": "One-based positions of intersected cell values in the displayed row."
+        },
+        "cell": {"type": "string", "description": "Address supplied on an individual source element."},
+        "cells": {
+          "type": "array", "minItems": 1, "items": {"type": "string"},
+          "description": "Intersected worksheet addresses in a source row with aligned cell records."
+        }
+      }
+    }
+  }
+}
