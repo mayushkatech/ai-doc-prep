@@ -481,7 +481,7 @@ def workbook_chart_data(z, sheets, book_rels, shared):
             continue
         owners.append((title, path))
         if rel.get("Type", "").endswith("/worksheet"):
-            sources[title.casefold()] = path
+            sources[title] = path
 
     data = ChartData(sources)
     for title, path in owners:

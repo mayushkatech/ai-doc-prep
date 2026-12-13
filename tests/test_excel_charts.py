@@ -84,7 +84,47 @@ def refs(doc):
     return {e["axis"]: e["text"] for e in doc["elements"] if e["type"] == "chart_reference"}
 
 
+def colliding_titles():
+    book = Workbook()
+    view = book.active
+    view.title = "View"
+    for title, value, anchor in (("Straße", 100, "D2"), ("Strasse", 200, "D12")):
+        sheet = book.create_sheet(title)
+        sheet.append(["Product", f"Net {title}"])
+        sheet.append([f"Pen {title}", value])
+        sheet.append([f"Tape {title}", value + 1])
+        insert_chart(view, sheet, anchor)
+    insert_chart(book["Straße"], book["Straße"])
+    return edit_chart(office_bytes(book), part="xl/charts/chart3.xml", tx="B1", cat="A2:A3", val="B2:B3")
+
+
 class ExcelCharts(unittest.TestCase):
+    def test_exact_and_unqualified_owners_win_over_colliding_casefolds(self):
+        source = colliding_titles()
+        stream = io.BytesIO()
+        write_document("owners.xlsx", source, stream)
+        doc = json.loads(stream.getvalue())
+        self.assertEqual(doc["status"], "complete", doc["warnings"])
+        first = [["Category", "Net Straße"], ["Pen Straße", "100"], ["Tape Straße", "101"]]
+        second = [["Category", "Net Strasse"], ["Pen Strasse", "200"], ["Tape Strasse", "201"]]
+        self.assertEqual([(s["sheet"], s["cell"], s["rows"]) for s in series(doc)],
+                         [("View", "D2", first), ("View", "D12", second), ("Straße", "D2", first)])
+        self.assertEqual(series(doc), series(convert("owners.xlsx", source)))
+
+    def test_ambiguous_case_insensitive_reference_retains_formula_and_stays_unresolved(self):
+        source = colliding_titles()
+        for key, formula in (("tx", "STRASSE!B1"), ("cat", "'STRASSE'!A2:A3"), ("val", "strasse!B2:B3")):
+            with self.subTest(axis=key):
+                doc = convert("ambiguous.xlsx", edit_chart(source, **{key: formula}))
+                self.assertEqual(doc["status"], "partial")
+                self.assertTrue(any("ambiguous worksheet" in w and formula in w for w in doc["warnings"]))
+                chart, sibling, local = series(doc)
+                observed = {"tx": chart["series_name"], "cat": chart["rows"][1][0], "val": chart["rows"][1][1]}
+                self.assertEqual(observed[key], "")
+                self.assertEqual(sibling["rows"][1], ["Pen Strasse", "200"])
+                self.assertEqual(local["rows"][1], ["Pen Straße", "100"])
+                self.assertTrue(any(e["text"] == formula and e.get("axis") == key for e in doc["elements"]))
+
     def test_producer_parity_and_shared_strings(self):
         for label, source in (("XlsxWriter", cached()), ("openpyxl", uncached()),
                               ("shared strings", edit_chart(cached(), remove_caches=True))):

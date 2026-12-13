@@ -20,7 +20,7 @@ def local_range(owner, formula, scalar):
     if not match:
         raise ValueError("dynamic or unsupported A1 reference")
     quoted, plain, col, row, end_col, end_row = match.groups()
-    title = (quoted.replace("''", "'") if quoted else plain or owner).casefold()
+    title = quoted.replace("''", "'") if quoted else plain or owner
     first, last = int(row), int(end_row or row)
     left, right = column_index_from_string(col), column_index_from_string(end_col or col)
     if max(first, last) > 1048576 or max(left, right) > 16384:
@@ -42,12 +42,28 @@ class ChartData:
 
     def __init__(self, sheets):
         self.sheets = sheets
+        self.folded_names = {}
+        for title in sheets:
+            self.folded_names.setdefault(title.casefold(), []).append(title)
         self.cells = {}
         self.failures = {}
         self.remaining = MAX_POINTS
         self.output = MAX_POINTS
         self.storage = MAX_TEXT
         self.characters = MAX_TEXT
+
+    def _range(self, owner, formula, axis):
+        # Apply the same ownership rule during collection and emission. Folding
+        # can give different worksheet names the same key, e.g. Straße and Strasse.
+        title, rows, columns = local_range(owner, formula, axis == "tx")
+        if title not in self.sheets:
+            matches = self.folded_names.get(title.casefold(), ())
+            if not matches or title == owner:
+                raise ValueError("worksheet is unavailable")
+            if len(matches) > 1:
+                raise ValueError("ambiguous worksheet name")
+            title = matches[0]
+        return title, rows, columns
 
     def collect(self, owner, chart):
         for series in chart.iterfind(".//{*}ser"):
@@ -59,11 +75,11 @@ class ChartData:
                 if not formula or source.find(".//{*}pt") is not None or source.find("{*}v") is not None:
                     continue
                 try:
-                    title, rows, columns = local_range(owner, formula, axis == "tx")
+                    title, rows, columns = self._range(owner, formula, axis)
                 except ValueError:
                     continue  # Report the reason at the chart's actual anchor.
                 count = len(rows) * len(columns)
-                if title not in self.sheets or count > self.remaining:
+                if count > self.remaining:
                     continue
                 self.remaining -= count
                 cells = self.cells.setdefault(title, {})
@@ -82,11 +98,9 @@ class ChartData:
 
     def resolve(self, owner, formula, axis):
         try:
-            title, rows, columns = local_range(owner, formula, axis == "tx")
+            title, rows, columns = self._range(owner, formula, axis)
         except ValueError as exc:
             return {}, str(exc)
-        if title not in self.sheets:
-            return {}, "worksheet is unavailable"
         if title in self.failures:
             return {}, self.failures[title]
         # A chart part can be anchored multiple times. Bound output separately.
