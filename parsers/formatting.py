@@ -31,6 +31,14 @@ def data_attrs(fields, keys, prefix=""):
     return "".join(attrs)
 
 
+def safe_link(href):
+    """Limit active links in derived formats to web, email and local anchors."""
+    try:
+        return href.startswith("#") or urlsplit(href).scheme.lower() in {"http", "https", "mailto"}
+    except ValueError:
+        return False
+
+
 def inline_html(runs):
     parts = []
     for r in runs:
@@ -52,14 +60,9 @@ def inline_html(runs):
             value = f"<span{attrs}>{value}</span>"
         href = r.get("href")
         if href:
-            linked = False
-            try:
-                if href.startswith("#") or urlsplit(href).scheme.lower() in {"http", "https", "mailto"}:
-                    value = f'<a href="{escape(href, quote=True)}">{value}</a>'
-                    linked = True
-            except ValueError:
-                pass
-            if not linked:
+            if safe_link(href):
+                value = f'<a href="{escape(href, quote=True)}">{value}</a>'
+            else:
                 value = f'<span data-href="{escape(href, quote=True)}">{value}</span>'
         parts.append(value)
     return "".join(parts)

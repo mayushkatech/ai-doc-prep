@@ -10,6 +10,7 @@ from converter import (
     saved_elements,
     write_document,
 )
+from parsers.markdown_export import write_markdown
 
 __all__ = [
     "Converter",
@@ -20,4 +21,5 @@ __all__ = [
     "document_html",
     "saved_elements",
     "write_document",
+    "write_markdown",
 ]
