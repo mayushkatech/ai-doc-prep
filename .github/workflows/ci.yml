@@ -191,11 +191,4 @@ jobs:
             fi
           fi
 
-          log="$RUNNER_TEMP/unittest.log"
-          PATH="$test_path" python -m unittest discover -s tests -v 2>&1 | tee "$log"
-          for test in "${required[@]}"; do
-            if ! grep -Eq "^$test \(.*\) \.\.\. ok" "$log"; then
-              echo "Required test did not pass: $test" >&2
-              exit 1
-            fi
-          done
+          PATH="$test_path" python -m tools.run_ci "${required[@]}"
