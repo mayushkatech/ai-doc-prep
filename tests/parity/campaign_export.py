@@ -7,6 +7,7 @@ from bs4 import BeautifulSoup, NavigableString, Tag
 from campaign_intake import development
 from campaign_reserved import native as reserved
 from campaign_wave import AFTER, BEFORE, duplicate_mail, make, source
+from openpyxl.utils.cell import coordinate_to_tuple
 from wave_405 import email_bytes, zip_bytes
 
 FIELDS = (
@@ -77,14 +78,47 @@ def run_marks(node, runs):
     return observed == expected
 
 
+def expected_cells(element):
+    """Locate records using canonical display slots, independently of HTML attributes."""
+    records = element.get("cells", [])
+    if not records:
+        return {}
+    grid = element["rows"]
+    if any(not isinstance(record.get("cell"), str) for record in records):
+        return None
+    try:
+        coordinates = [coordinate_to_tuple(record["cell"]) for record in records]
+    except (ValueError, KeyError):
+        return None
+    if len(set(coordinates)) != len(records):
+        return None
+
+    # Compact rows and the legacy flat values fallback follow record order.
+    if len(grid) == 1 and len(grid[0]) == len(records) and (
+            "row" in element or grid[0] == [record.get("value") for record in records]
+            or all("value" not in record for record in records)):
+        return {(0, j): record for j, record in enumerate(records)}
+
+    # A sparse projection can collapse empty physical rows but keeps column gaps.
+    populated = [(i, j) for i, row in enumerate(grid) for j, value in enumerate(row) if value.strip()]
+    visible = [(r, c, record) for (r, c), record in zip(coordinates, records)
+               if "value" not in record or str(record["value"]).strip()]
+    display_rows = sorted({i for i, _ in populated})
+    source_rows = sorted({r for r, _, _ in visible})
+    if len(display_rows) != len(source_rows):
+        return None
+    row_index = dict(zip(source_rows, display_rows))
+    expected = {(row_index[r], c - 1): record for r, c, record in visible}
+    return expected if expected.keys() == set(populated) else None
+
+
 def cell_fields(node, element):
     rows = [row.find_all(["td", "th"], recursive=False) for row in node.find_all("tr")]
-    records = element.get("cells", [])
-    # Legacy sheets can contain multiple sparse rows. Empty display cells
-    # have no corresponding record in the ordered native cell collection.
-    labelled = [cell for row in rows for cell in row if cell.has_attr("data-cell")]
-    if len(labelled) != len(records) or not all(
-            label_fields(cell, record, CELL_FIELDS) for cell, record in zip(labelled, records)):
+    expected = expected_cells(element)
+    if expected is None or list(map(len, rows)) != list(map(len, element["rows"])):
+        return False
+    if not all(label_fields(cell, expected.get((i, j), {}), CELL_FIELDS)
+               for i, row in enumerate(rows) for j, cell in enumerate(row)):
         return False
     for item in element.get("formatted_cells", []):
         r, c = item["row"], item["column"]

@@ -72,3 +72,43 @@ class CampaignWaveTests(unittest.TestCase):
         for omitted in (' data-cell="B8"', ' data-raw-value="88"'):
             with self.subTest(omitted=omitted):
                 self.assertFalse(all(campaign_export.check(doc, markup.replace(omitted, ""), 0).values()))
+
+    def test_cell_labels_must_be_on_their_own_display_cells(self):
+        rows = [["Header", "", "Owner"], ["", "88", ""]]
+        records = [{"cell": "A1", "value": "Header"}, {"cell": "C1", "value": "Owner"},
+                   {"cell": "B8", "value": "88"}]
+        doc = {"source": "ledger.xls", "status": "complete", "warnings": [], "elements": [
+            {"id": "e1", "type": "table", "sheet": "Data", "rows": rows, "cells": records}]}
+
+        def matches(addresses):
+            cells = iter(addresses)
+            def cell(value):
+                address = next(cells)
+                attr = f' data-cell="{address}"' if address else ""
+                return f"<td{attr}>{value}</td>"
+            grid = "".join("<tr>" + "".join(cell(value) for value in row) + "</tr>" for row in rows)
+            markup = ('<title>ledger.xls</title><meta name="aidocprep-status" content="complete">'
+                      f'<body><table data-id="e1">{grid}</table></body>')
+            return all(campaign_export.check(doc, markup, 0).values())
+
+        self.assertTrue(matches(["A1", "", "C1", "", "B8", ""]))
+        # The native record order and all rendered text remain unchanged.
+        self.assertFalse(matches(["A1", "C1", "B8", "", "", ""]))
+        self.assertFalse(matches(["A1", "", "C1", "B8", "", ""]))
+        self.assertFalse(matches(["A1", "", "C1", "", "", ""]))
+        self.assertFalse(matches(["A1", "B1", "C1", "", "B8", ""]))
+
+    def test_cell_labels_distinguish_compact_flat_and_gapped_tables(self):
+        for shape in (
+            {"row": "5", "rows": [["a", "b"]], "cells": [{"cell": "A5"}, {"cell": "D5"}]},
+            {"rows": [["a", "b"]], "cells": [{"cell": "A5", "value": "a"}, {"cell": "D9", "value": "b"}]},
+            {"rows": [["a"], [], ["", "b"]], "cells": [
+                {"cell": "A5", "value": "a"}, {"cell": "A6", "value": " "}, {"cell": "B9", "value": "b"}]},
+        ):
+            with self.subTest(shape=shape):
+                table = {"id": "e1", "type": "table", "sheet": "Data", **shape}
+                doc = {"source": "sample", "status": "complete", "warnings": [], "elements": [table]}
+                markup = "".join(html_parts("sample", [table], "complete", []))
+                self.assertTrue(all(campaign_export.check(doc, markup, 0).values()))
+                replaced = markup.replace('data-cell="A5"', 'data-cell="A6"')
+                self.assertFalse(all(campaign_export.check(doc, replaced, 0).values()))
