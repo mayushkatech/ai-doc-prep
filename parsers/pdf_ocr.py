@@ -66,17 +66,29 @@ def inside(inner, outer):
 
 def review_fields(tokens):
     flagged = []
+
+    def inspect(word):
+        if word.get("reason") == "revised_reading":
+            flagged.append({k: word[k] for k in ("text", "bbox", "reason")})
+        elif word.get("reason") or word["confidence"] < REVIEW_THRESHOLD:
+            flagged.append({k: word[k] for k in ("text", "bbox", "confidence", "reason") if k in word})
+
     for token in tokens:
         original = token.get("word_readings")
         if original is None:
-            if token["confidence"] < REVIEW_THRESHOLD or token.get("reason"):
-                flagged.append({k: token[k] for k in ("text", "bbox", "confidence", "reason") if k in token})
+            inspect(token)
             continue
         final = token["text"].split()
+        # Adjacent corrections and repeated IDs each own their original box.
+        if len(original) == len(final):
+            for word, text in zip(original, final):
+                inspect(word if text == word["text"] else dict(word, text=text, reason="revised_reading"))
+            continue
         observed = [w["text"] for w in original]
         for op, a, b, c, d in SequenceMatcher(None, observed, final, autojunk=False).get_opcodes():
             if op == "equal":
-                flagged.extend(w for w in original[a:b] if w["confidence"] < REVIEW_THRESHOLD)
+                for word in original[a:b]:
+                    inspect(word)
             else:
                 box = union(w["bbox"] for w in original[a:b]) if b > a else token["bbox"]
                 flagged.extend({"text": word, "bbox": box, "reason": "revised_reading"} for word in final[c:d])
