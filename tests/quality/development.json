@@ -1,0 +1,108 @@
+{
+  "offer.html": {
+    "producer": "inline HTML", "language": "en",
+    "sha256": "15a6e16bef376f71950e9a3ea1c766184a3fd810414f0b07e7466e81e1493fdf",
+    "elements": [{"text":"Offer"}, {"text":"Price 80"}],
+    "amounts": ["80"]
+  },
+  "orders.csv": {
+    "producer": "inline CSV", "language": "en",
+    "sha256": "feac47f97b3bd09e84f6e2ecff246c9b8854a2c4496156a22748226290b9c2ed",
+    "elements": [{"rows":[["BM Ref","Net"], ["0012","-12.30"], ["0013","12.03"]]}],
+    "ids": ["0012","0013"], "amounts": ["-12.30","12.03"]
+  },
+  "dispatch.docx": {
+    "producer": "python-docx", "language": "en",
+    "sha256": "4ad6226bc4be4ed271d3277bf86a57768ec9b1215ad49771705edab9442a077b",
+    "elements": [
+      {"text":"Dispatch", "part":"body"},
+      {"text":"Collect parcel", "part":"body", "list_ordinal":1},
+      {"text":"Sign receipt", "part":"body", "list_ordinal":2}
+    ]
+  },
+  "sales.xlsx": {
+    "producer": "XlsxWriter", "language": "en",
+    "sha256": "1d85c2a194f5bd4535404660b29a4b50e2415f3f7b9334533afd64957336e512",
+    "elements": [
+      {"rows":[["Ref","Net"]], "sheet":"Sales", "row":"1", "addresses":["A1","D1"]},
+      {"rows":[["0016","-70.25"]], "sheet":"Sales", "row":"7", "addresses":["A7","D7"]}
+    ],
+    "ids": ["0016"], "amounts": ["-70.25"]
+  },
+  "native.pdf": {
+    "producer": "ReportLab", "language": "en",
+    "sha256": "f44c231fa54a1591db2fb093f34bb69589ecfc2419b2e606290125c19d7515be",
+    "elements": [{"page":1, "bbox":[35,60,330,148],
+                  "rows":[["Product","Qty","Amount"], ["Pens","3","30.00"],
+                          ["Ruler","","10.00"], ["Box","1","2.00"]]}],
+    "amounts": ["30.00","10.00","2.00"]
+  },
+  "mixed.pdf": {
+    "producer": "ReportLab + Pillow", "language": "en", "ocr": true,
+    "sha256": "8956507152d8dd04a4d3b975772890934b9650317fd40869840b94553996c669",
+    "elements": [
+      {"text":"Account statement", "page":1, "bbox":[20,50,121,63]},
+      {"text":"Balance 754.25", "page":1, "method":"ocr", "bbox":[34,164,156,178]}
+    ],
+    "amounts": ["754.25"]
+  },
+  "scan.pdf": {
+    "producer": "ReportLab + Pillow", "language": "en", "ocr": true,
+    "sha256": "227421cc7ba8c62a3f14b7a0f07772ef27673436838aed1176400b523a1ae420",
+    "elements": [
+      {"text":"Dispatch 00728", "page":1, "method":"ocr", "bbox":[15,60,153,79]},
+      {"text":"Total 89.50", "page":1, "method":"ocr", "bbox":[14,238,112,253]}
+    ],
+    "ids": ["00728"], "amounts": ["89.50"]
+  },
+  "refund.jpeg": {
+    "producer": "Pillow, cropped faint type", "language": "en", "ocr": true,
+    "sha256": "d45d12b9900fda3396c5fbe77bd38aa74491b434b6d76f9415233df07869d61e",
+    "elements": [{"text":"Refund -12.30", "page":1, "bbox":[12,20,285,54]}],
+    "amounts": ["-12.30"]
+  },
+  "credit.png": {
+    "producer": "Pillow, Consolas", "language": "en", "ocr": true,
+    "sha256": "d44624b6bf7737ecd8966f0306a5419c3305ceffa70545c6c9bc26172c87028a",
+    "elements": [{"text":"Invoice INV-00015 Due -0.11 Invoice INV-00015", "page":1, "bbox":[30,20,383,175]}],
+    "ids": ["INV-00015","INV-00015"], "amounts": ["-0.11"],
+    "review": [{"word":1,"page":1,"bbox":[200,20,383,45]},
+               {"word":3,"page":1,"bbox":[118,85,216,109]},
+               {"word":5,"page":1,"bbox":[200,150,383,175]}]
+  },
+  "invoice-id.png": {
+    "producer": "Pillow", "language": "en", "ocr": true,
+    "sha256": "c19ef6f547721b34aec4ff2e26f4d4d8d416b518c66cb28941280ed9de7e97c6",
+    "elements": [{"text":"Invoice INV-001I5", "page":1, "bbox":[34,24,335,53]}],
+    "ids": ["INV-001I5"]
+  },
+  "invoice.png": {
+    "producer": "Pillow", "language": "en", "ocr": true,
+    "sha256": "674ffaff9b3a10b087a2b6e73ed18ffd78f77a95a6047c1aefc295f73810f836",
+    "elements": [{"text":"Invoice 00127 Total 10.75", "page":1, "bbox":[34,35,547,69]}],
+    "ids": ["00127"], "amounts": ["10.75"]
+  },
+  "tamil.png": {
+    "producer": "Pillow, Nirmala UI", "language": "ta", "ocr": true,
+    "sha256": "87e62a9a9c23f22eb14d69653d5a4863399e0d6dfe41d7cf02b708f03cb18218",
+    "elements": [{"text":"தமிழ் மொழி தகவல் 123", "page":1, "bbox":[32,34,595,83]}],
+    "ids": ["123"]
+  },
+  "hindi.png": {
+    "producer": "Pillow, Nirmala UI", "language": "hi", "ocr": true,
+    "sha256": "0d2591a4b46ef2bec0d79609d710508ace881b47266c21dd45220a699a365be1",
+    "elements": [{"text":"भारत सरकार विभाग 456", "page":1, "bbox":[32,28,459,74]}],
+    "ids": ["456"]
+  },
+  "arabic.png": {
+    "producer": "Pillow, Arial", "language": "ar", "ocr": true,
+    "sha256": "2714d5765b24220cc4f6da2f38c3a29cf30616f1cb760b328c88eb6e2be10896",
+    "elements": [{"text":"قيمة الفاتورة النهائية", "page":1, "bbox":[29,30,309,69]}]
+  },
+  "receipt.png": {
+    "producer": "Pillow", "language": "id", "ocr": true,
+    "sha256": "cad6860ab8434473b473feab220004872b2e4f565d7e803e4afe93754e37bf2f",
+    "elements": [{"text":"Jumlah belanja 25.000", "page":1, "bbox":[32,35,486,78]}],
+    "amounts": ["25.000"]
+  }
+}
