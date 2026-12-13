@@ -40,12 +40,14 @@ def near(box, target):
     return len(box) == 4 and all(abs(a-b) <= 5 for a, b in zip(box, target))
 
 
-OWNER_FIELDS = ("page", "method", "sheet", "row", "part", "line", "slide", "source_path",
-                "notebook_cell", "spine_index", "cell_type", "source_format")
+def owner_fields(label):
+    # Treat every declared source attribute as a constraint. Content, cell
+    # addresses, list ordinals and approximate coordinates have separate checks.
+    return label.keys() - {"text", "rows", "addresses", "list_ordinal", "bbox"}
 
 
 def located(el, label):
-    return (all(el.get(k) == label[k] for k in OWNER_FIELDS if k in label)
+    return (all(k in el and el[k] == label[k] for k in owner_fields(label))
             and ("bbox" not in label or near(el.get("bbox", ()), label["bbox"])))
 
 
@@ -107,7 +109,7 @@ def score(label, document):
     cells, owners = [], []
     for i, ref in enumerate(expected):
         el = actual[i] if i < len(actual) else {}
-        if any(key in ref for key in (*OWNER_FIELDS, "bbox")):
+        if owner_fields(ref) or "bbox" in ref:
             owner = located(el, ref)
             if "critical" in label and "text" in ref:
                 owner = owner and el.get("text") == ref["text"]

@@ -64,6 +64,11 @@ class ReleaseContentsTests(unittest.TestCase):
         self.assertEqual(metadata.get_all("Name"), ["aidocprep"])
         self.assertEqual(metadata.get_all("Version"), [PROJECT["version"]])
         self.assertCountEqual(metadata.get_all("License-File"), release.NOTICES)
+        description = metadata.get_payload().splitlines()
+        for heading in ("## Compatibility and upgrades", "### Stable Python imports",
+                        "### Command-line guarantees", "### Local HTTP and saved data",
+                        "### Upgrade from 0.3.0 and roll back"):
+            self.assertIn(heading, description)
 
     def test_sdist_manifest(self):
         sources = self.sdk_sources() + ["pyproject.toml", "MANIFEST.in", "README.md", *release.NOTICES]

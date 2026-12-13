@@ -71,14 +71,13 @@ def match_facts(facts: list[dict[str, Any]], elements: list[dict[str, Any]]) -> 
     for fact in facts:
         text = fact["text"]
         # A suffix of an ID or an unsigned fragment of a negative amount is not a match.
-        left = r"(?<![\w+-])" if text[0].isalnum() else ""
-        right = r"(?!\w)" if text[-1].isalnum() else ""
-        if text[-1].isdigit():
-            right += r"(?![.,]\d)"
+        signs = r"+\-\u2212\ufe63\uff0b\uff0d"
+        left = rf"(?<![\w{signs}])(?<!\w[./:])(?<!\d[,٫٬])" if text[0].isalnum() else ""
+        right = rf"(?![\w{signs}]|[./:]\w|[,٫٬]\d)" if text[-1].isalnum() else ""
         pattern = re.compile(left + re.escape(text) + right)
         for i in range(start, len(elements)):
             element = elements[i]
-            if any(element.get(k) != v for k, v in fact.items() if k != "text"):
+            if any(k not in element or element[k] != v for k, v in fact.items() if k != "text"):
                 continue
             hit = pattern.search(element["text"], offset if i == start else 0)
             if hit:

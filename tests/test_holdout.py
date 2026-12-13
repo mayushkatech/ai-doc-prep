@@ -56,8 +56,11 @@ class ReleaseHoldout(unittest.TestCase):
         self.assertEqual(report["cases"]["case-001"]["mismatches"], ["facts"])
 
     def test_fact_boundaries_and_occurrences(self):
-        for text in ("112.30", "12.300", "-12.30", "12.30.02", "T12.30"):
+        for text in ("112.30", "12.300", "-12.30", "12.30.02", "T12.30", "−12.30", "12.30−", "1,12.30"):
             self.assertEqual(match_facts([{"text": "12.30"}], [{"text": text}]), [False])
+        for text in ("AB4-8", "AB4.8", "AB4/Y", "Z/AB4", "Z-AB4"):
+            self.assertEqual(match_facts([{"text": "AB4"}], [{"text": text}]), [False])
+        self.assertEqual(match_facts([{"text": "AB4"}], [{"text": "Ref AB4."}]), [True])
         self.assertEqual(match_facts([{"text": "ID"}] * 3, [{"text": "ID ID"}]), [True, True, False])
         self.assertEqual(match_facts([{"text": "B"}, {"text": "A"}], [{"text": "A B"}]), [True, False])
 
@@ -80,6 +83,15 @@ class ReleaseHoldout(unittest.TestCase):
         self.seal()
         self.convert.return_value["elements"] = [{"text": "Ref AB4 -3.25"}]
         self.assertEqual(self.report()[1]["summary"]["matched"]["text"], [0, 1])
+
+    def test_notebook_saved_output_must_match_the_declared_owner(self):
+        self.label.pop("facts")
+        self.label["elements"] = [{"text": "Ref AB4 -3.25", "notebook_cell": 2, "output_index": 2}]
+        self.seal()
+        self.convert.return_value["elements"] = [{"text": "Ref AB4 -3.25", "notebook_cell": 2, "output_index": 1}]
+        self.assertEqual(self.report()[0], 1)
+        self.convert.return_value["elements"][0]["output_index"] = 2
+        self.assertEqual(self.report()[0], 0)
 
     def test_bad_seal_or_escaped_path_cannot_use_development_inputs(self):
         (self.root / "manifest.json").write_bytes(b"{}")
