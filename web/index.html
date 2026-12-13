@@ -30,6 +30,15 @@
         <div class="top"><h2 id="outputTitle">Conversion output</h2><div class="exports"><button id="download" disabled>Download AI-ready JSON</button><button id="downloadHtml" disabled>Save HTML preview</button></div></div>
         <div class="views" aria-label="Output view"><button aria-pressed="true" data-view="document">Document</button><button aria-pressed="false" data-view="elements">Elements</button><button aria-pressed="false" data-view="json">JSON</button></div>
         <p id="status" role="status"></p>
+        <div id="review" role="group" aria-label="OCR review" hidden>
+          <div><strong>OCR review</strong> <span id="reviewCount" role="status"></span></div>
+          <button id="reviewStart" aria-controls="results">Review in Elements</button>
+          <div id="reviewNav" hidden>
+            <button id="reviewPrevious" aria-controls="results">Previous</button>
+            <button id="reviewNext" aria-controls="results">Next</button>
+            <button id="reviewClose" aria-controls="results">End review</button>
+          </div>
+        </div>
         <div id="results"></div>
       </section>
     </div>

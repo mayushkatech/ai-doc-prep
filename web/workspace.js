@@ -20,6 +20,8 @@ let version = 0;
 let busy = false;
 let activeRequest;
 let visible = PAGE_SIZE;
+let reviewItems = [];
+let activeReview;
 
 function node(tag, text, style) {
   const element = document.createElement(tag);
@@ -35,30 +37,119 @@ function refreshControls() {
   byId("downloadHtml").disabled = !ready;
 }
 
-// AIDocPrep writes one complete element per line inside the JSON elements array.
-// Keep only the records the user has opened, even for multi-gigabyte exports.
-async function* readRemaining(file, alreadyShown) {
-  const reader = file.stream().pipeThrough(new TextDecoderStream()).getReader();
-  let fragments = [];
+// One element per UTF-8 line. A Blob slice can reopen a late flag without
+// retaining its element, parsing a large unflagged table or paging to it.
+async function* elementLines(file, alreadyShown, reviewsOnly = false) {
+  const reader = file.stream().getReader();
+  const decoder = new TextDecoder();
+  const key = '"ocr_review"';
+  let offset = 0;
+  let lineStart = 0;
   let lineNumber = 0;
+  let tail = "";
+  let candidate = false;
   try {
     while (true) {
       const {value, done} = await reader.read();
-      if (done) return;
-      const pieces = value.split("\n");
-      for (let index = 0; index < pieces.length; index++) {
-        if (lineNumber > alreadyShown) fragments.push(pieces[index]);
-        if (index === pieces.length - 1) break;
-        if (lineNumber++ <= alreadyShown) continue;
-        const line = fragments.join("");
-        fragments = [];
-        if (line.startsWith("]")) return;
-        yield JSON.parse(line.endsWith(",") ? line.slice(0, -1) : line);
+      if (done || file !== documentFile) return;
+      let start = 0;
+      while (start < value.length) {
+        const end = value.indexOf(10, start);
+        if (reviewsOnly && !candidate) {
+          // The ASCII field name can straddle two chunks. Parse the intact
+          // UTF-8 line only on a possible match, including matches inside runs.
+          const part = tail + decoder.decode(value.subarray(start, end < 0 ? value.length : end));
+          candidate = part.includes(key);
+          tail = end < 0 ? part.slice(1 - key.length) : "";
+        }
+        if (end < 0) break;
+        if (lineNumber++ > alreadyShown && (!reviewsOnly || candidate)) {
+          yield file.slice(lineStart, offset + end);
+        }
+        start = end + 1;
+        lineStart = offset + start;
+        candidate = false;
+        tail = "";
       }
+      offset += value.length;
     }
   } finally {
     await reader.cancel();
     reader.releaseLock();
+  }
+}
+
+async function readElement(line) {
+  return JSON.parse((await line.text()).replace(/,$/, ""));
+}
+
+async function* readRemaining(file, alreadyShown) {
+  for await (const line of elementLines(file, alreadyShown)) yield await readElement(line);
+}
+
+function reviewEntries(record) {
+  // OpenDocument projects run flags onto the element. Word image flags
+  // may only be present on a run, including inside a formatted table cell.
+  if (record.ocr_review?.length) return record.ocr_review;
+  const entries = [];
+  for (const owner of record.formatted_cells || [record]) {
+    for (const run of owner.runs || []) {
+      for (const word of run.ocr_review || []) {
+        entries.push({...word, image: word.image || run.image, frame: word.frame || run.frame,
+                      row: owner.row ?? word.row, column: owner.column ?? word.column});
+      }
+    }
+  }
+  return entries;
+}
+
+function reviewControls() {
+  const count = reviewItems.length;
+  const index = activeReview?.index ?? -1;
+  byId("review").hidden = !count;
+  byId("reviewCount").textContent = activeReview ? (index + 1) + " of " + count
+    : count + (count === 1 ? " flagged word" : " flagged words");
+  byId("reviewStart").hidden = !!activeReview;
+  byId("reviewNav").hidden = !activeReview;
+  byId("reviewPrevious").disabled = index <= 0;
+  byId("reviewNext").disabled = index + 1 >= count;
+}
+
+async function indexReviews(file) {
+  const items = [];
+  try {
+    for await (const line of elementLines(file, 0, true)) {
+      const entries = reviewEntries(await readElement(line));
+      if (file !== documentFile) return;
+      entries.forEach((_, index) => items.push({line, index}));
+    }
+    if (file !== documentFile) return;
+    reviewItems = items;
+    reviewControls();
+  } catch {
+    if (file === documentFile) byId("status").textContent += "\nOCR review could not be loaded. Check the JSON export.";
+  }
+}
+
+async function showReview(index) {
+  const item = reviewItems[index];
+  if (!item) return;
+  const request = {index};
+  activeReview = request;
+  try {
+    const record = await readElement(item.line);
+    if (activeReview !== request) return;
+    const entries = reviewEntries(record);
+    request.record = record;
+    request.word = entries[item.index];
+    request.entries = entries;
+    view = "elements";
+    render();
+  } catch {
+    if (activeReview !== request) return;
+    activeReview = null;
+    render();
+    byId("status").textContent += "\nThis OCR entry could not be read. Check the JSON export.";
   }
 }
 
@@ -73,9 +164,66 @@ async function renderJsonPreview(pre, file) {
   }
 }
 
+function reviewEvidence(record, word) {
+  const evidence = node("div", "");
+  evidence.id = "reviewEvidence";
+  const image = word.image || record.image;
+  const frame = word.frame || record.frame;
+  const pdf = !image && (record.source_format || result.format) === "pdf";
+  const labels = [];
+  if (!pdf) labels.push("Image " + (image || record.source_path?.at(-1) || result.source));
+  if (frame) labels.push("Frame " + frame);
+  if (word.row != null && word.column != null) {
+    labels.push("Row " + word.row + ", column " + word.column + " (zero-based)");
+  }
+  if (word.confidence != null) labels.push("Confidence " + word.confidence + "/100");
+  if (word.bbox) {
+    labels.push("Box [" + word.bbox.join(", ") + "]" + (pdf ? " pt" : " px"));
+  }
+  const reason = word.reason ? word.reason.replaceAll("_", " ")
+    : word.confidence < 60 ? "low confidence" : "check against the original";
+  evidence.append(node("strong", reason[0].toUpperCase() + reason.slice(1)));
+  if (labels.length) evidence.append(" · " + labels.join(" · "));
+  return evidence;
+}
+
+function markWord(container, {word, entries}) {
+  const text = container.textContent;
+  if (!word.text) return;
+  const matches = entries.filter(other => other.text === word.text &&
+    other.row === word.row && other.column === word.column);
+  // No character offsets are exported. Map duplicates in reading order only
+  // when every occurrence is accounted for, never guess an unflagged match.
+  const offsets = [];
+  for (let pos = text.indexOf(word.text); pos >= 0; pos = text.indexOf(word.text, pos + word.text.length)) {
+    offsets.push(pos);
+    if (offsets.length > matches.length) return;
+  }
+  if (offsets.length !== matches.length) return;
+  const start = offsets[matches.indexOf(word)];
+  const mark = node("mark", word.text);
+  container.replaceChildren(text.slice(0, start), mark, text.slice(start + word.text.length));
+  return mark;
+}
+
+function focusReview(target) {
+  target.tabIndex = -1;
+  target.setAttribute("aria-describedby", "reviewCount reviewSource reviewEvidence");
+  target.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight");
+  target.onkeydown = event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    showReview(activeReview.index + (event.key === "ArrowRight" ? 1 : -1));
+  };
+  target.focus({preventScroll: true});
+  target.scrollIntoView({block: "nearest", inline: "nearest"});
+}
+
 function render() {
   const output = byId("results");
   output.replaceChildren();
+  reviewControls();
   for (const button of document.querySelectorAll("[data-view]")) {
     button.setAttribute("aria-pressed", String(button.dataset.view === view));
   }
@@ -108,7 +256,9 @@ function render() {
     return;
   }
   const records = result[view];
-  for (const record of records.slice(0, visible)) {
+  const reviewing = activeReview?.record;
+  const word = activeReview?.word;
+  for (const record of reviewing ? [reviewing] : records.slice(0, visible)) {
     const article = node("article", "", "entry");
     const labels = [record.id, record.type];
     if (record.page) labels.push("Page " + record.page);
@@ -119,29 +269,60 @@ function render() {
     if (record.part) labels.push(record.part);
     if (record.method) labels.push(record.method.toUpperCase());
     if (record.headings?.length) labels.push(record.headings.join(" / "));
-    article.append(node("div", labels.join(" · "), "meta"));
+    const source = node("div", labels.join(" · "), "meta");
+    article.append(source);
+    let target;
+    let evidence;
+    if (word) {
+      source.id = "reviewSource";
+      article.classList.add("reviewed");
+      evidence = reviewEvidence(record, word);
+      article.append(evidence);
+    }
     if (record === result.excerpt) article.append(node("p", record.note));
     if (record.type === "table") {
       const wrapper = node("div", "", "tablewrap");
       const grid = document.createElement("table");
+      // Keep the affected cell in a bounded window, even beyond 50 × 30.
+      const rowStart = Math.max(0, (word?.row ?? 0) - 2);
+      const columnStart = Math.max(0, (word?.column ?? 0) - 2);
+      const rowEnd = rowStart + (word ? 5 : 50);
+      const columnEnd = columnStart + (word ? 5 : 30);
       if (record.cells) {
         const header = grid.createTHead().insertRow();
-        for (const cell of record.cells.slice(0, 30)) {
+        for (const cell of record.cells.slice(columnStart, columnEnd)) {
           const th = node("th", cell.cell);
           th.scope = "col";
           header.append(th);
         }
       }
-      for (const row of record.rows.slice(0, 50)) {
+      for (let r = rowStart; r < Math.min(rowEnd, record.rows.length); r++) {
         const tr = grid.insertRow();
-        for (const cell of row.slice(0, 30)) tr.insertCell().textContent = cell;
+        const row = record.rows[r];
+        for (let c = columnStart; c < Math.min(columnEnd, row.length); c++) {
+          const cell = tr.insertCell();
+          cell.textContent = row[c];
+          if (word && r === word.row && c === word.column) {
+            cell.className = "affected";
+            target = markWord(cell, activeReview) || cell;
+          }
+        }
       }
       wrapper.append(grid);
       article.append(wrapper);
-      if (record.rows.length > 50 || record.rows.some(row => row.length > 30)) {
+      if (!word && (record.rows.length > 50 || record.rows.some(row => row.length > 30))) {
         article.append(node("p", "Table preview limited to 50 rows and 30 columns. Export JSON for the full table."));
       }
-    } else article.append(node("p", record.text, record.type));
+    } else {
+      const paragraph = node("p", record.text, record.type);
+      article.append(paragraph);
+      if (word) target = markWord(paragraph, activeReview);
+    }
+    if (word && (!target || target.tagName === "TD")) {
+      const mark = node("mark", word.text);
+      evidence.append(" · Flagged reading ", mark);
+      target ||= mark;
+    }
     const metadata = Object.fromEntries(Object.entries(record).filter(
       ([key]) => !["id", "text", "rows", "type"].includes(key)
     ));
@@ -177,8 +358,9 @@ function render() {
       article.append(details);
     }
     output.append(article);
+    if (target) focusReview(target);
   }
-  if (elementCount > Math.min(visible, records.length)) {
+  if (!reviewing && elementCount > Math.min(visible, records.length)) {
     const more = node("button", "Show more", "more");
     more.disabled = !remainingElements;
     more.onclick = async () => {
@@ -204,6 +386,8 @@ function render() {
 
 function clearResult() {
   result = null;
+  reviewItems = [];
+  activeReview = null;
   remainingElements?.return();
   remainingElements = null;
   documentFile = htmlFile = previewHtml = null;
@@ -343,6 +527,7 @@ async function convert() {
     documentFile = documentExport;
     htmlFile = htmlExport;
     remainingElements = readRemaining(documentFile, result.elements.length);
+    indexReviews(documentFile);
     showStatus();
   } catch (error) {
     controller.abort();
@@ -380,8 +565,16 @@ byId("sample").onclick = async () => {
   }
 };
 for (const button of document.querySelectorAll("[data-view]")) {
-  button.onclick = () => { view = button.dataset.view; visible = PAGE_SIZE; render(); };
+  button.onclick = () => { activeReview = null; view = button.dataset.view; visible = PAGE_SIZE; render(); };
 }
+byId("reviewStart").onclick = () => showReview(0);
+byId("reviewPrevious").onclick = () => showReview(activeReview.index - 1);
+byId("reviewNext").onclick = () => showReview(activeReview.index + 1);
+byId("reviewClose").onclick = () => {
+  activeReview = null;
+  render();
+  byId("reviewStart").focus();
+};
 function download(file, extension) {
   if (!file || busy) return;
   const url = URL.createObjectURL(file);
