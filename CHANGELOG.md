@@ -1,5 +1,31 @@
 # Changelog
 
+## v0.2.0 (beta prerelease)
+
+This candidate targets Python 3.14 on Windows and Ubuntu Linux.
+
+### Changes
+
+- Filtered explicitly hidden HTML and improved detection of text that resembles binary files, mail or delimited data.
+- Added native PDF reading order around spanning headings and borderless table detection for repeated row and column layouts.
+- Preserved Word list starts and restarts, and placed text box paragraphs at their source anchors.
+- Recovered uncached Excel chart data from local worksheet cells where possible. Unresolved references retain a warning and partial status.
+- Added checks against the printed characters in scanned amounts and identifiers. Inspect flagged words and locations in `ocr_review`.
+- Switched to row-by-row HTML output for tables. The workspace can now show a preview while preparing downloads.
+
+### Migration
+
+Existing SDK imports, the v1 document schema and all three HTTP routes remain available. If you compare exports across versions, check for changes in element order, table boundaries and chart status. Element IDs belong to a single conversion.
+
+The browser workspace requires a checkout. It opts into progressive delivery with `/api/workspace?name=file.csv&progressive=1`. The default response still contains exactly `preview`, `document` and `html`. Wait for all three parts before using downloads.
+
+### Known limitations
+
+- HTML visibility checks cover attributes and inline styles only. Ambiguous PDF rows can remain paragraphs. Floating Word text follows source order, which can differ from page layout.
+- Chart recovery accepts bounded local A1 references only. It never calculates formulas or opens external workbooks.
+- OCR can miss words or misread numbers. Results can depend on local fonts and models. Verify critical values against the source.
+- A large CSV still forms one table in memory. A preview can show just an excerpt, even when extraction is complete.
+
 ## v0.1.0 (beta prerelease)
 
 This SDK candidate targets Python 3.14 on Windows and Ubuntu Linux. The wheel and source distribution support standard-library TXT conversion, a `pdf` extra for native PDFs and a `full` extra for the other Python readers.

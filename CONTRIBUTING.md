@@ -25,7 +25,7 @@ Use a Git checkout for development. A normal clone includes historical audit led
 ```sh
 git clone --depth 1 --filter=blob:none --sparse https://github.com/mayushkatech/ai-doc-prep.git
 cd ai-doc-prep
-git sparse-checkout set aidocprep parsers web tests/fixtures tests/parity
+git sparse-checkout set aidocprep parsers web tests/fixtures tests/parity tests/quality
 ```
 
 Git includes files in the root and directly under `tests/`. Run `git sparse-checkout disable` to restore the full tree before auditing release contents. A shallow clone still needs `git fetch --unshallow` for earlier history.
@@ -54,6 +54,8 @@ def test_bmp_initials_with_windows_line_breaks(self):
 ```
 
 Run `python -m unittest discover -s tests -p test_formats.py -k bmp_initials -v` to exercise both cases. For a bug fix, reproduce the failure first and keep the fix and its test together. In your pull request, describe the behavior change, checks run and skips. Check `git diff --check` and exclude downloaded assets, caches and conversion output. Review [third-party notices](THIRD_PARTY_NOTICES.md) before proposing a fixture.
+
+For reader changes, follow the [development scorecard and large-document benchmark](tests/quality/README.md). Compare matching input hashes and record the runtime, missing fonts, skips and unrun cases. The scorecard covers synthetic examples only.
 
 ## Optional package and corpus checks
 
@@ -91,10 +93,10 @@ git rev-parse HEAD
 python -m pip install build -r requirements-test.txt
 python -m pip check
 python setup_tika.py
-python release.py 0.1.0
+python release.py 0.2.0
 ```
 
-The command builds in a fresh directory, checks both archives against the expected sources, metadata and notices, verifies the [eight historical ledgers](tests/audits/README.md) and runs the isolated installation tests. It leaves `dist/` untouched. A successful run creates `output/aidocprep-0.1.0-<full-commit-SHA>/` with the wheel, source distribution, license, notices, `RELEASE_NOTES.md` and `SHA256SUMS`. The notes identify the tested commit and platform. Move the previous candidate to a safe location before repeating a run at the same commit.
+The command builds in a fresh directory, checks both archives against the expected sources, metadata and notices, verifies the [eight historical ledgers](tests/audits/README.md) and runs the isolated installation tests. It leaves `dist/` untouched. A successful run creates `output/aidocprep-0.2.0-<full-commit-SHA>/` with the wheel, source distribution, license, notices, `RELEASE_NOTES.md` and `SHA256SUMS`. The notes identify the tested commit and platform. Move the previous candidate to a safe location before repeating a run at the same commit.
 
 From the candidate directory, run `sha256sum -c SHA256SUMS` on Ubuntu. In PowerShell use the following to check every listed file.
 
