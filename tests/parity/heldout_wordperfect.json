@@ -4,10 +4,12 @@
     "url": "https://raw.githubusercontent.com/openpreserve/format-corpus/366f068cec399d0cdfd61fa473de3ab6dc858098/office/wordprocessing/WordPerfect6/testWordPerfect_6_61.wpd",
     "sha256": "6426ad50113880de454ecfaaf6b8070a0b82b5eda4475a71796e22d325d6fd3a",
     "kind": "heldout-anchors",
-    "reason": "The opening body paragraph in the independent Writer import contains the Dutch tongue twister without terminal punctuation.",
     "anchors": [
       {
-        "text": "Sluwe Sjaantje sloeg de slome slager",
+        "text": {
+          "length": 36,
+          "sha256": "3617309453ab4016e43f621546216e26f4bcd914f69ef330ede6166cc1c7df91"
+        },
         "owner": {
           "part": "body"
         },
@@ -22,12 +24,23 @@
     "source_page": "https://www.justice.gov/atr/case-document/plaintiffs-exhibit-list",
     "sha256": "d8155d2b4d886dbc136815a7b29d9f3116a0944d6ac569ad2577ad3ec7bacb5e",
     "kind": "heldout-anchors",
-    "reason": "The native signature table places the address at the end of its second cell. The filing date follows the table.",
     "anchors": [
       {
-        "text": "Washington, D.C. 20530",
+        "text": {
+          "length": 22,
+          "sha256": "39637416545b0a89c338176589953ad716dbd8ebe46369f86906873a97771f67"
+        },
         "contains": true,
-        "cells": [[0, 1, "FOR PLAINTIFF UNITED STATES:\n________/s/_______________\nAaron D. Hoag, Esq.\nAntitrust Division\nU.S. Department of Justice\n600 E Street, N.W., Suite 9500\nWashington, D.C. 20530"]],
+        "cells": [
+          [
+            0,
+            1,
+            {
+              "length": 175,
+              "sha256": "8d985accbf76dc6675496b6328935823bfef93f2c3ee5bcfd3ec2e46fe92f1c3"
+            }
+          ]
+        ],
         "owner": {
           "type": "table",
           "part": "body"
@@ -36,7 +49,10 @@
         "position": -2
       },
       {
-        "text": "Dated: December 11, 2003",
+        "text": {
+          "length": 24,
+          "sha256": "ff129ceeddad21094e0cfa009ee5771e9ce9005e5ec9790928464ae8ab17b430"
+        },
         "owner": {
           "part": "body"
         },
@@ -51,10 +67,12 @@
     "source_page": "https://www.justice.gov/atr/case-document/proposed-final-judgment-207",
     "sha256": "8ab2a72ac6157184009d3c9f9eb628112ceff3c5e93acfc9e3df370576f32f74",
     "kind": "heldout-anchors",
-    "reason": "The word Jurisdiction occurs in two distinct section titles. Their Roman numerals and different section names distinguish the owners.",
     "anchors": [
       {
-        "text": "I. Jurisdiction",
+        "text": {
+          "length": 15,
+          "sha256": "40ea1c2069227204b864d80e4040ef8418e92bbecde7c4ba42aec46846c45afd"
+        },
         "owner": {
           "part": "body"
         },
@@ -62,7 +80,10 @@
         "layout_spaces": true
       },
       {
-        "text": "VII. Retention of Jurisdiction",
+        "text": {
+          "length": 30,
+          "sha256": "70bf4550659b50ef263e2e7f811a0954b9e19949135f818b71129cb2e8180952"
+        },
         "owner": {
           "part": "body"
         },
@@ -77,10 +98,12 @@
     "source_page": "https://www.justice.gov/atr/case-document/complaint-180",
     "sha256": "e764ac0ed19e7975c5e5794a8a4e54d2dcdabd1cd7c12388e2df854404fbb580",
     "kind": "heldout-anchors",
-    "reason": "The caption of the Pearson complaint gives its punctuated, zero-padded civil case number after CASE NO.",
     "anchors": [
       {
-        "text": "CASE NO.: 1:08-cv-00143",
+        "text": {
+          "length": 23,
+          "sha256": "1578bbf3d866065b6c34802497b3d737e9e54b597944a4dae9b4522a8d4d1515"
+        },
         "owner": {
           "part": "body"
         },
@@ -96,10 +119,12 @@
     "source_page": "https://www.justice.gov/atr/case-document/third-revised-proposed-final-judgment",
     "sha256": "1826b8534a9de4f2a62e110cfb6dd244302d5406789c2b598312f07abbc7a002",
     "kind": "heldout-anchors",
-    "reason": "The authors numbered eight top-level sections in Roman numerals. The sections contain nested sections, lists and repeated legal terms.",
     "anchors": [
       {
-        "text": "I. Jurisdiction",
+        "text": {
+          "length": 15,
+          "sha256": "40ea1c2069227204b864d80e4040ef8418e92bbecde7c4ba42aec46846c45afd"
+        },
         "owner": {
           "part": "body"
         },
@@ -107,7 +132,10 @@
         "layout_spaces": true
       },
       {
-        "text": "II. Applicability",
+        "text": {
+          "length": 17,
+          "sha256": "0ee30a3dec3be9e7890b41ffc1d0d433a37824d9902688ea46e9781e278dc6c6"
+        },
         "owner": {
           "part": "body"
         },
@@ -115,7 +143,10 @@
         "layout_spaces": true
       },
       {
-        "text": "III. Prohibited Conduct",
+        "text": {
+          "length": 23,
+          "sha256": "cfda3a0fb05dee0491420376a8a33118974065a42164adc31aafcef98e90dd2d"
+        },
         "owner": {
           "part": "body"
         },
@@ -123,7 +154,10 @@
         "layout_spaces": true
       },
       {
-        "text": "IV. Compliance and Enforcement Procedures",
+        "text": {
+          "length": 41,
+          "sha256": "fbdbdb7757036bf30e6ade6627ac95b0bf5fd4fccd7c21241ab245cccdcb1655"
+        },
         "owner": {
           "part": "body"
         },
@@ -131,7 +165,10 @@
         "layout_spaces": true
       },
       {
-        "text": "V. Termination",
+        "text": {
+          "length": 14,
+          "sha256": "6eeec1c45d8108dccdf905954ddd65c4c400e9fa902547c6edbe8268d78448c7"
+        },
         "owner": {
           "part": "body"
         },
@@ -139,7 +176,10 @@
         "layout_spaces": true
       },
       {
-        "text": "VI. Definitions",
+        "text": {
+          "length": 15,
+          "sha256": "5e3e113abe5f9e2f7245574484ae037c4550b03b2156ede48db749c5d95a5153"
+        },
         "owner": {
           "part": "body"
         },
@@ -147,7 +187,10 @@
         "layout_spaces": true
       },
       {
-        "text": "VII. Further Elements",
+        "text": {
+          "length": 21,
+          "sha256": "9401b486552b14080012e694e4507c38818b1b6a529d27702bcb3d782865e566"
+        },
         "owner": {
           "part": "body"
         },
@@ -155,7 +198,10 @@
         "layout_spaces": true
       },
       {
-        "text": "VIII. Third Party Rights",
+        "text": {
+          "length": 24,
+          "sha256": "c06c54afa87974c584515b3df7cd8148257febf128e596d6721e18b1bf1b2f3b"
+        },
         "owner": {
           "part": "body"
         },
@@ -170,10 +216,12 @@
     "source_page": "https://www.justice.gov/atr/case-document/memorandum-support-plaintiffs-motion-leave-file-amended-complaint",
     "sha256": "ff65c7bdc5c81e8da6ce11495c85f87728f654300e83067a64e848b84872be5b",
     "kind": "heldout-anchors",
-    "reason": "The first footnote belongs to the paragraph describing the original complaint. The note gives the revised number of districts.",
     "anchors": [
       {
-        "text": "In its original complaint, the United States described",
+        "text": {
+          "length": 54,
+          "sha256": "2b3957554298420d58eb4dc89e1db1b219a9ef90dfd0a89bf27bd381ef71c470"
+        },
         "owner": {
           "part": "body"
         },
@@ -182,7 +230,10 @@
         "layout_spaces": true
       },
       {
-        "text": "Based on information obtained after the filing of the original Complaint, two districts",
+        "text": {
+          "length": 87,
+          "sha256": "494ace8f8a50fd0c581fb513a6c2a06629f75798d0e8f5f065bb0dd541b03fdb"
+        },
         "owner": {
           "part": "footnote"
         },
@@ -197,10 +248,12 @@
     "url": "https://raw.githubusercontent.com/openpreserve/format-corpus/366f068cec399d0cdfd61fa473de3ab6dc858098/office/wordprocessing/WordPerfect6/TOPOPREC.WPD",
     "sha256": "3417815c24d7227a1dd3fc5b95cb3e84f895a1e608a58432cb5ffcaebb4cae90",
     "kind": "heldout-anchors",
-    "reason": "In the first precipitation-regression table, row four contains the coefficient and its standard error in adjacent cells. Both decimal commas and the distinct labels are significant.",
     "anchors": [
       {
-        "text": "0,000648",
+        "text": {
+          "length": 8,
+          "sha256": "91dd6da8f4004bc8b12ec05b351c0eb529d9aff5dbafd02ea151eecea413413d"
+        },
         "contains": true,
         "owner": {
           "type": "table",
@@ -210,12 +263,18 @@
           [
             3,
             0,
-            "x-coëfficiënt=0,000648 (β')"
+            {
+              "length": 27,
+              "sha256": "654a40da9abe4c81bd3a394001b8130e60f0d818adaba89a61930e0f611f08ff"
+            }
           ],
           [
             3,
             1,
-            "standaardfout x-coëfficiënt=0,000175"
+            {
+              "length": 36,
+              "sha256": "33802168e1c8bd792249f7918506977eefcd8cdb59e1a0dcccdda04e41af1b31"
+            }
           ]
         ],
         "occurrences": 1
@@ -228,10 +287,12 @@
     "source_page": "https://www.justice.gov/atr/case-document/competitive-impact-statement-43",
     "sha256": "51ab203a4ecf0ecd69ae35d0c734bdc56cf84c32de39c58282c3930f9b3846c0",
     "kind": "heldout-anchors",
-    "reason": "The court title and district occupy successive short body paragraphs. A later statutory discussion contains a genuine footnote with its own text block.",
     "anchors": [
       {
-        "text": "IN THE UNITED STATES DISTRICT COURT",
+        "text": {
+          "length": 35,
+          "sha256": "2b97a54132e689130f766a7ddcd3ac3fd0b66a734e034d903e487f84fcc7027e"
+        },
         "owner": {
           "part": "body"
         },
@@ -239,7 +300,10 @@
         "position": 0
       },
       {
-        "text": "FOR THE DISTRICT OF COLUMBIA",
+        "text": {
+          "length": 28,
+          "sha256": "c4f587744355262d51769bc7fc5f347a569e4696597b87c2d891c5b2a86316dd"
+        },
         "owner": {
           "part": "body"
         },
@@ -247,7 +311,10 @@
         "position": 1
       },
       {
-        "text": "15 U.S.C. § 16(e)(1)(A) & (B).",
+        "text": {
+          "length": 30,
+          "sha256": "26f04747f9bd2afec32d4c4d975980b50463d06f6421df0e43616a463cf39d76"
+        },
         "owner": {
           "part": "body"
         },
@@ -256,7 +323,10 @@
         "layout_spaces": true
       },
       {
-        "text": "The 2004 amendments substituted",
+        "text": {
+          "length": 31,
+          "sha256": "d1276ecca7c60a040c8fb282841390450bb2a6f9b8e136be2ff6202022bb71ea"
+        },
         "owner": {
           "part": "footnote"
         },

@@ -1,34 +1,14 @@
-"""Fetch pinned, independently authored sources and score their frozen annotations."""
+"""Score local copies of pinned sources against independent annotation fingerprints."""
 
-import hashlib
 import json
-from pathlib import Path
-from urllib.request import urlopen
 
-from api_cases import ROOT
+from fetch_holdouts import annotations, read_input
 from fixtures import Case
-
-
-def annotations():
-    result = {}
-    for manifest in sorted(Path(__file__).parent.glob("heldout_*.json")):
-        result.update(json.loads(manifest.read_text(encoding="utf-8")))
-    return result
+from source_facts import json_fingerprint, matches, offsets
 
 
 def build(key, meta):
-    digest = meta["sha256"]
-    cache = ROOT / ".runtime/parity/heldout-inputs" / digest
-    if cache.exists():
-        data = cache.read_bytes()
-    else:
-        with urlopen(meta["url"], timeout=45) as response:
-            data = response.read()
-    if hashlib.sha256(data).hexdigest() != digest:
-        raise ValueError(f"Held-out fixture changed for {key}")
-    if not cache.exists():
-        cache.parent.mkdir(parents=True, exist_ok=True)
-        cache.write_bytes(data)
+    data = read_input(key, meta)
     return Case(key, data, meta.get("kind", "heldout-table"), meta,
                 meta.get("status","complete"),filename=meta["name"])
 
@@ -39,7 +19,7 @@ def table_check(meta, matrices):
     rows = matrices[0]
     return {"logical record count":len(rows)==meta["row_count"],
             "annotated row widths":all(int(i)<len(rows) and len(rows[int(i)])==w for i,w in meta["row_widths"].items()),
-            "source values at frozen coordinates":all(i<len(rows) and j<len(rows[i]) and rows[i][j]==v for i,j,v in meta["anchors"])}
+            "source values at frozen coordinates":all(i<len(rows) and j<len(rows[i]) and matches(rows[i][j],v) for i,j,v in meta["anchors"])}
 
 
 def workbook_check(meta, elements, reference):
@@ -73,22 +53,24 @@ def workbook_check(meta, elements, reference):
         top, left = coordinate_to_tuple(start)
         return (top <= row < top + props.get("repeated_rows", 1)
                 and left <= col < left + props.get("repeated_columns", 1))
-    for sheet, address, value in meta["anchors"]:
+    for index, (sheet, address, value) in enumerate(meta["anchors"]):
         row, col = coordinate_to_tuple(address)
         hits = [i for i, (s, a, v, props) in enumerate(cells)
-                if s == sheet and v == value and contains(a, props, row, col)]
-        tests[f"{sheet}!{address} exact value and ownership"] = len(hits) == 1
+                if matches(v, value) and matches(s, sheet) and contains(a, props, row, col)]
+        tests[f"anchor {index + 1} at {address} exact value and ownership"] = len(hits) == 1
         positions.append((hits[0] if len(hits) == 1 else -1, row, col))
     tests["source order"] = all(i >= 0 for i, _, _ in positions) and positions == sorted(positions)
     if meta.get("first"):
         tests["first populated cell"] = positions[0][0] == 0
     if meta.get("last"):
         tests["two final populated cells"] = [i for i, _, _ in positions[-2:]] == [len(cells)-2, len(cells)-1]
-    for sheet, address, raw in meta.get("cached", []):
-        tests[f"{sheet}!{address} stored value"] = any(
-            s == sheet and a == address and props.get("cached") == raw for s, a, _, props in cells)
+    for index, (sheet, address, raw) in enumerate(meta.get("cached", [])):
+        tests[f"anchor {index + 1} at {address} stored value"] = any(
+            a == address and matches(s, sheet) and matches(props.get("cached"), raw) for s, a, _, props in cells)
     if "note" in meta:
-        tests["author, note and cell"] = notes.count(meta["note"]) == 1
+        tests["author, note and cell"] = sum(
+            all(matches(value, expected) for value, expected in zip(note, meta["note"], strict=True))
+            for note in notes) == 1
     return tests
 
 
@@ -145,9 +127,12 @@ def anchor_check(case, elements, reference):
                 value=root
                 for k in path:
                     value=value[k]
-                tests[str(path)] = value == decode(expected)
+                tests[str(path)] = (json_fingerprint(value) == expected if isinstance(expected, dict)
+                                    else value == decode(expected))
             for index, keys in meta.get("member_order", []):
-                tests[f"member order in record {index + 1}"] = list(root[index]) == keys
+                order = list(root[index])
+                tests[f"member order in record {index + 1}"] = (
+                    json_fingerprint(order) == keys if isinstance(keys, dict) else order == keys)
         except (ValueError,KeyError,TypeError,IndexError):
             tests["source value and location available"]=False
         return tests
@@ -176,7 +161,7 @@ def anchor_check(case, elements, reference):
                         continue
             if a.get("layout_spaces"):
                 text = " ".join(text.split())
-            if not (a["text"] in text if a.get("contains") else text==a["text"]):
+            if not a.get("contains") and not matches(text, a["text"]):
                 continue
             if "owner" in a:
                 actual = dict(e)
@@ -188,13 +173,13 @@ def anchor_check(case, elements, reference):
                                       "ListItem": "list_item", "Table": "table"}.get(e["type"], e["type"])
                 elif fmt in {"PPT", "PPTX"} and actual.get("slide_role") == "title":
                     actual["type"] = "heading"
-                if any(actual.get(k) != v for k, v in a["owner"].items()):
+                if any(not matches(actual.get(k), v) for k, v in a["owner"].items()):
                     continue
             if fmt=="TXT" and not reference and a["index"]!=idx:
                 continue
             if fmt=="XML" and not reference and (a["path"]!=e.get("xml_path") or a.get("role","text")!=e.get("xml_content")):
                 continue
-            if a.get("attr") and any(e.get("attributes",{}).get(k)!=v for k,v in a["attr"].items()):
+            if a.get("attr") and any(not matches(e.get("attributes",{}).get(k), v) for k,v in a["attr"].items()):
                 continue
             if fmt=="IPYNB" and (e.get("notebook_cell")!=a["cell"] or e.get("part")!=a["part"] or
                                   ("count" in a and e.get("execution_count")!=a["count"])):
@@ -205,7 +190,7 @@ def anchor_check(case, elements, reference):
                 continue
             if "cells" in a:
                 rows=e.get("rows",[])
-                if not all(r<len(rows) and c<len(rows[r]) and rows[r][c]==v for r,c,v in a["cells"]):
+                if not all(r<len(rows) and c<len(rows[r]) and matches(rows[r][c],v) for r,c,v in a["cells"]):
                     continue
             if fmt=="EML":
                 path=e.get("source_path",[])
@@ -217,9 +202,9 @@ def anchor_check(case, elements, reference):
                         continue
                 elif path!=a.get("path",[]):
                     continue
-                if "owner_subject" in a and mail_subjects[id(e)] != a["owner_subject"]:
+                if "owner_subject" in a and not matches(mail_subjects[id(e)], a["owner_subject"]):
                     continue
-            start=text.find(a["text"],last_offset+1 if a.get("same_element") and idx==previous else 0)
+            start = next(offsets(text, a["text"], last_offset + 1 if a.get("same_element") and idx == previous else 0), -1)
             if start>=0:
                 hits.append((idx,start))
         after=[(j,pos) for j,pos in hits if j>previous or (a.get("same_element") and j==previous)]
@@ -255,5 +240,5 @@ def anchor_check(case, elements, reference):
             subjects={e.get("metadata",{}).get("subject") for e in envelope_elements if not e.get("metadata",{}).get("attached_to_filename")}
         else:
             subjects={e["headers"].get("Subject") for e in envelope_elements if "headers" in e and not e.get("source_path")}
-        tests["outer message subject"]=subjects=={meta["subject"]}
+        tests["outer message subject"]=len(subjects)==1 and matches(next(iter(subjects)), meta["subject"])
     return tests

@@ -65,6 +65,8 @@ class ReleaseContentsTests(unittest.TestCase):
             "app.py", "converter.py", "pyproject.toml", "requirements-pdf.txt", "requirements.txt",
             "setup_ocr.py", "setup_tika.py", "container/DISTRIBUTION.md", "container/README.md",
             "container/lock.py", "container/requirements.lock", "web/index.html", "web/style.css",
+            "container/lean.py", "container/lean.json", "sbom/sdk.cdx.json", "sbom/lean.cdx.json",
+            "sbom/external.cdx.json",
             "web/workspace.js", "web/samples/payment-terms.docx",
             "web/schemas/aidocprep-chunks-v1.json", "web/schemas/aidocprep-document-v1.json",
         ]

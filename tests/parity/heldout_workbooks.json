@@ -4,22 +4,39 @@
     "url": "https://raw.githubusercontent.com/PHPOffice/PhpSpreadsheet/136fb89009b6d90dfd43575376b718f0df447ea7/tests/data/Reader/Ods/AutoFilter.ods",
     "sha256": "c99b1686e620ec383f5d828ad0b9f3643a4d7baafccfd1b60b92cf8e5f239285",
     "kind": "heldout-grid",
-    "reason": "Year, quarter and sales column headings.",
     "anchors": [
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "A1",
-        "Year"
+        {
+          "length": 4,
+          "sha256": "89f6832560dec0b7f8721d1fe3ba0b5036a5d1464ce4339bb16c3e1485bfec34"
+        }
       ],
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "B1",
-        "Quarter"
+        {
+          "length": 7,
+          "sha256": "b474b39788978476d0169f6a20b5969c77dbff51023090f66ce87912410324fb"
+        }
       ],
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "C1",
-        "Sales"
+        {
+          "length": 5,
+          "sha256": "8de4e0ea7370e4e60a521379c9edf3253afcba7660e647f3aa788e49e8993d1a"
+        }
       ]
     ],
     "first": true
@@ -29,17 +46,28 @@
     "url": "https://raw.githubusercontent.com/eea/odfpy/7db707ff9568e88b10b166bf87a184d101004a86/examples/countrystatistics.ods",
     "sha256": "223c5108d947b6afce313b8af1c1794bdbe13e065d1aa99078d6a3ae02526ab6",
     "kind": "heldout-grid",
-    "reason": "Final country and its HDI score on the final worksheet.",
     "anchors": [
       [
-        "HDI",
+        {
+          "length": 3,
+          "sha256": "ce9d072a84b2c92b9325a7a59f2042384793e254a8f6e427a7192c837727affe"
+        },
         "B65",
-        "Belarus"
+        {
+          "length": 7,
+          "sha256": "4bef16df1755bca99ff5f132ef91c6777ca4ceda51605626abff54c8adfd9026"
+        }
       ],
       [
-        "HDI",
+        {
+          "length": 3,
+          "sha256": "ce9d072a84b2c92b9325a7a59f2042384793e254a8f6e427a7192c837727affe"
+        },
         "C65",
-        "804"
+        {
+          "length": 3,
+          "sha256": "dccb3c52e7c79f7033e1ea06eadf92fd90bfd7b0b5737dc0c2511a0e163872f5"
+        }
       ]
     ],
     "last": true
@@ -49,22 +77,39 @@
     "url": "https://raw.githubusercontent.com/eea/odfpy/7db707ff9568e88b10b166bf87a184d101004a86/tests/examples/chinese_spreadsheet.ods",
     "sha256": "1cd8d28bd232615c4bf688a9f29a0383833a9a96bd0ae56e43f7ba16277e0600",
     "kind": "heldout-grid",
-    "reason": "Three distinct adjacent coordinates with identical text under the Chinese sheet name.",
     "anchors": [
       [
-        "工作表1",
+        {
+          "length": 4,
+          "sha256": "2565a81a2177399d72361ce66896f873ebc71aced98a3ffc32958b7504352e95"
+        },
         "A1",
-        "test"
+        {
+          "length": 4,
+          "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+        }
       ],
       [
-        "工作表1",
+        {
+          "length": 4,
+          "sha256": "2565a81a2177399d72361ce66896f873ebc71aced98a3ffc32958b7504352e95"
+        },
         "B1",
-        "test"
+        {
+          "length": 4,
+          "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+        }
       ],
       [
-        "工作表1",
+        {
+          "length": 4,
+          "sha256": "2565a81a2177399d72361ce66896f873ebc71aced98a3ffc32958b7504352e95"
+        },
         "C1",
-        "test"
+        {
+          "length": 4,
+          "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+        }
       ]
     ]
   },
@@ -73,12 +118,17 @@
     "url": "https://raw.githubusercontent.com/PHPOffice/PhpSpreadsheet/136fb89009b6d90dfd43575376b718f0df447ea7/tests/data/Reader/Ods/currency4.ods",
     "sha256": "a161ceb27dd9a899feffb32a89aad93f9bb49755381ab987d2f12c2f86279695",
     "kind": "heldout-grid",
-    "reason": "Punctuated currency identifier for the French euro entry.",
     "anchors": [
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "B6",
-        "EUR (France)"
+        {
+          "length": 12,
+          "sha256": "97efb3395cc90de4a1a3e58038a1ce1e1b960d074c114d41ff9fc35eca63255f"
+        }
       ]
     ]
   },
@@ -87,32 +137,61 @@
     "url": "https://raw.githubusercontent.com/PHPOffice/PhpSpreadsheet/136fb89009b6d90dfd43575376b718f0df447ea7/tests/data/Reader/Ods/Tables.ods",
     "sha256": "552e50d85f20f3cf272df0959c0729b5662d469f42ba65b3afbe48370faa9bf1",
     "kind": "heldout-grid",
-    "reason": "Read across adjacent tables at the top of sheet Data before descending to row two.",
     "anchors": [
       [
-        "Data",
+        {
+          "length": 4,
+          "sha256": "cec3a9b89b2e391393d0f68e4bc12a9fa6cf358b3cdf79496dc442d52b8dd528"
+        },
         "A1",
-        "Name"
+        {
+          "length": 4,
+          "sha256": "dcd1d5223f73b3a965c07e3ff5dbee3eedcfedb806686a05b9b3868a2c3d6d50"
+        }
       ],
       [
-        "Data",
+        {
+          "length": 4,
+          "sha256": "cec3a9b89b2e391393d0f68e4bc12a9fa6cf358b3cdf79496dc442d52b8dd528"
+        },
         "B1",
-        "Qty"
+        {
+          "length": 3,
+          "sha256": "a9be9c3e9ab66e18c71753c1690b29ab565566247df3dd8096bf583fff88f7cd"
+        }
       ],
       [
-        "Data",
+        {
+          "length": 4,
+          "sha256": "cec3a9b89b2e391393d0f68e4bc12a9fa6cf358b3cdf79496dc442d52b8dd528"
+        },
         "D1",
-        "X"
+        {
+          "length": 1,
+          "sha256": "4b68ab3847feda7d6c62c1fbcbeebfa35eab7351ed5e78f4ddadea5df64b8015"
+        }
       ],
       [
-        "Data",
+        {
+          "length": 4,
+          "sha256": "cec3a9b89b2e391393d0f68e4bc12a9fa6cf358b3cdf79496dc442d52b8dd528"
+        },
         "E1",
-        "Y"
+        {
+          "length": 1,
+          "sha256": "18f5384d58bcb1bba0bcd9e6a6781d1a6ac2cc280c330ecbab6cb7931b721552"
+        }
       ],
       [
-        "Data",
+        {
+          "length": 4,
+          "sha256": "cec3a9b89b2e391393d0f68e4bc12a9fa6cf358b3cdf79496dc442d52b8dd528"
+        },
         "A2",
-        "A"
+        {
+          "length": 1,
+          "sha256": "559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"
+        }
       ]
     ]
   },
@@ -121,19 +200,36 @@
     "url": "https://raw.githubusercontent.com/PHPOffice/PhpSpreadsheet/136fb89009b6d90dfd43575376b718f0df447ea7/samples/templates/OOCalcTest.ods",
     "sha256": "be403343d34fb3ad3e778d82d87dbaf6b306564634d298ba61af4dd2cd780661",
     "kind": "heldout-grid",
-    "reason": "Cell note by Mark on the sample data sheet.",
     "anchors": [
       [
-        "Sample Data",
+        {
+          "length": 11,
+          "sha256": "f4c51197ed3863a9ecba56580b7bc9c8df9e9352788b8b9af9185304b6a43c18"
+        },
         "A1",
-        "Test String 1"
+        {
+          "length": 13,
+          "sha256": "746ec47fc12540754b70e2e73018cf9d6d0460ce7ada361749bbc5dd203ccf00"
+        }
       ]
     ],
     "note": [
-      "Sample Data",
-      "A1",
-      "Mark",
-      "Test for a simple colour-formatted string"
+      {
+        "length": 11,
+        "sha256": "f4c51197ed3863a9ecba56580b7bc9c8df9e9352788b8b9af9185304b6a43c18"
+      },
+      {
+        "length": 2,
+        "sha256": "16a36e86f6fed5d465ff332511a0ce1a863b55d364b25a7cdaa25db19abf9648"
+      },
+      {
+        "length": 4,
+        "sha256": "d7cda0ca2c8586e512c425368fcb2bba62e81475bfceb4284f4906de8ec242bc"
+      },
+      {
+        "length": 41,
+        "sha256": "e50104cfb1ad386c9591fbe12264962eca512d9ed69fe14ecc2d168e7b71fe8c"
+      }
     ]
   },
   "ODS-199": {
@@ -141,17 +237,28 @@
     "url": "https://raw.githubusercontent.com/eea/odfpy/7db707ff9568e88b10b166bf87a184d101004a86/tests/examples/pythagoras.ods",
     "sha256": "fe4e2f4388bcb02a6dbad417b8cdb3e648c146921d30cf1dd6476847a9677189",
     "kind": "heldout-grid",
-    "reason": "The two supplied leg lengths in adjacent cells of the Pythagoras calculation.",
     "anchors": [
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "A1",
-        "3"
+        {
+          "length": 1,
+          "sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce"
+        }
       ],
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "A2",
-        "4"
+        {
+          "length": 1,
+          "sha256": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a"
+        }
       ]
     ]
   },
@@ -160,24 +267,41 @@
     "url": "https://raw.githubusercontent.com/PHPOffice/PhpSpreadsheet/136fb89009b6d90dfd43575376b718f0df447ea7/tests/data/Reader/Ods/data.ods",
     "sha256": "41e6de7b5294834ad8521cf542cb5101b33fc3963b3bffcbf19ae53c2db72fb0",
     "kind": "heldout-grid",
-    "reason": "ODS-017 cached decimal versus visible percent followed by ODS-145 cell-internal line break.",
     "anchors": [
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "A1",
-        "10%"
+        {
+          "length": 3,
+          "sha256": "3ccce1f4da948035fd36a399576a50a5248ddc02dd008f3c3668df57c0aa75b5"
+        }
       ],
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "A11",
-        "test with new \nLines"
+        {
+          "length": 20,
+          "sha256": "d0ccec3cf476170c34a10cc5faced17fc7677953e71641a3c14906474b28cde8"
+        }
       ]
     ],
     "cached": [
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "A1",
-        "0.1"
+        {
+          "length": 3,
+          "sha256": "14be4b45f18e0d8c67b4f719b5144eee88497e413709d11d85b096d8e2346310"
+        }
       ]
     ]
   },
@@ -186,17 +310,28 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/poi-examples/src/main/java/org/apache/poi/examples/ss/formula/mortgage-calculation.xls",
     "sha256": "271c06d988bfe033afdc69733c5ba09e95658ebff571bfca189b567e678631dc",
     "kind": "heldout-grid",
-    "reason": "Initial principal label and amount.",
     "anchors": [
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "A1",
-        "Principal"
+        {
+          "length": 9,
+          "sha256": "afc19f1734c1d195bd8ba741b795a57120beb0a837ceddc2654ed7c486a6ea72"
+        }
       ],
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "B1",
-        "100000"
+        {
+          "length": 6,
+          "sha256": "3bb78535cc9555ff19fe3556aaa41c78a0a45c64d49ba2bc564507648a8e77a1"
+        }
       ]
     ],
     "first": true
@@ -206,17 +341,28 @@
     "url": "https://raw.githubusercontent.com/PHPOffice/PhpSpreadsheet/136fb89009b6d90dfd43575376b718f0df447ea7/samples/templates/31docproperties.xls",
     "sha256": "77f69dea528cb8c57c671cc3eab19e6303507abc2b92f34fd81cf2d7a15b5020",
     "kind": "heldout-grid",
-    "reason": "Two final greeting cells.",
     "anchors": [
       [
-        "Worksheet",
+        {
+          "length": 9,
+          "sha256": "5f33b0ac178573bb3b7ac9256ef7f6e3878fa85e14d8ed2c28501d541085b5b9"
+        },
         "A1",
-        "Hello"
+        {
+          "length": 5,
+          "sha256": "185f8db32271fe25f561a6fc938b2e264306ec304eda518007d1764826381969"
+        }
       ],
       [
-        "Worksheet",
+        {
+          "length": 9,
+          "sha256": "5f33b0ac178573bb3b7ac9256ef7f6e3878fa85e14d8ed2c28501d541085b5b9"
+        },
         "B1",
-        "World"
+        {
+          "length": 5,
+          "sha256": "78ae647dc5544d227130a0682a51e30bc7777fbb6d8a8f17007463a3ecd1d524"
+        }
       ]
     ],
     "last": true
@@ -226,17 +372,28 @@
     "url": "https://raw.githubusercontent.com/PHPOffice/PhpSpreadsheet/136fb89009b6d90dfd43575376b718f0df447ea7/tests/data/Reader/XLS/RichTextFontSize.xls",
     "sha256": "5def9e214395d55a43ba887a8699c92b3ebfce2ec3a4e27421ed7fe26e2c2afe",
     "kind": "heldout-grid",
-    "reason": "The store label repeats under two separate cabinetry worksheet names.",
     "anchors": [
       [
-        "橱柜柜体",
+        {
+          "length": 4,
+          "sha256": "e763907f6abfbbf1f0adf93aa76bf494696928b14091eabb605e716ff8c32675"
+        },
         "A2",
-        "订货分店"
+        {
+          "length": 4,
+          "sha256": "d279d9732d030c9149c664e0564aa8d80e453a11e2462842abcad314af1c1d25"
+        }
       ],
       [
-        "橱柜门板",
+        {
+          "length": 4,
+          "sha256": "c1a1e3427ffc70c442ca18e05fd1e627dc9910d3f4f3a0f7eb0500f0d06d5912"
+        },
         "A2",
-        "订货分店"
+        {
+          "length": 4,
+          "sha256": "d279d9732d030c9149c664e0564aa8d80e453a11e2462842abcad314af1c1d25"
+        }
       ]
     ]
   },
@@ -245,12 +402,17 @@
     "url": "https://raw.githubusercontent.com/PHPOffice/PhpSpreadsheet/136fb89009b6d90dfd43575376b718f0df447ea7/samples/templates/30template.xls",
     "sha256": "629f1eea7cb0fd0ae858b62fe6c9baa55d6a87f9f05af5e4c0918249dc43a0ab",
     "kind": "heldout-grid",
-    "reason": "Invoice identifier retains its leading number sign.",
     "anchors": [
       [
-        "Invoice",
+        {
+          "length": 7,
+          "sha256": "b832002da297545ff2c6cc36303a5f9b9779a2d7e47ba81c07ef86aca92181c0"
+        },
         "E1",
-        "#12566"
+        {
+          "length": 6,
+          "sha256": "995ca53af769db25e6615a665f097d596fa25ca6b4077f5cca8b83d59714aafd"
+        }
       ]
     ]
   },
@@ -259,32 +421,61 @@
     "url": "https://raw.githubusercontent.com/PHPOffice/PhpSpreadsheet/136fb89009b6d90dfd43575376b718f0df447ea7/tests/data/Reader/XLS/DefinedNameTest.xls",
     "sha256": "486c0cab2191aa277ae2cfafa282e83edf8708ed191218f136036c28557b2a8a",
     "kind": "heldout-grid",
-    "reason": "Read the labelled multiplication expression before the result.",
     "anchors": [
       [
-        "Worksheet",
+        {
+          "length": 9,
+          "sha256": "5f33b0ac178573bb3b7ac9256ef7f6e3878fa85e14d8ed2c28501d541085b5b9"
+        },
         "A1",
-        "7"
+        {
+          "length": 1,
+          "sha256": "7902699be42c8a8e46fbbb4501726517e86b22c56a189f7625a6da49081b2451"
+        }
       ],
       [
-        "Worksheet",
+        {
+          "length": 9,
+          "sha256": "5f33b0ac178573bb3b7ac9256ef7f6e3878fa85e14d8ed2c28501d541085b5b9"
+        },
         "B1",
-        "x"
+        {
+          "length": 1,
+          "sha256": "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
+        }
       ],
       [
-        "Worksheet",
+        {
+          "length": 9,
+          "sha256": "5f33b0ac178573bb3b7ac9256ef7f6e3878fa85e14d8ed2c28501d541085b5b9"
+        },
         "C1",
-        "5"
+        {
+          "length": 1,
+          "sha256": "ef2d127de37b942baad06145e54b0c619a1f22327b2ebbcfbec78f5564afe39d"
+        }
       ],
       [
-        "Worksheet",
+        {
+          "length": 9,
+          "sha256": "5f33b0ac178573bb3b7ac9256ef7f6e3878fa85e14d8ed2c28501d541085b5b9"
+        },
         "A2",
-        "="
+        {
+          "length": 1,
+          "sha256": "380918b946a526640a40df5dced6516794f3d97bbd9e6bb553d037c4439f31c3"
+        }
       ],
       [
-        "Worksheet",
+        {
+          "length": 9,
+          "sha256": "5f33b0ac178573bb3b7ac9256ef7f6e3878fa85e14d8ed2c28501d541085b5b9"
+        },
         "B2",
-        "35"
+        {
+          "length": 2,
+          "sha256": "9f14025af0065b30e47e23ebb3b491d39ae8ed17d33739e5ff3827ffb3634953"
+        }
       ]
     ]
   },
@@ -293,19 +484,36 @@
     "url": "https://raw.githubusercontent.com/ExcelDataReader/ExcelDataReader/3754751f58d0c0a1b74aec26773d7391aeb82c98/src/TestData/CellComments.xls",
     "sha256": "4ae429d03dd66528b50abbf0c792290c07167a8c2c6fbc3783a1cc7760bcab77",
     "kind": "heldout-grid",
-    "reason": "BIFF note at A14 on Notes with a Swedish author, XML metacharacters, Greek lambda and a supplementary-plane emoji. Native BIFF text length excludes the following drawing records.",
     "anchors": [
       [
-        "Notes",
+        {
+          "length": 5,
+          "sha256": "8a7525b1492fb84833f5c4a69b30f4bfbb134f9b666b61a2c1872d63d234c085"
+        },
         "A14",
-        "13"
+        {
+          "length": 2,
+          "sha256": "3fdba35f04dc8c462986c992bcf875546257113072a909c162f7e470e581e278"
+        }
       ]
     ],
     "note": [
-      "Notes",
-      "A14",
-      "Författare",
-      "first & <second>\nλ 😀"
+      {
+        "length": 5,
+        "sha256": "8a7525b1492fb84833f5c4a69b30f4bfbb134f9b666b61a2c1872d63d234c085"
+      },
+      {
+        "length": 3,
+        "sha256": "cc1e22142e7d545252f349a1d1dd84100e4441043f7485de6eeeb2f9eaea9e14"
+      },
+      {
+        "length": 10,
+        "sha256": "2cb8d3ce5a73277533684c11492808f1bd943e8bcdd765e07b981878c63749be"
+      },
+      {
+        "length": 20,
+        "sha256": "a50345d8b0db34ebd27518a08854493dd7bdd8bfc177a4955f11ab528c5e376f"
+      }
     ]
   },
   "XLS-199": {
@@ -313,27 +521,50 @@
     "url": "https://raw.githubusercontent.com/PHPOffice/PhpSpreadsheet/136fb89009b6d90dfd43575376b718f0df447ea7/samples/Reader/sampleData/example2.xls",
     "sha256": "72b56e04904db7af74e83039ac6fb007bd0df0357e82d6983f9554cd22a62622",
     "kind": "heldout-grid",
-    "reason": "Final city and country identify the latitude and longitude degree fields.",
     "anchors": [
       [
-        "example2",
+        {
+          "length": 8,
+          "sha256": "5fb1679e08674059b72e271d8902c11a127bb5301b055dc77fa03932ada56a56"
+        },
         "A223",
-        "San'a"
+        {
+          "length": 5,
+          "sha256": "3fb57d2e77391d1225701638c535d5beec9144743406ff1b682bdf7ddc1ae570"
+        }
       ],
       [
-        "example2",
+        {
+          "length": 8,
+          "sha256": "5fb1679e08674059b72e271d8902c11a127bb5301b055dc77fa03932ada56a56"
+        },
         "B223",
-        "Yemen"
+        {
+          "length": 5,
+          "sha256": "21c1903af25470c6fab3693bc200502cf47be42a969dfbf45c94bd5fa61d6fc4"
+        }
       ],
       [
-        "example2",
+        {
+          "length": 8,
+          "sha256": "5fb1679e08674059b72e271d8902c11a127bb5301b055dc77fa03932ada56a56"
+        },
         "C223",
-        "15.24"
+        {
+          "length": 5,
+          "sha256": "7b7e55b1f715507a46ef30aebf844221130853d29efb7ea02ae1d96c5c3fa671"
+        }
       ],
       [
-        "example2",
+        {
+          "length": 8,
+          "sha256": "5fb1679e08674059b72e271d8902c11a127bb5301b055dc77fa03932ada56a56"
+        },
         "D223",
-        "44.14"
+        {
+          "length": 5,
+          "sha256": "b08848b56ec423d0588528dde4180dcbc3f1b1954c10b91c42ed1c20187ce7a4"
+        }
       ]
     ]
   },
@@ -342,29 +573,58 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/spreadsheet/DrawingAndComments.xls",
     "sha256": "7090a0e8dcde4096621292e2a4c6a068695629491a668441269c252fcd5995d1",
     "kind": "heldout-grid",
-    "reason": "XLS-081 uses columns A and D. XLS-065 uses the comment on B4 following them.",
     "anchors": [
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "A1",
-        "fsdf"
+        {
+          "length": 4,
+          "sha256": "45883ee772df0f9c51ec6233e829239d9f413e1d43c24bc8efb108e1c51c8553"
+        }
       ],
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "D3",
-        "f"
+        {
+          "length": 1,
+          "sha256": "252f10c83610ebca1a059c0bae8255eba2f95be4d1d7bcfa89d7248a82d9f111"
+        }
       ],
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "B4",
-        "fsd"
+        {
+          "length": 3,
+          "sha256": "b2b268b0d6f68555830d98a27abab9eab1cf9e5ee910acab3b44949ab89f0b72"
+        }
       ]
     ],
     "note": [
-      "Sheet1",
-      "B4",
-      "evgeniy",
-      "evgeniy:\ndbgdfbtgbfdgb"
+      {
+        "length": 6,
+        "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+      },
+      {
+        "length": 2,
+        "sha256": "239fd09dd1c48679b74cec2120cd5e448b002c728c05e9b10f2c19f298fbdd57"
+      },
+      {
+        "length": 7,
+        "sha256": "1323016fdbac211c162204eec17bca9a96144b74730951fa58888dd235a8f0e1"
+      },
+      {
+        "length": 22,
+        "sha256": "95e685e8ae71b2c2b7e750ae94bf58f492cd8affd5d38eba4f31f0c9b9f63beb"
+      }
     ]
   },
   "XLSB-193": {
@@ -372,27 +632,50 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/spreadsheet/51519.xlsb",
     "sha256": "53ebff181db309ae9b602780591836515678db7590aeb59942f9c3348fe61192",
     "kind": "heldout-grid",
-    "reason": "First row field names including the record specification.",
     "anchors": [
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "A1",
-        "RecordSpec"
+        {
+          "length": 10,
+          "sha256": "44113730ef5b53eb5527192826836a66eb36907b1290bb26ec9ab575d5b0e2f0"
+        }
       ],
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "B1",
-        "Name"
+        {
+          "length": 4,
+          "sha256": "dcd1d5223f73b3a965c07e3ff5dbee3eedcfedb806686a05b9b3868a2c3d6d50"
+        }
       ],
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "C1",
-        "CompanyName"
+        {
+          "length": 11,
+          "sha256": "8ee4eb95386e17ab891c411e4b067358f4c187091116d28a84725da18a25091d"
+        }
       ],
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "D1",
-        "Comment"
+        {
+          "length": 7,
+          "sha256": "44f5e3fbec57be75ebfb2e42caf7f5ee1542f84748a0380b6f20238c4a257e1b"
+        }
       ]
     ],
     "first": true
@@ -402,17 +685,28 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/spreadsheet/sample.xlsb",
     "sha256": "8cf995ace93f9d0e3bf34b6bdb1355ff46db2d418f6f3fb7943fdc4ca1db4d1b",
     "kind": "heldout-grid",
-    "reason": "Final two rich-text cells have identical words in separate columns.",
     "anchors": [
       [
-        "rich test",
+        {
+          "length": 9,
+          "sha256": "d93b158fa30499a9151efe1af6cc986f212d9b3cab798fc09b26cfc0442b6a5e"
+        },
         "B6",
-        "hello, xssf"
+        {
+          "length": 11,
+          "sha256": "8fbbcbc09f8946b1d7b649191210a5aa51ad459e8312b30d6de6d1aa4c6aacb6"
+        }
       ],
       [
-        "rich test",
+        {
+          "length": 9,
+          "sha256": "d93b158fa30499a9151efe1af6cc986f212d9b3cab798fc09b26cfc0442b6a5e"
+        },
         "D6",
-        "hello, xssf"
+        {
+          "length": 11,
+          "sha256": "8fbbcbc09f8946b1d7b649191210a5aa51ad459e8312b30d6de6d1aa4c6aacb6"
+        }
       ]
     ],
     "last": true
@@ -422,34 +716,63 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/spreadsheet/bug66682.xlsb",
     "sha256": "490f0430a6bd44bdf697c7a41a898bce632ce2b775797c3b8c1517764c0900b3",
     "kind": "heldout-grid",
-    "reason": "Literal and formula columns own separate occurrences of abcd in row 6.",
     "anchors": [
       [
-        "test2",
+        {
+          "length": 5,
+          "sha256": "60303ae22b998861bce3b28f33eec1be758a213c86c93c076dbe9f558c11c752"
+        },
         "B1",
-        "Literal"
+        {
+          "length": 7,
+          "sha256": "a6230c2a81abcafc765628fdc8bc0b77035b0eabb97ea08565a416a8b7a07f94"
+        }
       ],
       [
-        "test2",
+        {
+          "length": 5,
+          "sha256": "60303ae22b998861bce3b28f33eec1be758a213c86c93c076dbe9f558c11c752"
+        },
         "C1",
-        "Fornula"
+        {
+          "length": 7,
+          "sha256": "a7c8c341420812dee2860615f9f5936cee53e8bc055777d1ce0036306d3546cf"
+        }
       ],
       [
-        "test2",
+        {
+          "length": 5,
+          "sha256": "60303ae22b998861bce3b28f33eec1be758a213c86c93c076dbe9f558c11c752"
+        },
         "B6",
-        "abcd"
+        {
+          "length": 4,
+          "sha256": "88d4266fd4e6338d13b845fcf289579d209c897823b9217da3e161936f031589"
+        }
       ],
       [
-        "test2",
+        {
+          "length": 5,
+          "sha256": "60303ae22b998861bce3b28f33eec1be758a213c86c93c076dbe9f558c11c752"
+        },
         "C6",
-        "abcd"
+        {
+          "length": 4,
+          "sha256": "88d4266fd4e6338d13b845fcf289579d209c897823b9217da3e161936f031589"
+        }
       ]
     ],
     "cached": [
       [
-        "test2",
+        {
+          "length": 5,
+          "sha256": "60303ae22b998861bce3b28f33eec1be758a213c86c93c076dbe9f558c11c752"
+        },
         "C6",
-        "abcd"
+        {
+          "length": 4,
+          "sha256": "88d4266fd4e6338d13b845fcf289579d209c897823b9217da3e161936f031589"
+        }
       ]
     ]
   },
@@ -458,12 +781,17 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/spreadsheet/hyperlink.xlsb",
     "sha256": "6675f4bde45d1291e1d56783b7abe2857f56837ca674c7877dfc125fb49a4724",
     "kind": "heldout-grid",
-    "reason": "Dotted URL identifier retained in its cell.",
     "anchors": [
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "A1",
-        "http://tika.apache.org"
+        {
+          "length": 22,
+          "sha256": "4fd4a294ceb53cb2c184e6b0f65b2221754fafc7c12a35837afe1002d2c41de6"
+        }
       ]
     ]
   },
@@ -472,32 +800,61 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/spreadsheet/62815.xlsb",
     "sha256": "2c1da74896f383b8cb33cb128bfeef20783572b81ca48410229bb098ac5c3565",
     "kind": "heldout-grid",
-    "reason": "Unsorted compact and floating values in the printed row order.",
     "anchors": [
       [
-        "RkNumber",
+        {
+          "length": 8,
+          "sha256": "755cec4b9b1ce455de8780c005db7ca4089255347821a0f6718cd4042eb350d7"
+        },
         "A1",
-        "10000000"
+        {
+          "length": 8,
+          "sha256": "fa95b43be4cf8bb030d85e663324ecc5247c2af6272672bfd4bbc1020b40582b"
+        }
       ],
       [
-        "RkNumber",
+        {
+          "length": 8,
+          "sha256": "755cec4b9b1ce455de8780c005db7ca4089255347821a0f6718cd4042eb350d7"
+        },
         "A2",
-        "1200455"
+        {
+          "length": 7,
+          "sha256": "f341cda86ee9d4adec0fb9afc7b3f3515e5eec77312ae271f218dd5d1db03424"
+        }
       ],
       [
-        "RkNumber",
+        {
+          "length": 8,
+          "sha256": "755cec4b9b1ce455de8780c005db7ca4089255347821a0f6718cd4042eb350d7"
+        },
         "A3",
-        "0.01"
+        {
+          "length": 4,
+          "sha256": "312b95ee5a344d2f7a16ad817ff70788980da6e30b9bb04b651d53847abd476f"
+        }
       ],
       [
-        "RkNumber",
+        {
+          "length": 8,
+          "sha256": "755cec4b9b1ce455de8780c005db7ca4089255347821a0f6718cd4042eb350d7"
+        },
         "A4",
-        "12004.55"
+        {
+          "length": 8,
+          "sha256": "bbbc7ef171d0efe32cc19401461219332be550e66b6a16fcddd84dd2aed22adc"
+        }
       ],
       [
-        "RkNumber",
+        {
+          "length": 8,
+          "sha256": "755cec4b9b1ce455de8780c005db7ca4089255347821a0f6718cd4042eb350d7"
+        },
         "A5",
-        "-10000000"
+        {
+          "length": 9,
+          "sha256": "7a1d85c724e9caff12d883526a0576610e163f6082b0e0abb57c3543f2e059b0"
+        }
       ]
     ]
   },
@@ -506,19 +863,36 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/spreadsheet/comments.xlsb",
     "sha256": "d22daaebbc2a18d29cc3d6f1bb257cad1d880a32311a7def0b288f795b6340d6",
     "kind": "heldout-grid",
-    "reason": "Comment beside row1 identifies the blank A1 cell and its original author.",
     "anchors": [
       [
-        "Sheet1",
+        {
+          "length": 6,
+          "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+        },
         "B1",
-        "row1"
+        {
+          "length": 4,
+          "sha256": "33b8a4c2584fc9f1b6dbf8da314e807cbc29efeb5b73376d1d4196f9cb25dffe"
+        }
       ]
     ],
     "note": [
-      "Sheet1",
-      "A1",
-      "Sven Nissel",
-      "comment top row1 (index0)\n"
+      {
+        "length": 6,
+        "sha256": "c24aa5341413f545faf0f2c4a452a3a5b2567132b36ac061902751b75d0b53cd"
+      },
+      {
+        "length": 2,
+        "sha256": "16a36e86f6fed5d465ff332511a0ce1a863b55d364b25a7cdaa25db19abf9648"
+      },
+      {
+        "length": 11,
+        "sha256": "76df0eb9dcead5af10c550fd0a7bf1fa46ed9174449b76a0e51d2232201ccc1f"
+      },
+      {
+        "length": 26,
+        "sha256": "caf9fd075549ee975be3d1bb2d3310733f516d74a44ca45993b3bd5b0951a2db"
+      }
     ]
   },
   "XLSB-199": {
@@ -526,27 +900,50 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/spreadsheet/testVarious.xlsb",
     "sha256": "8c600e97d719b0266dcfb49c1872feb8d10c6ed12bc768ff16ace7dae555ebfc",
     "kind": "heldout-grid",
-    "reason": "Two labelled near-equal floating values retain their complete decimal digits.",
     "anchors": [
       [
-        "mySheet1",
+        {
+          "length": 8,
+          "sha256": "a5f28927a853b22c5261e4c9b4d1b0152c61d9694693988da4d91e8ca86bb536"
+        },
         "A3",
-        "float"
+        {
+          "length": 5,
+          "sha256": "76a7e234dc54e9c605b2cc9fdf71279526150df48c574bdfa69e436e0b3d5c18"
+        }
       ],
       [
-        "mySheet1",
+        {
+          "length": 8,
+          "sha256": "a5f28927a853b22c5261e4c9b4d1b0152c61d9694693988da4d91e8ca86bb536"
+        },
         "B3",
-        "13.1211231321"
+        {
+          "length": 13,
+          "sha256": "5c7480f9c9fa636e8a0d2255d4ad31c7db76a5ec4c376591f2a01ad09c6f733a"
+        }
       ],
       [
-        "mySheet1",
+        {
+          "length": 8,
+          "sha256": "a5f28927a853b22c5261e4c9b4d1b0152c61d9694693988da4d91e8ca86bb536"
+        },
         "A6",
-        "float 2"
+        {
+          "length": 7,
+          "sha256": "aadcde7d7d901e3938bb4279b3ddf5641530df0290a04b516397943a98171feb"
+        }
       ],
       [
-        "mySheet1",
+        {
+          "length": 8,
+          "sha256": "a5f28927a853b22c5261e4c9b4d1b0152c61d9694693988da4d91e8ca86bb536"
+        },
         "B6",
-        "13.12131231"
+        {
+          "length": 11,
+          "sha256": "fbe321907125c516328001a76574ff89bca68fad8e135afe1e0881e1b234f147"
+        }
       ]
     ]
   },
@@ -555,27 +952,50 @@
     "url": "https://raw.githubusercontent.com/ExcelDataReader/ExcelDataReader/3754751f58d0c0a1b74aec26773d7391aeb82c98/src/TestData/ExcelDataset.xlsb",
     "sha256": "1738dc550359d6ffb1be09950da616b786a77bd61c5cc94bccdc79707f9640aa",
     "kind": "heldout-grid",
-    "reason": "XLSB-081 has occupied A2 and D2 on test.csv. XLSB-137 puts test.csv ahead of Sheet2 and Sheet3, contrary to alphabetical order. The two subsequent sheets begin with the same word.",
     "anchors": [
       [
-        "test.csv",
+        {
+          "length": 8,
+          "sha256": "988f2a0fa73c86a1d1370b162654046d59da5524f7afded771fc7212bee67a90"
+        },
         "A2",
-        "2"
+        {
+          "length": 1,
+          "sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+        }
       ],
       [
-        "test.csv",
+        {
+          "length": 8,
+          "sha256": "988f2a0fa73c86a1d1370b162654046d59da5524f7afded771fc7212bee67a90"
+        },
         "D2",
-        "d"
+        {
+          "length": 1,
+          "sha256": "18ac3e7343f016890c510e93f935261169d9e3f565436429830faf0934f4f8e4"
+        }
       ],
       [
-        "Sheet2",
+        {
+          "length": 6,
+          "sha256": "0197642a5179f9d0b934f9c51b111c318c73d8de7532945b3ee8c5fc38dd6cfa"
+        },
         "A1",
-        "somedata"
+        {
+          "length": 8,
+          "sha256": "87d149cb424c0387656f211d2589fb5b1e16229921309e98588419ccca8a7362"
+        }
       ],
       [
-        "Sheet3",
+        {
+          "length": 6,
+          "sha256": "2799d36e414d8c410452ca9534fc479dfc08bae699c4ab67f7bbfbea8f200add"
+        },
         "A1",
-        "somedata"
+        {
+          "length": 8,
+          "sha256": "87d149cb424c0387656f211d2589fb5b1e16229921309e98588419ccca8a7362"
+        }
       ]
     ]
   },
@@ -584,17 +1004,28 @@
     "url": "https://raw.githubusercontent.com/ClosedXML/ClosedXML/057f5976c788d97e8eac86d1a528bd5411d9386e/ClosedXML.Tests/Resource/Examples/Misc/BasicTable.xlsx",
     "sha256": "f0ba6e5ed6d1b3fba339421b456108776eadf1e37d33f96c72e7ced3a058c8e4",
     "kind": "heldout-grid",
-    "reason": "Contacts heading and first subordinate field.",
     "anchors": [
       [
-        "Contacts",
+        {
+          "length": 8,
+          "sha256": "b450645debe2cf0a590edd7f78d36eccd465027d389652dc30d6350542587c04"
+        },
         "B2",
-        "Contacts"
+        {
+          "length": 8,
+          "sha256": "b450645debe2cf0a590edd7f78d36eccd465027d389652dc30d6350542587c04"
+        }
       ],
       [
-        "Contacts",
+        {
+          "length": 8,
+          "sha256": "b450645debe2cf0a590edd7f78d36eccd465027d389652dc30d6350542587c04"
+        },
         "B3",
-        "FName"
+        {
+          "length": 5,
+          "sha256": "3d3aeee1cd9f08a659ad8ec2955eea6471f16ea5afe747bdd5c10f5e36990b25"
+        }
       ]
     ],
     "first": true
@@ -604,17 +1035,28 @@
     "url": "https://raw.githubusercontent.com/ClosedXML/ClosedXML/057f5976c788d97e8eac86d1a528bd5411d9386e/ClosedXML.Tests/Resource/Examples/Misc/Hyperlinks.xlsx",
     "sha256": "9d924da3a72a03603973702ff23fc386b0058a4a327769dc342fbfa3fa154d7f",
     "kind": "heldout-grid",
-    "reason": "Last two hyperlink labels in the workbook.",
     "anchors": [
       [
-        "Hyperlinks",
+        {
+          "length": 10,
+          "sha256": "730cff27e545cf8de97fa3ee4090ce3a7ffafa648cc2ca09c6e4b3e5c64f111a"
+        },
         "A10",
-        "This is no longer a link"
+        {
+          "length": 24,
+          "sha256": "104ca796943309b1d778aec61cb6feb8d4d71ab37a7fb06e0409b5211e5dcae7"
+        }
       ],
       [
-        "Hyperlinks",
+        {
+          "length": 10,
+          "sha256": "730cff27e545cf8de97fa3ee4090ce3a7ffafa648cc2ca09c6e4b3e5c64f111a"
+        },
         "A11",
-        "Odd looking link"
+        {
+          "length": 16,
+          "sha256": "32a51004b1e0ada1092e1718112e8078c4b4ff0069e7174f20e673c7c8c95920"
+        }
       ]
     ],
     "last": true
@@ -624,17 +1066,28 @@
     "url": "https://raw.githubusercontent.com/ClosedXML/ClosedXML/057f5976c788d97e8eac86d1a528bd5411d9386e/ClosedXML.Tests/Resource/Examples/Misc/CopyingWorksheets.xlsx",
     "sha256": "b6db1aaf280f1bc11809a4b9aaf1dc7b2d1c0fd8b2f40d1d1d14982c5610cfa9",
     "kind": "heldout-grid",
-    "reason": "Repeated FName column label on original and copied sheets.",
     "anchors": [
       [
-        "Contacts Table",
+        {
+          "length": 14,
+          "sha256": "b9c5396b8087b18e4eb07032d721e7bba6c4e772870fc7fb17a44e047125d429"
+        },
         "B2",
-        "FName"
+        {
+          "length": 5,
+          "sha256": "3d3aeee1cd9f08a659ad8ec2955eea6471f16ea5afe747bdd5c10f5e36990b25"
+        }
       ],
       [
-        "Copy",
+        {
+          "length": 4,
+          "sha256": "e21f935f11d7e966dbbae78da9daa378fe8142a14e7c0cd7434183005faa6c5c"
+        },
         "B2",
-        "FName"
+        {
+          "length": 5,
+          "sha256": "3d3aeee1cd9f08a659ad8ec2955eea6471f16ea5afe747bdd5c10f5e36990b25"
+        }
       ]
     ]
   },
@@ -643,12 +1096,17 @@
     "url": "https://raw.githubusercontent.com/ClosedXML/ClosedXML/057f5976c788d97e8eac86d1a528bd5411d9386e/ClosedXML.Tests/Resource/Examples/Misc/InsertingData.xlsx",
     "sha256": "fa832805c70fe16cecf086717e23ca19afa135bc541fbec90bd443a583c401fb",
     "kind": "heldout-grid",
-    "reason": "Three-character identifier with leading zeros.",
     "anchors": [
       [
-        "Inserting Data",
+        {
+          "length": 14,
+          "sha256": "77cc23951a93139921aaf041feaabe66bbb43bc43a845d82b4c24edd9582fbc1"
+        },
         "A3",
-        "001"
+        {
+          "length": 3,
+          "sha256": "7a3e6b16cb75f48fb897eff3ae732f3154f6d203b53f33660f01b4c3b6bc2df9"
+        }
       ]
     ]
   },
@@ -657,32 +1115,61 @@
     "url": "https://raw.githubusercontent.com/ClosedXML/ClosedXML/057f5976c788d97e8eac86d1a528bd5411d9386e/ClosedXML.Tests/Resource/Examples/Misc/Collections.xlsx",
     "sha256": "966c8a329bd18cb7e39ca8f18d473f4f54dca83bb1a0cc5c0d7ab13f08f81866",
     "kind": "heldout-grid",
-    "reason": "Adjacent data regions must interleave in worksheet row order.",
     "anchors": [
       [
-        "Collections",
+        {
+          "length": 11,
+          "sha256": "9f9feade761d22f340a4de9c586f222aa74658351faadc8365335bc3c548ba71"
+        },
         "A1",
-        "Strings"
+        {
+          "length": 7,
+          "sha256": "31058086b35a14d971dc55cd96f5d82c57d22aa8ab462172d66677ede215a25d"
+        }
       ],
       [
-        "Collections",
+        {
+          "length": 11,
+          "sha256": "9f9feade761d22f340a4de9c586f222aa74658351faadc8365335bc3c548ba71"
+        },
         "C1",
-        "Arrays"
+        {
+          "length": 6,
+          "sha256": "b6392a1a9830cb9259c387c3d292c893253c52a3eeefeae12a285da6ec42929f"
+        }
       ],
       [
-        "Collections",
+        {
+          "length": 11,
+          "sha256": "9f9feade761d22f340a4de9c586f222aa74658351faadc8365335bc3c548ba71"
+        },
         "A2",
-        "House"
+        {
+          "length": 5,
+          "sha256": "2526c620c18174be05e572dd652ae608cd492325cce3db8976fdc03f5fbd539b"
+        }
       ],
       [
-        "Collections",
+        {
+          "length": 11,
+          "sha256": "9f9feade761d22f340a4de9c586f222aa74658351faadc8365335bc3c548ba71"
+        },
         "C2",
-        "1"
+        {
+          "length": 1,
+          "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+        }
       ],
       [
-        "Collections",
+        {
+          "length": 11,
+          "sha256": "9f9feade761d22f340a4de9c586f222aa74658351faadc8365335bc3c548ba71"
+        },
         "D2",
-        "2"
+        {
+          "length": 1,
+          "sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+        }
       ]
     ]
   },
@@ -691,19 +1178,36 @@
     "url": "https://raw.githubusercontent.com/ClosedXML/ClosedXML/057f5976c788d97e8eac86d1a528bd5411d9386e/ClosedXML.Tests/Resource/Examples/Comments/AddingComments.xlsx",
     "sha256": "1bfbb2c914344005ba062b1078febd64fbfd1e2a16bb101979265a6ebee27fbc",
     "kind": "heldout-grid",
-    "reason": "Hidden cell comment with its author and original address.",
     "anchors": [
       [
-        "Comments",
+        {
+          "length": 8,
+          "sha256": "355f79f29d7d3c2df917ad07f7441e3ce4b0ac48892b778076dbdca401851712"
+        },
         "A1",
-        "Hidden"
+        {
+          "length": 6,
+          "sha256": "7e6fefff0f0aeb6ca93086d3855d0406bdd0ee53b56771f8c794cf07af6598b7"
+        }
       ]
     ],
     "note": [
-      "Comments",
-      "A1",
-      "Manuel",
-      "Hidden"
+      {
+        "length": 8,
+        "sha256": "355f79f29d7d3c2df917ad07f7441e3ce4b0ac48892b778076dbdca401851712"
+      },
+      {
+        "length": 2,
+        "sha256": "16a36e86f6fed5d465ff332511a0ce1a863b55d364b25a7cdaa25db19abf9648"
+      },
+      {
+        "length": 6,
+        "sha256": "33ed3c57cf4053b57161686804f97e6fc15efc2b864d6d8970529e2db42342de"
+      },
+      {
+        "length": 6,
+        "sha256": "7e6fefff0f0aeb6ca93086d3855d0406bdd0ee53b56771f8c794cf07af6598b7"
+      }
     ]
   },
   "XLSX-199": {
@@ -711,27 +1215,50 @@
     "url": "https://raw.githubusercontent.com/ClosedXML/ClosedXML/057f5976c788d97e8eac86d1a528bd5411d9386e/ClosedXML.Tests/Resource/Examples/Misc/DataTypes.xlsx",
     "sha256": "dacb6ead979b8349b1759695f07d6ce1757739ef585d8d3432354808d1e8c42c",
     "kind": "heldout-grid",
-    "reason": "Date and date-time row labels and their closely spaced source serials.",
     "anchors": [
       [
-        "Data Types",
+        {
+          "length": 10,
+          "sha256": "3111c97240bfb242e90f47f63378d515b83e7f5a269e9cfd7cf10c05188eb40e"
+        },
         "B3",
-        "Plain Date:"
+        {
+          "length": 11,
+          "sha256": "506f4d609f3352eae85a32eb7ebab13618a27a172e4c0de30b91a60793a58c2a"
+        }
       ],
       [
-        "Data Types",
+        {
+          "length": 10,
+          "sha256": "3111c97240bfb242e90f47f63378d515b83e7f5a269e9cfd7cf10c05188eb40e"
+        },
         "C3",
-        "2010-09-02T00:00:00"
+        {
+          "length": 19,
+          "sha256": "5b6e411e400b4a9f8edf3a4717ccc0784f5129c8981ace0f63af58fd823b9978"
+        }
       ],
       [
-        "Data Types",
+        {
+          "length": 10,
+          "sha256": "3111c97240bfb242e90f47f63378d515b83e7f5a269e9cfd7cf10c05188eb40e"
+        },
         "B4",
-        "Plain DateTime:"
+        {
+          "length": 15,
+          "sha256": "2d214f2e04c166885fc532e728995de08266f3f04370aaea2396049551f0c1c0"
+        }
       ],
       [
-        "Data Types",
+        {
+          "length": 10,
+          "sha256": "3111c97240bfb242e90f47f63378d515b83e7f5a269e9cfd7cf10c05188eb40e"
+        },
         "C4",
-        "2010-09-02T13:45:22"
+        {
+          "length": 19,
+          "sha256": "8a52b8db852dee7f3705b802919cc7ce1b8c7208f498430087ca7c8a6d7ebffc"
+        }
       ]
     ]
   },
@@ -740,27 +1267,50 @@
     "url": "https://raw.githubusercontent.com/ClosedXML/ClosedXML/057f5976c788d97e8eac86d1a528bd5411d9386e/ClosedXML.Tests/Resource/Examples/Misc/AddingDataSet.xlsx",
     "sha256": "2689b1c2ae2b58cf20de32bfc7aa0fd7058f0ab15c2b14f01bb690720bac5166",
     "kind": "heldout-grid",
-    "reason": "XLSX-081 columns A and D, followed by XLSX-137 nonalphabetical tab order.",
     "anchors": [
       [
-        "Patients",
+        {
+          "length": 8,
+          "sha256": "bdfd3f2381fce726a1745cab951a1fb49baf01b3e9ea901d4c058a5891d517e6"
+        },
         "A1",
-        "Dosage"
+        {
+          "length": 6,
+          "sha256": "cc45de8301c2bac032025289aa52fd942503a3241d2048cf44f65293a0341cc7"
+        }
       ],
       [
-        "Patients",
+        {
+          "length": 8,
+          "sha256": "bdfd3f2381fce726a1745cab951a1fb49baf01b3e9ea901d4c058a5891d517e6"
+        },
         "D1",
-        "Date"
+        {
+          "length": 4,
+          "sha256": "99c40ab405926cb5ad1def9cff4d7ce624f8f8abfff4e85f655347fcb949d08e"
+        }
       ],
       [
-        "Employees",
+        {
+          "length": 9,
+          "sha256": "c98270317b51cbb34dd7db32e32d98e25c243111762b17902aa37b7ecea659fe"
+        },
         "A1",
-        "Dosage"
+        {
+          "length": 6,
+          "sha256": "cc45de8301c2bac032025289aa52fd942503a3241d2048cf44f65293a0341cc7"
+        }
       ],
       [
-        "Information",
+        {
+          "length": 11,
+          "sha256": "1cb0ba125f84c982b00ba3639cdfb2cee6b70f94b5e0115c045fef607af4f216"
+        },
         "A1",
-        "Dosage"
+        {
+          "length": 6,
+          "sha256": "cc45de8301c2bac032025289aa52fd942503a3241d2048cf44f65293a0341cc7"
+        }
       ]
     ]
   }

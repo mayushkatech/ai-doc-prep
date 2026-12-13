@@ -2,6 +2,8 @@
 **
 !Dockerfile
 !container/requirements.lock
+!container/lean.py
+!container/lean.json
 !LICENSE
 !THIRD_PARTY_NOTICES.md
 !app.py

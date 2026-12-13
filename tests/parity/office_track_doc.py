@@ -5,8 +5,8 @@ import subprocess
 from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.request import urlopen
 
+from fetch_holdouts import WORD_SEED, read_input
 from fixtures import Case, PairedCase
 from literals import FIELDS
 from pilot import ROOT
@@ -14,18 +14,12 @@ from pilot import ROOT
 BASE=ROOT/".runtime/parity/office-exports"
 JAR=ROOT/".runtime/tika-app-3.4.0.jar"
 WRITER=Path(__file__).with_name("OfficeBinaryWriter.java")
-URL="https://raw.githubusercontent.com/apache/poi/REL_5_4_1/test-data/document/empty.doc"
-DIGEST="5f421a3970c70f12296073478380c0849a54c03fb2f4842392c7d3c5039bf1eb"
 
 
 def authored(lines,rows=()):
     BASE.mkdir(exist_ok=True,parents=True)
     blank=BASE/"empty.doc"
-    if not blank.exists():
-        contents=urlopen(URL,timeout=30).read()
-        if hashlib.sha256(contents).hexdigest()!=DIGEST:raise ValueError("Wrong Word seed")
-        blank.write_bytes(contents)
-    if hashlib.sha256(blank.read_bytes()).hexdigest()!=DIGEST:raise ValueError("Wrong Word seed")
+    read_input("word-seed", WORD_SEED)
     classes=BASE/("writer-"+hashlib.sha256(WRITER.read_bytes()).hexdigest()[:16])
     classes.mkdir(exist_ok=True)
     if not (classes/"OfficeBinaryWriter.class").exists():

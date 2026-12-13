@@ -4,13 +4,15 @@
     "sha256": "32728a6672055f471d46b90e200f0610f1e3ae60c95442309fb7920a082b13d8",
     "name": "language-codes.zip",
     "kind": "heldout-anchors",
-    "reason": "The first non-directory member holds the complete repository line-ending rule. The attribution title follows under its own member.",
     "anchors": [
       {
         "path": [
           "language-codes-4222c4e90283cc707fadc256338fc16b1bb6ec23/.gitattributes"
         ],
-        "text": "* text=auto eol=lf",
+        "text": {
+          "length": 18,
+          "sha256": "f70d755466b101646b043fe3c62c4f8a39eae827c1a2a303a2d39ccd93f534f8"
+        },
         "role": "paragraph",
         "occurrences": 1,
         "position": 0
@@ -19,7 +21,10 @@
         "path": [
           "language-codes-4222c4e90283cc707fadc256338fc16b1bb6ec23/ATTRIBUTION.txt"
         ],
-        "text": "Attribution for language-codes",
+        "text": {
+          "length": 30,
+          "sha256": "5e0fcfeac1640f9bf01f70f7f029a7ad7eae73ce02ceb32a07e622e88d971ea5"
+        },
         "role": "paragraph",
         "occurrences": 1
       }
@@ -30,13 +35,15 @@
     "sha256": "b58ac478fa00a539fb4528d4a168de5bfd2aaa434d6df121c1a3e2b3d2d6146f",
     "name": "gdp.zip",
     "kind": "heldout-anchors",
-    "reason": "The script entry point and the pinned requests version are the final two passages in the central directory. Both must occur once and keep their final character.",
     "anchors": [
       {
         "path": [
           "gdp-6bf66ac75462918c55c895cc1968b17d8b541e1d/scripts/process.py"
         ],
-        "text": "if __name__ == '__main__':\n    process()",
+        "text": {
+          "length": 40,
+          "sha256": "38b7a65b656dd211ee06a04c32ed9239551ab31c05b4f6661a88feae715aeef2"
+        },
         "role": "paragraph",
         "occurrences": 1,
         "position": -2
@@ -45,7 +52,10 @@
         "path": [
           "gdp-6bf66ac75462918c55c895cc1968b17d8b541e1d/scripts/requirements.txt"
         ],
-        "text": "requests==2.32.3",
+        "text": {
+          "length": 16,
+          "sha256": "4267397420075e6c30506d0f374a699a634dbdc2856d7718f0dd156d3c869e46"
+        },
         "role": "paragraph",
         "occurrences": 1,
         "position": -1
@@ -57,13 +67,15 @@
     "sha256": "64791b99839d5cf80d7e603969c1dad01ad385bc3d2e75acdffc4f092b04f784",
     "name": "gdp-uk.zip",
     "kind": "heldout-anchors",
-    "reason": "GDP occurs in the UK description and as a CSV column. Distinguish the current table from the same-basename archive and retain the 1948 observation in both.",
     "anchors": [
       {
         "path": [
           "gdp-uk-86947a2c933fa3575e565f20603431ca648bfbeb/README.md"
         ],
-        "text": "UK Real GDP since 1948 from the Office of National Statistics.",
+        "text": {
+          "length": 62,
+          "sha256": "f284dd93488f6d1424804725ffb7d7b49500525b2c24923777eb291fd39dca91"
+        },
         "role": "paragraph",
         "occurrences": 1
       },
@@ -71,7 +83,10 @@
         "path": [
           "gdp-uk-86947a2c933fa3575e565f20603431ca648bfbeb/archive/data.csv"
         ],
-        "text": "422621",
+        "text": {
+          "length": 6,
+          "sha256": "2fde446caedc5464a374741e9421b7fb8f54d445cab621d71e449198f345185d"
+        },
         "role": "table",
         "occurrences": 1,
         "contains": true,
@@ -79,12 +94,18 @@
           [
             8,
             0,
-            "1948"
+            {
+              "length": 4,
+              "sha256": "03b0bd366e8184f8d871c3a7c7cc26c73c25b54ff54c64b28b10b898242cdc8a"
+            }
           ],
           [
             8,
             1,
-            "422621"
+            {
+              "length": 6,
+              "sha256": "2fde446caedc5464a374741e9421b7fb8f54d445cab621d71e449198f345185d"
+            }
           ]
         ]
       },
@@ -92,7 +113,10 @@
         "path": [
           "gdp-uk-86947a2c933fa3575e565f20603431ca648bfbeb/data/data.csv"
         ],
-        "text": "GDP",
+        "text": {
+          "length": 3,
+          "sha256": "8f8595d6db8254e4354de49b05ba429809148ac4e3338cb2c7663a27bcdc4983"
+        },
         "role": "table",
         "occurrences": 1,
         "contains": true,
@@ -100,17 +124,26 @@
           [
             0,
             1,
-            "GDP"
+            {
+              "length": 3,
+              "sha256": "8f8595d6db8254e4354de49b05ba429809148ac4e3338cb2c7663a27bcdc4983"
+            }
           ],
           [
             1,
             0,
-            "1948-12-31"
+            {
+              "length": 10,
+              "sha256": "c4b6c78c981cb158a03deaa0a245339347aa2761100b39d23d902ca2ecdb71c6"
+            }
           ],
           [
             1,
             1,
-            "468350"
+            {
+              "length": 6,
+              "sha256": "d03a11a278e58be2b11880f84e49c0aedeaa34ec53d979ad06b6d7bd3a07df9a"
+            }
           ]
         ]
       }
@@ -121,13 +154,15 @@
     "sha256": "7b993e2d370a885856dc71df8afeb5f364c60d79e7a36678e766bb5bf77880e0",
     "name": "currency-codes.zip",
     "kind": "heldout-anchors",
-    "reason": "The Albanian lek numeric identifier has two leading zeros. Capture its alphabetic identifier, numeric code and column label under the CSV member.",
     "anchors": [
       {
         "path": [
           "currency-codes-31cfa1380316ecc8a213fd6e17ec46cea49a3991/data/codes-all.csv"
         ],
-        "text": "ALBANIA",
+        "text": {
+          "length": 7,
+          "sha256": "aa3763944353c8f0c6d6a3a0790796ed615194a6add5ec877852dffdb34fe810"
+        },
         "role": "table",
         "occurrences": 1,
         "contains": true,
@@ -135,22 +170,34 @@
           [
             0,
             3,
-            "NumericCode"
+            {
+              "length": 11,
+              "sha256": "274d422e43434c78baed36179909cb1b8d0ef4e5f87b8b3607ba665b7a8602f4"
+            }
           ],
           [
             3,
             0,
-            "ALBANIA"
+            {
+              "length": 7,
+              "sha256": "aa3763944353c8f0c6d6a3a0790796ed615194a6add5ec877852dffdb34fe810"
+            }
           ],
           [
             3,
             2,
-            "ALL"
+            {
+              "length": 3,
+              "sha256": "b5c7aed7cd2a308523e7d2847b7815909e864b2fd9c4ea88b00d35adb2ecdfd7"
+            }
           ],
           [
             3,
             3,
-            "008"
+            {
+              "length": 3,
+              "sha256": "cc1af790b8e0c7460a7d41f6b57105ac04b4cac6a1edf9653bf85b006b77ee80"
+            }
           ]
         ]
       }
@@ -161,13 +208,15 @@
     "url": "https://developers.google.com/static/transit/gtfs/examples/sample-feed.zip",
     "sha256": "46404f91b8f852bf1037f7901abc215d91d1bbe2a4362c5b02a3f9ced53c8d65",
     "kind": "heldout-anchors",
-    "reason": "The GTFS files cross-reference one another. Follow the physical archive order from calendar exception to fare rule, frequency, stop time, and trip, retaining their native keys and cell positions.",
     "anchors": [
       {
         "path": [
           "calendar_dates.txt"
         ],
-        "text": "20070604",
+        "text": {
+          "length": 8,
+          "sha256": "fa5241302124b474122f1413c08d087a1b8d02f0e8e01c079a6f99691f371ebe"
+        },
         "role": "table",
         "occurrences": 1,
         "contains": true,
@@ -175,17 +224,26 @@
           [
             1,
             0,
-            "FULLW"
+            {
+              "length": 5,
+              "sha256": "942f89755831a8860893c257a9c6fc90a1aee3c451cf313122493e803224cf3c"
+            }
           ],
           [
             1,
             1,
-            "20070604"
+            {
+              "length": 8,
+              "sha256": "fa5241302124b474122f1413c08d087a1b8d02f0e8e01c079a6f99691f371ebe"
+            }
           ],
           [
             1,
             2,
-            "2"
+            {
+              "length": 1,
+              "sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+            }
           ]
         ]
       },
@@ -193,7 +251,10 @@
         "path": [
           "fare_rules.txt"
         ],
-        "text": "STBA",
+        "text": {
+          "length": 4,
+          "sha256": "ad3840822d8f40c10172d9a4bac5f5ab3b54eecaffd2d0e9975310dea4c9f508"
+        },
         "role": "table",
         "occurrences": 1,
         "contains": true,
@@ -201,12 +262,18 @@
           [
             2,
             0,
-            "p"
+            {
+              "length": 1,
+              "sha256": "148de9c5a7a44d19e56cd9ae1a554bf67847afb0c58f6e12fa29ac7ddfca9940"
+            }
           ],
           [
             2,
             1,
-            "STBA"
+            {
+              "length": 4,
+              "sha256": "ad3840822d8f40c10172d9a4bac5f5ab3b54eecaffd2d0e9975310dea4c9f508"
+            }
           ]
         ]
       },
@@ -214,7 +281,10 @@
         "path": [
           "frequencies.txt"
         ],
-        "text": "STBA",
+        "text": {
+          "length": 4,
+          "sha256": "ad3840822d8f40c10172d9a4bac5f5ab3b54eecaffd2d0e9975310dea4c9f508"
+        },
         "role": "table",
         "occurrences": 1,
         "contains": true,
@@ -222,12 +292,18 @@
           [
             1,
             0,
-            "STBA"
+            {
+              "length": 4,
+              "sha256": "ad3840822d8f40c10172d9a4bac5f5ab3b54eecaffd2d0e9975310dea4c9f508"
+            }
           ],
           [
             1,
             3,
-            "1800"
+            {
+              "length": 4,
+              "sha256": "e49ec846db7527df7ff483009fe61700e6435072c8c5b551ab08f0a13fc45a07"
+            }
           ]
         ]
       },
@@ -235,7 +311,10 @@
         "path": [
           "stop_times.txt"
         ],
-        "text": "STAGECOACH",
+        "text": {
+          "length": 10,
+          "sha256": "5eb7bc2c6e9ed26aa1711285bb254b593a2130cb9e3cbd6381a17be6122d5206"
+        },
         "role": "table",
         "occurrences": 1,
         "contains": true,
@@ -243,17 +322,26 @@
           [
             1,
             0,
-            "STBA"
+            {
+              "length": 4,
+              "sha256": "ad3840822d8f40c10172d9a4bac5f5ab3b54eecaffd2d0e9975310dea4c9f508"
+            }
           ],
           [
             1,
             3,
-            "STAGECOACH"
+            {
+              "length": 10,
+              "sha256": "5eb7bc2c6e9ed26aa1711285bb254b593a2130cb9e3cbd6381a17be6122d5206"
+            }
           ],
           [
             1,
             4,
-            "1"
+            {
+              "length": 1,
+              "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+            }
           ]
         ]
       },
@@ -261,7 +349,10 @@
         "path": [
           "trips.txt"
         ],
-        "text": "Shuttle",
+        "text": {
+          "length": 7,
+          "sha256": "94368f191af62d12d188e627a3432c455f525e236f7ae0b9419a21f41bb270f3"
+        },
         "role": "table",
         "occurrences": 1,
         "contains": true,
@@ -269,22 +360,34 @@
           [
             3,
             0,
-            "STBA"
+            {
+              "length": 4,
+              "sha256": "ad3840822d8f40c10172d9a4bac5f5ab3b54eecaffd2d0e9975310dea4c9f508"
+            }
           ],
           [
             3,
             1,
-            "FULLW"
+            {
+              "length": 5,
+              "sha256": "942f89755831a8860893c257a9c6fc90a1aee3c451cf313122493e803224cf3c"
+            }
           ],
           [
             3,
             2,
-            "STBA"
+            {
+              "length": 4,
+              "sha256": "ad3840822d8f40c10172d9a4bac5f5ab3b54eecaffd2d0e9975310dea4c9f508"
+            }
           ],
           [
             3,
             3,
-            "Shuttle"
+            {
+              "length": 7,
+              "sha256": "94368f191af62d12d188e627a3432c455f525e236f7ae0b9419a21f41bb270f3"
+            }
           ]
         ]
       }
@@ -295,13 +398,15 @@
     "url": "https://archive.ics.uci.edu/static/public/53/iris.zip",
     "sha256": "d11fe30213d36434a0879aab7cb00ce3c812eb7ba2495874438abff7b7b762e9",
     "kind": "heldout-anchors",
-    "reason": "The UCI Iris dataset ends with a numbered annotation about class distribution. Freeze the complete annotation and its documentation member.",
     "anchors": [
       {
         "path": [
           "iris.names"
         ],
-        "text": "9. Class Distribution: 33.3% for each of 3 classes.",
+        "text": {
+          "length": 51,
+          "sha256": "b5d7c9820fb982f067a107c96261cede724de85bad5a1b4d410ef1379f5544de"
+        },
         "role": "paragraph",
         "occurrences": 1,
         "position": -1
@@ -313,13 +418,15 @@
     "sha256": "bf105706a924f7c1329381a2bfda0947fae11eb9a055e9f22a1e1be3084cc18d",
     "name": "s-and-p-500.zip",
     "kind": "heldout-anchors",
-    "reason": "The Real Price column holds two close monthly values. Retain both dates, both real prices, and the corresponding nominal SP500 values in the same rows.",
     "anchors": [
       {
         "path": [
           "s-and-p-500-7c9b5917d33c49f282456357583f9a96749ecf6e/data/data.csv"
         ],
-        "text": "120.91",
+        "text": {
+          "length": 6,
+          "sha256": "49d3e7744a049b5ce0c0f61c68609104509f6b5ecf6e9cd0aae54a9a4ba99f18"
+        },
         "role": "table",
         "occurrences": 1,
         "contains": true,
@@ -327,42 +434,66 @@
           [
             0,
             1,
-            "SP500"
+            {
+              "length": 5,
+              "sha256": "47788516c0aeabf2c239375e31cd5c32877faa21c446a3dbc6b4d4e6b3dfbf88"
+            }
           ],
           [
             0,
             6,
-            "Real Price"
+            {
+              "length": 10,
+              "sha256": "689351bcd8c7250b6df2ca4449d77511d2ea81def3a7698b605de226ca49ac48"
+            }
           ],
           [
             1,
             0,
-            "1871-01-01"
+            {
+              "length": 10,
+              "sha256": "91eb5afefe994f3b79079c8767eb7b60600fb2bbd3ba18caf246432713317671"
+            }
           ],
           [
             1,
             1,
-            "4.44"
+            {
+              "length": 4,
+              "sha256": "b15dcb6ff2cb568cfa2ee32b67a1a0bc349de7452814458c06c634e91512b329"
+            }
           ],
           [
             1,
             6,
-            "120.91"
+            {
+              "length": 6,
+              "sha256": "49d3e7744a049b5ce0c0f61c68609104509f6b5ecf6e9cd0aae54a9a4ba99f18"
+            }
           ],
           [
             2,
             0,
-            "1871-02-01"
+            {
+              "length": 10,
+              "sha256": "62532e0ac49dbc1af4970a37d6c61fcb0763b502617c6ba8f552acf660e57d61"
+            }
           ],
           [
             2,
             1,
-            "4.5"
+            {
+              "length": 3,
+              "sha256": "32209ccbf8a8e509b9027698cc173343a2695e8ecdbe899bf5335a3100c956fc"
+            }
           ],
           [
             2,
             6,
-            "118.91"
+            {
+              "length": 6,
+              "sha256": "159ddd920d5bae5100d24bf543659ae01a850fb2e1fc804fe35485255a601e60"
+            }
           ]
         ]
       }
@@ -373,13 +504,15 @@
     "sha256": "dd379c1f57cee9d66b97e7d28cf2507d20bfbde89247caa3e6db7b93b1eb7e10",
     "name": "population.zip",
     "kind": "heldout-anchors",
-    "reason": "ZIP-033: explicit directory entries precede their files and must emit no records. ZIP-153: a 561541-byte population CSV is immediately followed by a smaller metadata document. Preserve the last Zimbabwe observation and the final status field in sequence, followed by the last requirements file.",
     "anchors": [
       {
         "path": [
           "population-89691a9bf36a2fb049eecedd6414d6324413d4c9/data/population.csv"
         ],
-        "text": "16950795",
+        "text": {
+          "length": 8,
+          "sha256": "20465ad874e2d4a532f36155398db591e39542640c4d79458d865746135144b0"
+        },
         "role": "table",
         "occurrences": 1,
         "contains": true,
@@ -387,22 +520,34 @@
           [
             17460,
             0,
-            "Zimbabwe"
+            {
+              "length": 8,
+              "sha256": "c72199a85b5423d21edc30d37fb7b33687ff08dcc7ba41dd3c67f860e1e48528"
+            }
           ],
           [
             17460,
             1,
-            "ZWE"
+            {
+              "length": 3,
+              "sha256": "1cd753361fcbbf9d869c90cc1a996589d577d7a042f043d52280d074b5c43c50"
+            }
           ],
           [
             17460,
             2,
-            "2025"
+            {
+              "length": 4,
+              "sha256": "b2b2f104d32c638903e151a9b20d6e27b41d8c0c84cf8458738f83ca2f1dd744"
+            }
           ],
           [
             17460,
             3,
-            "16950795"
+            {
+              "length": 8,
+              "sha256": "20465ad874e2d4a532f36155398db591e39542640c4d79458d865746135144b0"
+            }
           ]
         ]
       },
@@ -410,7 +555,10 @@
         "path": [
           "population-89691a9bf36a2fb049eecedd6414d6324413d4c9/datapackage.json"
         ],
-        "text": "status: \"monitored\"",
+        "text": {
+          "length": 19,
+          "sha256": "95f19e910e7e52cc6861f2d732d9f56052234ecedd6eedb0bfc08557f4654ced"
+        },
         "role": "record",
         "occurrences": 1
       },
@@ -418,7 +566,10 @@
         "path": [
           "population-89691a9bf36a2fb049eecedd6414d6324413d4c9/scripts/requirements.txt"
         ],
-        "text": "requests==2.32.3",
+        "text": {
+          "length": 16,
+          "sha256": "4267397420075e6c30506d0f374a699a634dbdc2856d7718f0dd156d3c869e46"
+        },
         "role": "paragraph",
         "occurrences": 1,
         "position": -1

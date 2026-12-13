@@ -4,9 +4,11 @@ AIDocPrep converts PDFs, Office files, emails and scans into ordered JSON, HTML,
 
 ## Quick start
 
-Version 1.0.0 targets **Python 3.14 on Windows and Ubuntu Linux**. Package metadata allows Python 3.12 and newer. See the [compatibility policy and upgrade guide](#compatibility-and-upgrades) for tested platforms and stable interfaces. The [Git checkout](https://github.com/mayushkatech/ai-doc-prep) includes the SDK, workspace, Word sample and tests. The Python wheel and source distribution contain the SDK, command line and setup helpers. The workspace runs from the checkout or a [local container](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.0/container/README.md).
+Version 1.0.0 targets **Python 3.14 on Windows and Ubuntu Linux**. Package metadata allows Python 3.12 and newer. See the [compatibility policy and upgrade guide](#compatibility-and-upgrades) for tested platforms and stable interfaces. The [Git checkout](https://github.com/mayushkatech/ai-doc-prep) includes the SDK, workspace, Word sample and tests. The Python wheel and source distribution contain the SDK, command line and setup helpers. The workspace runs from the checkout or a [local container](https://github.com/mayushkatech/ai-doc-prep/blob/main/container/README.md).
 
-The [v1.0.0 release](https://github.com/mayushkatech/ai-doc-prep/releases/tag/v1.0.0) includes the SDK wheel and source distribution. Choose the GitHub source ZIP or tarball to run the workspace with the Word demo. These downloads exclude the test corpus and contributor tooling. Use a full Git checkout to run tests.
+The [v1.0.0 release](https://github.com/mayushkatech/ai-doc-prep/releases/tag/v1.0.0) includes the SDK wheel and source distribution. Choose the GitHub source ZIP or tarball to run the workspace with the Word demo. These downloads exclude the test corpus and contributor tooling. For the updated test data, use a shallow checkout of the current `main` branch.
+
+On current `main`, `docker build -t aidocprep:lean .` builds the lightweight workspace without external model weights or the Java parser. The [container guide](https://github.com/mayushkatech/ai-doc-prep/blob/main/container/README.md) describes supported formats and the optional full local build. The original v1.0.0 tag retains its earlier build instructions.
 
 Start in the root of the extracted source tree, a checkout of this version, or the directory containing your SDK archive. Create and activate a virtual environment once for the setup you choose.
 
@@ -328,10 +330,12 @@ Report suspected vulnerabilities privately to [sundararaj@mayushkatech.com](mail
 
 ### Public document corpus
 
-The [current corpus](https://github.com/mayushkatech/ai-doc-prep/blob/main/tests/corpus_sources.json) has **49 documents across 32 formats**. The verifier checks the v1 schema, ordered IDs, agreement between the JSON and preview responses, and selected content or structure in each document. A LibreOffice Word fixture checks comment ranges and formatting. Six image encodings use the same published scan. The binary Census workbook was exported from XLSX with Excel.
+The [current corpus](https://github.com/mayushkatech/ai-doc-prep/blob/main/tests/corpus_sources.json) has **49 documents across 32 formats**. The verifier checks the v1 schema, ordered IDs, agreement between the JSON and preview responses, and selected content or structure in each document. A LibreOffice Word fixture checks comment ranges and formatting. Six image encodings use the same published scan. The current checkout uses original DOC, PPT, RTF, XLS and XLSB samples. Benchmark downloads are optional and checksum-verified. See [corpus setup](https://github.com/mayushkatech/ai-doc-prep/blob/main/CONTRIBUTING.md#optional-package-and-corpus-checks).
 
 The **historical 40-document check** went from 26 to 40 passes with original filenames. It covered a four-year budget table in PPT and PPTX, 41 slides in source order and 22 EPUB spine entries with their chapter files. Those results apply only to the earlier set. Report current results out of 49 and keep named and extensionless runs separate.
 
 ## License
 
-The [MIT License](https://github.com/mayushkatech/ai-doc-prep/blob/main/LICENSE) covers AIDocPrep's own code. See [third-party notices](https://github.com/mayushkatech/ai-doc-prep/blob/main/THIRD_PARTY_NOTICES.md) and [Apache Tika fixture attribution](https://github.com/mayushkatech/ai-doc-prep/blob/main/tests/fixtures/tika/SOURCES.md) for separate terms and redistribution holds. Both SDK archives include `LICENSE` and `THIRD_PARTY_NOTICES.md`.
+The [MIT License](https://github.com/mayushkatech/ai-doc-prep/blob/main/LICENSE) covers AIDocPrep's own code. See [third-party notices](https://github.com/mayushkatech/ai-doc-prep/blob/main/THIRD_PARTY_NOTICES.md) and [Apache Tika fixture attribution](https://github.com/mayushkatech/ai-doc-prep/blob/main/tests/fixtures/tika/SOURCES.md) for the terms that apply to each component. Both SDK archives include `LICENSE` and `THIRD_PARTY_NOTICES.md`.
+
+The [software bills of materials](https://github.com/mayushkatech/ai-doc-prep/tree/main/sbom) separate the SDK, lightweight container and optional installations. The full local image, model caches and downloaded samples are outside the distribution. Older commits and the v1.0.0 Git tag retain earlier test documents and audit data. The published v1.0.0 release archives exclude the tests.

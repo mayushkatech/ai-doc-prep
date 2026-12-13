@@ -18,38 +18,38 @@ from wave_605 import native as native_605
 from wave_805 import native as native_805
 
 PUBLIC = {
-    "BMP": ("feyn.bmp", "paragraph", "Caltech"),
-    "CSV": ("iris.csv", "table", "virginica"),
-    "DOC": ("gov-000001.doc", "paragraph", "DA 05-2340"),
-    "DOCX": ("annotation-formatting.docx", "paragraph", "hello"),
-    "EML": ("release.eml", "message_headers", "[PATCH] Python 3.12.0"),
-    "EPUB": ("accessible.epub", "heading", "Colophon"),
-    "GIF": ("feyn.gif", "paragraph", "Caltech"),
-    "HTML": ("rfc8259.html", "code", "JavaScript Object Notation"),
-    "IPYNB": ("upstream.ipynb", "heading", "nbconvert latex test"),
-    "JPEG": ("feyn.jpeg", "paragraph", "Caltech"),
-    "JSON": ("package.json", "record", "vega-lite"),
-    "JSONL": ("people.jsonl", "record", "Michael"),
-    "MD": ("pandas.md", "heading", "pandas: powerful Python data analysis toolkit"),
-    "MSG": ("test-outlook.msg", "field", "Nouvel utilisateur"),
-    "ODP": ("LibreOfficeImpress_odp_1.3.odp", "paragraph", "An example Impress file"),
-    "ODS": ("stock.ods", "form_control", "Add Company"),
-    "ODT": ("odf-spec.odt", "paragraph", "OASIS Standard"),
-    "PDF": ("rfc9457.pdf", "paragraph", "Problem Details for HTTP APIs"),
-    "PNG": ("feyn.png", "paragraph", "Caltech"),
-    "PPT": ("gov-000290.ppt", "paragraph", "Eastern Region Laboratory"),
-    "PPTX": ("bar-chart.pptx", "table", "1st Qtr"),
-    "RTF": ("gov-000117.rtf", "paragraph", "END OF SECTION"),
-    "TIFF": ("feyn.tiff", "paragraph", "Caltech"),
-    "TSV": ("unemployment.tsv", "table", "72153"),
-    "TXT": ("rfc4180.txt", "paragraph", "Shafranovich"),
-    "WEBP": ("feyn.webp", "paragraph", "Caltech"),
-    "WPD": ("wordperfect.wpd", "paragraph", "APPENDIX"),
-    "XLS": ("testEXCEL.xls", "table", "Numbers and their Squares"),
-    "XLSB": ("test-columnar.xlsb", "table", "Square of the Record Number"),
-    "XLSX": ("SimpleWithComments.xlsx", "comment", "third cell"),
-    "XML": ("rfc9651.xml", "field", "Structured Field Values for HTTP"),
-    "ZIP": ("currencies.zip", "heading", "ISO 4217 Currency Codes"),
+    "BMP": "feyn.bmp",
+    "CSV": "iris.csv",
+    "DOC": "payment-terms.doc",
+    "DOCX": "annotation-formatting.docx",
+    "EML": "release.eml",
+    "EPUB": "accessible.epub",
+    "GIF": "feyn.gif",
+    "HTML": "rfc8259.html",
+    "IPYNB": "upstream.ipynb",
+    "JPEG": "feyn.jpeg",
+    "JSON": "package.json",
+    "JSONL": "people.jsonl",
+    "MD": "pandas.md",
+    "MSG": "test-outlook.msg",
+    "ODP": "LibreOfficeImpress_odp_1.3.odp",
+    "ODS": "stock.ods",
+    "ODT": "odf-spec.odt",
+    "PDF": "rfc9457.pdf",
+    "PNG": "feyn.png",
+    "PPT": "dispatch.ppt",
+    "PPTX": "bar-chart.pptx",
+    "RTF": "dispatch.rtf",
+    "TIFF": "feyn.tiff",
+    "TSV": "unemployment.tsv",
+    "TXT": "rfc4180.txt",
+    "WEBP": "feyn.webp",
+    "WPD": "wordperfect.wpd",
+    "XLS": "testEXCEL.xls",
+    "XLSB": "test-columnar.xlsb",
+    "XLSX": "SimpleWithComments.xlsx",
+    "XML": "rfc9651.xml",
+    "ZIP": "currencies.zip"
 }
 BASELINE = ROOT / ".runtime/parity/integrations/wave-805-full/qualified/campaign.json"
 
@@ -78,7 +78,7 @@ def public_native(fmt):
         return (data, "Inventory with a separate rubric", "Independently authored reStructuredText",
                 {"facts": [fact(heading), fact("Receiving copy."), fact("Counterpart retained by the archivist.")]})
     original = "PNG" if fmt == "HEIC" else fmt
-    name, kind, phrase = PUBLIC[original]
+    name = PUBLIC[original]
     meta = corpus_sources()[name]
     path = ROOT / meta["local"] if "local" in meta else ROOT / ".runtime/corpus/files" / name
     data = path.read_bytes()
@@ -93,7 +93,7 @@ def public_native(fmt):
             from_pillow(image.convert("RGB")).save(buffer, quality=94)
             data = buffer.getvalue()
     return data, f"Public document {name}", f"Public corpus source {name}", {
-        "at_least": [{"type": kind, "text": phrase}], "provenance": meta,
+        "at_least": [meta["landmark"]], "provenance": meta,
     }
 
 

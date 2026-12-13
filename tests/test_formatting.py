@@ -136,7 +136,7 @@ class SourceFormatting(unittest.TestCase):
                 if suffix == "doc" and not (JAR.is_file() and shutil.which("java")):
                     self.skipTest("Legacy Word needs the local Tika runtime.")
                 root = Path(__file__).resolve().parents[1]
-                fixture = "tests/fixtures/formatting/terms.doc" if suffix == "doc" else "web/samples/payment-terms.docx"
+                fixture = "tests/fixtures/synthetic/payment-terms.doc" if suffix == "doc" else "web/samples/payment-terms.docx"
                 data = (root / fixture).read_bytes()
                 result = convert("upload", data)
                 self.assertEqual((result["format"], result["status"]), (suffix, "complete"))

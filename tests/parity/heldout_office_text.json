@@ -4,10 +4,12 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/document/ca.kwsymphony.www_education_School_Concert_Seat_Booking_Form_2011-12.doc",
     "sha256": "d8edfda1e7403795ea414d289d852ea324429e249aa65f9ec3b21ffbd1b4a802",
     "kind": "heldout-anchors",
-    "reason": "First substantive body paragraph after the two drawing anchors names the school concert program.",
     "anchors": [
       {
-        "text": "The KW Symphony 2011 -12 School Concert Program",
+        "text": {
+          "length": 47,
+          "sha256": "28d372dda2a71b6245b542d17ccf5fca265b210112f0fc9f158b67329852c573"
+        },
         "owner": {
           "part": "body"
         },
@@ -20,52 +22,72 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/document/Lists.doc",
     "sha256": "82b235ece31662a9b1b414f32a556d203261296e22689470a79007f0b29c37fa",
     "kind": "heldout-anchors",
-    "reason": "The author labelled each entry in the multilevel numbered list with its hierarchy. In particular 2.2.2.1 is a child of 2.2.2 and precedes its next sibling 2.2.3.",
     "anchors": [
       {
-        "text": "Multi-level ordered list:",
+        "text": {
+          "length": 25,
+          "sha256": "253c00e2653001cd67ccd8b4d42ec90b4a1aae185c636a7fb27a214e515ba6a8"
+        },
         "owner": {
           "part": "body"
         },
         "contains": true
       },
       {
-        "text": "OL 2.1",
+        "text": {
+          "length": 6,
+          "sha256": "add5f5570892e7e0c02d74a22dfe701b17f42401f9f859e6e30230b687115bf0"
+        },
         "owner": {
           "part": "body"
         },
         "contains": true
       },
       {
-        "text": "OL 2.2.1",
+        "text": {
+          "length": 8,
+          "sha256": "92f1b756798c1dfaec86d39dce0817113fb86389770994c997bffa450a25ec36"
+        },
         "owner": {
           "part": "body"
         },
         "contains": true
       },
       {
-        "text": "OL 2.2.2",
+        "text": {
+          "length": 8,
+          "sha256": "2300aa8b446a02d65f19cf38fb180160e456ced121482ed450093e2565b5994e"
+        },
         "owner": {
           "part": "body"
         },
         "contains": true
       },
       {
-        "text": "OL 2.2.2.1",
+        "text": {
+          "length": 10,
+          "sha256": "5d471fd68bab8b4e10fe6c1c927dd7229933a8c50f46d8ac82f4527c6c0a64d7"
+        },
         "owner": {
           "part": "body"
         },
         "contains": true
       },
       {
-        "text": "OL 2.2.3",
+        "text": {
+          "length": 8,
+          "sha256": "3c219b1c6545160cf2164314f459d5c4b42e58b73e7f5e4933139ffbb068d665"
+        },
         "owner": {
           "part": "body"
         },
         "contains": true
       },
       {
-        "text": "OL 3",
+        "text": {
+          "length": 4,
+          "sha256": "6ed3516c49e99f8043a4886fcd57a609479858e08727da48b2febc367d3d6eef"
+        },
         "owner": {
           "part": "body"
         },
@@ -78,10 +100,12 @@
     "url": "https://raw.githubusercontent.com/PHPOffice/PHPWord/63339365b9b0c9e3d99b16e8107fc9779c3e0d21/samples/resources/Sample_11_ReadWord2007.docx",
     "sha256": "05019ac5727f0aefa47d2f51dfc3da08b7815534f0e058fb78245105e4b3895d",
     "kind": "heldout-anchors",
-    "reason": "First body passage is a level-one heading split across two formatted runs.",
     "anchors": [
       {
-        "text": "PHP Word",
+        "text": {
+          "length": 8,
+          "sha256": "dbfd3695450ee951ea59394842268c29e4104017a85c6552bd804be4e8d3d06b"
+        },
         "owner": {
           "type": "heading",
           "level": 1,
@@ -96,10 +120,12 @@
     "url": "https://raw.githubusercontent.com/PHPOffice/PHPWord/63339365b9b0c9e3d99b16e8107fc9779c3e0d21/samples/resources/Sample_40_TemplateSetComplexValue.docx",
     "sha256": "250634ca9fc06023c4368d14e3af514e9048a899123fad65ef82872a04944d3a",
     "kind": "heldout-anchors",
-    "reason": "The document ends with a date-field placeholder followed by a link placeholder.",
     "anchors": [
       {
-        "text": "Let’s insert a date field: ${field}",
+        "text": {
+          "length": 35,
+          "sha256": "82207bf05e05b7435b64896a7a162f4c2b76605eedd5a11b8fccf90bc3c5a068"
+        },
         "owner": {
           "part": "body"
         },
@@ -107,7 +133,10 @@
         "position": -2
       },
       {
-        "text": "And here is a link: ${link}",
+        "text": {
+          "length": 27,
+          "sha256": "848c39ffd95e0ac3580655e2311e07deb219f2e582b758eb86d2a51953cd6861"
+        },
         "owner": {
           "part": "body"
         },
@@ -121,17 +150,22 @@
     "url": "https://raw.githubusercontent.com/PHPOffice/PHPWord/63339365b9b0c9e3d99b16e8107fc9779c3e0d21/samples/resources/Sample_44_ExtractVariablesFromReaderWord2007.docx",
     "sha256": "1b4c3c6a914ed9cbd59b97defbd7dd04e3884c237b4c3d0c63b143dbff5b3b2f",
     "kind": "heldout-anchors",
-    "reason": "The second and third body placeholders differ by one space before the closing brace.",
     "anchors": [
       {
-        "text": "${A1}",
+        "text": {
+          "length": 5,
+          "sha256": "05553d41022d60d158d5cc9d8f399c9039ed7db45d92231c35c0baf7560fd1c4"
+        },
         "owner": {
           "part": "body"
         },
         "position": 1
       },
       {
-        "text": "${A1 }",
+        "text": {
+          "length": 6,
+          "sha256": "6c295342669a289c5a7908f022993d4c6bb71b8fd09e252d82b7bd70ea73cb64"
+        },
         "owner": {
           "part": "body"
         },
@@ -144,19 +178,27 @@
     "url": "https://raw.githubusercontent.com/dotnet/Open-XML-SDK/431ab05cf160248cc3885a4a766026d4f8243792/test/DocumentFormat.OpenXml.Tests.Assets/assets/TestDataStorage/O15Conformance/WD/CommentExTest/Comments-Sample-15-12-01/Comment004.docx",
     "sha256": "56b5dbc3c57a8f74dd2812b5374421531a7fd9ddbe4a80da2e75f2cb903f6fc9",
     "kind": "heldout-anchors",
-    "reason": "The body range is assigned to comment 0 by Author in word/comments.xml.",
     "anchors": [
       {
-        "text": "Test text",
+        "text": {
+          "length": 9,
+          "sha256": "ab0e2c4143f4f6815306af9c90bcc21a06ce5a7c8d365af5ec15d5aa515fdbc1"
+        },
         "owner": {
           "part": "body"
         }
       },
       {
-        "text": "Test comment",
+        "text": {
+          "length": 12,
+          "sha256": "7be45a95aef6b75bf37653507355d9b2408f4f7826f972699107a36e018cbdc2"
+        },
         "owner": {
           "comment_id": "0",
-          "author": "Author",
+          "author": {
+            "length": 6,
+            "sha256": "d95082a2ee57f3e40e3050662a346e26a872fd4d0baf57d293ac5a883f0f4ff5"
+          },
           "part": "word/comments.xml"
         },
         "occurrences": 1
@@ -168,22 +210,33 @@
     "url": "https://raw.githubusercontent.com/eea/odfpy/7db707ff9568e88b10b166bf87a184d101004a86/tests/examples/ol.odp",
     "sha256": "388c65120dab41d7ff2af872a2762ce9f8063297da18c0ce654b3d7360a915ca",
     "kind": "heldout-anchors",
-    "reason": "The OL slide ends with the thirteenth and fourteenth numbered list entries.",
     "anchors": [
       {
-        "text": "Draytsn",
+        "text": {
+          "length": 7,
+          "sha256": "47df9e8b8165e146ffec97e7ec5c799792d57013a6ca1a189a6fed6704813ecf"
+        },
         "owner": {
           "slide": 1,
-          "slide_name": "OL"
+          "slide_name": {
+            "length": 2,
+            "sha256": "9ce28c43c1ca7e5a98e8a15952d42076b2f35772b229a4becd8eca6196ddfaae"
+          }
         },
         "position": -2,
         "occurrences": 1
       },
       {
-        "text": "fertsn",
+        "text": {
+          "length": 6,
+          "sha256": "e119142b6b18f2aa66ec6b4c3e7a6743c9aa272fc033b4174b7e740660cd9c8d"
+        },
         "owner": {
           "slide": 1,
-          "slide_name": "OL"
+          "slide_name": {
+            "length": 2,
+            "sha256": "9ce28c43c1ca7e5a98e8a15952d42076b2f35772b229a4becd8eca6196ddfaae"
+          }
         },
         "position": -1,
         "occurrences": 1
@@ -195,10 +248,12 @@
     "url": "https://raw.githubusercontent.com/eea/odfpy/7db707ff9568e88b10b166bf87a184d101004a86/samples/Electra.odt",
     "sha256": "37ef4942e714628836294120aee3d5d19a91b35103d4063b3b1df27c60893e2d",
     "kind": "heldout-anchors",
-    "reason": "The Project Gutenberg afterword ends with these two ordinary body paragraphs.",
     "anchors": [
       {
-        "text": "Archive Foundation, how to help produce our new eBooks, and how to",
+        "text": {
+          "length": 66,
+          "sha256": "dd760022d65ead2fedd1536d77d1204a623c17bd37d4df1e63e906a058e28a63"
+        },
         "owner": {
           "type": "paragraph"
         },
@@ -206,7 +261,10 @@
         "position": -2
       },
       {
-        "text": "subscribe to our email newsletter to hear about new eBooks.",
+        "text": {
+          "length": 59,
+          "sha256": "bec0a5512ffb94a4f8e9a966963f192c38a7f8325e882f3a43da380182083659"
+        },
         "owner": {
           "type": "paragraph"
         },
@@ -220,10 +278,12 @@
     "url": "https://raw.githubusercontent.com/eea/odfpy/7db707ff9568e88b10b166bf87a184d101004a86/api-for-odfpy.odt",
     "sha256": "a1fa31f5317f40f0de5d5837528fb34967b4043b236a63c27b6d65755a006e97",
     "kind": "heldout-anchors",
-    "reason": "The cover identifies the documented library by its exact three-part version.",
     "anchors": [
       {
-        "text": "ODFPY 0.9.1",
+        "text": {
+          "length": 11,
+          "sha256": "5ecbd9792e2b5bf2ab4812c9c78df0a3203f9c1baa1a09a0e907122ed5da1009"
+        },
         "position": 2
       }
     ]
@@ -233,10 +293,12 @@
     "url": "https://raw.githubusercontent.com/eea/odfpy/7db707ff9568e88b10b166bf87a184d101004a86/tests/examples/headerfooter.odt",
     "sha256": "fda7c0be9f1135e7a30b05db6d9ddf96020ba00d87478ca4c74084c8742c5a21",
     "kind": "heldout-anchors",
-    "reason": "The master page footer contains a tab before the page count and another before Bottom, as recorded by two text:tab elements in styles.xml.",
     "anchors": [
       {
-        "text": "Footer\t1\tBottom",
+        "text": {
+          "length": 15,
+          "sha256": "262bc33f847a6ee7a773470d1034c484ff5a96c8eb8a997c48a74f8ed710ccc4"
+        },
         "owner": {
           "part": "footer"
         },
@@ -249,10 +311,12 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/slideshow/WithMaster.ppt",
     "sha256": "307cb62b279b1b1014058f26866d905e1f80ac649ecedeb63604371d807233dd",
     "kind": "heldout-anchors",
-    "reason": "The opening title placeholder is followed by a distinct subtitle in slide one.",
     "anchors": [
       {
-        "text": "First page title",
+        "text": {
+          "length": 16,
+          "sha256": "fa6f07e72955e1863eedc0237b3d5cff53f4064bd798a8657788b47d75df921e"
+        },
         "owner": {
           "slide": 1,
           "type": "heading"
@@ -260,7 +324,10 @@
         "position": 0
       },
       {
-        "text": "First page subtitle",
+        "text": {
+          "length": 19,
+          "sha256": "51c724c6056cc71458783b68e3ef88d689fad16743f1b47e24d1ad10225d2af6"
+        },
         "owner": {
           "slide": 1
         },
@@ -273,10 +340,12 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/slideshow/WithLinks.ppt",
     "sha256": "9fce2aa1eafeab3af09c1b715b9b5bb102b1725737391b8be35a8a0ced7cccba",
     "kind": "heldout-anchors",
-    "reason": "The first slide hyperlink text includes the scheme, path and trailing slash.",
     "anchors": [
       {
-        "text": "http://jakarta.apache.org/poi/",
+        "text": {
+          "length": 30,
+          "sha256": "e101cd8a1fb6e1a5cf385bdf40d978982cd521cee226fe04f0a9a7869d812766"
+        },
         "owner": {
           "slide": 1
         },
@@ -290,10 +359,12 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/hpsf/Test_Humor-Generation.ppt",
     "sha256": "b79cbd3aac94e4c62507a89d84d6399554612f57dacd615f6257d0ac9200e032",
     "kind": "heldout-anchors",
-    "reason": "The original presenters explicitly numbered the steps. The titles govern complex slides with multiple examples, columns and figures. The frozen order follows their printed steps, including three parts of step 3.",
     "anchors": [
       {
-        "text": "Step 1: Collect data (2.5 MB)",
+        "text": {
+          "length": 29,
+          "sha256": "4b691df0b6e6f776442d588822ee473780e1525ea87c06df92cfe0de3e49392b"
+        },
         "owner": {
           "slide": 3
         },
@@ -301,7 +372,10 @@
         "occurrences": 1
       },
       {
-        "text": "Step 2: Tag the jokes (Size = 3.5MB)",
+        "text": {
+          "length": 36,
+          "sha256": "b780c7cd6bdc8c7c004391feb1344d515b87b0d602a08a758acbfb1b60122cc0"
+        },
         "owner": {
           "slide": 4
         },
@@ -309,7 +383,10 @@
         "occurrences": 1
       },
       {
-        "text": "Step 3a: Zinger word counts",
+        "text": {
+          "length": 27,
+          "sha256": "a0e96f3cd69a7de05f6614db043a97348dbe17025b1b7b005203b2d665ba4c95"
+        },
         "owner": {
           "slide": 5
         },
@@ -317,7 +394,10 @@
         "occurrences": 1
       },
       {
-        "text": "Step 3b: Cross sentence counts",
+        "text": {
+          "length": 30,
+          "sha256": "05bf7d78a56e16e1eef0dea4a59cc55882db1aaf9d7194843055ee9c0295022e"
+        },
         "owner": {
           "slide": 6
         },
@@ -325,7 +405,10 @@
         "occurrences": 1
       },
       {
-        "text": "Step 3c: Structure counts (2.2 MB)",
+        "text": {
+          "length": 34,
+          "sha256": "3693152c089677c696fdfaa95eb530330aadb101263a45796bf999f754f8ff0a"
+        },
         "owner": {
           "slide": 7
         },
@@ -333,7 +416,10 @@
         "occurrences": 1
       },
       {
-        "text": "Step 4: Smoothing!",
+        "text": {
+          "length": 18,
+          "sha256": "cc847ff831e84ab03a8cec00a9936279134408723f165373c76b5aa40179404e"
+        },
         "owner": {
           "slide": 8
         },
@@ -341,7 +427,10 @@
         "occurrences": 1
       },
       {
-        "text": "Step 5: Make a sentence!",
+        "text": {
+          "length": 24,
+          "sha256": "170c4147bdc3b5e1419bfd61ea165f055e8fbe1f245123487ba0334e8797a1eb"
+        },
         "owner": {
           "slide": 9
         },
@@ -349,7 +438,10 @@
         "occurrences": 1
       },
       {
-        "text": "Step 6: DEMO!",
+        "text": {
+          "length": 13,
+          "sha256": "0f2c71adc17e1ca2886dac7ace2f7418d5216c86c4367801e3d102eab3490a08"
+        },
         "owner": {
           "slide": 10
         },
@@ -357,7 +449,10 @@
         "occurrences": 1
       },
       {
-        "text": "Step 7: Future Work",
+        "text": {
+          "length": 19,
+          "sha256": "b1ca6198efe124c54c6e80a03f6f6c64bae10ce58f10b8bbbe5cefef07b3ba51"
+        },
         "owner": {
           "slide": 11
         },
@@ -371,10 +466,12 @@
     "url": "https://raw.githubusercontent.com/scanny/python-pptx/278b47b1dedd5b46ee84c286e77cdfb0bf4594be/features/steps/test_files/txt-text-frame.pptx",
     "sha256": "0e6c42acc88eca14236a10438055a8d22c63aabed36a6c0a40dba12db62316aa",
     "kind": "heldout-anchors",
-    "reason": "First paragraph of the first slide names the no-auto-size setting.",
     "anchors": [
       {
-        "text": "Text frame having no auto-size setting",
+        "text": {
+          "length": 38,
+          "sha256": "aebda6bce07f45e275d37f190299317719af6add6fe5fbc8a7bcd92601d7cf14"
+        },
         "owner": {
           "slide": 1,
           "type": "paragraph"
@@ -388,10 +485,12 @@
     "url": "https://raw.githubusercontent.com/scanny/python-pptx/278b47b1dedd5b46ee84c286e77cdfb0bf4594be/features/steps/test_files/sld-notes.pptx",
     "sha256": "9a83da2e319161c1e2993de878f65b57ec10e14e3ef418b46354c48350866856",
     "kind": "heldout-anchors",
-    "reason": "The first slide has a notes body placeholder containing one word.",
     "anchors": [
       {
-        "text": "Notes",
+        "text": {
+          "length": 5,
+          "sha256": "8a7525b1492fb84833f5c4a69b30f4bfbb134f9b666b61a2c1872d63d234c085"
+        },
         "owner": {
           "slide": 1,
           "type": "speaker_notes"

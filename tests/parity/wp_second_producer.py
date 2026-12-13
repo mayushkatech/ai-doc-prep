@@ -1,15 +1,72 @@
-"""Frozen odt2wp6 exports and native source checks for independent WordPerfect cases."""
+"""Rebuild or verify the local WordPerfect exports for independent producer checks."""
 
+import argparse
 import json
 import re
+import subprocess
 from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
 from struct import unpack_from
-from zipfile import ZipFile
+from tempfile import TemporaryDirectory
 
 SUPPORTED = set(range(8, 161, 8))
-BUNDLE = Path(__file__).with_name("wp6-producer.zip")
+HERE = Path(__file__).resolve().parent
+MANIFEST = json.loads((HERE / "wp6_sources.json").read_bytes())
+CACHE = HERE.parents[1] / ".runtime/parity/wp6-producer"
+
+
+def checked(filename, data):
+    if sha256(data).hexdigest() != MANIFEST["sha256"][filename]:
+        raise ValueError("Unexpected digest for " + filename)
+    return data
+
+
+def sources():
+    for filename, body in MANIFEST["bodies"].items():
+        if not re.fullmatch(r"WPD-[0-9]{3}\.fodt", filename):
+            raise ValueError(filename)
+        xml = MANIFEST["template"].format(body=body).encode("utf-8")
+        yield filename, checked(filename, xml)
+
+
+def export(number):
+    filename = f"WPD-{number:03}.wpd"
+    path = CACHE / filename
+    if not path.is_file():
+        raise FileNotFoundError(f"Missing {filename}. See tests/parity/README.md for local WP6 setup.")
+    return checked(filename, path.read_bytes())
+
+
+def generate(executable, builder):
+    # The pinned test helper imports just this constant from a larger TypeScript
+    # module. The local adapter supplies the fixed WP6 index record size.
+    original = builder.read_bytes().replace(b"\r\n", b"\n")
+    if sha256(original).hexdigest() != MANIFEST["documents_js"]["builder_sha256"]:
+        raise ValueError("Use the pinned documents.js build-wpd.ts from wp6_sources.json")
+    adapted = original.replace(b'import { WPD_INDEX_RECORD_SIZE } from "../container/prefix";',
+                               b'const WPD_INDEX_RECORD_SIZE = 14;')
+    with TemporaryDirectory() as tmp:
+        temp = Path(tmp)
+        (temp / "build-wpd.ts").write_bytes(adapted)
+        (temp / "wp_codecs_cases.mts").write_bytes((HERE / "wp_codecs_cases.mts").read_bytes())
+        subprocess.run(["node", "wp_codecs_cases.mts", tmp], cwd=temp, check=True)
+        for name, xml in sources():
+            (temp / name).write_bytes(xml)
+            subprocess.run([executable, "--wp6", name, Path(name).with_suffix(".wpd")], cwd=temp, check=True)
+        # A producer version or settings mismatch must leave the cache untouched.
+        outputs = {}
+        for n in sorted(SUPPORTED):
+            name = f"WPD-{n:03}.wpd"
+            outputs[name] = checked(name, (temp / name).read_bytes())
+            verify(n, outputs[name])
+            if (CACHE / name).exists():
+                export(n)
+        CACHE.mkdir(parents=True, exist_ok=True)
+        for name, data in outputs.items():
+            if not (CACHE / name).exists():
+                with (CACHE / name).open("xb") as output:
+                    output.write(data)
 
 
 def controls(body):
@@ -132,12 +189,21 @@ def independent_case(case, alternate):
     producer = "Corel WPFF field-table writer"
     data = case.data
     if alternate:
-        with ZipFile(BUNDLE) as z:
-            manifest = json.loads(z.read("manifest.json"))
-            filename = case.id + ".wpd"
-            data = z.read(filename)
-        if sha256(data).hexdigest() != manifest["sha256"][filename]:
-            raise ValueError("Unexpected export digest for " + filename)
-        producer = manifest["producer"][filename]
+        data = export(number)
+        producer = MANIFEST["producer"][case.id + ".wpd"]
     verify(number, data)
     return replace(case, data=data, producer=producer)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--verify", action="store_true", help="verify existing local exports offline")
+    mode.add_argument("--generate", type=Path, metavar="BUILD-WPD.TS", help="path to the pinned documents.js helper")
+    parser.add_argument("--odt2wp6", type=Path, help="path to the pinned odt2wp6 executable")
+    args = parser.parse_args()
+    if args.generate:
+        generate(args.odt2wp6.resolve() if args.odt2wp6 else "odt2wp6", args.generate)
+    for number in sorted(SUPPORTED):
+        verify(number, export(number))
+    print(f"Verified {len(SUPPORTED)} local WordPerfect exports")

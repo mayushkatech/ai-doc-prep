@@ -1,8 +1,8 @@
 """RTF source written in control words, with independently declared visible facts."""
 from io import BytesIO
-from pathlib import Path
 
 from fixtures import Case
+from encrypted_samples import RTF_ENVELOPE
 from interactions import build as interact
 from markup_track import block, grid
 from PIL import Image
@@ -64,7 +64,7 @@ def feature(g,v,i):
 
 def build(key,n):
     if n==177:
-        return Case(key,Path(__file__).with_name("markup-encrypted.zip").read_bytes(),"children",
+        return Case(key,RTF_ENVELOPE,"children",
                     [["END.txt","Readable sibling"]],"partial","Encrypted ZIP entry: private.rtf","envelope.zip")
     if n>=178:
         def doc(body,facts):

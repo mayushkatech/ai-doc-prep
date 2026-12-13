@@ -4,10 +4,12 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/document/simple-table2.doc",
     "sha256": "8aea59b70c19a150d657065f254c5e10db08a51518d1c7fce33fc8f75ab6c6cc",
     "kind": "heldout-anchors",
-    "reason": "The repeated word Cell occurs with different row and column predecessors in a three-by-three Word table. Check all nine labels at the independently transcribed positions.",
     "anchors": [
       {
-        "text": "Row 1/Cell 1",
+        "text": {
+          "length": 12,
+          "sha256": "7c4dc84a4cbe2c8893a27ca5995c182e949a408ff6f9a439eb1e7b8b41cfd3cc"
+        },
         "owner": {
           "type": "table"
         },
@@ -16,47 +18,74 @@
           [
             0,
             0,
-            "Row 1/Cell 1"
+            {
+              "length": 12,
+              "sha256": "7c4dc84a4cbe2c8893a27ca5995c182e949a408ff6f9a439eb1e7b8b41cfd3cc"
+            }
           ],
           [
             0,
             1,
-            "Row 1/Cell 2"
+            {
+              "length": 12,
+              "sha256": "0c9acbf9099d7f714048e361994fc5996c984831d52eb7b7107a691af100b7b5"
+            }
           ],
           [
             0,
             2,
-            "Row 1/Cell 3"
+            {
+              "length": 12,
+              "sha256": "78c84c50c4312a6a973bfd56cbb3203024e0fa318ff0074da994632326efe4a1"
+            }
           ],
           [
             1,
             0,
-            "Row 2/Cell 1"
+            {
+              "length": 12,
+              "sha256": "9c85533c21a036d4ab338e232cbdf4f78d9216073049a249ca76a9299ab64351"
+            }
           ],
           [
             1,
             1,
-            "Row 2/Cell 2"
+            {
+              "length": 12,
+              "sha256": "8c305468383d19923faefb2de3996d2bb99a0e196cd7c25d544d6d480fd446e2"
+            }
           ],
           [
             1,
             2,
-            "Row 2/Cell 3"
+            {
+              "length": 12,
+              "sha256": "387a41ccfcd4d521140283d01a646cb5c04bcd1b90fa4b866cc6642184cbffce"
+            }
           ],
           [
             2,
             0,
-            "Row 3/Cell 1"
+            {
+              "length": 12,
+              "sha256": "c20bae0953388ed8f8c8faa6ee00a0820402575838d4268d9d7652228426d869"
+            }
           ],
           [
             2,
             1,
-            "Row 3/Cell 2"
+            {
+              "length": 12,
+              "sha256": "57eae1f7742c10d7779d9c82810002d4a85e7ea24bd436ef57e97f0c4b6b150d"
+            }
           ],
           [
             2,
             2,
-            "Row 3/Cell 3"
+            {
+              "length": 12,
+              "sha256": "b4faaedb49eab00844f5c694b597b7ac34ff2d3a48e2ec4f52e3163ff5e6e714"
+            }
           ]
         ]
       }
@@ -67,10 +96,12 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/document/endingnote.doc",
     "sha256": "f170880d7ff9820a56c252f14286dc99c1c658d8e157bacf0e5f0166d5a714be",
     "kind": "heldout-anchors",
-    "reason": "The single endnote callout follows the second text in the body; note 1 contains the trailing annotation.",
     "anchors": [
       {
-        "text": "Text, text",
+        "text": {
+          "length": 10,
+          "sha256": "735d5499f7a0b699e481fe9f64ceb44a232c1c741c7dc3583845a6d443229562"
+        },
         "owner": {
           "endnote_ids": [
             "1"
@@ -79,7 +110,10 @@
         "contains": true
       },
       {
-        "text": "Ending note text",
+        "text": {
+          "length": 16,
+          "sha256": "516a4760fab87bfce1106de68a69aa92dd29707198870dc88621b1256fcda802"
+        },
         "owner": {
           "part": "endnote",
           "note_id": "1"
@@ -93,15 +127,20 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/document/test-fields.doc",
     "sha256": "28bdbdddc080402133bc5267133962ff99415bf060bd966b7b3cf8a847633ca3",
     "kind": "heldout-anchors",
-    "reason": "The body opens with the displayed CREATEDATE. The next paragraphs reference endnote 1 and footnote 1 respectively. Each note has a different field result.",
     "anchors": [
       {
-        "text": "19/11/2010 14:49:00",
+        "text": {
+          "length": 19,
+          "sha256": "341e9a8cbc069fca03c5bf4cc260289dce4269819d5713847ca3058cd275c38d"
+        },
         "contains": true,
         "occurrences": 1
       },
       {
-        "text": "Here is a link to an endnote",
+        "text": {
+          "length": 28,
+          "sha256": "b8c2284d1e09103d8809b387b3291d0ce9e009e7bcb97578da52e79685fa6650"
+        },
         "owner": {
           "endnote_ids": [
             "1"
@@ -110,7 +149,10 @@
         "contains": true
       },
       {
-        "text": "Here is a link to a footnote",
+        "text": {
+          "length": 28,
+          "sha256": "bceb073d734977e8b864bb9ceeac6527e87ceff36ea8df2b44d2f6485c71666b"
+        },
         "owner": {
           "footnote_ids": [
             "1"
@@ -125,7 +167,10 @@
     ],
     "independent_anchors": [
       {
-        "text": "Field in EndNote. File size: 0",
+        "text": {
+          "length": 30,
+          "sha256": "c4ffa9ab6ba8fe0a2506ba6fddf4e26f4971e2d51ac5baf83b51bad457b738e5"
+        },
         "owner": {
           "part": "endnote",
           "note_id": "1"
@@ -133,7 +178,10 @@
         "contains": true
       },
       {
-        "text": "Footnote with field: Fridrich Strba",
+        "text": {
+          "length": 35,
+          "sha256": "648c529ffb9e10033cfd6b19cb0fd7a46e8d9b3917943600b57259439ef00b3b"
+        },
         "owner": {
           "part": "footnote",
           "note_id": "1"
@@ -147,30 +195,47 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/document/ComplexNumberedLists.docx",
     "sha256": "297a085a7d433af2eeee7661e8db21539452cb585096484774a1e9f5f258b0b6",
     "kind": "heldout-anchors",
-    "reason": "The author numbered the parent entries and named their children 2-a, 2-b and 2-c. Their labels disambiguate depth-first order at the second entry.",
     "anchors": [
       {
-        "text": "Entry #1",
+        "text": {
+          "length": 8,
+          "sha256": "6717d30354e2798fde4f87b33f05bffdad3cf402aad82044a35436a14d029e02"
+        },
         "contains": true
       },
       {
-        "text": "Entry #2, with children",
+        "text": {
+          "length": 23,
+          "sha256": "626906995a2bea5830136680884b1b6f8a81aa6acc7b506ed474449024d7be7a"
+        },
         "contains": true
       },
       {
-        "text": "2-a",
+        "text": {
+          "length": 3,
+          "sha256": "52b72d7120b2bacd55cabebb24e9f24ad7551e3f2a3515e594da163bf9e2785a"
+        },
         "contains": true
       },
       {
-        "text": "2-b",
+        "text": {
+          "length": 3,
+          "sha256": "0421f73b95fd7a9232b4f60f7b85e269c5c2da8c07719d5ae425b76a11e59ef1"
+        },
         "contains": true
       },
       {
-        "text": "2-c",
+        "text": {
+          "length": 3,
+          "sha256": "80126149882e0070b8dc12e94cfc53fe51b1d1bb6936dd3a998495578fb9e993"
+        },
         "contains": true
       },
       {
-        "text": "Entry #3",
+        "text": {
+          "length": 8,
+          "sha256": "4fb1dce27934e6953aff1e15c44f04cf6dbc37456cd54b248d86eaec2e4cfb3c"
+        },
         "contains": true
       }
     ]
@@ -180,10 +245,12 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/document/table_footnotes.docx",
     "sha256": "69666500a7dd00600da64cc7676f8939c84df8804967ec2fc75567fad41f21a9",
     "kind": "heldout-anchors",
-    "reason": "Adjacent fields in the first Word table label poles 1 and 2. Its two runs in the first cell and three in the second reconstruct the complete labels.",
     "anchors": [
       {
-        "text": "Pole 1",
+        "text": {
+          "length": 6,
+          "sha256": "197178f547f547603b3a04fdfdeb0a8cf5f98aecb5b7db5a27fe583e5143b9d4"
+        },
         "owner": {
           "type": "table"
         },
@@ -192,12 +259,18 @@
           [
             0,
             0,
-            "Pole 1"
+            {
+              "length": 6,
+              "sha256": "197178f547f547603b3a04fdfdeb0a8cf5f98aecb5b7db5a27fe583e5143b9d4"
+            }
           ],
           [
             0,
             1,
-            "Pole 2"
+            {
+              "length": 6,
+              "sha256": "cabd954455a6924aa8740dd618f8afc73ab8b6fe2415b4934ae34a50abd95c54"
+            }
           ]
         ]
       }
@@ -208,10 +281,12 @@
     "url": "https://raw.githubusercontent.com/PHPOffice/PHPWord/63339365b9b0c9e3d99b16e8107fc9779c3e0d21/samples/resources/Sample_07_TemplateCloneRow.docx",
     "sha256": "bfe96383d59625f3dca07edf3ba56693c413c1c1418522d67014fb1d9d550623",
     "kind": "heldout-anchors",
-    "reason": "A two-cell template table precedes a one-line caption. In the following table the user ID starts a three-row vertical merge and the right columns give name, first name and phone.",
     "anchors": [
       {
-        "text": "${rowValue}",
+        "text": {
+          "length": 11,
+          "sha256": "67fb6ca36ac0d9913580f7d8321264d0ad5522a00f758159158d845e422f7afe"
+        },
         "owner": {
           "type": "table"
         },
@@ -220,21 +295,33 @@
           [
             0,
             0,
-            "Value ${rowNumber}:"
+            {
+              "length": 19,
+              "sha256": "016bc8a39a16c05b650372af8e7f50eb6ed731e675434a3fcdeb2e2cef1d19d2"
+            }
           ],
           [
             0,
             1,
-            "${rowValue}"
+            {
+              "length": 11,
+              "sha256": "67fb6ca36ac0d9913580f7d8321264d0ad5522a00f758159158d845e422f7afe"
+            }
           ]
         ]
       },
       {
-        "text": "Or you can use complex tables like these:",
+        "text": {
+          "length": 41,
+          "sha256": "db60438eca0f3d1622185b953c4d06ada53fd6e50e31e58516d4c9168da5c20d"
+        },
         "occurrences": 1
       },
       {
-        "text": "${userId}",
+        "text": {
+          "length": 9,
+          "sha256": "a89a1d914d9e8d6248f910f9e2b0f389c46838dbe1af82fbc5ce650da8d265c9"
+        },
         "owner": {
           "type": "table",
           "spans": [
@@ -263,27 +350,42 @@
           [
             0,
             0,
-            "${userId}"
+            {
+              "length": 9,
+              "sha256": "a89a1d914d9e8d6248f910f9e2b0f389c46838dbe1af82fbc5ce650da8d265c9"
+            }
           ],
           [
             1,
             0,
-            ""
+            {
+              "length": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
           ],
           [
             2,
             0,
-            ""
+            {
+              "length": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            }
           ],
           [
             2,
             1,
-            "Phone"
+            {
+              "length": 5,
+              "sha256": "63dceb8800b2dd4af9567a1f54f03b7c3dbdc27fac4799091ebfcc4928899ee5"
+            }
           ],
           [
             2,
             2,
-            "${userPhone}"
+            {
+              "length": 12,
+              "sha256": "61a78daedec3d4fe6b9cabfd3d5c5972f33ec6cc6e2a01b3bd2c3a61fd98831b"
+            }
           ]
         ]
       }
@@ -298,10 +400,12 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/hsmf/cyrillic_message.msg",
     "sha256": "8378273915639c4affdbe74a07105a653e3da752cd61882444deb5df771562c8",
     "kind": "heldout-anchors",
-    "reason": "The plain MAPI message body lists four attachment identifiers. The first and second have the same numeric prefix and different two-digit suffixes, followed by two more identifiers in a different numerical order.",
     "anchors": [
       {
-        "text": "10595000.58B",
+        "text": {
+          "length": 12,
+          "sha256": "98419d9ee4315c1eda150c5d7b940b0177ddf7a3f5c92d93cb7f31db6898f4c8"
+        },
         "owner": {
           "part": "body"
         },
@@ -309,7 +413,10 @@
         "same_element": true
       },
       {
-        "text": "10595000.56B",
+        "text": {
+          "length": 12,
+          "sha256": "8083676935525fd4751473a78d11f0046ae1a3972f7e84c6d062284efd99da70"
+        },
         "owner": {
           "part": "body"
         },
@@ -317,7 +424,10 @@
         "same_element": true
       },
       {
-        "text": "10595000.59B",
+        "text": {
+          "length": 12,
+          "sha256": "c4b5fa7f65e3d3966f3aec7b6053c87110dc222f5787a7827ba890ef709d8199"
+        },
         "owner": {
           "part": "body"
         },
@@ -325,7 +435,10 @@
         "same_element": true
       },
       {
-        "text": "10595000.57B",
+        "text": {
+          "length": 12,
+          "sha256": "f81808ec979edb188431574793256fdf161d4758c4bd117602282ffb3ae1b29f"
+        },
         "owner": {
           "part": "body"
         },
@@ -339,34 +452,48 @@
     "url": "https://raw.githubusercontent.com/eea/odfpy/7db707ff9568e88b10b166bf87a184d101004a86/tests/examples/twolevellist.odt",
     "sha256": "68b5e4954379febf63e2e4a23d73183ac30e78a83639e06e435f43a47750a730",
     "kind": "heldout-anchors",
-    "reason": "The author labelled a nested list A, B, B.1, B.2 and C. B.1 and B.2 belong to the second item before the outer list resumes.",
     "anchors": [
       {
-        "text": "Item A",
+        "text": {
+          "length": 6,
+          "sha256": "16629039915d3d1400605dbe4c356d3515ad144c256308ce1fa134f23cc028f8"
+        },
         "owner": {
           "type": "list_item"
         }
       },
       {
-        "text": "Item B",
+        "text": {
+          "length": 6,
+          "sha256": "dabe5d8981c47af4c3792f97f211016f946c0a189c110f6a865237322b177f17"
+        },
         "owner": {
           "type": "list_item"
         }
       },
       {
-        "text": "Subitem B.1",
+        "text": {
+          "length": 11,
+          "sha256": "22b58a3f59da2aab3e07910040211cd73458b93fe1da1e6ced621f7ea78b0900"
+        },
         "owner": {
           "type": "list_item"
         }
       },
       {
-        "text": "Subitem B.2 (bold)",
+        "text": {
+          "length": 18,
+          "sha256": "39f12197c4ee781d55e9af01a9d770c5405a8a0c89c96cae4e663956664ab702"
+        },
         "owner": {
           "type": "list_item"
         }
       },
       {
-        "text": "Item C",
+        "text": {
+          "length": 6,
+          "sha256": "6bb7be6c9773f07b7a0ae73fc9446738750f76009e392069281f4a830b19ac37"
+        },
         "owner": {
           "type": "list_item"
         }
@@ -378,10 +505,12 @@
     "url": "https://raw.githubusercontent.com/eea/odfpy/7db707ff9568e88b10b166bf87a184d101004a86/tests/examples/simpletable.odt",
     "sha256": "267768eee0718f2df8faa26ae6e817d381e02a7b5aabbbc00b770058b266b15d",
     "kind": "heldout-anchors",
-    "reason": "The second row of table Tabel1 distinguishes neighbouring values 3 and 4. Each has a different parenthetical label.",
     "anchors": [
       {
-        "text": "Cell 3 (bold)",
+        "text": {
+          "length": 13,
+          "sha256": "a45656d3fc7bbdca14a75d20e5d5410d0643cae85ede2d3e323e288409e1e14a"
+        },
         "owner": {
           "type": "table"
         },
@@ -390,12 +519,18 @@
           [
             1,
             0,
-            "Cell 3 (bold)"
+            {
+              "length": 13,
+              "sha256": "a45656d3fc7bbdca14a75d20e5d5410d0643cae85ede2d3e323e288409e1e14a"
+            }
           ],
           [
             1,
             1,
-            "Cell 4 (italic)"
+            {
+              "length": 15,
+              "sha256": "bdf8ad2c6859b6c5da4803be4e2832be11e96199768685278605f0f2697e7602"
+            }
           ]
         ]
       }
@@ -406,10 +541,12 @@
     "url": "https://raw.githubusercontent.com/apache/tika/b85a0ae69c2cf852976045a675822f6bd21279a6/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-miscoffice-module/src/test/resources/test-documents/testODFwithOOo3.odt",
     "sha256": "b6cd74b570a98fcb6d838dd85ab869604e0711812d9533d5ecde0000b24ba7ef",
     "kind": "heldout-anchors",
-    "reason": "Note citation 1, ID ftn0, interrupts the words rather and difficult. Later the link labelled Lucene website points to the Apache Lucene URL.",
     "anchors": [
       {
-        "text": "This is a rather",
+        "text": {
+          "length": 16,
+          "sha256": "96b95d9095386b605fafef67a12a9bb1169a318aba5e53b51860b3726c1355e1"
+        },
         "owner": {
           "footnote_ids": [
             "ftn0"
@@ -418,12 +555,18 @@
         "contains": true
       },
       {
-        "text": "difficult test document",
+        "text": {
+          "length": 23,
+          "sha256": "eed402f363776d27ef2212c84e6c18c16fe9727e890515cff73ebd7625e2ba89"
+        },
         "contains": true,
         "same_element": true
       },
       {
-        "text": "Lucene website",
+        "text": {
+          "length": 14,
+          "sha256": "474384e5ca7291600a39541d2d3bcb4fdfd41fb23f0cae7f442b5435f20d6590"
+        },
         "occurrences": 1
       }
     ],
@@ -433,7 +576,10 @@
     ],
     "independent_anchors": [
       {
-        "text": "This is of course a simple footnote",
+        "text": {
+          "length": 35,
+          "sha256": "e97fd9b516f1f569951bfb2325f9570dd700f61c23f9dac331fe2e66db0ec2c3"
+        },
         "owner": {
           "part": "footnote",
           "note_id": "ftn0"
@@ -447,24 +593,32 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/slideshow/SampleShow.ppt",
     "sha256": "64275a6685b8f267827178037dcc59de927475e56385725916f4c6039c7ce7f6",
     "kind": "heldout-anchors",
-    "reason": "Slide two has a TextBytesAtom title in shape 5122 and a TextCharsAtom body in shape 5123. Curly apostrophes identify the Unicode passage.",
     "anchors": [
       {
-        "text": "This is the second slide",
+        "text": {
+          "length": 24,
+          "sha256": "d7848c5c8638b8a3ad7531f5971236dd5d0d9e780d4d74af07516eedce1c9336"
+        },
         "owner": {
           "slide": 2
         },
         "occurrences": 1
       },
       {
-        "text": "It has bullet points on it",
+        "text": {
+          "length": 26,
+          "sha256": "e2544d57c900b225369632531b48736258b80a0bd3e4fb53518a8287d4e9a632"
+        },
         "owner": {
           "slide": 2
         },
         "contains": true
       },
       {
-        "text": "They’re fun, aren’t they?",
+        "text": {
+          "length": 25,
+          "sha256": "3e447aa2fea82adb17da42d3b503ac5a6d8584716f9796d3ff0dc4a2d6f439fb"
+        },
         "owner": {
           "slide": 2
         },
@@ -482,10 +636,12 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/slideshow/ececapstonespring2012.pptx",
     "sha256": "dfbe5d5ba7ca5f718858250dedb30c1da3e3a28cb1ecfebd9ca96d4e58fa7051",
     "kind": "heldout-anchors",
-    "reason": "The deck ends on slide 24 with the question and the closing thanks in its second shape. No notes follow.",
     "anchors": [
       {
-        "text": "Any Questions?",
+        "text": {
+          "length": 14,
+          "sha256": "47cb0b52e93614d6318aa8b735d522a895aa79e1d03b10e10ffd652e74c12c48"
+        },
         "owner": {
           "slide": 24
         },
@@ -493,7 +649,10 @@
         "occurrences": 1
       },
       {
-        "text": "Thanks everyone for your time!",
+        "text": {
+          "length": 30,
+          "sha256": "5aa2c382f7ededeb3b0da0fec5a6180a1f912c05c7740021b6e5fd63b509f720"
+        },
         "owner": {
           "slide": 24
         },
@@ -509,17 +668,22 @@
     "url": "https://raw.githubusercontent.com/PHPOffice/PHPPresentation/6192084e7da02a841e721081f9c94c0a6d30e3d1/samples/resources/Sample_12.pptx",
     "sha256": "a0c574008569425d4a555a006f32b18ee99e94e004a3273cb94dcec89f074ec6",
     "kind": "heldout-anchors",
-    "reason": "Slide four gives the exact case-sensitive GitHub project URL following its introductory line.",
     "anchors": [
       {
-        "text": "Check the project site on GitHub:",
+        "text": {
+          "length": 33,
+          "sha256": "fb06da30baa1c31ddca8af3cee223b8f0d48bcddacdaa89486f23f49f01dee7e"
+        },
         "owner": {
           "slide": 4
         },
         "contains": true
       },
       {
-        "text": "https://github.com/PHPOffice/PHPPresentation/",
+        "text": {
+          "length": 45,
+          "sha256": "e2f2d3be1684342e21db5362ccc95a8edd6208f06a2f9b318c4a1f6efb48d70f"
+        },
         "owner": {
           "slide": 4
         },
@@ -534,10 +698,12 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/slideshow/table-with-different-font-colors.pptx",
     "sha256": "fb0245f28e32e5137da6f9c2a9c35c5a8694a71c35d675ab671a595c1b93d72d",
     "kind": "heldout-anchors",
-    "reason": "The author numbered the four-by-four grid. On the first slide the intended reading order crosses from the end of row one to the beginning of row two.",
     "anchors": [
       {
-        "text": "Text 1",
+        "text": {
+          "length": 6,
+          "sha256": "21e57b707ffe2bd2d89b2b6f6c999597dc6e9dd90eaee809fbd06c222cf54de8"
+        },
         "owner": {
           "slide": 1,
           "type": "table"
@@ -548,12 +714,18 @@
           [
             0,
             0,
-            "Text 1"
+            {
+              "length": 6,
+              "sha256": "21e57b707ffe2bd2d89b2b6f6c999597dc6e9dd90eaee809fbd06c222cf54de8"
+            }
           ]
         ]
       },
       {
-        "text": "Text 2",
+        "text": {
+          "length": 6,
+          "sha256": "de6f857c42e25deaf210bb685b78bc62c48f1e3bc500a0c0be6e156269601741"
+        },
         "owner": {
           "slide": 1,
           "type": "table"
@@ -564,12 +736,18 @@
           [
             0,
             1,
-            "Text 2"
+            {
+              "length": 6,
+              "sha256": "de6f857c42e25deaf210bb685b78bc62c48f1e3bc500a0c0be6e156269601741"
+            }
           ]
         ]
       },
       {
-        "text": "Text 3",
+        "text": {
+          "length": 6,
+          "sha256": "da5ed4f2e240c36b553e7c78bea68ed25321deb337c70c03d44f56f70cbbd901"
+        },
         "owner": {
           "slide": 1,
           "type": "table"
@@ -580,12 +758,18 @@
           [
             0,
             2,
-            "Text 3"
+            {
+              "length": 6,
+              "sha256": "da5ed4f2e240c36b553e7c78bea68ed25321deb337c70c03d44f56f70cbbd901"
+            }
           ]
         ]
       },
       {
-        "text": "Text 4",
+        "text": {
+          "length": 6,
+          "sha256": "8c4d3a76dc2ac935eef71507409902b8ce69ca810c5a4b1f5c1dace8d13bcc77"
+        },
         "owner": {
           "slide": 1,
           "type": "table"
@@ -596,12 +780,18 @@
           [
             0,
             3,
-            "Text 4"
+            {
+              "length": 6,
+              "sha256": "8c4d3a76dc2ac935eef71507409902b8ce69ca810c5a4b1f5c1dace8d13bcc77"
+            }
           ]
         ]
       },
       {
-        "text": "Text 5",
+        "text": {
+          "length": 6,
+          "sha256": "506ad1cdb89aac6a999bcf8e76beab92de12ecfe4590cbf19caffa23af07199a"
+        },
         "owner": {
           "slide": 1,
           "type": "table"
@@ -612,12 +802,18 @@
           [
             1,
             0,
-            "Text 5"
+            {
+              "length": 6,
+              "sha256": "506ad1cdb89aac6a999bcf8e76beab92de12ecfe4590cbf19caffa23af07199a"
+            }
           ]
         ]
       },
       {
-        "text": "Text 6",
+        "text": {
+          "length": 6,
+          "sha256": "1e7202c4560b058554d5a860194a7445889dbf42291e2e28ba0cc5409e6b2d01"
+        },
         "owner": {
           "slide": 1,
           "type": "table"
@@ -628,7 +824,10 @@
           [
             1,
             1,
-            "Text 6"
+            {
+              "length": 6,
+              "sha256": "1e7202c4560b058554d5a860194a7445889dbf42291e2e28ba0cc5409e6b2d01"
+            }
           ]
         ]
       }
@@ -639,17 +838,22 @@
     "url": "https://raw.githubusercontent.com/apache/poi/2915fbea02307270f9137d678ffaa79343f97f18/test-data/slideshow/aascu.org_hbcu_leadershipsummit_cooper_.pptx",
     "sha256": "0089e34825a40c63c3001b866a0f769fceaae7f0748a8f444db513305d9baa70",
     "kind": "heldout-anchors",
-    "reason": "Slide four contrasts a presidential target year of 2020 with the foundation’s target year of 2025. Each is tied to its own speaker and goal.",
     "anchors": [
       {
-        "text": "Obama Administration’s Education Goal:",
+        "text": {
+          "length": 38,
+          "sha256": "7522da228b774557f52e631085d64695d309044480cf1bfe87e68470a87d0799"
+        },
         "owner": {
           "slide": 4
         },
         "contains": true
       },
       {
-        "text": "college graduates in the world by 2020.",
+        "text": {
+          "length": 39,
+          "sha256": "05f598fd20e787b2d94269bd92db61e0e003383a1f7364b870b34ba0a6c05e25"
+        },
         "owner": {
           "slide": 4
         },
@@ -657,7 +861,10 @@
         "same_element": true
       },
       {
-        "text": "The Lumina Foundation for Education:",
+        "text": {
+          "length": 36,
+          "sha256": "52f6e6984d29d429af2463bd77df232a5b54708b6e178d45d6fd87c0189546bd"
+        },
         "owner": {
           "slide": 4
         },
@@ -665,7 +872,10 @@
         "same_element": true
       },
       {
-        "text": "from 37.9% to 60% by 2025",
+        "text": {
+          "length": 25,
+          "sha256": "fbd2e074845e7f127a39e95a3fab366f6ac95f9ee6ce4130afc624e859d51df8"
+        },
         "owner": {
           "slide": 4
         },

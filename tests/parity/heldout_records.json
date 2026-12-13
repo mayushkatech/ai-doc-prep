@@ -4,11 +4,13 @@
     "sha256": "7dc8880e1ecef9c3f9da0db4b876a16e96bfa4f0953cc9d977d414f8f680c2f0",
     "name": "rfc768.txt",
     "kind": "heldout-anchors",
-    "reason": "Opening author, RFC number and date paragraph.",
     "anchors": [
       {
         "index": 0,
-        "text": "RFC 768                                                        J. Postel\n                                                                     ISI\n                                                          28 August 1980"
+        "text": {
+          "length": 218,
+          "sha256": "5fdb65fd05e92798c0a8587f2e2148ffb73e1a719c594fc284e38536024856e1"
+        }
       }
     ]
   },
@@ -17,19 +19,27 @@
     "sha256": "42d96cd4e0743f947be4dfe69a507aa1ab23fa0a1846ae9be67164ebba6bc2f8",
     "name": "rfc868.txt",
     "kind": "heldout-anchors",
-    "reason": "Final two substantive time conversions and final printed page marker.",
     "anchors": [
       {
         "index": 29,
-        "text": "             2,629,584,000 corresponds to 00:00  1 May 1983 GMT,"
+        "text": {
+          "length": 64,
+          "sha256": "13899dae617b96159c5295fde46e509ebfc632b8aeff7b7f97488d11879039aa"
+        }
       },
       {
         "index": 30,
-        "text": "        and -1,297,728,000 corresponds to 00:00 17 Nov 1858 GMT."
+        "text": {
+          "length": 64,
+          "sha256": "287b354fd5eff20a49fc74d117384fccb0c42292992a14a5e63f709cd78f4fe1"
+        }
       },
       {
         "index": 31,
-        "text": "Postel                                                          [Page 2]"
+        "text": {
+          "length": 72,
+          "sha256": "7e80589bb830082b769e02865451faeb112f67648cc1a8a8980b5040df2e0da8"
+        }
       }
     ]
   },
@@ -38,15 +48,20 @@
     "sha256": "5c4db45d560afaff538513390b5bcae9d4e903dac2b6b7a89660bf7ab6d8ce43",
     "name": "rfc1855.txt",
     "kind": "heldout-anchors",
-    "reason": "Netiquette occurs in the title and the separate definition paragraph.",
     "anchors": [
       {
         "index": 1,
-        "text": "                         Netiquette Guidelines"
+        "text": {
+          "length": 46,
+          "sha256": "007a467dec1a4cb505aeece73c143685fc996d36dc9a680281e8f983f6d26af6"
+        }
       },
       {
         "index": 5,
-        "text": "   This document provides a minimum set of guidelines for Network\n   Etiquette (Netiquette) which organizations may take and adapt for\n   their own use.  As such, it is deliberately written in a bulleted\n   format to make adaptation easier and to make any particular item easy\n   (or easier) to find.  It also functions as a minimum set of\n   guidelines for individuals, both users and administrators.  This memo\n   is the product of the Responsible Use of the Network (RUN) Working\n   Group of the IETF."
+        "text": {
+          "length": 504,
+          "sha256": "7a149da418442ccc80120b4e9d74d9eb451f637c18a8b8c6a22cd68e02dec37c"
+        }
       }
     ]
   },
@@ -55,11 +70,13 @@
     "sha256": "cbb277a5ceb723d07a4791f3b4fd892424516c76945eb17a7431ac4d024977b2",
     "name": "rfc3164.txt",
     "kind": "heldout-anchors",
-    "reason": "The printed subsection identifier 4.1.1 and its PRI heading.",
     "anchors": [
       {
         "index": 67,
-        "text": "4.1.1 PRI Part"
+        "text": {
+          "length": 14,
+          "sha256": "b9dc282deeaaf565c844ff2cfb8002f16fa7afccd178155bffd5b93f529067da"
+        }
       }
     ]
   },
@@ -68,27 +85,41 @@
     "sha256": "e2eb01566e64c12ed75a0c4bd02231e62f91eebb86f596abc40999d5e8bc5a91",
     "name": "rfc959.txt",
     "kind": "heldout-anchors",
-    "reason": "Five author-numbered chapter headings in the main text across nested numbering and page headers.",
     "anchors": [
       {
         "index": 7,
-        "text": "1.  INTRODUCTION"
+        "text": {
+          "length": 16,
+          "sha256": "827c26e4449c86477713b5a3584ace3d2a1ce554084f8a5c2a91006e87628356"
+        }
       },
       {
         "index": 11,
-        "text": "2.  OVERVIEW"
+        "text": {
+          "length": 12,
+          "sha256": "e091237b8b80a835052ef94925013193893b84f1117727d6795d4648946ad123"
+        }
       },
       {
         "index": 124,
-        "text": "3.  DATA TRANSFER FUNCTIONS"
+        "text": {
+          "length": 27,
+          "sha256": "c0418edd3b45963e3f65ed1be94296b9c6288459688bdc2e3fa701e2ea4fe5eb"
+        }
       },
       {
         "index": 300,
-        "text": "4.  FILE TRANSFER FUNCTIONS"
+        "text": {
+          "length": 27,
+          "sha256": "df4b4a0622c69e656c65c764c6b99338b57f380c7d02416e336e5480b1398637"
+        }
       },
       {
         "index": 489,
-        "text": "5.  DECLARATIVE SPECIFICATIONS"
+        "text": {
+          "length": 30,
+          "sha256": "26173feaf9938f3ccfb2e0858f9e6a249491108c287fccf93424ac5eac93d1e1"
+        }
       }
     ]
   },
@@ -97,15 +128,20 @@
     "sha256": "7d560eddff1b213c17d4e1e5f95005728b2f05bc2b3947f0fcc91717c6707634",
     "name": "rfc5321.txt",
     "kind": "heldout-anchors",
-    "reason": "Author email belonging to the contact section immediately above the page 94 footer.",
     "anchors": [
       {
         "index": 1045,
-        "text": "   EMail: john+smtp@jck.com"
+        "text": {
+          "length": 27,
+          "sha256": "8fa165a3093e0db182ab27f6ed6f5a7f9989781b88d7eb2f8b25c8852ae41a98"
+        }
       },
       {
         "index": 1046,
-        "text": "Klensin                     Standards Track                    [Page 94]"
+        "text": {
+          "length": 72,
+          "sha256": "f4e6820bb35bcfeb0479b8815fbeba1c665152bf80f6787dcb110d3e4b833649"
+        }
       }
     ]
   },
@@ -114,15 +150,20 @@
     "sha256": "6cfb387fcecfc1b72f2f69343c5b6951b5d263d708162e2b5c66ab8f394f6265",
     "name": "rfc791.txt",
     "kind": "heldout-anchors",
-    "reason": "Address width of four octets and fragment offset units of eight octets.",
     "anchors": [
       {
         "index": 95,
-        "text": "    Addresses are fixed length of four octets (32 bits).  An address\n    begins with a network number, followed by local address (called the\n    \"rest\" field).  There are three formats or classes of internet\n    addresses:  in class a, the high order bit is zero, the next 7 bits\n    are the network, and the last 24 bits are the local address; in\n    class b, the high order two bits are one-zero, the next 14 bits are\n    the network and the last 16 bits are the local address; in class c,\n    the high order three bits are one-one-zero, the next 21 bits are the\n    network and the last 8 bits are the local address."
+        "text": {
+          "length": 619,
+          "sha256": "5d394f242630a9f31ce3caaa1e334c5a2610ec839a3f2fd4335d286457134b61"
+        }
       },
       {
         "index": 160,
-        "text": "    The fragment offset is measured in units of 8 octets (64 bits).  The\n    first fragment has offset zero."
+        "text": {
+          "length": 108,
+          "sha256": "384e991efe09b28531ea90385b9c8e89015cb5803b8d504b5a8f832c77b667de"
+        }
       }
     ]
   },
@@ -131,27 +172,41 @@
     "sha256": "62a35a81e20b937200b1848126a382d7b3db23c557683612f85fb4517092f7d0",
     "name": "rfc1179.txt",
     "kind": "heldout-anchors",
-    "reason": "TXT-057 form feeds between pages and TXT-145 the printed numeric subsection identifier at a paragraph opening. Capture both sides of the first page break as well as the numbered heading.",
     "anchors": [
       {
         "index": 11,
-        "text": "McLaughlin                                                      [Page 1]"
+        "text": {
+          "length": 72,
+          "sha256": "bf017dc9c39505b251004fe9225bc620efb2c291842a41d7a98e8d9651257e79"
+        }
       },
       {
         "index": 12,
-        "text": "RFC 1179                          LPR                        August 1990"
+        "text": {
+          "length": 72,
+          "sha256": "afb3ed7e9dcfdfa4bdb67f62be255758051ca4670484c423f9b910a6571089ab"
+        }
       },
       {
         "index": 51,
-        "text": "6.2 02 - Receive control file"
+        "text": {
+          "length": 29,
+          "sha256": "5c0472cc0e3a410104adea03af117cd84f3551321e825609e0c3b3dee170e39d"
+        }
       },
       {
         "index": 52,
-        "text": "      +----+-------+----+------+----+\n      | 02 | Count | SP | Name | LF |\n      +----+-------+----+------+----+\n      Command code - 2\n      Operand 1 - Number of bytes in control file\n      Operand 2 - Name of control file"
+        "text": {
+          "length": 225,
+          "sha256": "293c150df2ef02cfbc167696f3ba34de78fe25d6a21d934e46278bc6635e16f2"
+        }
       },
       {
         "index": 53,
-        "text": "   The control file must be an ASCII stream with the ends of lines\n   indicated by ASCII LF.  The total number of bytes in the stream is\n   sent as the first operand.  The name of the control file is sent as\n   the second.  It should start with ASCII \"cfA\", followed by a three\n   digit job number, followed by the host name which has constructed the\n   control file.  Acknowledgement processing must occur as usual after\n   the command is sent."
+        "text": {
+          "length": 445,
+          "sha256": "cb748feae380ee8fb0582a018d05131f2bf4810cf2f15c6cbd2cf2024adc72ab"
+        }
       }
     ]
   },
@@ -160,7 +215,6 @@
     "sha256": "8d7e41be7499509836485a0a2104a07b1d85ed96e4ef9eb32c437128c429040b",
     "name": "anscombe.json",
     "kind": "heldout-anchors",
-    "reason": "First Anscombe observation with series and axis ownership.",
     "root": "array",
     "object_rows": true,
     "anchors": [
@@ -169,21 +223,30 @@
           0,
           "Series"
         ],
-        "\"I\""
+        {
+          "length": 3,
+          "sha256": "5129ad1abe9eea738b3b1f08aebc5d18f807ef9a825378f467154ad3da50a538"
+        }
       ],
       [
         [
           0,
           "X"
         ],
-        "10.0"
+        {
+          "length": 21,
+          "sha256": "7471d18e9a6eba0f52ed671e1309190e21b3557b54ee028a045b8fcc08e6e732"
+        }
       ],
       [
         [
           0,
           "Y"
         ],
-        "8.04"
+        {
+          "length": 28,
+          "sha256": "98b6199b8de1ac0524fd2ccae0367dde230c5d36ea80e7abe99f27603474bb55"
+        }
       ]
     ]
   },
@@ -192,7 +255,6 @@
     "sha256": "97edd09474812cd2c433fffc066b4b3900f68e3325eb2b63c888ee494ba4762a",
     "name": "crimea.json",
     "kind": "heldout-anchors",
-    "reason": "Last pair of monthly Crimean army records.",
     "root": "array",
     "object_rows": true,
     "anchors": [
@@ -200,13 +262,19 @@
         [
           22
         ],
-        "{\"date\": \"1856-02-01\", \"wounds\": 0, \"other\": 19, \"disease\": 24, \"army_size\": 43485}"
+        {
+          "length": 179,
+          "sha256": "9a2a5791354dbc35d72245cf0d2e0549d294ef84fd23984228311f639024b76f"
+        }
       ],
       [
         [
           23
         ],
-        "{\"date\": \"1856-03-01\", \"wounds\": 0, \"other\": 35, \"disease\": 15, \"army_size\": 46140}"
+        {
+          "length": 176,
+          "sha256": "ace5e450254775471ce00b73e9e37aa1fff0cee38c1a68f7deb166acc30cc9cf"
+        }
       ]
     ]
   },
@@ -215,7 +283,6 @@
     "sha256": "800faf5a0524e2145822a72af7821e153b80ad3433631f4bd30100b24c9fa2bc",
     "name": "barley.json",
     "kind": "heldout-anchors",
-    "reason": "Manchuria barley observations from distinct trials.",
     "root": "array",
     "object_rows": true,
     "anchors": [
@@ -224,28 +291,40 @@
           0,
           "variety"
         ],
-        "\"Manchuria\""
+        {
+          "length": 11,
+          "sha256": "bdeb03bc296b401811b667a87d5c44e01936cf1160418f6c534647ab47b36562"
+        }
       ],
       [
         [
           0,
           "site"
         ],
-        "\"University Farm\""
+        {
+          "length": 17,
+          "sha256": "5805e024c145729aab4f301b4dac2456570c49d4ae07de7169402ec8b4027abb"
+        }
       ],
       [
         [
           1,
           "variety"
         ],
-        "\"Manchuria\""
+        {
+          "length": 11,
+          "sha256": "bdeb03bc296b401811b667a87d5c44e01936cf1160418f6c534647ab47b36562"
+        }
       ],
       [
         [
           1,
           "site"
         ],
-        "\"Waseca\""
+        {
+          "length": 8,
+          "sha256": "2ac3067fecffc5d2452fd2687ac007ff590864e722ff90e8a4b8d491bf371e05"
+        }
       ]
     ]
   },
@@ -254,7 +333,6 @@
     "sha256": "c9fbf2da746126a878d7003691e104afdf5f0286de13d70c201989dd0b5adf0d",
     "name": "countries-standard.json",
     "kind": "heldout-anchors",
-    "reason": "Published punctuated row URL with fragment row number.",
     "root": "object",
     "object_rows": false,
     "anchors": [
@@ -266,7 +344,10 @@
           0,
           "url"
         ],
-        "\"http://example.org/countries.csv#row=2\""
+        {
+          "length": 40,
+          "sha256": "ea901a970c37b47ebba2487c9caf79a4533b64d4306c9f6c30396f243f125a23"
+        }
       ],
       [
         [
@@ -276,7 +357,10 @@
           0,
           "rownum"
         ],
-        "1"
+        {
+          "length": 21,
+          "sha256": "2eb097afc1636657ff8af3b94c72069acdb64013a5f025f00e3c019a95c6aeff"
+        }
       ]
     ]
   },
@@ -285,7 +369,6 @@
     "sha256": "8bcdc12efa25c19840231d508bbaab2f2bbd0803a3042bb6bf9d0a7de6f8a920",
     "name": "expand-manifest.jsonld",
     "kind": "heldout-anchors",
-    "reason": "The W3C manifest's authored test order t0001–t0005 distinguishes the sequence from the order of properties within each test.",
     "root": "object",
     "object_rows": false,
     "anchors": [
@@ -295,7 +378,10 @@
           0,
           "@id"
         ],
-        "\"#t0001\""
+        {
+          "length": 8,
+          "sha256": "392e3edc02227b4b84a4bd5d79f110dad47e5b41ba1ed9489c60f14bd411deac"
+        }
       ],
       [
         [
@@ -303,7 +389,10 @@
           1,
           "@id"
         ],
-        "\"#t0002\""
+        {
+          "length": 8,
+          "sha256": "4e36acb70ac7d64e784bc24ac3515942b94bc5acd3baf5ce32312bc9aad4e49a"
+        }
       ],
       [
         [
@@ -311,7 +400,10 @@
           2,
           "@id"
         ],
-        "\"#t0003\""
+        {
+          "length": 8,
+          "sha256": "e118cf149a8808d20c5659d1b4925d04013658db3b0a227a1203633a0518a67f"
+        }
       ],
       [
         [
@@ -319,7 +411,10 @@
           3,
           "@id"
         ],
-        "\"#t0004\""
+        {
+          "length": 8,
+          "sha256": "3e15626e9910088058d72be50ba8b8a70362c6b9961fbcaa64ee4629bbcc933e"
+        }
       ],
       [
         [
@@ -327,7 +422,10 @@
           4,
           "@id"
         ],
-        "\"#t0005\""
+        {
+          "length": 8,
+          "sha256": "0f74db7db0f72a8d6de44dd36977b2fd8a95ae6a8f204ffe3b4bbe15fc2e17d0"
+        }
       ]
     ]
   },
@@ -336,7 +434,6 @@
     "sha256": "33cef4089b243a08541b73345e9172c9d896e430eef83034fef2d028d224ac66",
     "name": "gallery-examples.json",
     "kind": "heldout-anchors",
-    "reason": "Gallery caption and dataset annotation under the first heatmap example.",
     "root": "array",
     "object_rows": true,
     "anchors": [
@@ -345,21 +442,30 @@
           0,
           "example_name"
         ],
-        "\"2D Histogram Heatmap\""
+        {
+          "length": 22,
+          "sha256": "8f02c98fd1312a035da1a051977c8e686d6f2b40b520c4bed00ae1514fb6e1d7"
+        }
       ],
       [
         [
           0,
           "description"
         ],
-        "\"This example shows how to make a heatmap from binned quantitative data.\""
+        {
+          "length": 73,
+          "sha256": "cf134aea3f0dbc0e4ebf83387cec90b9d210fb1f02d064632f801847377c5017"
+        }
       ],
       [
         [
           0,
           "datasets"
         ],
-        "[\"movies\"]"
+        {
+          "length": 21,
+          "sha256": "d453a87964d95064dd979272021303d9ee5a0b149a9c59c15fd90d8280c0f8be"
+        }
       ]
     ]
   },
@@ -368,7 +474,6 @@
     "sha256": "443a3c2dc37f86dc26259e5ab1b4719180ccc811260f390b15518f05bbbbaf24",
     "name": "burtin.json",
     "kind": "heldout-anchors",
-    "reason": "The first organism's 1 and 1.6 concentrations retain their distinct drug labels.",
     "root": "array",
     "object_rows": true,
     "anchors": [
@@ -377,21 +482,30 @@
           0,
           "Bacteria"
         ],
-        "\"Aerobacter aerogenes\""
+        {
+          "length": 22,
+          "sha256": "10b3aa8f09e091f55ed0198ff86694500d3e0600d5614f2b2af743c7f54c1ff6"
+        }
       ],
       [
         [
           0,
           "Streptomycin"
         ],
-        "1"
+        {
+          "length": 21,
+          "sha256": "2eb097afc1636657ff8af3b94c72069acdb64013a5f025f00e3c019a95c6aeff"
+        }
       ],
       [
         [
           0,
           "Neomycin"
         ],
-        "1.6"
+        {
+          "length": 25,
+          "sha256": "a67ca82d42153a914ac5cd1a102fb1aff8440a1d53108df57bf8c9ad087a0c35"
+        }
       ]
     ]
   },
@@ -400,7 +514,6 @@
     "sha256": "09103d09895deb8e857fb4bcf4de4729c6917a08fb84cf8e6608f42da569168a",
     "name": "flare-dependencies.json",
     "kind": "heldout-anchors",
-    "reason": "JSON-081: node 35 is the source in records 0 and 7, with targets 4 and 5 respectively. JSON-137: sibling edge records begin with sources 35, 190, 155 in that order. Freeze the entire intervening sequence, including edge direction and owner.",
     "root": "array",
     "object_rows": true,
     "anchors": [
@@ -408,49 +521,73 @@
         [
           0
         ],
-        "{\"source\": 35, \"target\": 4}"
+        {
+          "length": 81,
+          "sha256": "8bc58aee55ffcf16982b3b393cb125c0afcce70a0eb5dce9ef65d77070875df8"
+        }
       ],
       [
         [
           1
         ],
-        "{\"source\": 190, \"target\": 4}"
+        {
+          "length": 81,
+          "sha256": "9bb3be673db3f5f41f82d9cdbd7ba16a6ba2d9a2457d24b17a816dbecd8c8676"
+        }
       ],
       [
         [
           2
         ],
-        "{\"source\": 155, \"target\": 4}"
+        {
+          "length": 84,
+          "sha256": "5810f6933dedba5976ed96d14aff22cc879f89c57ced39e8868ba45c92f49c02"
+        }
       ],
       [
         [
           3
         ],
-        "{\"source\": 7, \"target\": 4}"
+        {
+          "length": 78,
+          "sha256": "2a3802b5f5e1e25af30e8256f7f31147a847fae30a94216cc11801811cac1935"
+        }
       ],
       [
         [
           4
         ],
-        "{\"source\": 6, \"target\": 4}"
+        {
+          "length": 78,
+          "sha256": "d776e07362e4594a01613223b2852a19de6919d09b5b00ba4faa0f7db570fc5e"
+        }
       ],
       [
         [
           5
         ],
-        "{\"source\": 189, \"target\": 4}"
+        {
+          "length": 84,
+          "sha256": "6fbef1138c1402edd653c2cc51da168fc5609530cb680a31d6e7b93fd165ee9f"
+        }
       ],
       [
         [
           6
         ],
-        "{\"source\": 6, \"target\": 5}"
+        {
+          "length": 78,
+          "sha256": "4fa909a1148743fbd29ca2cd0db44ecdac41285975b6a1c2f956d35fbd7ef398"
+        }
       ],
       [
         [
           7
         ],
-        "{\"source\": 35, \"target\": 5}"
+        {
+          "length": 81,
+          "sha256": "7e48ee0a28be32208f9bddfe095e0ee6f38835846c3d41fcad5ef70e8c756147"
+        }
       ]
     ]
   },
@@ -459,7 +596,6 @@
     "sha256": "2e26ed0f1f0e9a0a743d8e1131a4bf26eeb23f6ce7b84bf841523a8fc4703670",
     "name": "cooking.jsonl",
     "kind": "heldout-anchors",
-    "reason": "First labelled cooking question and its example ID.",
     "root": "array",
     "object_rows": true,
     "anchors": [
@@ -469,14 +605,20 @@
           "meta",
           "id"
         ],
-        "\"2\""
+        {
+          "length": 3,
+          "sha256": "cc11310c456c3690d5a74c23aa31cc25b4e74cdae146c71e54ad9dbc1d109fde"
+        }
       ],
       [
         [
           0,
           "text"
         ],
-        "\"How should I cook bacon in an oven?\\nI've heard of people cooking bacon in an oven by laying the strips out on a cookie sheet. When using this method, how long should I cook the bacon for, and at what temperature?\\n\""
+        {
+          "length": 217,
+          "sha256": "274c4eba1dd060e0b047855b38cd701ee4a0b2b7be183f6e096ec6721b5111ce"
+        }
       ]
     ],
     "lines": [
@@ -497,7 +639,6 @@
     "sha256": "f15567f38099f3615f5b8a685c0aef449c11ad90d3da3735e8d1b98115b40616",
     "name": "NQ-open.dev.jsonl",
     "kind": "heldout-anchors",
-    "reason": "The final two questions and answers retain their physical source lines.",
     "root": "array",
     "object_rows": true,
     "anchors": [
@@ -505,13 +646,19 @@
         [
           3608
         ],
-        "{\"question\": \"what domain has more individuals than all other domains combined do\", \"answer\": [\"the com TLD\"]}"
+        {
+          "length": 133,
+          "sha256": "9e7c8f3d4d2763bff457f92f70c26cf7687fe3f424c781c30a2ae3db09acd8d7"
+        }
       ],
       [
         [
           3609
         ],
-        "{\"question\": \"what is the meaning of the name comanche\", \"answer\": [\"enemy\"]}"
+        {
+          "length": 100,
+          "sha256": "370ad6753d1f906aa61382dbd027ee2892786a3f56304e602042a3df757d97b2"
+        }
       ]
     ],
     "lines": [
@@ -4132,7 +4279,6 @@
     "sha256": "e92a010946d6474536ad8faae3c21d1eff1cbe5f8bcfe0ecace7779f193eb13f",
     "name": "vocab-data.jsonl",
     "kind": "heldout-anchors",
-    "reason": "A word's written form and normalized forms retain distinct field locations.",
     "root": "array",
     "object_rows": true,
     "anchors": [
@@ -4141,21 +4287,30 @@
           3,
           "orth"
         ],
-        "\"the\""
+        {
+          "length": 5,
+          "sha256": "8338ca8f3b5f8937b9478d00cb17a1cd72822f260b101d57aa23e3a3b9d00819"
+        }
       ],
       [
         [
           3,
           "lower"
         ],
-        "\"the\""
+        {
+          "length": 5,
+          "sha256": "8338ca8f3b5f8937b9478d00cb17a1cd72822f260b101d57aa23e3a3b9d00819"
+        }
       ],
       [
         [
           3,
           "norm"
         ],
-        "\"the\""
+        {
+          "length": 5,
+          "sha256": "8338ca8f3b5f8937b9478d00cb17a1cd72822f260b101d57aa23e3a3b9d00819"
+        }
       ]
     ],
     "lines": [
@@ -4187,7 +4342,6 @@
     "sha256": "2bbefb7e3929a9a9f06d7a856bec1f743f088acce92930e9dab5aca1b65a44eb",
     "name": "kibana_objects.ndjson",
     "kind": "heldout-anchors",
-    "reason": "Saved index UUID and version identifier under their own properties.",
     "root": "array",
     "object_rows": true,
     "anchors": [
@@ -4196,7 +4350,10 @@
           0,
           "id"
         ],
-        "\"7.3.1\""
+        {
+          "length": 7,
+          "sha256": "2c4ed63a6b622578c475a1ab2f5704a4be15c09c84ae9e039e5adaf706fd38d9"
+        }
       ],
       [
         [
@@ -4204,7 +4361,10 @@
           "attributes",
           "defaultIndex"
         ],
-        "\"250b2ad0-d00a-11e9-b178-e7cea602f45e\""
+        {
+          "length": 38,
+          "sha256": "73cf72480e5888a242551e1b8c5179f13d8106d8480f177c9df2f6dbb67ccb86"
+        }
       ]
     ],
     "lines": [
@@ -4226,7 +4386,6 @@
     "sha256": "05ca7082289babe7bc83ff4aebd33d969ea1cca37229c4ef0e58bf661ee621a9",
     "name": "sample_data.jsonl",
     "kind": "heldout-anchors",
-    "reason": "The generator annotation and caption belong to defactify_003507.",
     "root": "array",
     "object_rows": true,
     "anchors": [
@@ -4235,21 +4394,30 @@
           0,
           "prompt_id"
         ],
-        "\"defactify_003507\""
+        {
+          "length": 18,
+          "sha256": "3fc8820cf1f5e6e660663c84fb850e792c4d465c53f7eead4e0f0d52e408ed8f"
+        }
       ],
       [
         [
           0,
           "caption"
         ],
-        "\"Two ducks swimming in a grassy pond together\""
+        {
+          "length": 46,
+          "sha256": "f80456f2b6b227f34b3dc4127513bdbc865abae461f7b8701cd3a91d1e2ade14"
+        }
       ],
       [
         [
           0,
           "generator"
         ],
-        "\"SD3\""
+        {
+          "length": 5,
+          "sha256": "d6e89b68e735123ca67c2fa44aa7dfb0a2786bda6bfcf09d7ce3665865932dd9"
+        }
       ]
     ],
     "lines": [
@@ -4280,7 +4448,6 @@
     "sha256": "da541a6fff535e2603fce46b375349a343018304d57f863cfcb2edf68ea9a468",
     "name": "reference_results.jsonl",
     "kind": "heldout-anchors",
-    "reason": "Score 0.5 and first-token latency 0.5140457153320312 must retain their measurement names.",
     "root": "array",
     "object_rows": true,
     "anchors": [
@@ -4295,7 +4462,10 @@
           "originalPromptMetrics",
           "score"
         ],
-        "0.5"
+        {
+          "length": 22,
+          "sha256": "ae1bafe6a8912c55b41dca8a0de40e24c0d93dc6f07d6bb73afd44e21f40dc91"
+        }
       ],
       [
         [
@@ -4308,7 +4478,10 @@
           "originalPromptMetrics",
           "ttftInSec"
         ],
-        "0.5140457153320312"
+        {
+          "length": 68,
+          "sha256": "a3d951604677832a16d8bd765bed9323911d79b3fa7e35921de829ff2b81d21d"
+        }
       ]
     ],
     "lines": [
@@ -4323,11 +4496,13 @@
     "anchors": [
       {
         "path": "/rfc[1]/front[1]/title[1]",
-        "text": "Transmission Control Protocol (TCP)",
+        "text": {
+          "length": 35,
+          "sha256": "c34c9e3eb92bb1d6826cc62a7c09947a06680bd20f05261e5e78d6beb57f68d0"
+        },
         "role": "text"
       }
-    ],
-    "reason": "First front-matter title."
+    ]
   },
   "XML-194": {
     "url": "https://www.rfc-editor.org/rfc/rfc9110.xml",
@@ -4337,16 +4512,21 @@
     "anchors": [
       {
         "path": "/rfc[1]/back[1]/section[5]/author[3]/address[1]/email[1]",
-        "text": "julian.reschke@greenbytes.de",
+        "text": {
+          "length": 28,
+          "sha256": "0f78a12c0e73cd0d25dc896ed650b8a0aeb29c57069376458eff44476eac99bc"
+        },
         "role": "text"
       },
       {
         "path": "/rfc[1]/back[1]/section[5]/author[3]/address[1]/uri[1]",
-        "text": "https://greenbytes.de/tech/webdav/",
+        "text": {
+          "length": 34,
+          "sha256": "65954e193a3c7f5a66603b3831bc78498d0089f35eb268ba4947d16bca989cde"
+        },
         "role": "text"
       }
-    ],
-    "reason": "Last email and URI in the final author's address."
+    ]
   },
   "XML-195": {
     "url": "https://www.rfc-editor.org/rfc/rfc9111.xml",
@@ -4356,16 +4536,21 @@
     "anchors": [
       {
         "path": "/rfc[1]/middle[1]/section[5]/section[2]/section[1]/section[4]/name[1]",
-        "text": "no-cache",
+        "text": {
+          "length": 8,
+          "sha256": "85ac8fe8c5263eec02277e53f44f7f49827275352c7a4bdfb2f1f11a6c8b4dec"
+        },
         "role": "text"
       },
       {
         "path": "/rfc[1]/middle[1]/section[5]/section[2]/section[2]/section[4]/name[1]",
-        "text": "no-cache",
+        "text": {
+          "length": 8,
+          "sha256": "85ac8fe8c5263eec02277e53f44f7f49827275352c7a4bdfb2f1f11a6c8b4dec"
+        },
         "role": "text"
       }
-    ],
-    "reason": "The separate request and response directive sections have identical headings."
+    ]
   },
   "XML-196": {
     "url": "https://www.rfc-editor.org/rfc/rfc9580.xml",
@@ -4375,11 +4560,13 @@
     "anchors": [
       {
         "path": "/rfc[1]/front[1]/author[1]/address[1]/email[1]",
-        "text": "paul.wouters@aiven.io",
+        "text": {
+          "length": 21,
+          "sha256": "12ef75fb47f92a3229508b53bac42a2816df9eb03bf969dd05fc78d8fb3cb06c"
+        },
         "role": "text"
       }
-    ],
-    "reason": "Punctuated mailbox under the first author."
+    ]
   },
   "XML-197": {
     "url": "https://www.rfc-editor.org/rfc/rfc9000.xml",
@@ -4389,31 +4576,45 @@
     "anchors": [
       {
         "path": "/rfc[1]/middle[1]/section[1]/name[1]",
-        "text": "Overview",
+        "text": {
+          "length": 8,
+          "sha256": "d4b1ea5708dd532930a85188b45aff6f0a3ed458500c7577e0127a538eb0d100"
+        },
         "role": "text"
       },
       {
         "path": "/rfc[1]/middle[1]/section[2]/name[1]",
-        "text": "Streams",
+        "text": {
+          "length": 7,
+          "sha256": "bfd297afbf9e7430b593e447b64fcfb36eb3bcf5237bc30319ba13e46b31bce7"
+        },
         "role": "text"
       },
       {
         "path": "/rfc[1]/middle[1]/section[3]/name[1]",
-        "text": "Stream States",
+        "text": {
+          "length": 13,
+          "sha256": "b2ba9a6c1ba5947b95d3eeb3a9bf0fd05787af760c6478e76615c1886b26a8e7"
+        },
         "role": "text"
       },
       {
         "path": "/rfc[1]/middle[1]/section[4]/name[1]",
-        "text": "Flow Control",
+        "text": {
+          "length": 12,
+          "sha256": "89590a706a2d52050ed61174cc2ea83e1a3e9d2f87edb813af74ae00ae8539aa"
+        },
         "role": "text"
       },
       {
         "path": "/rfc[1]/middle[1]/section[5]/name[1]",
-        "text": "Connections",
+        "text": {
+          "length": 11,
+          "sha256": "dc273117482b4429ada500ecd2e0c75532454194892cb901ca64cc7df369fdf6"
+        },
         "role": "text"
       }
-    ],
-    "reason": "Five RFC Editor section numbers order the names across the body, separate from the contents list."
+    ]
   },
   "XML-198": {
     "url": "https://www.rfc-editor.org/rfc/rfc9106.xml",
@@ -4423,21 +4624,29 @@
     "anchors": [
       {
         "path": "/rfc[1]/back[1]/section[2]/author[4]/organization[1]",
-        "text": "SJD AB",
+        "text": {
+          "length": 6,
+          "sha256": "54379573739124fbbe75b0353a817a9fb433341e926e19ad22c31758883ff2e9"
+        },
         "role": "text"
       },
       {
         "path": "/rfc[1]/back[1]/section[2]/author[4]/address[1]/email[1]",
-        "text": "simon@josefsson.org",
+        "text": {
+          "length": 19,
+          "sha256": "bbcf4eaca84bcb1c3d191a2d8868291127d072e3ed2cc92e8b835d8a009020d8"
+        },
         "role": "text"
       },
       {
         "path": "/rfc[1]/back[1]/section[2]/author[4]/address[1]/uri[1]",
-        "text": "http://josefsson.org/",
+        "text": {
+          "length": 21,
+          "sha256": "213350f9e39a1d1a9e7dd06b24f7f1109c8b1afe3a11aa76d236824778923df4"
+        },
         "role": "text"
       }
-    ],
-    "reason": "Address metadata for the final named author, including the trailing URI."
+    ]
   },
   "XML-199": {
     "url": "https://www.rfc-editor.org/rfc/rfc9171.xml",
@@ -4447,16 +4656,21 @@
     "anchors": [
       {
         "path": "/rfc[1]/middle[1]/section[6]/section[1]/section[1]/table[1]/tbody[1]/tr[2]/td[1]",
-        "text": "1",
+        "text": {
+          "length": 1,
+          "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+        },
         "role": "text"
       },
       {
         "path": "/rfc[1]/middle[1]/section[6]/section[1]/section[1]/table[1]/tbody[1]/tr[3]/td[1]",
-        "text": "2",
+        "text": {
+          "length": 1,
+          "sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+        },
         "role": "text"
       }
-    ],
-    "reason": "Adjacent registry code values 1 and 2 retain distinct table cells."
+    ]
   },
   "XML-200": {
     "url": "https://www.rfc-editor.org/rfc/rfc9639.xml",
@@ -4466,29 +4680,43 @@
     "anchors": [
       {
         "path": "/rfc[1]/front[1]/title[1]",
-        "text": "Free Lossless Audio Codec (FLAC)",
+        "text": {
+          "length": 32,
+          "sha256": "28ed2b9fb67ed19469cac69d64f8c3d4a376e522ea88ea3c05e12751931b2b16"
+        },
         "role": "text",
         "attr": {
-          "abbrev": "FLAC"
+          "abbrev": {
+            "length": 4,
+            "sha256": "95f9e7a66bfb10d3c609f2c88ef3566ae3239ab4e025d0e661f7779f62c02ada"
+          }
         }
       },
       {
         "path": "/rfc[1]/front[1]/boilerplate[1]/section[1]/t[2]",
-        "text": "\n            This document is a product of the Internet Engineering Task Force\n            (IETF).  It represents the consensus of the IETF community.  It has\n            received public review and has been approved for publication by\n            the Internet Engineering Steering Group (IESG).  Further\n            information on Internet Standards is available in Section 2 of \n            RFC 7841.\n        ",
+        "text": {
+          "length": 410,
+          "sha256": "c115a571d8ea49e1f97c83d398ea1c8fec623e20de7b3c3217b510b418a92636"
+        },
         "role": "text"
       },
       {
         "path": "/rfc[1]/front[1]/boilerplate[1]/section[1]/t[3]",
-        "text": "\n            Information about the current status of this document, any\n            errata, and how to provide feedback on it may be obtained at\n            ",
+        "text": {
+          "length": 157,
+          "sha256": "31e61d973940b65abf63fc923b4276e650f7207c54dc1fe9db416e280f9f09dc"
+        },
         "role": "text"
       },
       {
         "path": "/rfc[1]/front[1]/boilerplate[1]/section[1]/t[3]",
-        "text": ".\n        ",
+        "text": {
+          "length": 10,
+          "sha256": "08352640ae12019f4fdc59c36dcdd478796c05945ff6d507e3be196815477e05"
+        },
         "role": "tail"
       }
-    ],
-    "reason": "XML-025 title attribute and separate title text followed by XML-009 mixed paragraph text, child and tail."
+    ]
   },
   "JSONL-197": {
     "url": "https://raw.githubusercontent.com/aws-samples/amazon-bedrock-samples/f76e6fb8fa28e69249bf3c9e27bf6aab9fe42bdc/advanced-prompt-optimization/data/mathvista/sample_data.jsonl",
@@ -4496,7 +4724,6 @@
     "name": "sample_data.jsonl",
     "kind": "heldout-anchors",
     "root": "array",
-    "reason": "First five physical records have non-monotonic image identifiers. Preserve their printed order.",
     "lines": [
       1,
       2,
@@ -4525,35 +4752,50 @@
           0,
           "prompt_id"
         ],
-        "\"mathvista_451\""
+        {
+          "length": 15,
+          "sha256": "39fb4fa2fa2f90c192aeafad538970b257320e17b99846656bbba3c611242c74"
+        }
       ],
       [
         [
           1,
           "prompt_id"
         ],
-        "\"mathvista_791\""
+        {
+          "length": 15,
+          "sha256": "e32867056b60c581e68246b4ad4e78d23a757efbb3fe8fa2da4a1ae83e69b65c"
+        }
       ],
       [
         [
           2,
           "prompt_id"
         ],
-        "\"mathvista_351\""
+        {
+          "length": 15,
+          "sha256": "d344085c3311c753b7eed4a46ce3399f68f15a2428515a53cc8a17e25258262f"
+        }
       ],
       [
         [
           3,
           "prompt_id"
         ],
-        "\"mathvista_468\""
+        {
+          "length": 15,
+          "sha256": "db3eb82dada78395fdcdc22ae1d2744b2d6e40ee6526621ed4d8f727a17d856e"
+        }
       ],
       [
         [
           4,
           "prompt_id"
         ],
-        "\"mathvista_623\""
+        {
+          "length": 15,
+          "sha256": "a227b0476fd8feae95a158177a490102ff52d2a609b67e7206e222dbb1491a43"
+        }
       ]
     ]
   },
@@ -4564,24 +4806,21 @@
     "member_order": [
       [
         8,
-        [
-          "prompt_id",
-          "prompt",
-          "gold"
-        ]
+        {
+          "length": 42,
+          "sha256": "6da8139187bbec5cab2382901743c02aee0d7e7c935e72ebfd00de26b152bc0d"
+        }
       ],
       [
         9,
-        [
-          "prompt_id",
-          "prompt",
-          "gold"
-        ]
+        {
+          "length": 42,
+          "sha256": "6da8139187bbec5cab2382901743c02aee0d7e7c935e72ebfd00de26b152bc0d"
+        }
       ]
     ],
     "kind": "heldout-anchors",
     "root": "array",
-    "reason": "JSONL-081 repeated gold string under distinct prompt IDs and JSONL-137 nonalphabetical sibling order in both records.",
     "lines": [
       1,
       2,
@@ -4610,28 +4849,40 @@
           8,
           "prompt_id"
         ],
-        "\"ifbench_test_8\""
+        {
+          "length": 16,
+          "sha256": "4cc30f8b1bb65590eac1219f5ab3b5fc121e1970047c599a3687d0d47c2c1591"
+        }
       ],
       [
         [
           8,
           "gold"
         ],
-        "\"{\\\"instruction_id_list\\\": [\\\"count:conjunctions\\\"], \\\"kwargs\\\": [{\\\"N\\\": null, \\\"capital_frequency\\\": null, \\\"capital_relation\\\": null, \\\"end_phrase\\\": null, \\\"first_word\\\": null, \\\"forbidden_words\\\": null, \\\"frequency\\\": null, \\\"keyword\\\": null, \\\"keyword1\\\": null, \\\"keyword2\\\": null, \\\"keyword3\\\": null, \\\"keyword4\\\": null, \\\"keyword5\\\": null, \\\"keywords\\\": null, \\\"language\\\": null, \\\"let_frequency\\\": null, \\\"let_relation\\\": null, \\\"letter\\\": null, \\\"m\\\": null, \\\"max_words\\\": null, \\\"min_words\\\": null, \\\"n\\\": null, \\\"n_end\\\": null, \\\"n_start\\\": null, \\\"nth_paragraph\\\": null, \\\"num_bullets\\\": null, \\\"num_highlights\\\": null, \\\"num_paragraphs\\\": null, \\\"num_placeholders\\\": null, \\\"num_sections\\\": null, \\\"num_sentences\\\": null, \\\"num_words\\\": null, \\\"options\\\": null, \\\"percentage\\\": null, \\\"postscript_marker\\\": null, \\\"prompt_to_repeat\\\": null, \\\"reference_text\\\": null, \\\"relation\\\": null, \\\"section_spliter\\\": null, \\\"sep\\\": null, \\\"small_n\\\": 4.0, \\\"word\\\": null}]}\""
+        {
+          "length": 979,
+          "sha256": "2e94201ef6962818ce661759f8229c2e9e45dc1d2c25248a06f6c310665e7e9d"
+        }
       ],
       [
         [
           9,
           "prompt_id"
         ],
-        "\"ifbench_test_9\""
+        {
+          "length": 16,
+          "sha256": "5a06780e6b47cae420e9ff866f5d6b3e5223cdd916c9c51168661e1ae6b18a99"
+        }
       ],
       [
         [
           9,
           "gold"
         ],
-        "\"{\\\"instruction_id_list\\\": [\\\"count:conjunctions\\\"], \\\"kwargs\\\": [{\\\"N\\\": null, \\\"capital_frequency\\\": null, \\\"capital_relation\\\": null, \\\"end_phrase\\\": null, \\\"first_word\\\": null, \\\"forbidden_words\\\": null, \\\"frequency\\\": null, \\\"keyword\\\": null, \\\"keyword1\\\": null, \\\"keyword2\\\": null, \\\"keyword3\\\": null, \\\"keyword4\\\": null, \\\"keyword5\\\": null, \\\"keywords\\\": null, \\\"language\\\": null, \\\"let_frequency\\\": null, \\\"let_relation\\\": null, \\\"letter\\\": null, \\\"m\\\": null, \\\"max_words\\\": null, \\\"min_words\\\": null, \\\"n\\\": null, \\\"n_end\\\": null, \\\"n_start\\\": null, \\\"nth_paragraph\\\": null, \\\"num_bullets\\\": null, \\\"num_highlights\\\": null, \\\"num_paragraphs\\\": null, \\\"num_placeholders\\\": null, \\\"num_sections\\\": null, \\\"num_sentences\\\": null, \\\"num_words\\\": null, \\\"options\\\": null, \\\"percentage\\\": null, \\\"postscript_marker\\\": null, \\\"prompt_to_repeat\\\": null, \\\"reference_text\\\": null, \\\"relation\\\": null, \\\"section_spliter\\\": null, \\\"sep\\\": null, \\\"small_n\\\": 4.0, \\\"word\\\": null}]}\""
+        {
+          "length": 979,
+          "sha256": "2e94201ef6962818ce661759f8229c2e9e45dc1d2c25248a06f6c310665e7e9d"
+        }
       ]
     ]
   }

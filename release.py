@@ -54,6 +54,7 @@ def finish_bundle(directory, notes):
 def rehearse(version):
     commit = clean_commit()
     notes = release_notes(version, commit)
+    subprocess.run([sys.executable, "tools/license_check.py"], cwd=ROOT, check=True)
     destination = ROOT / "output" / f"aidocprep-{version}-{commit}"
     if destination.exists():
         raise SystemExit(f"Preserve the previous candidate by moving it first: {destination}")

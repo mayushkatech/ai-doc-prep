@@ -20,6 +20,40 @@ On a fresh machine, populate the model cache with the recorded model revisions b
 
 The default HF loader resolves the cached main revision when offline. If using a different cache, confirm the hashes in the new environment.json against the recorded run before comparing snapshots. Run the existing project setup for additional required language models and the legacy Java dependencies when qualifying the full public corpus.
 
+## Set up external benchmark inputs
+
+The numbered benchmark reads its fixtures locally. Listing cases and running the offline controls do not require downloads. Check each source's terms before fetching it. The [third-party notices](../../THIRD_PARTY_NOTICES.md) cover applicable credits and distribution limits. Leave downloaded inputs, parser output, reference data and generated binaries under the ignored runtime directory.
+
+Use the following commands for the 168 independently annotated Office, structured and text inputs, 48 markup inputs, and the Apache POI 5.4.1 blank Word document. Add `--case MD-193` or `--case word-seed` to select just one. The fetch step downloads missing inputs over HTTPS. Both commands check SHA-256 and refuse a changed copy.
+
+~~~powershell
+.\.venv\Scripts\python.exe tests/parity/fetch_holdouts.py --fetch
+.\.venv\Scripts\python.exe tests/parity/fetch_holdouts.py --verify
+~~~
+
+For visual holdouts, install PyArrow in the benchmark environment and fetch the separate CORD v2 test archive (about 234 MB). The setup verifies the archive and extracts the 64 selected images by their individual fingerprints. The [manifest](visual_holdout_manifest.json) credits NAVER CLOVA and the CORD authors under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and records adaptations and label corrections. Verification of previously prepared images requires no network access.
+
+~~~powershell
+.\.venv\Scripts\python.exe -m pip install pyarrow==26.0.1
+.\.venv\Scripts\python.exe tests/parity/fetch_holdouts.py --fetch --receipts
+.\.venv\Scripts\python.exe tests/parity/fetch_holdouts.py --verify --receipts
+~~~
+
+The manifests store text length and SHA-256 for expected passages, cell values and message subjects. The scorer compares candidates in the recorded position, order and owner. Fingerprints support exact comparisons and do not guarantee anonymity. Use freshly generated labels for new runs. An old local replay can still contain the original text. The password-boundary cases ODT-177, ODP-177 and RTF-177 use [original samples](encrypted_samples.py) with different bytes from earlier runs.
+
+### Independent WordPerfect exports
+
+The 20 secondary WordPerfect specimens are generated locally. The [recipe](wp6_sources.json) contains the project's 12 flat ODF inputs, the pinned producer revisions and all expected input and output hashes. The [TypeScript writer](wp_codecs_cases.mts) supplies the remaining eight case descriptions.
+
+1. Build [odt2wp6 at the recorded revision](https://github.com/emendelson/odt2wp5/tree/e95123bed045986b3e8faf09bc5a524de9ec31fe) following its build instructions. Place the executable on PATH or pass its file path with `--odt2wp6`.
+2. Install Node.js 24. Save the pinned [documents.js build-wpd.ts](https://raw.githubusercontent.com/ExaDev/documents.js/719cdda755432c49d5487e27debc1ac4834e9d62/packages/wpd-codec/src/test-support/build-wpd.ts) locally. Use its actual path in the command below. The setup verifies the helper hash before running it with the fixed 14-byte WP6 index record size in a temporary directory.
+3. Generate and verify the exports. A different producer output fails the check before any exports enter the cache. The setup does not replace existing files.
+
+~~~powershell
+.\.venv\Scripts\python.exe tests/parity/wp_second_producer.py --generate .runtime/parity/build-wpd.ts
+.\.venv\Scripts\python.exe tests/parity/wp_second_producer.py --verify
+~~~
+
 ## Run a batch
 
 ~~~powershell

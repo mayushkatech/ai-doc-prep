@@ -12,6 +12,7 @@ import next_wave
 from api_cases import FORMATS
 from bs4 import BeautifulSoup
 from fixtures import Case, PairedCase, archive
+from source_facts import offsets
 from wave_405 import email_bytes, html_ids, zip_bytes
 from wave_405 import native as native_405
 from wave_605 import export_text_matches
@@ -201,9 +202,10 @@ def check(case, result, reference=False):
         warnings = [w[len(warning_owner):] for w in result.get("warnings", []) if w.startswith(warning_owner)]
         checks.update({f"source {index} {name}": valid for name, valid in
                        next_wave.check(expected, {"elements": owned, "warnings": warnings}).items()})
-        for marker in labelled["expected"].get("at_least", []):
-            checks[f"source {index} retains {marker['text']}"] = any(
-                e["type"] == marker["type"] and marker["text"] in e["text"] for e in owned)
+        for number, marker in enumerate(labelled["expected"].get("at_least", []), 1):
+            checks[f"source {index} retains landmark {number}"] = any(
+                e["type"] == marker["type"] and next(offsets(e["text"], marker["text"]), None) is not None
+                for e in owned)
         if warning := labelled["warning"]:
             prefix = ": ".join([*path, warning])
             checks[f"source {index} warning retains its owner"] = any(

@@ -13,12 +13,16 @@ These eight rounds started on 7 December 2026. Their results describe the builds
 | 7 | [Report](2026-12-07-docker-100x100-round7/report.md) | [Summary](2026-12-07-docker-100x100-round7/summary.json) | [Ledger](2026-12-07-docker-100x100-round7/files.jsonl) |
 | 8 | [Report](2026-12-07-docker-100x100-round8/report.md) | [Summary](2026-12-07-docker-100x100-round8/summary.json) | [Ledger](2026-12-07-docker-100x100-round8/files.jsonl) |
 
-[SHA256SUMS](SHA256SUMS) names paths from the repository root. Digests cover the original Git blob bytes. Windows can change LF to CRLF on checkout. To check the committed bytes from a full checkout on either platform, enable `AIDOCPREP_TEST_INSTALL=1` as described in [the contributor guide](../../CONTRIBUTING.md#optional-package-and-corpus-checks) and run this command from the repository root.
+## Public records
+
+The eight ledgers retain 80,000 distinct input fingerprints, response hashes where recorded, file sizes, format, batch, HTTP status, parser status and reviewed outcome. The public copies omit source URLs, file names, message contents, extracted text, warning details and examples. Each summary records the digest of the earlier ledger in `historical_ledger_sha256` and the public copy in `ledger_sha256`. The counts are from the original runs. A missing response hash means that the original run did not record one.
+
+[SHA256SUMS](SHA256SUMS) covers the eight public ledgers using LF line endings and paths from the repository root. Run these offline checks from a full checkout.
 
 ```sh
-python -m unittest discover -s tests -p test_release_contents.py -k historical_ledger -v
+python -m unittest discover -s tests -p test_license_policy.py -v
 ```
 
-Keep these historical files and links until another reviewer has downloaded any replacements and verified every checksum. Earlier Git history still contains the files.
+The [100-document](2026-12-07-public-100.md) and [54-document](2026-12-07-public-documents.md) checks keep only input hashes and outcomes. The [December 8 follow-up](2026-12-08-parser-fixes.json) retains aggregate results.
 
-For future audits, commit the report, summary, SHA-256 manifest and a permanent download link for each versioned ledger. Before uploading any ledger, review rights and privacy under the [third-party notices](../../THIRD_PARTY_NOTICES.md), remove private content, and obtain maintainer authorization. Store approved ledgers as separate versioned release assets, outside the SDK and short-lived CI artifacts.
+Keep raw source and extracted content outside Git and CI artifacts. Review new ledgers for rights and privacy before sharing. Earlier commits and the v1.0.0 tag still reference the original records. Use a shallow checkout of current main for the reduced dataset. See [third-party notices](../../THIRD_PARTY_NOTICES.md).

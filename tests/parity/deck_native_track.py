@@ -1,5 +1,6 @@
 """Presentation features authored as actual shapes, links, placeholders and notes."""
 import base64
+import json
 import struct
 from hashlib import sha256
 from io import BytesIO
@@ -31,11 +32,20 @@ def item(kind, text, **props):
 
 
 def graph_object(label):
-    seed = Path(__file__).resolve().parents[1] / "fixtures/tika/testMSChart-govdocs-428996.pptx"
-    with ZipFile(seed) as deck:
+    root = Path(__file__).resolve().parents[2]
+    name = "testMSChart-govdocs-428996.pptx"
+    seed = root / ".runtime/corpus/files" / name
+    if not seed.is_file():
+        raise FileNotFoundError(f"Run python tests/fetch_corpus.py {name} to install the graph sample")
+    data = seed.read_bytes()
+    sources = json.loads((root / "tests/corpus_sources.json").read_bytes())
+    if sha256(data).hexdigest() != sources[name]["sha256"]:
+        raise ValueError(f"Corpus digest mismatch for {name}")
+    with ZipFile(BytesIO(data)) as deck:
         storage = BytesIO(deck.read("ppt/embeddings/oleObject1.bin"))
     title = "Grant " + label
     amount = int(label[-2:])
+    matrix = [[""] * 5 for _ in range(4)]
     with olefile.OleFileIO(storage, write_mode=True) as obj:
         workbook = bytearray(obj.openstream("Workbook").read())
         pos, changes = 0, 0
@@ -46,19 +56,22 @@ def graph_object(label):
             if kind not in {3, 4}:
                 continue
             row, col = struct.unpack_from("<HH", workbook, start)
-            if (row, col, kind) == (1, 0, 4):
+            if kind == 4:
                 encoding = "utf-16-le" if workbook[start+8] & 1 else "latin-1"
-                assert workbook[start+9:pos].decode(encoding) == "Tech Partners"
-                workbook[start+9:pos] = title.encode(encoding)
-                changes += 1
-            if (row, col, kind) == (1, 1, 3):
-                struct.pack_into("<d", workbook, start+7, amount)
-                changes += 1
+                if (row, col) == (1, 0):
+                    if len(title.encode(encoding)) != pos - start - 9:
+                        raise ValueError("Graph replacement label must preserve the record length")
+                    workbook[start+9:pos] = title.encode(encoding)
+                    changes += 1
+                matrix[row][col] = workbook[start+9:pos].decode(encoding)
+            else:
+                if (row, col) == (1, 1):
+                    struct.pack_into("<d", workbook, start+7, amount)
+                    changes += 1
+                matrix[row][col] = str(int(struct.unpack_from("<d", workbook, start+7)[0]))
         if changes != 2:
             raise ValueError("The MS Graph datasheet must contain both source cells")
         obj.write_stream("Workbook", bytes(workbook))
-    matrix = [["", "2002", "2003", "2004", "2005"], [title, str(amount), "3406", "3500", "2470"],
-              ["R&D Partners", "7614", "6964", "6108", "5015"], ["Total", "11790", "10370", "9608", "7485"]]
     return storage.getvalue(), matrix
 
 

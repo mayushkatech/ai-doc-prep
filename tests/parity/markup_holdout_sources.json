@@ -2,241 +2,1179 @@
   "MD-193": {
     "url": "https://raw.githubusercontent.com/jgm/pandoc/4347b787954ab6371458f6801af663f2ea54ea26/doc/filters.md",
     "sha256": "bf5494b79467cba892193664f28abcf83afd00033ce7e0e365259d2e4d0db6dc",
-    "size": 16517
+    "size": 16517,
+    "anchors": [
+      {
+        "text": {
+          "length": 7,
+          "sha256": "8e76a94ac8320d515375e625bef1829238b097ecbd33611b59eeefd4ffefebfb"
+        },
+        "type": "heading",
+        "level": 1
+      },
+      {
+        "text": {
+          "length": 102,
+          "sha256": "4a733729247f69accb48b6d03aeb12a9a0d9b13f60cb54baa05833c7bbae33df"
+        },
+        "type": "paragraph"
+      }
+    ]
   },
   "MD-194": {
     "url": "https://raw.githubusercontent.com/jgm/pandoc/4347b787954ab6371458f6801af663f2ea54ea26/doc/org.md",
     "sha256": "9be4b33f9ce9f4b170a4dcca1d53b343643614dd67b086ae6588a5ecb9fd8e53",
-    "size": 10737
+    "size": 10737,
+    "anchors": [
+      {
+        "text": {
+          "length": 16,
+          "sha256": "146976aa5c94486c2b20dabdf13a47d2e7bdd8748ea66ecfb55b5361a2c8753c"
+        },
+        "type": "heading"
+      },
+      {
+        "text": {
+          "length": 170,
+          "sha256": "019666c6649d5f0c8b549790f5c67b8cc2450ba384d0ed7d63b11cde51964f06"
+        },
+        "type": "paragraph",
+        "last": true
+      }
+    ]
   },
   "MD-195": {
     "url": "https://raw.githubusercontent.com/jgm/pandoc/4347b787954ab6371458f6801af663f2ea54ea26/doc/epub.md",
     "sha256": "806933ee94f46926132126e0a03cc3115773b77e1c3d646bacddcdcddbb30123",
-    "size": 6114
+    "size": 6114,
+    "anchors": [
+      {
+        "text": {
+          "length": 85,
+          "sha256": "b1d26e4e92c5c221effb6c297fd373a73d22d3eec3e09950325b744b85d3f5be"
+        },
+        "type": "list_item"
+      },
+      {
+        "text": {
+          "length": 80,
+          "sha256": "d44e1c5b91dfbc280e0a0a434653ed121aa35006545ec772056c8a492949e94f"
+        },
+        "type": "list_item"
+      }
+    ]
   },
   "MD-196": {
     "url": "https://raw.githubusercontent.com/jgm/pandoc/4347b787954ab6371458f6801af663f2ea54ea26/doc/custom-readers.md",
     "sha256": "3c63fa79536fe2cffe2deb120b35c72d26470f38405d84c86cef8b7c56b20c0a",
-    "size": 17034
+    "size": 17034,
+    "anchors": [
+      {
+        "text": {
+          "length": 64,
+          "sha256": "7f774e723ec3732866152a10aa26b4b911bb0444047700e5127c3e6695040f58"
+        },
+        "type": "code",
+        "contains": true
+      }
+    ]
   },
   "MD-197": {
     "url": "https://raw.githubusercontent.com/jgm/pandoc/4347b787954ab6371458f6801af663f2ea54ea26/doc/getting-started.md",
     "sha256": "64755259fb27dd53da77908b0069ea044ce38032e37f8d9a50932ad2f1538c54",
-    "size": 9547
+    "size": 9547,
+    "anchors": [
+      {
+        "text": {
+          "length": 22,
+          "sha256": "cbec0a65e4ef4e3c302f9cd1f5a1d38d0330d8b4c1545169886a2ea294ad5fcf"
+        },
+        "type": "heading"
+      },
+      {
+        "text": {
+          "length": 23,
+          "sha256": "8c99c46c43323eabefec5c5559fc49fa93ac26ab60fe2a6d47c5066c3fbe36f6"
+        },
+        "type": "heading"
+      },
+      {
+        "text": {
+          "length": 28,
+          "sha256": "bbac7f413b9db29d811eb760ae1edf7a7834f66bb77d95385731164fe208dfe7"
+        },
+        "type": "heading"
+      },
+      {
+        "text": {
+          "length": 32,
+          "sha256": "243e2e7ce52b4ce23e0617c88f8921d4e7778f375a939ddc02f7a3df7d34fe73"
+        },
+        "type": "heading"
+      },
+      {
+        "text": {
+          "length": 26,
+          "sha256": "6101395df8c489e856bbf12b0b631c76c7f4ec8db01fed3393f362b0e2ba82bc"
+        },
+        "type": "heading"
+      }
+    ]
   },
   "MD-198": {
     "url": "https://raw.githubusercontent.com/pallets/flask/3.1.1/README.md",
     "size": 1486,
-    "sha256": "d060638770cec3f80e00e6fea4d17286ea5b03ebda7ca83f78e29579ce1139ca"
+    "sha256": "d060638770cec3f80e00e6fea4d17286ea5b03ebda7ca83f78e29579ce1139ca",
+    "anchors": [
+      {
+        "text": {
+          "length": 12,
+          "sha256": "2b18598c711f43c293b07a684a115fcccd7f616dc451c5a1e29779792e3c1ed3"
+        },
+        "type": "heading"
+      },
+      {
+        "text": {
+          "length": 35,
+          "sha256": "a0409bbf0fd5eb63bce616042201898fcbcb2c8ad55c1d4acd799f7239f5a3fa"
+        },
+        "type": "paragraph",
+        "contains": true,
+        "href": "https://palletsprojects.com/contributing/"
+      }
+    ]
   },
   "MD-199": {
     "url": "https://raw.githubusercontent.com/jgm/pandoc/4347b787954ab6371458f6801af663f2ea54ea26/doc/custom-writers.md",
     "size": 7283,
-    "sha256": "5d98512339e31ad37a75699d6ea3682e09bc345ea3b4ac98f5d5e10bd9b3609e"
+    "sha256": "5d98512339e31ad37a75699d6ea3682e09bc345ea3b4ac98f5d5e10bd9b3609e",
+    "anchors": [
+      {
+        "text": {
+          "length": 105,
+          "sha256": "1eb7afca56562c253dd0c3337ceae876724cb5f224042e6c64d1160dcfff267d"
+        },
+        "type": "paragraph",
+        "contains": true
+      }
+    ]
   },
   "MD-200": {
     "url": "https://raw.githubusercontent.com/jgm/pandoc/4347b787954ab6371458f6801af663f2ea54ea26/doc/nix.md",
     "sha256": "3d462c8f58c4d31c1f0c2af72a5b7cb08ceaa0deeb1f075ee7881ddaa822ff16",
-    "size": 798
+    "size": 798,
+    "anchors": [
+      {
+        "text": {
+          "length": 63,
+          "sha256": "512e6c7a907b8321461a5411142bb76cb0642d0c331dd50dc8067ba9ad56dd37"
+        },
+        "type": "code",
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 68,
+          "sha256": "a23b741f936c033de1f409a9554d6bee159e7a611875a098a74a66bcfb0c8f4c"
+        },
+        "type": "paragraph",
+        "href": "https://github.com/nix-community/nix-direnv"
+      }
+    ]
   },
   "ORG-193": {
     "url": "https://raw.githubusercontent.com/bzg/org-mode/fb952bae807c63412e9569067cc864024eb26f50/README.org",
     "sha256": "225d9167a7587ee249ba6ecf2403bc568efed23255af6dbc55e26d99c3fe3ed0",
-    "size": 1921
+    "size": 1921,
+    "anchors": [
+      {
+        "text": {
+          "length": 233,
+          "sha256": "c71f5f11fe6115ef03c8ba4f8d07dbf6866d443b8221e7fd7cbb521059e3dad6"
+        },
+        "type": "paragraph",
+        "first": true
+      }
+    ]
   },
   "ORG-194": {
     "url": "https://raw.githubusercontent.com/bzg/org-mode/fb952bae807c63412e9569067cc864024eb26f50/CONTRIBUTE.org",
     "sha256": "a1033c13864356e9d2d02c4ae3a7b36880cfa1ef03b5eeecb9f11f8e99d8bed1",
-    "size": 1151
+    "size": 1151,
+    "anchors": [
+      {
+        "text": {
+          "length": 74,
+          "sha256": "af5a16cacf5f9639de9b0e4bde5436aeb52cd6f2ef523e56b5bd08079a18122a"
+        },
+        "type": "paragraph"
+      },
+      {
+        "text": {
+          "length": 37,
+          "sha256": "1d18d20a1fa13a430efcb06e9c7f172fd7dcf105e43560e3259baed443d4c8aa"
+        },
+        "type": "paragraph",
+        "last": true
+      }
+    ]
   },
   "ORG-195": {
     "url": "https://raw.githubusercontent.com/bzg/org-mode/fb952bae807c63412e9569067cc864024eb26f50/doc/Documentation_Standards.org",
     "sha256": "4fec2f240039ce68a1c26aefbfd2dce04df92c9f37008f9127d0e9f3c201d121",
-    "size": 7642
+    "size": 7642,
+    "anchors": [
+      {
+        "text": {
+          "length": 35,
+          "sha256": "07ff6b25aa838668a4d909dfc44ed1c342d8018a7191ae81b5d653ad6a5a336c"
+        },
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 52,
+          "sha256": "3adda0d75d5c6fec341a32fd08927394a42fa55a25cafce730733fb55b658b25"
+        },
+        "contains": true
+      }
+    ]
   },
   "ORG-196": {
     "url": "https://raw.githubusercontent.com/bzg/org-mode/fb952bae807c63412e9569067cc864024eb26f50/testing/examples/property-inheritance.org",
     "sha256": "a1c1d7d9a2411c517fd006e8fbc116b89f8a5d3243e9aa17b4009a31682cd4ec",
-    "size": 385
+    "size": 385,
+    "anchors": [
+      {
+        "text": {
+          "length": 32,
+          "sha256": "416c801547208d257d0fd3f1c679a1b85a523010e0616095d759e37033a3d4d0"
+        },
+        "type": "heading",
+        "property": [
+          "header-args",
+          {
+            "length": 10,
+            "sha256": "b56503b100332b7b552b580887f50107ed26491e8079c0c23ac8e2b2defab744"
+          }
+        ]
+      }
+    ]
   },
   "ORG-197": {
     "url": "https://raw.githubusercontent.com/bzg/org-mode/fb952bae807c63412e9569067cc864024eb26f50/doc/org-manual.org",
     "size": 902436,
-    "sha256": "2242639f82709fb7a752d345ea9a56eab631ac1cc3dffe59d48892ea9a241cdc"
+    "sha256": "2242639f82709fb7a752d345ea9a56eab631ac1cc3dffe59d48892ea9a241cdc",
+    "anchors": [
+      {
+        "text": {
+          "length": 47,
+          "sha256": "5b690c3a40444fc790f1bc8c607d7ccac80d9963115cf6c4d6f02168d329734b"
+        },
+        "type": "list_item",
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 33,
+          "sha256": "9a4d20a98cc3efd857adc4b1195c7ebd2885f71e780b4e8ee1412cc0e16a7db0"
+        },
+        "type": "list_item",
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 64,
+          "sha256": "a0b25d90726348d45bbbee0c52b2c0d1306e2e1667890ed9095b3e737a8d8a6d"
+        },
+        "type": "list_item",
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 56,
+          "sha256": "b4206b3cffe488f2d065737bb16adacaceefb46fb662979260c18bdca1c4b865"
+        },
+        "type": "list_item",
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 60,
+          "sha256": "ff49b9112920368c3b078dda926ddc3ace097079885d94ca1b6ac1617a05fb31"
+        },
+        "type": "list_item",
+        "contains": true
+      }
+    ]
   },
   "ORG-198": {
     "url": "https://raw.githubusercontent.com/bzg/org-mode/fb952bae807c63412e9569067cc864024eb26f50/testing/examples/attachments.org",
     "sha256": "e4de6f624d8b148e85a7ef1948ab362a262d17a368236e4dbec0c9cbeaa2d2cc",
-    "size": 454
+    "size": 454,
+    "anchors": [
+      {
+        "text": {
+          "length": 4,
+          "sha256": "053251bbfc7f213f675cc00e18a1aa21ca9d1fa9550f151305655dffd741fe89"
+        },
+        "type": "heading",
+        "property": [
+          "id",
+          {
+            "length": 9,
+            "sha256": "fa1de4364cfd94d75e7bda5d0583bcb136d6437c88a36dc06bcd64566a3530ae"
+          }
+        ]
+      }
+    ]
   },
   "ORG-199": {
     "url": "https://raw.githubusercontent.com/bzg/org-mode/fb952bae807c63412e9569067cc864024eb26f50/testing/examples/agenda-file.org",
     "sha256": "e81bd354fc915596cf1aab05bbb5e0fec97eb2e973a8cdc1857839fb9ccfec90",
-    "size": 559
+    "size": 559,
+    "anchors": [
+      {
+        "text": {
+          "length": 11,
+          "sha256": "4bbe5d1f9436b34b8a0d736399ca9dd4ad8e5cd185d35380320588c87834da54"
+        },
+        "type": "heading"
+      },
+      {
+        "text": {
+          "length": 16,
+          "sha256": "6ea9307f9636a72e9a8ab5029cb3623869ce30c64b9801db63d2038c4dcc3dce"
+        }
+      },
+      {
+        "text": {
+          "length": 11,
+          "sha256": "e5066298a224d164bfe01fca43cc951db0bb77176a07cade7123acc80de28406"
+        },
+        "type": "heading"
+      },
+      {
+        "text": {
+          "length": 27,
+          "sha256": "8643c9d1a78822a6acfb0da32b26e30fb313f9cb36381db2430742966bd78012"
+        }
+      }
+    ]
   },
   "ORG-200": {
     "url": "https://raw.githubusercontent.com/bzg/org-mode/fb952bae807c63412e9569067cc864024eb26f50/testing/examples/links.org",
     "sha256": "42f6422237fe66f7ac4a2eeb9930ebad66082e720bc3c249025bd436a523cd38",
-    "size": 573
+    "size": 573,
+    "anchors": [
+      {
+        "text": {
+          "length": 11,
+          "sha256": "cb7cfd92938b21105f97bbf4efe6f40ce063184deeb80fab334f8f4bff2f7942"
+        },
+        "type": "heading"
+      },
+      {
+        "text": {
+          "length": 16,
+          "sha256": "d9ba54d2246590afe849b84a9b692706b71230a052055141b2c09e28e7d9e335"
+        },
+        "type": "list_item",
+        "href": "https://orgmode.org"
+      }
+    ]
   },
   "RST-193": {
     "url": "https://raw.githubusercontent.com/python/peps/11c90dd248b4d144a8ded297c40d14685087730f/peps/pep-0020.rst",
     "sha256": "742999637cc96eef52e8148fdf65a6065a0953daee92bb48b8c739efcf6def07",
-    "size": 1648
+    "size": 1648,
+    "anchors": [
+      {
+        "text": {
+          "length": 8,
+          "sha256": "d21b4a64a2d8656a0fdf7ab2e89a49164ac504686cfa2a3d442e87c209286330"
+        },
+        "type": "heading"
+      },
+      {
+        "text": {
+          "length": 160,
+          "sha256": "dabae0a19a650738f8a210f31d65cedf0ac57cea0260a25b304a9e15030f67f3"
+        },
+        "type": "paragraph"
+      }
+    ]
   },
   "RST-194": {
     "url": "https://raw.githubusercontent.com/python/peps/11c90dd248b4d144a8ded297c40d14685087730f/peps/pep-0007.rst",
     "sha256": "d78818e5fb7e3bed43a3c828a9bee554d002cffab19c22b634e9025d8c8fdb0b",
-    "size": 9143
+    "size": 9143,
+    "anchors": [
+      {
+        "text": {
+          "length": 9,
+          "sha256": "8dfc77ab4089e09d4397e12306086c19767ffd4bbf6e239240bde83fe537a4a7"
+        },
+        "type": "heading"
+      },
+      {
+        "text": {
+          "length": 51,
+          "sha256": "5c225a4c708ed835e620178ba1856fcbf65480bc9c610ab70661ea21cf8f190c"
+        },
+        "type": "paragraph",
+        "last": true
+      }
+    ]
   },
   "RST-195": {
     "url": "https://raw.githubusercontent.com/python/peps/11c90dd248b4d144a8ded297c40d14685087730f/peps/pep-0008.rst",
     "sha256": "6028935c6cb2c674d5f4d512c7ba6ce2923713b1c47ce1a78adc690db817fc5d",
-    "size": 50796
+    "size": 50796,
+    "anchors": [
+      {
+        "text": {
+          "length": 18,
+          "sha256": "f7528c1f43d0d45b10d9331e2760437b206e495af9d4568b9f925697c174d946"
+        },
+        "type": "heading"
+      },
+      {
+        "text": {
+          "length": 26,
+          "sha256": "2a9c8703cbb253da5771adfbfd24b93892f1a29079c22c3ae1718cdf559eeca0"
+        },
+        "type": "heading"
+      },
+      {
+        "text": {
+          "length": 32,
+          "sha256": "29912e0c16c23bb5a18cbede624cc0012030b6ff8c97e6cea13e43dabf6f6866"
+        },
+        "type": "heading"
+      }
+    ]
   },
   "RST-196": {
     "url": "https://raw.githubusercontent.com/python/peps/11c90dd248b4d144a8ded297c40d14685087730f/peps/pep-0101.rst",
     "sha256": "23dad5c9e64a5af5579e8d4853e7e79a5a06d8c467bed5bd84cf4036d3b8edd5",
-    "size": 33315
+    "size": 33315,
+    "anchors": [
+      {
+        "text": {
+          "length": 20,
+          "sha256": "3dcc34ebff574047482cc4f369468d5b8b9708e6c374b6c8bae91da2031e2729"
+        },
+        "contains": true
+      }
+    ]
   },
   "RST-197": {
     "url": "https://raw.githubusercontent.com/python/peps/11c90dd248b4d144a8ded297c40d14685087730f/peps/pep-3000.rst",
     "sha256": "bd9cc3e10d0118c130243d0cebd322fd36737b44087d828a3202221a5f3942e2",
-    "size": 5759
+    "size": 5759,
+    "anchors": [
+      {
+        "text": {
+          "length": 65,
+          "sha256": "ea715ae963f986611fddb76881b0eaf4fa735c36dc4e07cac81bf1842d31a454"
+        },
+        "type": "list_item",
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 32,
+          "sha256": "1c4ee9c4ab133a4c39dbcc27ac769976923207fd894ea172ca6da976beba89ac"
+        },
+        "type": "list_item",
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 31,
+          "sha256": "4574d90f5b98ed1c16d2f51bffdbc8152e36ca7e2559f25103e8da99f5f54827"
+        },
+        "type": "list_item",
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 39,
+          "sha256": "252b285a3ec4ebb12dcef678d4cc4d7cc0e8339b44438b25e28ba2e1224f753f"
+        },
+        "type": "list_item",
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 60,
+          "sha256": "1d9228604ed368eea03d99be8c28bd68de6d6e3170e57de693e3e851d061be4c"
+        },
+        "type": "list_item",
+        "contains": true
+      }
+    ]
   },
   "RST-198": {
     "url": "https://raw.githubusercontent.com/python/peps/11c90dd248b4d144a8ded297c40d14685087730f/peps/pep-0202.rst",
     "sha256": "4ba6fabbaf7916ff33e8e9845348b1c60b6fa91300e554cf047214d442ef9fa8",
-    "size": 2242
+    "size": 2242,
+    "anchors": [
+      {
+        "text": {
+          "length": 13,
+          "sha256": "7ca190cee1d918c2660c4da78bb50229e66dcaee4aa9400bb9250ba57d76c110"
+        },
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 63,
+          "sha256": "ad53221b0b876c311360924171c5279f8e1cd47301239ac9e379792e1ab5b7b8"
+        },
+        "contains": true
+      }
+    ]
   },
   "RST-199": {
     "url": "https://raw.githubusercontent.com/python/peps/11c90dd248b4d144a8ded297c40d14685087730f/peps/pep-0498.rst",
     "sha256": "a3eb06e347f3bb39eeb7658b9339241d9cdd825b7c59876f372fea84376dc4a6",
-    "size": 25103
+    "size": 25103,
+    "anchors": [
+      {
+        "text": {
+          "length": 39,
+          "sha256": "6765cc5556a8fccf88e9f3415d91fadcc174420abea069b5361b767b86428a66"
+        },
+        "type": "code",
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 15,
+          "sha256": "6d4f565f4344759c08a6a7d1d457677f65f80770e6a9976e6622dd13bad36e91"
+        },
+        "type": "code",
+        "contains": true
+      }
+    ]
   },
   "RST-200": {
     "url": "https://raw.githubusercontent.com/python/peps/11c90dd248b4d144a8ded297c40d14685087730f/peps/pep-0572.rst",
     "sha256": "abf5401ec523a03d59a6f3173842784f426bfd49d8b0a87a512646557bcef8b1",
-    "size": 47028
+    "size": 47028,
+    "anchors": [
+      {
+        "text": {
+          "length": 8,
+          "sha256": "d21b4a64a2d8656a0fdf7ab2e89a49164ac504686cfa2a3d442e87c209286330"
+        },
+        "type": "heading"
+      },
+      {
+        "text": {
+          "length": 114,
+          "sha256": "8dcd91481988b9ca2aa0bc84c9ba427fa1b7a32e484835189da33bdf3bbaf673"
+        },
+        "type": "paragraph",
+        "inline_code": {
+          "length": 12,
+          "sha256": "a83c51b93b7ebc13252d51bc92cce9501a69da3a360bb5dc1d648b2edb611708"
+        }
+      }
+    ]
   },
   "HTML-193": {
     "url": "https://raw.githubusercontent.com/w3c/aria-practices/f14b2490a6728cda85fd7feafbd148b3c3eaf038/content/patterns/button/button-pattern.html",
     "sha256": "d4cf3c946ccef12dabc131bb119653bb93cc73bbbae5525d9bc541d36e233207",
-    "size": 7588
+    "size": 7588,
+    "anchors": [
+      {
+        "text": {
+          "length": 14,
+          "sha256": "42bc7a5e0ca1333ff1bb2001a398fcfd1c0615372a3fdd45652a8a2c44793b31"
+        },
+        "type": "heading",
+        "level": 1,
+        "first": true
+      }
+    ]
   },
   "HTML-194": {
     "url": "https://raw.githubusercontent.com/w3c/aria-practices/f14b2490a6728cda85fd7feafbd148b3c3eaf038/content/patterns/alert/alert-pattern.html",
     "sha256": "95cd840f23b95d147143ad1dfa7d877a45b0b3ea7c0584fba8caec3ac2afa795",
-    "size": 3057
+    "size": 3057,
+    "anchors": [
+      {
+        "text": {
+          "length": 38,
+          "sha256": "c71fa57e0a4fab6256d40ecd9778eeb5b65689dad655d2451d311663b8348b09"
+        },
+        "type": "heading"
+      },
+      {
+        "text": {
+          "length": 31,
+          "sha256": "dc7ef606a86a2134402d9c656071b3c6b605ede83e8b0ea4df859b6ffdb29c9a"
+        },
+        "type": "paragraph",
+        "last": true
+      }
+    ]
   },
   "HTML-195": {
     "url": "https://raw.githubusercontent.com/w3c/aria-practices/f14b2490a6728cda85fd7feafbd148b3c3eaf038/content/patterns/listbox/listbox-pattern.html",
     "sha256": "291221ce08796169162804ca35d3f20d51bb34eec5a3e7b705e3a2eeb6e024f0",
-    "size": 20289
+    "size": 20289,
+    "anchors": [
+      {
+        "text": {
+          "length": 20,
+          "sha256": "8f1bbdb8faa055b3866f70bcc57cd87208452eaca5010bb226a44fe1a404ba35"
+        },
+        "type": "heading"
+      },
+      {
+        "text": {
+          "length": 4,
+          "sha256": "d8da2c49df39d91df7ecd199b92da7bf264f026242ccc69b08daeadfe587c45b"
+        },
+        "type": "heading",
+        "level": 3
+      },
+      {
+        "text": {
+          "length": 38,
+          "sha256": "c71fa57e0a4fab6256d40ecd9778eeb5b65689dad655d2451d311663b8348b09"
+        },
+        "type": "heading"
+      },
+      {
+        "text": {
+          "length": 4,
+          "sha256": "d8da2c49df39d91df7ecd199b92da7bf264f026242ccc69b08daeadfe587c45b"
+        },
+        "type": "heading",
+        "level": 3
+      }
+    ]
   },
   "HTML-196": {
     "url": "https://raw.githubusercontent.com/w3c/aria-practices/f14b2490a6728cda85fd7feafbd148b3c3eaf038/content/patterns/slider/examples/slider-temperature.html",
     "sha256": "11b0922fb9ef83c5184b03c9c25d2b72627659022761e42253ed34bb19e5237e",
-    "size": 14754
+    "size": 14754,
+    "anchors": [
+      {
+        "text": {
+          "length": 27,
+          "sha256": "d917d337d2774e9a70a6bc0e75d236253e349c62a0cccdbe93b8bc8cc05ad63f"
+        },
+        "type": "list_item",
+        "href": "css/slider-temperature.css"
+      }
+    ]
   },
   "HTML-197": {
     "url": "https://raw.githubusercontent.com/w3c/aria-practices/f14b2490a6728cda85fd7feafbd148b3c3eaf038/content/practices/keyboard-interface/keyboard-interface-practice.html",
     "size": 49393,
-    "sha256": "8c922b69503be478307c1a2d5598f70badc76dccb14c0f787154f6dba1bf8e86"
+    "sha256": "8c922b69503be478307c1a2d5598f70badc76dccb14c0f787154f6dba1bf8e86",
+    "anchors": [
+      {
+        "text": {
+          "length": 66,
+          "sha256": "6f2bda789031009fa03d5fc370c3a63562a1ef02c3cadcbbaed0fa3f4ef3012a"
+        },
+        "type": "list_item",
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 53,
+          "sha256": "bc5f265f2a04859adcfe21df9b1f9f50bc229387e588573bf82301e7d33e0ad0"
+        },
+        "type": "list_item",
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 54,
+          "sha256": "0b545020081658bb984ad92afee052aef81d6379c11d00ef2258a6b868e5b1f2"
+        },
+        "type": "list_item",
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 53,
+          "sha256": "5576ce38d3f6dffbeae7310ebef0e489befa3db58d4cc814d7addf803d73d585"
+        },
+        "type": "list_item",
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 65,
+          "sha256": "e5cba33adfaae79fe19472fe10c6ceab3213511f1a74610965365baf91a57fb0"
+        },
+        "type": "list_item",
+        "contains": true
+      }
+    ]
   },
   "HTML-198": {
     "url": "https://raw.githubusercontent.com/w3c/aria-practices/f14b2490a6728cda85fd7feafbd148b3c3eaf038/content/patterns/carousel/carousel-pattern.html",
     "sha256": "ac977ede9f935cb833807ef31f53e77675ed0d3c675011ee1586354b75a17889",
-    "size": 14903
+    "size": 14903,
+    "anchors": [
+      {
+        "text": {
+          "length": 25,
+          "sha256": "08a187ef9a94a50ad0adbda57741700cca0aecf673ed8b7027b15a83a64fbca1"
+        },
+        "type": "heading"
+      },
+      {
+        "text": {
+          "length": 178,
+          "sha256": "67b1c1f396a3cd21d8f5922988226052e861dcaae3633333c9c61e621b58ba8c"
+        },
+        "type": "list_item"
+      }
+    ]
   },
   "HTML-199": {
     "url": "https://raw.githubusercontent.com/w3c/aria-practices/f14b2490a6728cda85fd7feafbd148b3c3eaf038/content/patterns/slider/examples/slider-rating.html",
     "sha256": "8f93b56502c1c2f77a141ae305ad556b0e6e172ce904c3fe55b8500c4cd8b926",
-    "size": 16963
+    "size": 16963,
+    "anchors": [
+      {
+        "text": {
+          "length": 18,
+          "sha256": "85c816e82b1fb0586435affa875157bd01fa17ad8a1565226ad41d94f4ca9c76"
+        },
+        "type": "table",
+        "cell": true
+      },
+      {
+        "text": {
+          "length": 17,
+          "sha256": "a9c8123f211da92a542917d8d069383caaeb3bf74c319ebc5cb7d9601fff0cb7"
+        },
+        "type": "table",
+        "cell": true
+      }
+    ]
   },
   "HTML-200": {
     "url": "https://raw.githubusercontent.com/w3c/aria-practices/f14b2490a6728cda85fd7feafbd148b3c3eaf038/content/patterns/checkbox/checkbox-pattern.html",
     "sha256": "d001a8dea1b4362f563389c239c5d567bfa281b9a107b5543b5cc9758cf8c018",
-    "size": 5384
+    "size": 5384,
+    "anchors": [
+      {
+        "text": {
+          "length": 70,
+          "sha256": "b53751875e97d881d54afb1fb6e53d57432ebb13195dbc9983c18387b16ed9c2"
+        },
+        "type": "list_item",
+        "href": "#aria-checked",
+        "inline_code": {
+          "length": 4,
+          "sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b"
+        }
+      }
+    ]
   },
   "RTF-193": {
     "url": "https://raw.githubusercontent.com/apache/tika/831e1938a5a95649a51f486f55baac98337cf2cc/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testRTFRegularImages.rtf",
     "sha256": "72e21862e0d72073f6c0678edb7af8a9b82d4b1e785705a3f6ba589fb1961152",
-    "size": 172843
+    "size": 172843,
+    "anchors": [
+      {
+        "text": {
+          "length": 10,
+          "sha256": "b5f2c165f4b9cab7d60ce23dc0838351b94cf5cf33b566c9d1503989f545f5e7"
+        },
+        "type": "paragraph",
+        "first": true,
+        "part": "body"
+      }
+    ]
   },
   "RTF-194": {
     "url": "https://raw.githubusercontent.com/apache/tika/831e1938a5a95649a51f486f55baac98337cf2cc/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testRTFNewlines.rtf",
     "sha256": "57cf405ff6de9348e08a7d0cc8160aaf312d39279795d0fce957392ba0fd7ceb",
-    "size": 3444
+    "size": 3444,
+    "anchors": [
+      {
+        "text": {
+          "length": 5,
+          "sha256": "8b5b9db0c13db24256c829aa364aa90c6d2eba318b9232a4ab9313b954d3555f"
+        },
+        "type": "paragraph"
+      },
+      {
+        "text": {
+          "length": 4,
+          "sha256": "04efaf080f5a3e74e1c29d1ca6a48569382cbbcd324e8d59d2b83ef21c039f00"
+        },
+        "type": "paragraph",
+        "last": true
+      }
+    ]
   },
   "RTF-195": {
     "url": "https://raw.githubusercontent.com/apache/tika/831e1938a5a95649a51f486f55baac98337cf2cc/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testRTFBoldItalic.rtf",
     "sha256": "1298d7e5bd4a6a22fcebf525aa3c20a7ab33083ede784544103d6fb69b08f7fe",
-    "size": 31872
+    "size": 31872,
+    "anchors": [
+      {
+        "text": {
+          "length": 11,
+          "sha256": "ec4cb3a47d012b8b9d8ee3b0a2fbaa798f75d5043f55327aebbfd92ce64f259e"
+        },
+        "type": "paragraph"
+      },
+      {
+        "text": {
+          "length": 11,
+          "sha256": "2b9ed8145272440cd6d5225d1ff115761e91e32b1ed0fb875b8bcd9c1ed3b695"
+        },
+        "type": "paragraph"
+      }
+    ]
   },
   "RTF-196": {
     "url": "https://raw.githubusercontent.com/apache/tika/831e1938a5a95649a51f486f55baac98337cf2cc/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testRTFHyperlinkAndStyles.rtf",
     "sha256": "2596ff8161679b8d36032ff12684bd053ab73f87f522e1e9dff9ca4f0ec02882",
-    "size": 1793
+    "size": 1793,
+    "anchors": [
+      {
+        "text": {
+          "length": 20,
+          "sha256": "b410bd5bdce0a200554d19053b2fd380636a675af0b97b5299a1e90cc47c88c2"
+        },
+        "type": "paragraph",
+        "contains": true
+      }
+    ]
   },
   "RTF-197": {
     "url": "https://raw.githubusercontent.com/apache/tika/831e1938a5a95649a51f486f55baac98337cf2cc/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testRTFListMicrosoftWord.rtf",
     "sha256": "e57b9bfba4d11d1b8b15dd347ed514beab04ccb54146a882e9398ca843afb43d",
-    "size": 45942
+    "size": 45942,
+    "anchors": [
+      {
+        "text": {
+          "length": 3,
+          "sha256": "7692c3ad3540bb803c020b3aee66cd8887123234ea0c6e7143c0add73ff431ed"
+        },
+        "type": "list_item",
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 3,
+          "sha256": "3fc4ccfe745870e2c0d99f71f30ff0656c8dedd41cc1d7d3d376b0dbe685e2f3"
+        },
+        "type": "list_item",
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 5,
+          "sha256": "8b5b9db0c13db24256c829aa364aa90c6d2eba318b9232a4ab9313b954d3555f"
+        },
+        "type": "list_item",
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 5,
+          "sha256": "a7937b64b8caa58f03721bb6bacf5c78cb235febe0e70b1b84cd99541461a08e"
+        },
+        "type": "list_item",
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 6,
+          "sha256": "16367aacb67a4a017c8da8ab95682ccb390863780f7114dda0a0e0c55644c7c4"
+        },
+        "type": "list_item",
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 5,
+          "sha256": "b1e99324505bd32da0e1f85dcf5e19a09db0481e8a15f62c41eb320304a8e927"
+        },
+        "type": "list_item",
+        "contains": true
+      }
+    ]
   },
   "RTF-198": {
     "url": "https://raw.githubusercontent.com/apache/tika/831e1938a5a95649a51f486f55baac98337cf2cc/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testComment.rtf",
     "sha256": "742ec05361e5c9bfc128ae3f1885acd558ef1a48a9b3a92bb843d7d54cfc3844",
-    "size": 33481
+    "size": 33481,
+    "anchors": [
+      {
+        "text": {
+          "length": 18,
+          "sha256": "1a221d610882c379a0191a206cb9da68eb138313cb9d22e452efeeadb31bdb4d"
+        },
+        "type": "paragraph"
+      },
+      {
+        "text": {
+          "length": 17,
+          "sha256": "e0ae3eae7dec917a9ad8043eb4c8de2caf8d10be8e8232788b293813a1a0d91d"
+        },
+        "part": "annotation",
+        "contains": true
+      }
+    ]
   },
   "RTF-199": {
     "url": "https://raw.githubusercontent.com/apache/tika/831e1938a5a95649a51f486f55baac98337cf2cc/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testRTFListLibreOffice.rtf",
     "sha256": "e537545d53983fc66306a70d1738fe00d026eee7bdb0e62c972cee08a69f98a7",
-    "size": 7337
+    "size": 7337,
+    "anchors": [
+      {
+        "text": {
+          "length": 6,
+          "sha256": "ea0533968e4ab00ed8da8ec73052016a75a939bb47626e1b642886422b457115"
+        },
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 6,
+          "sha256": "a2e72f698452cdf02c8b594b5589fcd3e038862018098680bacf52683b3d21c8"
+        },
+        "contains": true
+      }
+    ]
   },
   "RTF-200": {
     "url": "https://raw.githubusercontent.com/apache/tika/831e1938a5a95649a51f486f55baac98337cf2cc/tika-parsers/tika-parsers-standard/tika-parsers-standard-modules/tika-parser-microsoft-module/src/test/resources/test-documents/testRTFHyperlink.rtf",
     "size": 29577,
-    "sha256": "c826803b9800b636c213dcf11a28e081e27e328fb44044f166d779b52a74b4c5"
+    "sha256": "c826803b9800b636c213dcf11a28e081e27e328fb44044f166d779b52a74b4c5",
+    "anchors": [
+      {
+        "text": {
+          "length": 32,
+          "sha256": "d9a5a6abedbfb387f927766fd644a683c49d19fc055534548915b9a286352f64"
+        },
+        "contains": true
+      },
+      {
+        "text": {
+          "length": 26,
+          "sha256": "6de98c8dfed3c841994fe02375b39b82d820fb6bfecadd04cb8fafae534ded41"
+        },
+        "contains": true,
+        "marked": "underline"
+      }
+    ]
   },
   "EPUB-193": {
     "url": "https://github.com/IDPF/epub3-samples/releases/download/20230704/hefty-water.epub",
     "sha256": "1133a872bbe50df15b9a4928c33f693fd264f83276041b478aa6b076b1183fb3",
-    "size": 3683
+    "size": 3683,
+    "anchors": [
+      {
+        "text": {
+          "length": 11,
+          "sha256": "67e3358a67f4006838fd1c06f13d941ec5da200a6eaaa923c86b99b0f504aaef"
+        },
+        "type": "heading",
+        "part": "EPUB/heftywater.xhtml",
+        "first": true
+      }
+    ]
   },
   "EPUB-194": {
     "url": "https://github.com/IDPF/epub3-samples/releases/download/20230704/trees.epub",
     "sha256": "4fbaa5713555ea104b2aed8fc6182700225416b0ab5369f0cb7293d486bb718f",
-    "size": 75717
+    "size": 75717,
+    "anchors": [
+      {
+        "text": {
+          "length": 92,
+          "sha256": "f7b3b89e7edcc77862b88ff7f41a0bbff31da89ce05c0441a244b8f8a184e1d9"
+        },
+        "type": "paragraph",
+        "contains": true,
+        "part": "EPUB/c2.xhtml"
+      },
+      {
+        "text": {
+          "length": 83,
+          "sha256": "532a53d852586e1273a4d2bbcee65df3cc3896f733cef4dbc1081312d3cbec8e"
+        },
+        "type": "paragraph",
+        "contains": true,
+        "last": true,
+        "part": "EPUB/c2.xhtml"
+      }
+    ]
   },
   "EPUB-195": {
     "url": "https://github.com/IDPF/epub3-samples/releases/download/20230704/wasteland.epub",
     "sha256": "1653b9fbe225b89a008f980744d6b89940504a4533b9036821f9d99daf8f6c9c",
-    "size": 101904
+    "size": 101904,
+    "anchors": [
+      {
+        "text": {
+          "length": 25,
+          "sha256": "3717efb30778b529d47e4f36477eb9bce694ac6dcbc7b8afd2343a3e6b335094"
+        },
+        "type": "heading",
+        "level": 2
+      },
+      {
+        "text": {
+          "length": 25,
+          "sha256": "6f1b5b0196f6bb8eccef8e917e6cdf5666c23575edec0eba85d6e3b16306ba22"
+        },
+        "type": "heading",
+        "level": 2
+      },
+      {
+        "text": {
+          "length": 25,
+          "sha256": "3717efb30778b529d47e4f36477eb9bce694ac6dcbc7b8afd2343a3e6b335094"
+        },
+        "type": "heading",
+        "level": 3
+      }
+    ]
   },
   "EPUB-196": {
     "url": "https://github.com/IDPF/epub3-samples/releases/download/20230704/childrens-literature.epub",
     "sha256": "191d14d07bcaefde647e494256f73d789f265c8edc46c404320641b23c86b76a",
-    "size": 161291
+    "size": 161291,
+    "anchors": [
+      {
+        "text": {
+          "length": 24,
+          "sha256": "b52ed01b2cba5a29e1fc9e7f8aeb5e569639813e8fdc2356f48e360dca11b147"
+        },
+        "type": "list_item",
+        "href": "s04.xhtml#pgepubid00503",
+        "part": "EPUB/nav.xhtml"
+      }
+    ]
   },
   "EPUB-197": {
     "url": "https://github.com/IDPF/epub3-samples/releases/download/20230704/cole-voyage-of-life.epub",
     "sha256": "e38ed606ff604e638f737efaf66e0fd0b2997c3eab7432bcba9a00a81a925cf3",
-    "size": 970980
+    "size": 970980,
+    "anchors": [
+      {
+        "text": {
+          "length": 18,
+          "sha256": "f59a588808772451d74ca992f6839794f5bfa5b8b13749c9a880dc6847b03398"
+        },
+        "type": "heading",
+        "part": "EPUB/xhtml/0-intro.xhtml"
+      },
+      {
+        "text": {
+          "length": 9,
+          "sha256": "1c350a69b4936d74e2ac8d8c6f83567e5b3db1099a89f2207050b43b9887b861"
+        },
+        "type": "heading",
+        "part": "EPUB/xhtml/1a-childhood-text.xhtml"
+      },
+      {
+        "text": {
+          "length": 5,
+          "sha256": "ca14b7c00b29cabc7d12c0c1873846ee5105a3eccb44be989b11481a3bb1412e"
+        },
+        "type": "heading",
+        "part": "EPUB/xhtml/2a-youth-text.xhtml"
+      },
+      {
+        "text": {
+          "length": 7,
+          "sha256": "a4f2c70ae1b306c408a9a98a61e923929a52f4b97c98e8a2b67bfcd466ff3153"
+        },
+        "type": "heading",
+        "part": "EPUB/xhtml/3a-manhood-text.xhtml"
+      },
+      {
+        "text": {
+          "length": 7,
+          "sha256": "ce687c0debf92bf4d83fc73c703ef5a8e318813814f6318b65fd1e92fcf54424"
+        },
+        "type": "heading",
+        "part": "EPUB/xhtml/4a-oldage-text.xhtml"
+      }
+    ]
   },
   "EPUB-198": {
     "url": "https://github.com/IDPF/epub3-samples/releases/download/20230704/georgia-cfi.epub",
     "sha256": "85d17e1ee1d39d3e9f59ee959e92a808456c5c371036cba560634c01292c5e06",
-    "size": 546028
+    "size": 546028,
+    "anchors": [
+      {
+        "text": {
+          "length": 23,
+          "sha256": "b7828947f202d4f76a5b9b6e3bd795b1c5be48888d32be52309ee2c4218236a0"
+        },
+        "type": "paragraph",
+        "part": "EPUB/georgia.xhtml"
+      },
+      {
+        "text": {
+          "length": 15,
+          "sha256": "c753a3c055227f2e57e5862364ad54f47f388875cadc9c6a9a38bd2936cd80f9"
+        },
+        "type": "paragraph",
+        "part": "EPUB/georgia.xhtml"
+      }
+    ]
   },
   "EPUB-199": {
     "url": "https://github.com/IDPF/epub3-samples/releases/download/20230704/epub30-spec.epub",
     "sha256": "def6a7a1d2302689c77d7c04585f9eb2da825a7ef546888cfe2f5fbba92d51ce",
-    "size": 227821
+    "size": 227821,
+    "anchors": [
+      {
+        "text": {
+          "length": 30,
+          "sha256": "ff76638e8ccfb409f8d850ffeabdd87852eeda16f7a623ac1b6268beb9cd3c51"
+        },
+        "contains": true,
+        "part": "EPUB/xhtml/epub30-changes.xhtml"
+      }
+    ]
   },
   "EPUB-200": {
     "url": "https://github.com/IDPF/epub3-samples/releases/download/20230704/internallinks.epub",
     "sha256": "deaf03a1843f52cc5e4cedb226ca8659610efe1be5e810fccf615bcb549238aa",
-    "size": 663694
+    "size": 663694,
+    "anchors": [
+      {
+        "text": {
+          "length": 3,
+          "sha256": "080a9ed428559ef602668b4c00f114f1a11c3f6b02a435f0bdc154578e4d7f22"
+        },
+        "contains": true,
+        "href": "xnotes.xhtml#n.0001.1.r",
+        "part": "OEBPS/0001.xhtml"
+      },
+      {
+        "text": {
+          "length": 15,
+          "sha256": "5b614788312b6765d7db9619e3be94c83a91c5fdab7ede25688547a7724b265f"
+        },
+        "contains": true,
+        "part": "OEBPS/0001.xhtml"
+      }
+    ]
   }
 }

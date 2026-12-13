@@ -3,37 +3,54 @@
     "url": "https://raw.githubusercontent.com/mwaskom/seaborn-data/71e2436a092d714350de0fc409ca8a8714e7e78f/tips.csv",
     "name": "tips.csv",
     "sha256": "e54cc4d2ce1bff65d32ca60b3e4b802e06bde1d7e7caf6f796f6bf7370e863b0",
-    "reason": "First bill, tip, and owner fields in the first restaurant record.",
     "anchors": [
       [
         0,
         0,
-        "total_bill"
+        {
+          "length": 10,
+          "sha256": "c0b58e7d1cdc7ee813e427d23dc52f4a96e86b57dbc169d9513a9306d404e9a5"
+        }
       ],
       [
         0,
         1,
-        "tip"
+        {
+          "length": 3,
+          "sha256": "97380187a878903ffe722b7bfd8d8ba92457ef77de0216cfe9261c72c2b87397"
+        }
       ],
       [
         0,
         4,
-        "day"
+        {
+          "length": 3,
+          "sha256": "944c27e5b97ab7793e4b6e9ff29384890ece0c7c04d2e2bf81c5f763469cc66b"
+        }
       ],
       [
         1,
         0,
-        "16.99"
+        {
+          "length": 5,
+          "sha256": "1194427dd171b074f9661224769118901f9cf20b9a9db96417adea31d68d73b2"
+        }
       ],
       [
         1,
         1,
-        "1.01"
+        {
+          "length": 4,
+          "sha256": "cb5d2011975d7a70e93f7cf9d2934fc752c4f1c5013a80cd34b8d2deb5ded6b0"
+        }
       ],
       [
         1,
         4,
-        "Sun"
+        {
+          "length": 3,
+          "sha256": "db18f17fe532007616d0d0fcc303281c35aafc940b13e6af55e63f8fed304718"
+        }
       ]
     ],
     "row_count": 245,
@@ -46,52 +63,78 @@
     "url": "https://raw.githubusercontent.com/vega/vega-datasets/664c6e41292e9f0338f2f56f19c251e5766d0c3f/data/stocks.csv",
     "name": "stocks.csv",
     "sha256": "f9953ac6693e587476b4ebf2f0b00d9bb95371ca8c39da4cc6155077b3e417cd",
-    "reason": "Last two stock observations, including both dates and closing prices.",
     "anchors": [
       [
         0,
         0,
-        "symbol"
+        {
+          "length": 6,
+          "sha256": "b76a7ca153c24671658335bbd08946350ffc621fa1c516e7123095d4ffd5c581"
+        }
       ],
       [
         0,
         1,
-        "date"
+        {
+          "length": 4,
+          "sha256": "0e87632cd46bd4907c516317eb6d81fe0f921a23c7643018f21292894b470681"
+        }
       ],
       [
         0,
         2,
-        "price"
+        {
+          "length": 5,
+          "sha256": "683b531f41ec88a2f345b727afe59757b73162a340a65c86bba62866f8fe556c"
+        }
       ],
       [
         559,
         0,
-        "AAPL"
+        {
+          "length": 4,
+          "sha256": "1eb44d625271a4eb75016f276d13783617c012685cb598f20ae93249164c0121"
+        }
       ],
       [
         559,
         1,
-        "Feb 1 2010"
+        {
+          "length": 10,
+          "sha256": "3ba2254edbe07c687fd05611265309e95c920b09f69fc501d115255828e4963b"
+        }
       ],
       [
         559,
         2,
-        "204.62"
+        {
+          "length": 6,
+          "sha256": "a6276ca546c9be8b6b64a8d79cc4b195b1427af1549af0346234d312d1ec3b4e"
+        }
       ],
       [
         560,
         0,
-        "AAPL"
+        {
+          "length": 4,
+          "sha256": "1eb44d625271a4eb75016f276d13783617c012685cb598f20ae93249164c0121"
+        }
       ],
       [
         560,
         1,
-        "Mar 1 2010"
+        {
+          "length": 10,
+          "sha256": "6ac088c89bf3bad850bc2bee151a0b2a0232563c765136922d2d0dc8cdd6eef3"
+        }
       ],
       [
         560,
         2,
-        "223.02"
+        {
+          "length": 6,
+          "sha256": "6d43c10c0c2d1353c0bef10a2d4973ed0ddbcaccda928ee132f661eed81d319c"
+        }
       ]
     ],
     "row_count": 561,
@@ -105,52 +148,78 @@
     "url": "https://raw.githubusercontent.com/mwaskom/seaborn-data/71e2436a092d714350de0fc409ca8a8714e7e78f/penguins.csv",
     "name": "penguins.csv",
     "sha256": "e07636bd8af74260099ea2f8678e2eabbf35def579940cc76f67061ee16c06c1",
-    "reason": "Two Adelie observations distinguished by bill length and sex.",
     "anchors": [
       [
         0,
         0,
-        "species"
+        {
+          "length": 7,
+          "sha256": "1559d6aa3c36f76671d909f699884ebd51dcf67f7e49b9a37d21d227722cbde6"
+        }
       ],
       [
         0,
         2,
-        "bill_length_mm"
+        {
+          "length": 14,
+          "sha256": "0a2edd31368a3b5a901d7a16c92b3083ef3fee180ad3064f6de89c69a0da5434"
+        }
       ],
       [
         0,
         6,
-        "sex"
+        {
+          "length": 3,
+          "sha256": "98d44e13f455d916674d38424d39e1cb01b2a9132aacbb7b97a6f8bb7feb2544"
+        }
       ],
       [
         1,
         0,
-        "Adelie"
+        {
+          "length": 6,
+          "sha256": "a4d7d46b27480037bc1e513e0e157cbf258baae6ee69e3110d0f9ff418b57a3c"
+        }
       ],
       [
         1,
         2,
-        "39.1"
+        {
+          "length": 4,
+          "sha256": "f5dc850d73c70a53c259cc6268954125b160bb701c1e9ab9f114236ff34ed10e"
+        }
       ],
       [
         1,
         6,
-        "MALE"
+        {
+          "length": 4,
+          "sha256": "9050711d71acc01823c96bd3ed4dc6f3d434e2c0ca861a569fc343db392fd31b"
+        }
       ],
       [
         2,
         0,
-        "Adelie"
+        {
+          "length": 6,
+          "sha256": "a4d7d46b27480037bc1e513e0e157cbf258baae6ee69e3110d0f9ff418b57a3c"
+        }
       ],
       [
         2,
         2,
-        "39.5"
+        {
+          "length": 4,
+          "sha256": "f2f0d716ff8fb63948e655035c0bab5bc40674efed347a9d8287a58ca1172eb4"
+        }
       ],
       [
         2,
         6,
-        "FEMALE"
+        {
+          "length": 6,
+          "sha256": "cf112cb65cc0fbbbd85eeaa20d3ac834bd954e7539ad8008b6487dbe47edb61f"
+        }
       ]
     ],
     "row_count": 345,
@@ -164,27 +233,38 @@
     "url": "https://raw.githubusercontent.com/datasets/country-codes/2d84034a0cae19ea5444b78c2131304a5c7f4bb9/data/country-codes.csv",
     "name": "country-codes.csv",
     "sha256": "bb199ebc9636b9872705e8216f1f849359f136a7668ebfa23a3c58048462ab92",
-    "reason": "Afghanistan and its punctuated top-level-domain identifier .af.",
     "anchors": [
       [
         0,
         0,
-        "FIFA"
+        {
+          "length": 4,
+          "sha256": "d42488d428c42e2d7424acc25e0b04a75be79f9b44628160a23505a77c8b7591"
+        }
       ],
       [
         0,
         50,
-        "TLD"
+        {
+          "length": 3,
+          "sha256": "c623e88a36fefda563e01ebc8f50ad998c2bbc92dd66d9f3f254ad691f99e9a2"
+        }
       ],
       [
         1,
         0,
-        "AFG"
+        {
+          "length": 3,
+          "sha256": "886ca71ced9c4e2d234a6c143d60b871e97de0fcdf88801eb247e30f186ef2a1"
+        }
       ],
       [
         1,
         50,
-        ".af"
+        {
+          "length": 3,
+          "sha256": "a497df69c4d365eb13d88b0201b44f1e30ab22fdadb70986d291a0162e3da21e"
+        }
       ]
     ],
     "row_count": 250,
@@ -197,67 +277,102 @@
     "url": "https://raw.githubusercontent.com/fivethirtyeight/data/4c1ff5e3aef1816ae04af63218015066e186c147/bob-ross/elements-by-episode.csv",
     "name": "elements-by-episode.csv",
     "sha256": "42045c8b8aaa8296095d6b294927fb9d0f73a57259f59b560c375844c0fe01cf",
-    "reason": "The author's season/episode numbering orders five titles despite alphabetical and feature-column alternatives.",
     "anchors": [
       [
         0,
         0,
-        "EPISODE"
+        {
+          "length": 7,
+          "sha256": "3984e085430473ebc1ef3767dd1cfc774eb9df4a96daf941c17f42727eebf22d"
+        }
       ],
       [
         0,
         1,
-        "TITLE"
+        {
+          "length": 5,
+          "sha256": "5d106b1ed4249f057bd208354edc50e8e9648964def4c892003eadfdc94cdf8b"
+        }
       ],
       [
         1,
         0,
-        "S01E01"
+        {
+          "length": 6,
+          "sha256": "29e14bf81f23f7f6288688e8f9544f79c558eb7981fb13d76fa7e773ae159298"
+        }
       ],
       [
         1,
         1,
-        "\"A WALK IN THE WOODS\""
+        {
+          "length": 21,
+          "sha256": "7ec548f6b61796a955a219eb4fc8c3af3cb9eb30dab2d6bc1dfed0074d94ecc5"
+        }
       ],
       [
         2,
         0,
-        "S01E02"
+        {
+          "length": 6,
+          "sha256": "9ed5a27be9def1e9972fdc38780165b24f07c224fbe4f656ee4dd1f66fba70bf"
+        }
       ],
       [
         2,
         1,
-        "\"MT. MCKINLEY\""
+        {
+          "length": 14,
+          "sha256": "a292b203e90f9d322f9f881ee06065464400c22b5bec5f03bd228e5e3a4e43cf"
+        }
       ],
       [
         3,
         0,
-        "S01E03"
+        {
+          "length": 6,
+          "sha256": "d1d6d8295798d4b3d0fd7defd2dadcec4ab6664ef2160dc6cbe31be271586e68"
+        }
       ],
       [
         3,
         1,
-        "\"EBONY SUNSET\""
+        {
+          "length": 14,
+          "sha256": "f7c6da7443978133bbc9e62838ede23890e777b356f16bb4207e0fc6a575d8e7"
+        }
       ],
       [
         4,
         0,
-        "S01E04"
+        {
+          "length": 6,
+          "sha256": "de69ebe9341bc4354f4333135bb8aff360d6e480098dcb9bec97c0ab047b09d1"
+        }
       ],
       [
         4,
         1,
-        "\"WINTER MIST\""
+        {
+          "length": 13,
+          "sha256": "dddf8e2950135f4e04cf1d96b22c8ae317ad5d4e3811a38787b15a50d4643f4f"
+        }
       ],
       [
         5,
         0,
-        "S01E05"
+        {
+          "length": 6,
+          "sha256": "e93315ef891ea45c94eead57f4d407e1dd62f331f9f0ab1a0697f4b57f6effd9"
+        }
       ],
       [
         5,
         1,
-        "\"QUIET STREAM\""
+        {
+          "length": 14,
+          "sha256": "ca14099f9a4ee24349956cd87644860ec108f5f7409a46786184c68d61c9b984"
+        }
       ]
     ],
     "row_count": 404,
@@ -274,47 +389,70 @@
     "url": "https://raw.githubusercontent.com/datasets/currency-codes/31cfa1380316ecc8a213fd6e17ec46cea49a3991/data/codes-all.csv",
     "name": "codes-all.csv",
     "sha256": "c4b6829a966f0564e77dc6c2d100d268cce61b30f7637bf3d5ec626b0393407f",
-    "reason": "WithdrawalDate annotation for Afghanistan's retired AFA currency.",
     "anchors": [
       [
         0,
         0,
-        "Entity"
+        {
+          "length": 6,
+          "sha256": "2ed3bb60c9af04774f0ea421f81bd64e65083c969a43360c5887b6e17d050794"
+        }
       ],
       [
         0,
         1,
-        "Currency"
+        {
+          "length": 8,
+          "sha256": "3ac1a9ec4fa7a9fa612a30803f3d88fa479a45431f644190ebcc18d3eaafdb3a"
+        }
       ],
       [
         0,
         2,
-        "AlphabeticCode"
+        {
+          "length": 14,
+          "sha256": "7004503849d3351388b34aa520e1f40a37a4648e2e4267495202349c09131242"
+        }
       ],
       [
         0,
         5,
-        "WithdrawalDate"
+        {
+          "length": 14,
+          "sha256": "b2945355ab0346002e402e20b00897b70840915bdf4d26837190e609cec4317a"
+        }
       ],
       [
         281,
         0,
-        "AFGHANISTAN"
+        {
+          "length": 11,
+          "sha256": "1fb6107312a337f9699c8c14376fe432317e3d9f3b05fc6bb7067a037f831bfd"
+        }
       ],
       [
         281,
         1,
-        "Afghani"
+        {
+          "length": 7,
+          "sha256": "cfed82d5dc031050f3ceb5b07d95e39c10e7a74b9fd0a2027714010c25998920"
+        }
       ],
       [
         281,
         2,
-        "AFA"
+        {
+          "length": 3,
+          "sha256": "ce32398cbb42cecae267b615f9632520de298ec4f860ed9a4fc23a44463d222c"
+        }
       ],
       [
         281,
         5,
-        "2003-01"
+        {
+          "length": 7,
+          "sha256": "1e9e83124fc850657f4e768ff7b932b5bbf4efe556bf932c199af1bf05685645"
+        }
       ]
     ],
     "row_count": 450,
@@ -327,37 +465,54 @@
     "url": "https://raw.githubusercontent.com/vega/vega-datasets/664c6e41292e9f0338f2f56f19c251e5766d0c3f/data/seattle-weather.csv",
     "name": "seattle-weather.csv",
     "sha256": "0845078a290b48e3149ab8639966824110a251db4e06fc144c06ebb534af23be",
-    "reason": "Seattle precipitation 10.9 and maximum temperature 10.6 on January 2.",
     "anchors": [
       [
         0,
         0,
-        "date"
+        {
+          "length": 4,
+          "sha256": "0e87632cd46bd4907c516317eb6d81fe0f921a23c7643018f21292894b470681"
+        }
       ],
       [
         0,
         1,
-        "precipitation"
+        {
+          "length": 13,
+          "sha256": "029aa3dad1ce9995d052667ba241ead871746c91a3b6d5346f96795c63edd879"
+        }
       ],
       [
         0,
         2,
-        "temp_max"
+        {
+          "length": 8,
+          "sha256": "4482c7ed5b5136d596eb84713d299960e5e229027b95a0e21a1f0f27abda47ee"
+        }
       ],
       [
         2,
         0,
-        "2012-01-02"
+        {
+          "length": 10,
+          "sha256": "64a6375872a7b03b9f8b06ef7576db05e5ddab7c1676dadb013dfe5e03ddcabb"
+        }
       ],
       [
         2,
         1,
-        "10.9"
+        {
+          "length": 4,
+          "sha256": "185952a20ba0ae7ac815f06de36a669d0fcb83c7e5ad2bd4046b98792b0183f2"
+        }
       ],
       [
         2,
         2,
-        "10.6"
+        {
+          "length": 4,
+          "sha256": "4dbb91d06f8c012a567521e91a1d02dc362824bd8f376a4a3a2c23680403c35c"
+        }
       ]
     ],
     "row_count": 1462,
@@ -370,52 +525,78 @@
     "url": "https://raw.githubusercontent.com/apache/commons-csv/e4e283337c8284782d64918b34b922bef70fca08/src/test/resources/org/apache/commons/csv/CSVFileParser/test.csv",
     "sha256": "9ca58fc40d6213eafda5c78e8218e51eff34bdb5ef3f4eb5fc2ed4a19c0edf71",
     "name": "test.csv",
-    "reason": "CSV-105 trailing separators in record 9, and CSV-049 the quoted empty record in record 11. Record 10 separates the two.",
     "anchors": [
       [
         8,
         0,
-        ""
+        {
+          "length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
       ],
       [
         8,
         1,
-        ""
+        {
+          "length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
       ],
       [
         8,
         2,
-        ""
+        {
+          "length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
       ],
       [
         8,
         3,
-        ""
+        {
+          "length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
       ],
       [
         9,
         0,
-        "# empty quoted values"
+        {
+          "length": 21,
+          "sha256": "d0680de4f2f969686496764ff1ad16aabd396f3515db186a9a27b666114c878f"
+        }
       ],
       [
         10,
         0,
-        ""
+        {
+          "length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
       ],
       [
         10,
         1,
-        ""
+        {
+          "length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
       ],
       [
         10,
         2,
-        ""
+        {
+          "length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
       ],
       [
         10,
         3,
-        ""
+        {
+          "length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
       ]
     ],
     "row_count": 16,
@@ -429,57 +610,86 @@
     "url": "https://raw.githubusercontent.com/jennybc/gapminder/391b5a40d3574c3b89d889dd7d72f7f3fdb4a70c/inst/extdata/gapminder.tsv",
     "name": "gapminder.tsv",
     "sha256": "f74275b4a2f4a7c8e3a09a752f9d6e43d1759d78d5cbfdebaaa3e1a6efc68f78",
-    "reason": "The first Afghanistan survey year, life expectancy, population and GDP fields.",
     "anchors": [
       [
         0,
         0,
-        "country"
+        {
+          "length": 7,
+          "sha256": "aff64e4fd520bd185cb01adab98d2d20060f621c62d5cad5204712cfa2294ef7"
+        }
       ],
       [
         0,
         2,
-        "year"
+        {
+          "length": 4,
+          "sha256": "4cb4ea25583c25647247ae96fc90225d99ad7a6fabc3e2c2fd13c502e323cd9e"
+        }
       ],
       [
         0,
         3,
-        "lifeExp"
+        {
+          "length": 7,
+          "sha256": "0cf4beb94719d4fbb68786ef416976849568419eac6967b9f56ca0d29dbeabd7"
+        }
       ],
       [
         0,
         4,
-        "pop"
+        {
+          "length": 3,
+          "sha256": "de70fa60cac227cbc13270a26ccde291af94df086959f0958122aedf154d90b5"
+        }
       ],
       [
         0,
         5,
-        "gdpPercap"
+        {
+          "length": 9,
+          "sha256": "07b14478bb5dd60352e52df9b9a414118d8fe3539481858cb67a86b592f4ac98"
+        }
       ],
       [
         1,
         0,
-        "Afghanistan"
+        {
+          "length": 11,
+          "sha256": "5dbddf911f9e565299428e948a92ea5d1943c4099db883cc4491cb32cc757de8"
+        }
       ],
       [
         1,
         2,
-        "1952"
+        {
+          "length": 4,
+          "sha256": "6ed701cfedb16ebd91b2d185383115c6f9ce12f2f9c744d7d605be0002109362"
+        }
       ],
       [
         1,
         3,
-        "28.801"
+        {
+          "length": 6,
+          "sha256": "b2d825e6954298136b36662f02b691ab7c78bd53e2839b4c32c0a3f20d51ad30"
+        }
       ],
       [
         1,
         4,
-        "8425333"
+        {
+          "length": 7,
+          "sha256": "211b3e67325bbc273fbf108235fd079ccdff8f37153190e1b943380eadecb0c1"
+        }
       ],
       [
         1,
         5,
-        "779.4453145"
+        {
+          "length": 11,
+          "sha256": "d0ed7357bf4a108733173b662c9f3f2a82c38f17e6d1412244c9a637effaec6b"
+        }
       ]
     ],
     "row_count": 1705,
@@ -492,37 +702,54 @@
     "url": "https://raw.githubusercontent.com/fivethirtyeight/data/4c1ff5e3aef1816ae04af63218015066e186c147/male-flight-attendants/male-flight-attendants.tsv",
     "name": "male-flight-attendants.tsv",
     "sha256": "3cad7315c86873f99d2f24ca681698f263f41a59ebaab2fd744dfafb172d578f",
-    "reason": "The final two profession names and their reported percentages.",
     "anchors": [
       [
         0,
         0,
-        "Job Category"
+        {
+          "length": 12,
+          "sha256": "6a4c99a267bdaa2d5a7a268695e06299af04494f68386d9a0ce0ef486c25bec0"
+        }
       ],
       [
         0,
         1,
-        "Percentage Male"
+        {
+          "length": 15,
+          "sha256": "d33f3e3949d02767b41e0bc242314d46c2c27650aa8c9c5d1014d9d05e44011e"
+        }
       ],
       [
         319,
         0,
-        "Drillers of earth"
+        {
+          "length": 17,
+          "sha256": "91dfa9e4b61f2c15e40f688b51baeaebd05ba73e19f693f3d3d94ceea7631f3c"
+        }
       ],
       [
         319,
         1,
-        "99.6"
+        {
+          "length": 4,
+          "sha256": "d105f4f09e3cd4d134bca1acd8ead10b5b405650e177b4aa5433b41cf4bc7847"
+        }
       ],
       [
         320,
         0,
-        "Boilermakers"
+        {
+          "length": 12,
+          "sha256": "e9841b50c66147ca65d2b2bce875814e43d84b33fda58f187eff334e165d07da"
+        }
       ],
       [
         320,
         1,
-        "99.8"
+        {
+          "length": 4,
+          "sha256": "63ff4deb9c1fa47b873c0d6c6ea527864422d10fbb7b369a184b5d5a340ac91f"
+        }
       ]
     ],
     "row_count": 321,
@@ -536,67 +763,102 @@
     "url": "https://raw.githubusercontent.com/rfordatascience/tidytuesday/c608a60d1798bbcd73ac50bb573e470444a18c28/data/2020/2020-08-25/chopped.tsv",
     "name": "chopped.tsv",
     "sha256": "d5fbad9831f7dd66e6ab37dad1bbd47375f27c1ba6d025bba016d8df7de9d1c0",
-    "reason": "Marc Murphy appears as a judge in two different columns and episodes.",
     "anchors": [
       [
         0,
         2,
-        "series_episode"
+        {
+          "length": 14,
+          "sha256": "f38195a0ffa0727b7a2d9135b22d14c95b18de1e7da3dd7847b1b139fedb3625"
+        }
       ],
       [
         0,
         4,
-        "episode_name"
+        {
+          "length": 12,
+          "sha256": "83298298751bde0837fd44fbb4cb45a3e05b63ada0ddf2a5330707d08ffb517b"
+        }
       ],
       [
         0,
         7,
-        "judge1"
+        {
+          "length": 6,
+          "sha256": "4ddc9e9f1f871fd34fde9c3e6cbcfb0fef918956181a20849bb8bdf98c07156c"
+        }
       ],
       [
         0,
         9,
-        "judge3"
+        {
+          "length": 6,
+          "sha256": "029634e03b37ed5317082af6850ec8d4a43f3cfd07644fef38461120d6c8f946"
+        }
       ],
       [
         1,
         2,
-        "1"
+        {
+          "length": 1,
+          "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+        }
       ],
       [
         1,
         4,
-        "Octopus, Duck, Animal Crackers"
+        {
+          "length": 30,
+          "sha256": "7ef6b04aabc5bcf9bc55fde8a45cd36127ea0b0cb2740d662254e55455218181"
+        }
       ],
       [
         1,
         7,
-        "Marc Murphy"
+        {
+          "length": 11,
+          "sha256": "db2745392a784da2c8b27c7d2802c8c43bfc04813df8541aa6675fae85c67298"
+        }
       ],
       [
         1,
         9,
-        "Aar\u00f3n S\u00e1nchez"
+        {
+          "length": 13,
+          "sha256": "ce468c83d397d806b2953200367d5e8e8ab97176d6504c8bab46810da150adce"
+        }
       ],
       [
         3,
         2,
-        "3"
+        {
+          "length": 1,
+          "sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce"
+        }
       ],
       [
         3,
         4,
-        "Avocado, Tahini, Bran Flakes"
+        {
+          "length": 28,
+          "sha256": "e49cbfb81c09097d710a50fa4f246ad0528436e7a34c584dd3e9fc11a02c87cf"
+        }
       ],
       [
         3,
         7,
-        "Aar\u00f3n S\u00e1nchez"
+        {
+          "length": 13,
+          "sha256": "ce468c83d397d806b2953200367d5e8e8ab97176d6504c8bab46810da150adce"
+        }
       ],
       [
         3,
         9,
-        "Marc Murphy"
+        {
+          "length": 11,
+          "sha256": "db2745392a784da2c8b27c7d2802c8c43bfc04813df8541aa6675fae85c67298"
+        }
       ]
     ],
     "row_count": 570,
@@ -610,37 +872,54 @@
     "url": "https://raw.githubusercontent.com/unicode-org/cldr/d978a8b89955a26137c33b799d87015f16c0da66/tools/cldr-code/src/main/resources/org/unicode/cldr/util/data/external/UnCodes.tsv",
     "name": "UnCodes.tsv",
     "sha256": "48918b4e320a786fbe2f2841dd7483718d4b5858bb659dd47f661d17a732640e",
-    "reason": "The first region and subregion's leading-zero numerical identifiers.",
     "anchors": [
       [
         0,
         0,
-        "Global Code"
+        {
+          "length": 11,
+          "sha256": "9dedf5a5e378e1bf7188266f3aa8dbf3996c5feaaea1474ac9daebce6ee000c0"
+        }
       ],
       [
         0,
         2,
-        "Region Code"
+        {
+          "length": 11,
+          "sha256": "da692a86e0d600aa051695e8c9608f9ff952f9e2fff5227a5f389bfb10cb93c2"
+        }
       ],
       [
         0,
         4,
-        "Sub-region Code"
+        {
+          "length": 15,
+          "sha256": "0a1fd4fb02a105610627f386546cf3961f4f5d62cb9582f2848dff7477805257"
+        }
       ],
       [
         1,
         0,
-        "001"
+        {
+          "length": 3,
+          "sha256": "7a3e6b16cb75f48fb897eff3ae732f3154f6d203b53f33660f01b4c3b6bc2df9"
+        }
       ],
       [
         1,
         2,
-        "002"
+        {
+          "length": 3,
+          "sha256": "a1dd6837f284625bdb1cb68f1dbc85c5dc4d8b05bae24c94ed5f55c477326ea2"
+        }
       ],
       [
         1,
         4,
-        "015"
+        {
+          "length": 3,
+          "sha256": "2d54ab36581c7e905efeb3ca6973038a83cfbe1cb1c253cd6c26db4a0320d0ed"
+        }
       ]
     ],
     "row_count": 249,
@@ -653,127 +932,198 @@
     "url": "https://raw.githubusercontent.com/rfordatascience/tidytuesday/c608a60d1798bbcd73ac50bb573e470444a18c28/data/2020/2020-04-21/gdpr_text.tsv",
     "name": "gdpr_text.tsv",
     "sha256": "c0c0ffdfd960297733895517aaf56b7ef849de166ca44971352c35941df70ecf",
-    "reason": "Five published legal article/paragraph identifiers order the corresponding passages, including wrapped subparagraph text.",
     "anchors": [
       [
         0,
         2,
-        "article"
+        {
+          "length": 7,
+          "sha256": "84393add8c489d33569360efd1bcb5f70ed5a22408127d241c751e5ea345eb7c"
+        }
       ],
       [
         0,
         3,
-        "article_title"
+        {
+          "length": 13,
+          "sha256": "2c71d05c34993e3cc7cbd6aab8662ee7df20dbeb552ef018d0c91550e07f19e9"
+        }
       ],
       [
         0,
         4,
-        "sub_article"
+        {
+          "length": 11,
+          "sha256": "9225022f6ab98e5289e88b3e6c06465e2bec020adf9a1aada88597932633a5ee"
+        }
       ],
       [
         0,
         5,
-        "gdpr_text"
+        {
+          "length": 9,
+          "sha256": "443fc59d45a58413b54869e0179ef35ea9535b66e046c0a9b23c2006c166e640"
+        }
       ],
       [
         1,
         2,
-        "1"
+        {
+          "length": 1,
+          "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+        }
       ],
       [
         1,
         3,
-        "Subject-matter and objectives"
+        {
+          "length": 29,
+          "sha256": "b57c633f472e8ff872454e2914922f9acf3c6ce9f818c84405fbd2aa2d38ad7f"
+        }
       ],
       [
         1,
         4,
-        "1"
+        {
+          "length": 1,
+          "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+        }
       ],
       [
         1,
         5,
-        "This Regulation lays down rules relating to the protection of natural persons with regard to the processing of personal data and rules relating to the free movement of personal data."
+        {
+          "length": 182,
+          "sha256": "9e654552ce9e0e0f0f1bf6f2521b18c3a2985d858414affec7fd60d7c3e4bd30"
+        }
       ],
       [
         2,
         2,
-        "1"
+        {
+          "length": 1,
+          "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+        }
       ],
       [
         2,
         3,
-        "Subject-matter and objectives"
+        {
+          "length": 29,
+          "sha256": "b57c633f472e8ff872454e2914922f9acf3c6ce9f818c84405fbd2aa2d38ad7f"
+        }
       ],
       [
         2,
         4,
-        "2"
+        {
+          "length": 1,
+          "sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+        }
       ],
       [
         2,
         5,
-        "This Regulation protects fundamental rights and freedoms of natural persons and in particular their right to the protection of personal data."
+        {
+          "length": 141,
+          "sha256": "f314a5e79841796d0a2f751b1694aded914a1d1a5353ca385bd0f130d62920d1"
+        }
       ],
       [
         3,
         2,
-        "1"
+        {
+          "length": 1,
+          "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+        }
       ],
       [
         3,
         3,
-        "Subject-matter and objectives"
+        {
+          "length": 29,
+          "sha256": "b57c633f472e8ff872454e2914922f9acf3c6ce9f818c84405fbd2aa2d38ad7f"
+        }
       ],
       [
         3,
         4,
-        "3"
+        {
+          "length": 1,
+          "sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce"
+        }
       ],
       [
         3,
         5,
-        "The free movement of personal data within the Union shall be neither restricted nor prohibited for reasons connected with the protection of natural persons with regard to the processing of personal data."
+        {
+          "length": 203,
+          "sha256": "dfacbf1dceba1b7cb7da580e5df5ad2e66f87f4472b7fc73f1826d27719f3c49"
+        }
       ],
       [
         4,
         2,
-        "2"
+        {
+          "length": 1,
+          "sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+        }
       ],
       [
         4,
         3,
-        "Material scope"
+        {
+          "length": 14,
+          "sha256": "85009c5fc45c48f62d934af1992b5608c6c1ee723601e1eac727cef314251b19"
+        }
       ],
       [
         4,
         4,
-        "1"
+        {
+          "length": 1,
+          "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+        }
       ],
       [
         4,
         5,
-        "This Regulation applies to the processing of personal data wholly or partly by automated means and to the processing other than by automated means of personal data which form part of a filing system or are intended to form part of a filing system."
+        {
+          "length": 247,
+          "sha256": "ecfa40291b8e45c02d51efd4bd423ebab56b541892f5e5bdc5b2e8318ce65cb4"
+        }
       ],
       [
         5,
         2,
-        "2"
+        {
+          "length": 1,
+          "sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+        }
       ],
       [
         5,
         3,
-        "Material scope"
+        {
+          "length": 14,
+          "sha256": "85009c5fc45c48f62d934af1992b5608c6c1ee723601e1eac727cef314251b19"
+        }
       ],
       [
         5,
         4,
-        "2"
+        {
+          "length": 1,
+          "sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+        }
       ],
       [
         5,
         5,
-        "This Regulation does not apply to the processing of personal data\nin the course of an activity which falls outside the scope of Union law\nby the Member States when carrying out activities which fall within the scope of Chapter 2 of Title V of the TEU\nby a natural person in the course of a purely personal or household activity\nby competent authorities for the purposes of the prevention, investigation, detection or prosecution of criminal offences or the execution of criminal penalties, including the safeguarding against and the prevention of threats to public security."
+        {
+          "length": 574,
+          "sha256": "fe8b84c81dfbcfa7511050394b69a7225235c5396a1d5e8183c709bd2843c8b4"
+        }
       ]
     ],
     "row_count": 426,
@@ -790,37 +1140,54 @@
     "url": "https://raw.githubusercontent.com/W3C/csvw/b3f461db0e86a68c019bc1f912e86f3555907e34/tests/tree-ops.tsv",
     "name": "tree-ops.tsv",
     "sha256": "67e101f19d676b3c18a12883d81cbb152d239818b7e6907ab26dee23cb7fb093",
-    "reason": "The trailing inventory date for the second individual street tree.",
     "anchors": [
       [
         0,
         0,
-        "GID"
+        {
+          "length": 3,
+          "sha256": "9486f92eb6e92ad8a3b6eb24ac0a6a36faedcb8a66797eb167fc6d703d5c8379"
+        }
       ],
       [
         0,
         1,
-        "On Street"
+        {
+          "length": 9,
+          "sha256": "46cc1ad287fb14f465f93a2894aec605074a090c244f95738617920e26f3cd79"
+        }
       ],
       [
         0,
         4,
-        "Inventory Date"
+        {
+          "length": 14,
+          "sha256": "47910af485e84d63e43ce38a6294be99d1e6987974ce378668a919e194aac745"
+        }
       ],
       [
         2,
         0,
-        "2"
+        {
+          "length": 1,
+          "sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35"
+        }
       ],
       [
         2,
         1,
-        "EMERSON ST"
+        {
+          "length": 10,
+          "sha256": "4ca799f88d5ffdf9bbf5d0439260307b7773b84043f46884c28dc9a674289280"
+        }
       ],
       [
         2,
         4,
-        "6/2/2010"
+        {
+          "length": 8,
+          "sha256": "c14a4c73d65f7ad982bd097cd9a76e775dcf757ccbe9fbd33cf1f9658319f0de"
+        }
       ]
     ],
     "row_count": 3,
@@ -833,37 +1200,54 @@
     "url": "https://raw.githubusercontent.com/fivethirtyeight/data/4c1ff5e3aef1816ae04af63218015066e186c147/march-madness-predictions-2015/mens/bracket-00.tsv",
     "name": "bracket-00.tsv",
     "sha256": "dfd601bfa87082ff3cb909f0af80f9df9a9fc074068e586d97f973cfca542ea0",
-    "reason": "Kentucky's similar first- and second-round probabilities stay aligned with the round headers.",
     "anchors": [
       [
         0,
         1,
-        "team_name"
+        {
+          "length": 9,
+          "sha256": "d511ad0f65623a24685e97b7b65ca89e8cc2411a6cd62ade63e7cf332152404f"
+        }
       ],
       [
         0,
         6,
-        "rd1_win"
+        {
+          "length": 7,
+          "sha256": "cfa4494e0274387258971b03ca0e049a63ba786127a7608ebd22d22dce9e28b5"
+        }
       ],
       [
         0,
         7,
-        "rd2_win"
+        {
+          "length": 7,
+          "sha256": "c5d4f8ee3ae0375b5aeaa163cc27fa015cc2948bf1d26eaf517c45bf70573578"
+        }
       ],
       [
         1,
         1,
-        "Kentucky"
+        {
+          "length": 8,
+          "sha256": "99bb7ac6b1300138daa4be268adb7624b2b00829431bb398625eed9300f78b45"
+        }
       ],
       [
         1,
         6,
-        "1"
+        {
+          "length": 1,
+          "sha256": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b"
+        }
       ],
       [
         1,
         7,
-        "0.996026152425"
+        {
+          "length": 14,
+          "sha256": "2e2b8294d48e7cb377ef376f75d187fa7f4db5305300763ff4ca98b62028345b"
+        }
       ]
     ],
     "row_count": 69,
@@ -876,37 +1260,54 @@
     "url": "https://raw.githubusercontent.com/rfordatascience/tidytuesday/c608a60d1798bbcd73ac50bb573e470444a18c28/data/2022/2022-05-10/nyt_titles.tsv",
     "sha256": "98c1acf73c3aa8d01be309296eddd30ad4e1f83be5ffbfd40642cc79c7940250",
     "name": "nyt_titles.tsv",
-    "reason": "TSV-017 empty author at record 663, then TSV-049 leading space on the author in record 1609.",
     "anchors": [
       [
         0,
         1,
-        "title"
+        {
+          "length": 5,
+          "sha256": "aaf2320646108059a87ab5017a86aee454f5378ed95003dbb2e12f4ca5266e0e"
+        }
       ],
       [
         0,
         2,
-        "author"
+        {
+          "length": 6,
+          "sha256": "636485868971eac5aca33c4a0e1800a8a11d980bcf0e3776b31002e2c5db91b2"
+        }
       ],
       [
         662,
         1,
-        "EAST AND WEST,  by Somerset Maugham. (Doubleday, Doran.) "
+        {
+          "length": 57,
+          "sha256": "b20f6256011d860f401e5567d8929d94ce1846fab3dc7388cac39c5009b0d3a7"
+        }
       ],
       [
         662,
         2,
-        ""
+        {
+          "length": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
       ],
       [
         1608,
         1,
-        "INVASION"
+        {
+          "length": 8,
+          "sha256": "c06b9b3ecdc10e35a1b1fda69eef4ed641d6163bd56dc143f87c10b2482bc082"
+        }
       ],
       [
         1608,
         2,
-        " Maxence van der Meersch"
+        {
+          "length": 24,
+          "sha256": "72ee7349e9788426f5417b9ef9becc72b5fda49ebb0885a6dac1e24b412711c8"
+        }
       ]
     ],
     "row_count": 7432,

@@ -4,12 +4,14 @@
     "sha256": "737e35d26b31dcfd83caf8e0b2e459052d923a31b1833be9885b3331c26d5162",
     "name": "Notebook Basics.ipynb",
     "kind": "heldout-anchors",
-    "reason": "Opening notebook title",
     "anchors": [
       {
         "cell": 1,
         "part": "cell_source",
-        "text": "Notebook Basics",
+        "text": {
+          "length": 15,
+          "sha256": "11fde2b97cab0d36a73278b620927808eb92158d4cced7a275536933e3858c9b"
+        },
         "fields": {
           "cell_type": "markdown",
           "type": "heading"
@@ -24,12 +26,14 @@
     "sha256": "6d105043816f5d59ea8a1fb7da9d44de2aba45b447834cc0851d440024388ad9",
     "name": "Connecting with the Qt Console.ipynb",
     "kind": "heldout-anchors",
-    "reason": "Last assignment and the following console magic occupy the final two elements exactly once.",
     "anchors": [
       {
         "cell": 10,
         "part": "cell_source",
-        "text": "a = 10",
+        "text": {
+          "length": 6,
+          "sha256": "1a8d0b4179d878f56db778c84a0c8cf02c7344571ed4ff987ae08919201b1fd4"
+        },
         "fields": {
           "cell_type": "code",
           "type": "code"
@@ -40,7 +44,10 @@
       {
         "cell": 11,
         "part": "cell_source",
-        "text": "%qtconsole",
+        "text": {
+          "length": 10,
+          "sha256": "33235f3dcd5d3866c497d86b492d64469807e7aa5cf1386efdade673d6c414e3"
+        },
         "fields": {
           "cell_type": "code",
           "type": "code"
@@ -55,12 +62,14 @@
     "sha256": "29fb6234ed3bd6960433e7265b17922de509e62a3558ddab3926bdfb66fe1d73",
     "name": "Running Code.ipynb",
     "kind": "heldout-anchors",
-    "reason": "The stdout label is used in the print call and again in its saved stream.",
     "anchors": [
       {
         "cell": 19,
         "part": "cell_source",
-        "text": "print(\"hi, stdout\")",
+        "text": {
+          "length": 19,
+          "sha256": "5333773de85853f9037e13e0c1ec9f9804dc7521710292fd74919eee5be4d08e"
+        },
         "fields": {
           "cell_type": "code",
           "type": "code"
@@ -70,7 +79,10 @@
       {
         "cell": 19,
         "part": "cell_output",
-        "text": "hi, stdout",
+        "text": {
+          "length": 10,
+          "sha256": "cba36f3f0a694886734f43b4e7ef01dd8029fab17976bab4680a1b9885cceb9e"
+        },
         "fields": {
           "cell_type": "code",
           "type": "code",
@@ -88,12 +100,14 @@
     "sha256": "b8c25eb6cd501c9fffb268339032b0ac1c926a696de10b6b96afce09d900e27f",
     "name": "rawtest.ipynb",
     "kind": "heldout-anchors",
-    "reason": "The triple-quoted raw Python docstring belongs to the definition with the punctuated identifier bar().",
     "anchors": [
       {
         "cell": 4,
         "part": "cell_source",
-        "text": "def bar():\n    \"\"\"raw python\"\"\"\n    pass",
+        "text": {
+          "length": 40,
+          "sha256": "91d354aae279a1df6fd011253de38fa4b6d440de6d74a941ae61e544b324b4ba"
+        },
         "fields": {
           "cell_type": "raw"
         },
@@ -106,12 +120,14 @@
     "sha256": "0ca6cd7573ec9a0ef4276598ffed255ab43a49d3601bd3ef5a40d749910d1eec",
     "name": "Importing Notebooks.ipynb",
     "kind": "heldout-anchors",
-    "reason": "Follow the alternating Markdown headings and their Python definitions, then the registration call.",
     "anchors": [
       {
         "cell": 7,
         "part": "cell_source",
-        "text": "Notebook Loader",
+        "text": {
+          "length": 15,
+          "sha256": "bba0467b3cb4dacfe3be39ae3970f5417fd768985a2479849c99942ed4444f93"
+        },
         "fields": {
           "cell_type": "markdown",
           "type": "heading"
@@ -121,7 +137,10 @@
       {
         "cell": 9,
         "part": "cell_source",
-        "text": "class NotebookLoader(object):",
+        "text": {
+          "length": 29,
+          "sha256": "843dc1c392930240c7a1e23237da5d79cae9d3eebccfcd5708caa2f805839aab"
+        },
         "fields": {
           "cell_type": "code",
           "type": "code"
@@ -132,7 +151,10 @@
       {
         "cell": 10,
         "part": "cell_source",
-        "text": "The Module Finder",
+        "text": {
+          "length": 17,
+          "sha256": "48f12b40a024bbc4078d34af543a0a3fb21e9378443ec3bda87f0bddfb024ef2"
+        },
         "fields": {
           "cell_type": "markdown",
           "type": "heading"
@@ -142,7 +164,10 @@
       {
         "cell": 12,
         "part": "cell_source",
-        "text": "class NotebookFinder(object):",
+        "text": {
+          "length": 29,
+          "sha256": "dd2dcde16f2b1611ba43dccfc649865ddc456e11a247911328f5c0067fa004e8"
+        },
         "fields": {
           "cell_type": "code",
           "type": "code"
@@ -153,7 +178,10 @@
       {
         "cell": 13,
         "part": "cell_source",
-        "text": "Register the hook",
+        "text": {
+          "length": 17,
+          "sha256": "c06b986defadfd3eeac3c9c33c6ae0a8b476a2bc5a27ff607be5f67f0aa9fdbd"
+        },
         "fields": {
           "cell_type": "markdown",
           "type": "heading"
@@ -163,7 +191,10 @@
       {
         "cell": 15,
         "part": "cell_source",
-        "text": "sys.meta_path.append(NotebookFinder())",
+        "text": {
+          "length": 38,
+          "sha256": "b561a02028ec07404f6e6967fd889f0e1e47e058503f63f6233ab9d64ba6f23c"
+        },
         "fields": {
           "cell_type": "code",
           "type": "code"
@@ -177,12 +208,14 @@
     "sha256": "c2acc0bfaac92a550f3bff7bf9c57582e05838a9239b8c01561770316e2f3352",
     "name": "Typesetting Equations.ipynb",
     "kind": "heldout-anchors",
-    "reason": "An equation-numbering availability note is owned by its section heading in the published MathJax tutorial.",
     "anchors": [
       {
         "cell": 9,
         "part": "cell_source",
-        "text": "Equation Numbering and References",
+        "text": {
+          "length": 33,
+          "sha256": "656b0e017206cf3c00d7e99645c5dce99e07a484c67ba6aee28cdee2c7203c9a"
+        },
         "fields": {
           "cell_type": "markdown",
           "type": "heading"
@@ -192,7 +225,10 @@
       {
         "cell": 9,
         "part": "cell_source",
-        "text": "Equation numbering and referencing will be available in a future version of the Jupyter notebook.",
+        "text": {
+          "length": 97,
+          "sha256": "b3b06b433ed4f7ca59e4d9a2dae309c8f0a21ebaa256be8f11612d8ec98acca7"
+        },
         "fields": {
           "cell_type": "markdown",
           "type": "paragraph"
@@ -206,12 +242,14 @@
     "sha256": "21c27aabbd9ce89397929b28dc73b3f42ce47783239aa5f8d1a6853db65ba050",
     "name": "Working With Markdown Cells.ipynb",
     "kind": "heldout-anchors",
-    "reason": "The off-diagonal cells swap the row and column digits. Both headers and both coordinates are labelled.",
     "anchors": [
       {
         "cell": 19,
         "part": "cell_source",
-        "text": "Header 1",
+        "text": {
+          "length": 8,
+          "sha256": "bd1e1f9a7e1a05ee3fffef0619a86d1f9f87ba39b8a44fe5d84a95baa5e65b33"
+        },
         "fields": {
           "cell_type": "markdown",
           "type": "table"
@@ -222,22 +260,34 @@
           [
             0,
             0,
-            "Header 1"
+            {
+              "length": 8,
+              "sha256": "bd1e1f9a7e1a05ee3fffef0619a86d1f9f87ba39b8a44fe5d84a95baa5e65b33"
+            }
           ],
           [
             0,
             1,
-            "Header 2"
+            {
+              "length": 8,
+              "sha256": "b36727e2f2554644d8e1d7b3d434b5ab1cd2295edd5f2933c0f63b6e67188cd6"
+            }
           ],
           [
             1,
             1,
-            "row 1, cell 2"
+            {
+              "length": 13,
+              "sha256": "3d5a4d2f72436c01e51a87fa26dbbfa14da105d2dfb8a07439bf48619bad7ec9"
+            }
           ],
           [
             2,
             0,
-            "row 2, cell 1"
+            {
+              "length": 13,
+              "sha256": "3f5ef22a0748fee54a1eb1636afd7f8d5f15fe2e9531cbcfc6f042a3f0c8b6fd"
+            }
           ]
         ]
       }
@@ -248,12 +298,14 @@
     "sha256": "dbf285d6967c16bbe40f03ec630bb71b2b2e4dc90de502a88919ad6a34b92cec",
     "name": "notebook1.ipynb",
     "kind": "heldout-anchors",
-    "reason": "IPYNB-137: the sibling prompts First, Create and Here appear in nonalphabetical order in cells 2, 4 and 6. IPYNB-105: the code between the first two prompts retains its internal blank line.",
     "anchors": [
       {
         "cell": 2,
         "part": "cell_source",
-        "text": "First we import SymPy and initialize printing:",
+        "text": {
+          "length": 46,
+          "sha256": "46238bfd33dc3d40b51a3533def046c3e8c42fd1abf995082ad42c5f81f8141d"
+        },
         "fields": {
           "cell_type": "markdown"
         },
@@ -262,7 +314,10 @@
       {
         "cell": 3,
         "part": "cell_source",
-        "text": "from sympy import *\nfrom sympy import init_printing\n\ninit_printing()",
+        "text": {
+          "length": 68,
+          "sha256": "671469657aca881b48e4a3c0d8be4e0548084ae761c66e4ab0007484acee6d45"
+        },
         "fields": {
           "cell_type": "code",
           "type": "code"
@@ -273,7 +328,10 @@
       {
         "cell": 4,
         "part": "cell_source",
-        "text": "Create a few symbols:",
+        "text": {
+          "length": 21,
+          "sha256": "23cede75579af1f43f369ac3de8b02f17d8d48b461947ab53d5a1d982d96d4d8"
+        },
         "fields": {
           "cell_type": "markdown"
         },
@@ -282,7 +340,10 @@
       {
         "cell": 6,
         "part": "cell_source",
-        "text": "Here is a basic expression:",
+        "text": {
+          "length": 27,
+          "sha256": "fc2aa61596b99f441dc679125af32c655ea8b4dbce788637d0b27ea284275b13"
+        },
         "fields": {
           "cell_type": "markdown"
         },

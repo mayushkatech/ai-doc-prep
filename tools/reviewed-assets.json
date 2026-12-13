@@ -1,0 +1,200 @@
+{
+  "LICENSE": {
+    "review": "MIT, Mayushka Technologies",
+    "sha256": "e46e186cf0a5c88dc0ef222e1d0085297092857e15186b05518f16b6d2235075",
+    "text": true
+  },
+  "aidocprep/tokenizer.py": {
+    "review": "MIT, tiktoken 0.14.0 patterns and checksums, see THIRD_PARTY_NOTICES.md",
+    "sha256": "9b1bcb8a9ee03f2894130f14e36a69ce8ff7dbed05e50e7811a069f87a280f69",
+    "text": true
+  },
+  "container/lean.json": {
+    "review": "Lightweight runtime inventory, component license and payload hashes",
+    "sha256": "a63ce096bba48db02bf33e26220de16f5ae420aab6510508acbe45b163d02fd6",
+    "text": true
+  },
+  "container/requirements.lock": {
+    "review": "Local full target, reviewed Linux wheel pins. No bundled wheels in lean.",
+    "sha256": "fe9d497c3fc443c6ea24d90f940005f6ec1b436ea2856499d3cefdeb60cd87c9",
+    "text": true
+  },
+  "setup_ocr.py": {
+    "review": "Only download instructions. Verify model origins and license terms before any change.",
+    "sha256": "72ed36fff83a945f62733c81fae2466377e828f46e78905d768ff24f44653906",
+    "text": true
+  },
+  "setup_tika.py": {
+    "review": "Only download instructions. Review bundled software before changing the pinned JAR.",
+    "sha256": "ea6d9f76ebebb2575505539928505514a1ed9023ba3713d99c4bca674515f9a7",
+    "text": true
+  },
+  "tests/audits/2026-12-07-public-100.json": {
+    "review": "Reduced public evidence, no document contents",
+    "sha256": "f381213f866c19af7421b4833eb0c06ff65bdc7f928a1c4e7d0678f29ebf46a9",
+    "text": true
+  },
+  "tests/audits/2026-12-07-public-documents.json": {
+    "review": "Reduced public evidence, no document contents",
+    "sha256": "387bae12115cc11302e458d30eb7ff0a520f25f18c1fa1d0480c2b30f65ed920",
+    "text": true
+  },
+  "tests/audits/2026-12-08-parser-fixes.json": {
+    "review": "Reduced public evidence, no document contents",
+    "sha256": "1ec7dd102a1afc8f98882dd84961705ba8245e24af87f239d4494f5845261e23",
+    "text": true
+  },
+  "tests/audits/SHA256SUMS": {
+    "review": "Digest list for eight reduced ledgers, no document contents",
+    "sha256": "19f50a53622907944afbfbbad1938edbda10a6bffdf221934442220c1d0cf527",
+    "text": true
+  },
+  "tests/corpus_sources.json": {
+    "review": "Source metadata and checks, downloads remain external",
+    "sha256": "7143a499a6fc8a1192cb9d683c956ac244d90210e678fe122e9ae9a7aa734cd2",
+    "text": true
+  },
+  "tests/fixtures/synthetic/dispatch.ppt": {
+    "review": "Original MIT input, see tests/fixtures/synthetic/README.md",
+    "sha256": "774c0f4b6b46406321e767f2cfcbc94f19ba5bbfa5c395cdd58e35b59d71698e"
+  },
+  "tests/fixtures/synthetic/dispatch.rtf": {
+    "review": "Original MIT input, see tests/fixtures/synthetic/README.md",
+    "sha256": "33792f11fdd992b69ced1b94dbb48fdfca0d0ef649b3aac204de970d4da1dcca"
+  },
+  "tests/fixtures/synthetic/dispatch.xls": {
+    "review": "Original MIT input, see tests/fixtures/synthetic/README.md",
+    "sha256": "86876a7a6886a79db355e05cb1e82b0ef935ed0025d7efa47c45d4a121b1a007"
+  },
+  "tests/fixtures/synthetic/dispatch.xlsb": {
+    "review": "Original MIT input, see tests/fixtures/synthetic/README.md",
+    "sha256": "833c487985a0792a492199166440ac7120bca58310c8ef491939f46517065c5f"
+  },
+  "tests/fixtures/synthetic/payment-terms.doc": {
+    "review": "Original MIT input, see tests/fixtures/synthetic/README.md",
+    "sha256": "a315540f5ea04ce6e0ea1a7d841f8edeed1d64eb36b42d1f93a420681656a4e6"
+  },
+  "tests/fixtures/tika/LICENSE.txt": {
+    "review": "Apache Tika 3.2.3, see tests/fixtures/tika/SOURCES.md, NOTICE.txt and LICENSE.txt",
+    "sha256": "ad5f4c4d0d4a04ac264ee55539191e1d36eb5d43ff63bbfc2cf97d541dc7ce8c"
+  },
+  "tests/fixtures/tika/NOTICE.txt": {
+    "review": "Apache Tika 3.2.3, see tests/fixtures/tika/SOURCES.md, NOTICE.txt and LICENSE.txt",
+    "sha256": "4cd09bac8d81bd34decf6b95fb23d42fc9b3d6b653ec4be8ef44674b692c97cd"
+  },
+  "tests/fixtures/tika/encrypted.xlsx": {
+    "review": "Apache Tika 3.2.3, see tests/fixtures/tika/SOURCES.md, NOTICE.txt and LICENSE.txt",
+    "sha256": "e58713895915de62efead6d99018245cc5490cddd2493c84508b4a67fb001581"
+  },
+  "tests/fixtures/tika/testAltChunkHTML.docx": {
+    "review": "Apache Tika 3.2.3, see tests/fixtures/tika/SOURCES.md, NOTICE.txt and LICENSE.txt",
+    "sha256": "4e69425bf505c9b439be04f6cbb10271e5ea8ec2fbec820fe459a0f74db2fb7b"
+  },
+  "tests/fixtures/tika/testEXCEL.xls": {
+    "review": "Apache Tika 3.2.3, see tests/fixtures/tika/SOURCES.md, NOTICE.txt and LICENSE.txt",
+    "sha256": "8f279fb44b131070347d82320c5e7900b0e4d77ead38371b1f26ce95092b211b"
+  },
+  "tests/fixtures/tika/testEXCEL.xlsb": {
+    "review": "Apache Tika 3.2.3, see tests/fixtures/tika/SOURCES.md, NOTICE.txt and LICENSE.txt",
+    "sha256": "41b0c82bfa682f968d69e05e23137232d6c89ea4f24439786f0b779be319929b"
+  },
+  "tests/fixtures/tika/testMSG.msg": {
+    "review": "Apache Tika 3.2.3, see tests/fixtures/tika/SOURCES.md, NOTICE.txt and LICENSE.txt",
+    "sha256": "972901d1a0049ed54dc993ba57f6612db4c370acea818601b2133423885070cf"
+  },
+  "tests/fixtures/tika/testPPT.ppt": {
+    "review": "Apache Tika 3.2.3, see tests/fixtures/tika/SOURCES.md, NOTICE.txt and LICENSE.txt",
+    "sha256": "499ccd0de7c0778afa4f6ed08793afd2406b62547373a619a5a78658ae65c4b7"
+  },
+  "tests/fixtures/tika/testRTFTableCellSeparation.rtf": {
+    "review": "Apache Tika 3.2.3, see tests/fixtures/tika/SOURCES.md, NOTICE.txt and LICENSE.txt",
+    "sha256": "87eeb5be0d8fa43514279e83a31cf80df3077e5f725747f151b4469e53813047"
+  },
+  "tests/fixtures/tika/testWORD.doc": {
+    "review": "Apache Tika 3.2.3, see tests/fixtures/tika/SOURCES.md, NOTICE.txt and LICENSE.txt",
+    "sha256": "5ca19b67876f284a0e04ed06df44a004f850629a871fe522d014e1fdff912799"
+  },
+  "tests/fixtures/tika/wordperfect.wpd": {
+    "review": "Apache Tika 3.2.3, see tests/fixtures/tika/SOURCES.md, NOTICE.txt and LICENSE.txt",
+    "sha256": "45ec5771e60fc55c07f398ddec80e9463f3cd7b80bfadacf93743dcfcef866e7"
+  },
+  "tests/parity/encrypted_samples.py": {
+    "review": "Original password tests, test-only RTF envelope and synthetic ODF",
+    "sha256": "d2869f6d1b60c9c88a35501398b276c6c64506197d2a2784b1b13168bab3369b",
+    "text": true
+  },
+  "tests/parity/heldout_mail.json": {
+    "review": "Source metadata and checks, downloads remain external",
+    "sha256": "5194932c86c14c5cbd2900a9eefea5cc9af063be4676e46da1e08a4a6c387994",
+    "text": true
+  },
+  "tests/parity/heldout_notebooks.json": {
+    "review": "Source metadata and checks, downloads remain external",
+    "sha256": "44cbd98bd0643730c3bc62118fa077de1fda952b3b4fcd04e2bc108bf472e8d5",
+    "text": true
+  },
+  "tests/parity/heldout_office_additional.json": {
+    "review": "Source metadata and checks, downloads remain external",
+    "sha256": "ce72c469f43c795222d0d0bde402bee6c8c85eef848b08376f049b0e8b0e550d",
+    "text": true
+  },
+  "tests/parity/heldout_office_final.json": {
+    "review": "Source metadata and checks, downloads remain external",
+    "sha256": "bc194ded3ec2a4e90200b37e814ea7d250e1399da5ee89e4f33ee66346aed093",
+    "text": true
+  },
+  "tests/parity/heldout_office_text.json": {
+    "review": "Source metadata and checks, downloads remain external",
+    "sha256": "6bef62e8a9037fd4e0d6882280cdf634a425bd722f77b646497324a72b8f8395",
+    "text": true
+  },
+  "tests/parity/heldout_records.json": {
+    "review": "Source metadata and checks, downloads remain external",
+    "sha256": "d5cbf6a700c359db071033cde2d309effde4ece9e7f645ea4024ab2c46e1d01a",
+    "text": true
+  },
+  "tests/parity/heldout_tables.json": {
+    "review": "Source metadata and checks, downloads remain external",
+    "sha256": "d9c473afd8ebcc38954b74a109ec9c5b73c050db92617d8cdd0c10c7af6c4523",
+    "text": true
+  },
+  "tests/parity/heldout_wordperfect.json": {
+    "review": "Source metadata and checks, downloads remain external",
+    "sha256": "1d1076df6e8b8e023327e1ca77d77352b9bdd9e3462af729e7d521e6aca60b08",
+    "text": true
+  },
+  "tests/parity/heldout_workbooks.json": {
+    "review": "Source metadata and checks, downloads remain external",
+    "sha256": "034cd8920b3e46e01382c66b39d64c72a19b572e45225557773bfe72efa48fad",
+    "text": true
+  },
+  "tests/parity/heldout_zip.json": {
+    "review": "Source metadata and checks, downloads remain external",
+    "sha256": "a6ee3fbe788ebbe1659fafc209f59c010c5c003493064af0f54008cd159ab883",
+    "text": true
+  },
+  "tests/parity/markup_holdout_sources.json": {
+    "review": "Source metadata and checks, downloads remain external",
+    "sha256": "bca61a04d8af747855e4968be7cabbd619180c7008b22703cd3b7f75b3beb7c2",
+    "text": true
+  },
+  "tests/parity/visual_holdout_manifest.json": {
+    "review": "CC BY 4.0, CORD v2 by NAVER CLOVA and the CORD authors. Adapted labels and corrections.",
+    "sha256": "da6842c94fd6a6b8075763b2a3a68b715d96561b9bd1f0bffeb52607a363f583",
+    "text": true
+  },
+  "tests/parity/wp6_sources.json": {
+    "review": "Original XML recipes under MIT, local outputs excluded",
+    "sha256": "d199cea6979f1740b8c84af04b79d8dd09cf1921ad584f433af08dc68cee6957",
+    "text": true
+  },
+  "tests/parity/zip_cases.py": {
+    "review": "Original AES ZIP with test marker under MIT",
+    "sha256": "f03808785303504f07dc57f94e34807fa6f404de5b5034e0e2d07e0c1979097c",
+    "text": true
+  },
+  "web/samples/payment-terms.docx": {
+    "review": "Original XML under MIT, generated by tests/payment_sample.py",
+    "sha256": "f07ac1205c88b82ae8044bc44a1d3bd47fecc8b7f4c1d21c304e7601b29c6d0b"
+  }
+}

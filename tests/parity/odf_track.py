@@ -1,11 +1,11 @@
 """Native text and presentation features in small, labelled OpenDocument packages."""
 
 from io import BytesIO
-from pathlib import Path
 from xml.sax.saxutils import escape
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 from fixtures import Case, archive
+from encrypted_samples import encrypted_odf
 from interactions import build as interact
 from lxml import etree
 from office_track_slides import bitmap
@@ -232,7 +232,7 @@ def verify_feature(fmt, group, data):
 
 def boundary(key, fmt, n):
     if n == 177:
-        data = Path(__file__).with_name("encrypted-boundary." + fmt.lower()).read_bytes()
+        data = encrypted_odf(fmt)
         return Case(key, data, "error", [422, "encrypted"], "failed")
     master, styles, extra_masters, pictures = "", "", "", {}
     warning = ""

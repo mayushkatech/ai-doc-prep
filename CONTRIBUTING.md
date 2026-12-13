@@ -20,15 +20,12 @@ Expected a complete TXT document with one paragraph containing `BMO project note
 
 ## Set up a checkout
 
-Use a Git checkout for development. A normal clone includes historical audit ledgers. For a smaller working tree, start with this shallow, sparse clone and select the source, browser and regression fixtures. Use a remote containing the revision you want to test.
+Use a shallow checkout of current main to work with the reviewed fixtures and public audit ledgers. The v1.0.0 tag and earlier commits still contain older test documents and audit examples with unresolved rights or privacy questions. Avoid redistributing a clone with history, a Git bundle or an archive made from an entire working directory.
 
 ```sh
-git clone --depth 1 --filter=blob:none --sparse https://github.com/mayushkatech/ai-doc-prep.git
+git clone --depth 1 --single-branch --no-tags --branch main https://github.com/mayushkatech/ai-doc-prep.git
 cd ai-doc-prep
-git sparse-checkout set aidocprep container parsers web tests/fixtures tests/parity tests/quality tests/compatibility
 ```
-
-Git includes files in the root and directly under `tests/`. Run `git sparse-checkout disable` to restore the full tree before auditing release contents. A shallow clone still needs `git fetch --unshallow` for earlier history.
 
 Create and activate a [Python 3.14 environment](README.md#quick-start) on Windows or Ubuntu. Run these commands from the checkout root. Test requirements include the workspace dependencies. Use Node.js 24 for the JavaScript check.
 
@@ -75,14 +72,16 @@ python -m unittest discover -s tests -p test_package_install.py -v
 AIDOCPREP_TEST_INSTALL=1 python -m unittest discover -s tests -p test_package_install.py -v
 ```
 
-For the [49-document corpus](README.md#public-document-corpus), start `python app.py --port 8765` with the full runtime. In another activated shell run the following. The first command fetches missing public inputs, checks their hashes and converts them under their original names. The second uses the same extensionless name for every file. This tests detection without filename hints and does not anonymize content.
+For the [49-document corpus](README.md#public-document-corpus), start `python app.py --port 8765` with the full runtime. In another activated shell run the following. The setup command fetches missing public inputs after you choose to run it. The verifier checks original names first and then uses the same extensionless name for every file. This tests detection without filename hints and does not anonymize content.
 
 ```sh
-python tests/verify_corpus.py --port 8765 --fetch
+python tests/fetch_corpus.py
+python tests/fetch_corpus.py --check
+python tests/verify_corpus.py --port 8765
 python tests/verify_corpus.py --port 8765 --anonymous
 ```
 
-The cache is under `.runtime/corpus/files/` in the checkout. Omit `--fetch` on later runs. Use `--non-pdf` to limit the check to the 48 non-PDF samples. Record the pass count and investigate each difference separately for each naming mode.
+The cache is under `.runtime/corpus/files/` in the checkout. Review the source terms in [the manifest](tests/corpus_sources.json) and [notices](THIRD_PARTY_NOTICES.md) before fetching. To restrict setup to specific samples, pass their names to `tests/fetch_corpus.py`. The verifier also accepts `--fetch` for compatibility. For numbered cases, follow the [benchmark setup](tests/parity/README.md). Use `--non-pdf` to limit the check to the 48 non-PDF samples. Record the pass count and investigate each difference separately for each naming mode.
 
 ## Rehearse an SDK release
 
@@ -98,7 +97,7 @@ python setup_tika.py
 python release.py 1.0.0
 ```
 
-The command builds in a fresh directory, checks both archives against the expected sources, metadata and notices, verifies the [eight historical ledgers](tests/audits/README.md) and runs the isolated installation tests. It leaves `dist/` untouched. A successful run creates `output/aidocprep-1.0.0-<full-commit-SHA>/` with the wheel, source distribution, license, notices, `RELEASE_NOTES.md` and `SHA256SUMS`. The notes identify the tested commit and platform. Move the previous candidate to a safe location before repeating a run at the same commit.
+The command builds in a fresh directory, checks both archives against the expected sources, metadata and notices, verifies the [eight public audit ledgers](tests/audits/README.md) and runs the isolated installation tests. It leaves `dist/` untouched. A successful run creates `output/aidocprep-1.0.0-<full-commit-SHA>/` with the wheel, source distribution, license, notices, `RELEASE_NOTES.md` and `SHA256SUMS`. The notes identify the tested commit and platform. Move the previous candidate to a safe location before repeating a run at the same commit.
 
 From the candidate directory, run `sha256sum -c SHA256SUMS` on Ubuntu. In PowerShell use the following to check every listed file.
 
@@ -120,3 +119,12 @@ Before distribution, attach the tested SHA, checksums, platform results, skips, 
 The release source ZIP and tarball use the exclusions in `.gitattributes`. Compare both hosted downloads with `git archive` at the reviewed commit before tagging, then verify the tagged downloads. Keep test materials, local caches and prebuilt images out of release uploads. Attach the six files produced by `release.py` to the GitHub release and verify their bytes after download.
 
 For PyPI, configure a [trusted publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) for project `aidocprep`, repository `mayushkatech/ai-doc-prep`, workflow `publish.yml` and environment `pypi`. After the GitHub release is public, run [Publish verified SDK to PyPI](.github/workflows/publish.yml) from `main`. Enter the version without the leading `v` and the lowercase SHA-256 of the reviewed local `SHA256SUMS` file. The workflow verifies and uploads only the existing wheel and sdist. Confirm that both hashes on PyPI match the release.
+
+## License review and software bills of materials
+
+Run `python tools/license_check.py` from a complete checkout after staging newly reviewed assets. The offline check reads the tracked file list, verifies notices and file hashes, compares dependency pins to [external declarations](tools/external-licenses.json) and checks three [CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/) inventories. The release rehearsal and GitHub Actions use the same check. CI also builds the lightweight image and inspects its contents. A passing check cannot establish authorship or grant permission for a new asset.
+
+1. For new input data, prefer an original, inspectable recipe. Record provenance, license, notice and any modifications. Review metadata and embedded files before committing. Where rights are unclear, keep only a pinned retrieval recipe and fingerprints. Keep original downloads and conversion output out of Git.
+2. Add reviewed assets and SHA-256 values to [reviewed-assets.json](tools/reviewed-assets.json). Hash exact bytes for binaries and upstream notices. Entries marked `text` normalize CRLF to LF. A changed checksum needs another review. Run `python -m unittest discover -s tests -p test_license_policy.py` for the privacy and inventory checks.
+3. For changed dependencies, inspect the actual version and bundled components, including compiled libraries, notices and model data. Update the versioned license groups, package requirements and applicable notices. The external inventory records declared terms for separate installations. These do not grant permission to ship the full environment.
+4. For changes to the lightweight runtime, verify [the image manifest](container/lean.json), notice hashes, component sources and image contents as described in [the distribution guide](container/DISTRIBUTION.md). Run `python tools/license_check.py --write` only after review. Inspect and stage the updated files under `sbom/`, then rerun the check without flags. The generator never approves a new asset hash.

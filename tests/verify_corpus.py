@@ -1,7 +1,6 @@
 """Verify the public document corpus against AIDocPrep's running local HTTP API."""
 import argparse
 import csv
-import hashlib
 import io
 import json
 import re
@@ -11,8 +10,8 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from email import policy
 from email.parser import BytesParser
+from hashlib import sha256
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -21,88 +20,19 @@ from xml.etree import ElementTree as ET
 from bs4 import BeautifulSoup
 from jsonschema import Draft202012Validator
 from openpyxl import load_workbook
-from PIL import Image
+
+if __package__:
+    from .fetch_corpus import SOURCES, read_input
+    from .parity.source_facts import matches, offsets
+else:
+    from fetch_corpus import SOURCES, read_input
+    from parity.source_facts import matches, offsets
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCES = json.loads((ROOT / "tests/corpus_sources.json").read_text())
-CACHE = ROOT / ".runtime/corpus/files"
 SCHEMA = Draft202012Validator(json.loads((ROOT / "web/schemas/aidocprep-document-v1.json").read_text()))
-CHART = [["", "2002", "2003", "2004", "2005"],
-         ["Tech Partners", "4175", "3406", "3500", "2470"],
-         ["R&D Partners", "7614", "6964", "6108", "5015"],
-         ["Total", "11790", "10370", "9608", "7485"]]
-
-# Each fixture must retain a known passage and its expected element type.
-LANDMARKS = {
-    "upstream.ipynb": ("heading", "nbconvert latex test"),
-    "people.jsonl": ("record", "Michael"),
-    "annotation-formatting.docx": ("paragraph", "hello"),
-    "deep-table-cell.docx": ("table", "Nested level 4999"),
-    "bar-chart.pptx": ("table", "1st Qtr"),
-    "scatter-chart.pptx": ("table", "Sales"),
-    "SimpleWithComments.xlsx": ("comment", "third cell"),
-    "formatting.rtf": ("paragraph", "strikeout"),
-    "014760.docx": ("table", "VEHICLES"),
-    "LibreOfficeImpress_odp_1.3.odp": ("paragraph", "An example Impress file"),
-    "accessible.epub": ("heading", "Colophon"),
-    "currencies.zip": ("heading", "ISO 4217 Currency Codes"),
-    "fosdem.odp": ("paragraph", "SNAPSHOT CONSISTENCY"),
-    "gov-000001.doc": ("paragraph", "DA 05-2340"),
-    "gov-000035.xls": ("table", "Swinomish Tribal"),
-    "gov-000117.rtf": ("paragraph", "END OF SECTION"),
-    "gov-000290.ppt": ("paragraph", "Eastern Region Laboratory"),
-    "iris.csv": ("table", "virginica"),
-    "odf-spec.odt": ("paragraph", "OASIS Standard"),
-    "package.json": ("record", "vega-lite"),
-    "pandas.md": ("heading", "pandas: powerful Python data analysis toolkit"),
-    "population.xlsb": ("table", "68,909,283"),
-    "population.xlsx": ("table", "68909283"),
-    "release.eml": ("message_headers", "[PATCH] Python 3.12.0"),
-    "rfc4180.txt": ("paragraph", "Shafranovich"),
-    "rfc8259.html": ("code", "JavaScript Object Notation"),
-    "rfc9457.pdf": ("paragraph", "Problem Details for HTTP APIs"),
-    "rfc9651.xml": ("field", "Structured Field Values for HTTP"),
-    "stock.ods": ("form_control", "Add Company"),
-    "test-columnar.ods": ("table", "Square of the Record Number"),
-    "test-columnar.xlsb": ("table", "Square of the Record Number"),
-    "test-outlook.msg": ("field", "Nouvel utilisateur"),
-    "testAltChunkHTML.docx": ("table", "ROW 2"),
-    "testEXCEL.xls": ("table", "Numbers and their Squares"),
-    "testMSChart-govdocs-428996.ppt": ("table", "11790"),
-    "testMSChart-govdocs-428996.pptx": ("table", "11790"),
-    "testRTFTableCellSeparation.rtf": ("table", "ä"),
-    "testRFC822_multipart_attachments.eml": ("paragraph", "This is test email for EML1"),
-    "testThunderbirdEml.eml": ("paragraph", "Dear Vladimir"),
-    "testWORD.doc": ("heading", "Sample Word Document"),
-    "unemployment.tsv": ("table", "72153"),
-    "unicode.msg": ("heading", "Test for TIF files"),
-    "wordperfect.wpd": ("paragraph", "APPENDIX"),
-}
 
 
-def read_input(name, fetch):
-    info = SOURCES[name]
-    path = ROOT / info["local"] if "local" in info else CACHE / name
-    if not path.exists() and fetch and "local" not in info:
-        CACHE.mkdir(parents=True, exist_ok=True)
-        if "derived_from" in info:
-            with Image.open(io.BytesIO(read_input(info["derived_from"], fetch))) as im:
-                output = io.BytesIO()
-                im.convert("L").save(output, format=path.suffix[1:])
-                data = output.getvalue()
-        else:
-            with urlopen(info["url"], timeout=60) as response:
-                data = response.read(20 * 1024 * 1024 + 1)
-        assert hashlib.sha256(data).hexdigest() == info["sha256"], f"Source changed: {name}"
-        with NamedTemporaryFile(dir=CACHE, delete=False) as tmp:
-            tmp.write(data)
-        Path(tmp.name).replace(path)
-    data = path.read_bytes()
-    assert hashlib.sha256(data).hexdigest() == info["sha256"], f"Wrong fixture: {path}"
-    return data
-
-
-def check(name, data, result, fetch=False):
+def check(name, data, result):
     fmt = Path(name).suffix[1:]
     expected = "application/vnd.wordperfect" if fmt == "wpd" else fmt
     assert result["format"].split(";")[0] == expected, f"identified as {result['format']}"
@@ -115,8 +45,9 @@ def check(name, data, result, fetch=False):
     ids = [e["id"] for e in elements]
     assert "chunks" not in result and "chunk_size" not in result
     assert re.findall(r' data-id="(e\d+)"', result["document_html"]) == ids, "document order changed"
-    kind, phrase = ("paragraph", "Caltech") if name.startswith("feyn.") else LANDMARKS[name]
-    assert any(e["type"] == kind and phrase in e["text"] for e in elements), (kind, phrase)
+    marker = SOURCES[name]["landmark"]
+    assert any(e["type"] == marker["type"] and next(offsets(e["text"], marker["text"]), None) is not None
+               for e in elements), "source landmark missing"
     if name.startswith("feyn."):
         assert all(e["method"] == "ocr" and e["page"] == 1 for e in elements)
         html_elements = BeautifulSoup(result["document_html"], "html.parser").select("body [data-id]")
@@ -126,12 +57,11 @@ def check(name, data, result, fetch=False):
                 assert float(block["data-ocr-confidence"]) == el["ocr_confidence"]
             if "bbox" in el:
                 assert json.loads(block["data-bbox"]) == el["bbox"]
-        assert "MEMORIES OF" in elements[0]["text"]
+        phrases = SOURCES["feyn.tiff"]["ordered_phrases"]
+        assert next(offsets(elements[0]["text"], phrases[0]), None) is not None
         text = " ".join(e["text"] for e in elements)
-        phrases = ["MEMORIES OF", "RICHARD FEYNMAN", "set of lectures", "Anthony J. G. Hey",
-                   "well remember my arrival", "Pasadena", "the Caltech grad students", "No doodling in science"]
-        positions = [text.index(s) for s in phrases]
-        assert positions == sorted(positions), "magazine title, byline or column order changed"
+        positions = [next(offsets(text, s), None) for s in phrases]
+        assert None not in positions and positions == sorted(positions), "title, byline or column order changed"
     elif fmt == "jsonl":
         assert [e["text"] for e in elements] == data.decode().splitlines()
         assert [e["line"] for e in elements] == list(range(1, len(elements)+1))
@@ -152,9 +82,28 @@ def check(name, data, result, fetch=False):
                            ("superscript","superscript"), ("subscript","subscript")]:
             assert marked(text, mark), (text, mark)
         assert BeautifulSoup(result["document_html"], "html.parser").s.text == "strikeout"
-    elif name == "gov-000117.rtf":
-        assert marked("italics", "italic") and marked("Pay Item", "underline")
-        assert any("Project Name" in e["text"] and e.get("part","").startswith("footer") for e in elements)
+    elif name == "dispatch.rtf":
+        assert marked("spare boxes", "italic") and marked("Bay Seven", "underline")
+        assert any(e["text"] == "Dispatch review" and e.get("part") == "footer" for e in elements)
+    elif name == "payment-terms.doc":
+        assert marked("30 days", "strikethrough") and marked("15 days", "underline")
+        assert elements[1]["rows"] == [["Withdrawn", "Approved"]]
+    elif name == "dispatch.ppt":
+        assert [(e["slide"], e["text"]) for e in elements] == [
+            (1, "Morning dispatch"), (2, "Check seal 417 before departure.")]
+    elif name in {"dispatch.xls", "dispatch.xlsb"}:
+        table, = [e for e in elements if e["type"] == "table"]
+        assert table["sheet"] == "Crates"
+        assert table["rows"] == [
+            ["Depot", "", "Week 1", "", "Week 2"], ["North", "", "32,700", "", "49,805"],
+            ["South", "", "217,009", "", "983"], ["Total", "", "249,709", "", "50,788"]]
+        html = BeautifulSoup(result["document_html"], "html.parser")
+        numbers = [c for c in table["cells"] if c["value_type"] == "number"]
+        assert [c["cell"] for c in numbers] == ["C2", "E2", "C3", "E3", "C4", "E4"]
+        for cell in numbers:
+            td = html.select_one(f'td[data-cell="{cell["cell"]}"]')
+            assert cell["raw_value"] == td["data-raw-value"] == td.text.replace(",", "")
+            assert cell["number_format"] == td["data-number-format"] == "#,##0"
     elif name == "deep-table-cell.docx":
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             root = ET.fromstring(z.read("word/document.xml"))
@@ -198,13 +147,14 @@ def check(name, data, result, fetch=False):
         assert elements[0]["rows"] == list(rows), "delimited cells changed"
     elif name.startswith("testMSChart"):
         chart, = [e for e in elements if e.get("part") == "chart_datasheet"]
-        assert chart["slide"] == 1 and chart["rows"] == CHART
+        assert chart["slide"] == 1 and len(chart["rows"]) == 4
+        assert all(len(row) == 5 and all(isinstance(v, str) for v in row) for row in chart["rows"])
+        cells = json.dumps(chart["rows"], separators=(",", ":")).encode()
+        assert sha256(cells).hexdigest() == SOURCES[name]["chart_sha256"], "chart values changed"
     elif name == "testRTFTableCellSeparation.rtf":
         assert elements[0]["rows"] == [["a","b"],["c","d"],["ä","ë"],["ö","ü"]]
-    elif name in {"population.xlsx", "population.xlsb"}:
-        # The XLSB is an Excel export of this same Census workbook.
-        book = load_workbook(io.BytesIO(data if fmt == "xlsx" else read_input("population.xlsx", fetch)),
-                             read_only=True, data_only=True)
+    elif name == "population.xlsx":
+        book = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
         try:
             expected = [[str(v).strip() for v in row if v is not None] for row in book.active.values]
             expected_format = book.active["F7"].number_format
@@ -213,12 +163,11 @@ def check(name, data, result, fetch=False):
         actual = [[v.replace(",", "") if v.replace(",", "").isdigit() else v.strip() for v in row if v.strip()]
                   for e in elements for row in e.get("rows", [])]
         assert list(filter(None, actual)) == list(filter(None, expected)), "Census values or row order changed"
-        if fmt == "xlsx":
-            cell = next(c for e in elements for c in e.get("cells", []) if c["cell"] == "F7")
-            assert cell["value"] == cell["raw_value"] == "68909283" and cell["number_format"] == expected_format
-            html_cell = BeautifulSoup(result["document_html"], "html.parser").select_one('td[data-cell="F7"]')
-            assert html_cell.text == html_cell["data-raw-value"] == "68909283"
-            assert html_cell["data-number-format"] == expected_format
+        cell = next(c for e in elements for c in e.get("cells", []) if c["cell"] == "F7")
+        assert cell["value"] == cell["raw_value"] == "68909283" and cell["number_format"] == expected_format
+        html_cell = BeautifulSoup(result["document_html"], "html.parser").select_one('td[data-cell="F7"]')
+        assert html_cell.text == html_cell["data-raw-value"] == "68909283"
+        assert html_cell["data-number-format"] == expected_format
     elif name == "stock.ods":
         assert any(e["sheet"] == "Input" and any(c["cell"] == "C11" and c["value"] == "IBM"
                    for c in e.get("cells", [])) for e in elements)
@@ -248,7 +197,7 @@ def check(name, data, result, fetch=False):
         message = BytesParser(policy=policy.default).parsebytes(data)
         expected = [(part.get_filename(),part.get_content().strip()) for part in message.iter_attachments()]
         assert [(e["source_path"][-1],e["text"]) for e in elements if "source_path" in e] == expected
-        assert sum("This is test email for EML1" in e["text"] for e in elements)==1
+        assert sum(next(offsets(e["text"], marker["text"]), None) is not None for e in elements) == 1
     elif name == "release.eml":
         assert any("diff --git" in e["text"] and "\n" in e["text"] for e in elements)
         body = BytesParser(policy=policy.default).parsebytes(data).get_body().get_content()
@@ -262,7 +211,7 @@ def check(name, data, result, fetch=False):
         assert sorted({e["page"] for e in elements}) == list(range(1,17))
         assert any("\n" in e["text"] and e.get("bbox") for e in elements)
         references = [e["text"] for e in elements if e["page"] == 12]
-        assert '[HTML5] WHATWG, "HTML: Living Standard", <https://html.spec.whatwg.org>.' in references
+        assert any(matches(ref, SOURCES[name]["page_12_reference"]) for ref in references)
     elif name == "testAltChunkHTML.docx":
         assert all(e["source_path"] == ["word/htmlDoc.html"] for e in elements)
         assert elements[-1]["rows"][0] == ["Col 1", "Col 2"]
@@ -289,9 +238,9 @@ def main():
 
     def verify(name):
         try:
-            data = read_input(name, args.fetch)
+            data = read_input(name)
             if args.results:
-                result = json.loads((args.results/(name+".json")).read_text())
+                result = json.loads((args.results/(name+".json")).read_bytes())
             else:
                 upload_name = "upload" if args.anonymous else name
                 def post(route):
@@ -316,13 +265,17 @@ def main():
                         assert "".join(r["text"] for r in el["runs"]) == el["text"]
                     for cell in el.get("formatted_cells", []):
                         assert "".join(r["text"] for r in cell["runs"]) == el["rows"][cell["row"]][cell["column"]]
-            check(name, data, result, args.fetch)
+            check(name, data, result)
             return name, None
         except Exception as exc:  # noqa: BLE001 - report failures across the entire corpus.
             return name, f"{type(exc).__name__}: {exc}"
 
     failures = 0
     names = [name for name in SOURCES if not (args.non_pdf and name.endswith(".pdf"))]
+    if args.fetch:
+        # Derivatives share the same TIFF. Populate the cache before converting concurrently.
+        for name in names:
+            read_input(name, fetch=True)
     with ThreadPoolExecutor(max_workers=2) as pool:
         for name, error in pool.map(verify, names):
             print(f"{'FAIL' if error else 'PASS'} {name}" + (f" ({error})" if error else ""), flush=True)

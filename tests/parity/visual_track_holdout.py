@@ -6,7 +6,6 @@ from hashlib import sha256
 from io import BytesIO
 from itertools import combinations, pairwise
 from pathlib import Path
-from urllib.request import urlopen
 
 from fixtures import Case
 from PIL import Image
@@ -92,9 +91,7 @@ def freeze():
     import pyarrow.parquet as pq
     source=CACHE.parent/"holdout-cord-test.parquet"
     if not source.exists():
-        with urlopen(SOURCE,timeout=120) as r,source.open("wb") as f:
-            import shutil
-            shutil.copyfileobj(r,f)
+        raise FileNotFoundError("Run python tests/parity/fetch_holdouts.py --fetch --receipts first")
     if sha256(source.read_bytes()).hexdigest()!=DIGEST:
         raise ValueError("Unexpected CORD test archive digest")
     samples=[]
@@ -109,7 +106,6 @@ def freeze():
                 samples.append((truth["meta"]["image_id"],data,choices))
     result={}
     used=set()
-    CACHE.mkdir(exist_ok=True)
     # Assign scarce predicates first. A held-out receipt appears in only one case.
     for n in sorted(range(193,201),key=lambda i:sum(bool(s[2][i]) for s in samples)):
         candidates=[s for s in samples if s[2][n] and s[0] not in used]
@@ -117,8 +113,6 @@ def freeze():
         for fmt,(ident,data,options) in zip(FORMATS,candidates):
             used.add(ident)
             key=f"{fmt}-{n}"
-            path=CACHE/f"receipt-{ident}.img"
-            path.write_bytes(data)
             result[key]={"receipt":ident,"image_sha256":sha256(data).hexdigest(),"anchors":options[n]}
             if n==200:result[key]["conditions"]=[121,129]
     # Export a different held-out receipt per format with a native encoding condition
@@ -126,7 +120,6 @@ def freeze():
     for fmt,(ident,data,options) in zip(FORMATS,(s for s in samples if s[0] not in used and s[2][197])):
         key=f"{fmt}-200"
         anchors=options[197]
-        (CACHE/f"receipt-{ident}.img").write_bytes(data)
         result[key]={"receipt":ident,"image_sha256":sha256(data).hexdigest(),"anchors":anchors,
                      "conditions":[145,{"PDF":49,"PNG":1,"JPEG":1,"BMP":1,"GIF":57,"TIFF":33,"HEIC":25,"WEBP":1}[fmt]],
                      "adaptation":"Clockwise 3-degree rotation and declared native representation"}
@@ -177,6 +170,8 @@ def build(key):
     if review := manifest.get("label_corrections", {}).get(key):
         spec = dict(spec, anchors=reviewed_anchors(key, spec["anchors"], review))
     p=CACHE/f"receipt-{spec['receipt']}.img"
+    if not p.is_file():
+        raise FileNotFoundError("Run python tests/parity/fetch_holdouts.py --fetch --receipts first")
     data=p.read_bytes()
     if sha256(data).hexdigest()!=spec["image_sha256"]:raise ValueError(f"Changed receipt {p.name}")
     with Image.open(BytesIO(data)) as im:

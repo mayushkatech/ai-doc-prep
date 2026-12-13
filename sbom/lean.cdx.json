@@ -1,0 +1,257 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "container",
+      "name": "aidocprep-lean",
+      "version": "1.0.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "tiktoken segmentation patterns",
+      "version": "0.14.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "copyright": "Copyright (c) 2022 OpenAI, Shantanu Jain",
+      "externalReferences": [
+        {
+          "type": "vcs",
+          "url": "https://github.com/openai/tiktoken/tree/0.14.0/tiktoken_ext"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "CPython",
+      "version": "3.14.11",
+      "licenses": [
+        {
+          "license": {
+            "id": "PSF-2.0"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/python/cpython/tree/v3.14.11"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:artifact",
+          "value": "/usr/local/lib/libpython3.14.so.1.0"
+        },
+        {
+          "name": "aidocprep:sha256",
+          "value": "f5bc13a323f386ca3de91d452bc5aa1590205f92d1afdeb5501dbd2086f0244e"
+        },
+        {
+          "name": "aidocprep:notice",
+          "value": "/licenses/python.txt"
+        },
+        {
+          "name": "aidocprep:notice_sha256",
+          "value": "b0e25a78cffb43f4d92de8b61ccfa1f1f98ecbc22330b54b5251e7b6ba010231"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "musl",
+      "version": "1.2.6-r7",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://musl.libc.org/releases/musl-1.2.6.tar.gz"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:artifact",
+          "value": "/lib/ld-musl-x86_64.so.1"
+        },
+        {
+          "name": "aidocprep:sha256",
+          "value": "cc3e02006173e4d7c11c5d37deded8749cfe7786f71a70a5c87fa6f509714647"
+        },
+        {
+          "name": "aidocprep:notice",
+          "value": "/licenses/musl.txt"
+        },
+        {
+          "name": "aidocprep:notice_sha256",
+          "value": "b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zlib",
+      "version": "1.4-r0",
+      "licenses": [
+        {
+          "license": {
+            "id": "Zlib"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/madler/zlib/tree/v1.4"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:artifact",
+          "value": "/usr/lib/libz.so.1"
+        },
+        {
+          "name": "aidocprep:sha256",
+          "value": "9995c2fe07ba436423709dd8ce6a186c2c6b3db7ac7719496a55554c4a95274e"
+        },
+        {
+          "name": "aidocprep:notice",
+          "value": "/licenses/zlib.txt"
+        },
+        {
+          "name": "aidocprep:notice_sha256",
+          "value": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "Expat",
+      "version": "2.11.0",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/python/cpython/tree/v3.14.11/Modules/expat"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:artifact",
+          "value": "/usr/local/lib/python3.14/lib-dynload/pyexpat.cpython-314-x86_64-linux-musl.so"
+        },
+        {
+          "name": "aidocprep:sha256",
+          "value": "46fa0896141ebaa9a2450598080eb40ab2dfe8bb9558b95f8de0a90de98ffaf9"
+        },
+        {
+          "name": "aidocprep:notice",
+          "value": "/licenses/expat.txt"
+        },
+        {
+          "name": "aidocprep:notice_sha256",
+          "value": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "HACL*",
+      "version": "cpython-3.14.11",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://github.com/python/cpython/tree/v3.14.11/Modules/_hacl"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:artifact",
+          "value": "/usr/local/lib/python3.14/lib-dynload/_sha2.cpython-314-x86_64-linux-musl.so"
+        },
+        {
+          "name": "aidocprep:sha256",
+          "value": "1f7945ecd0cb31387a854df23f673b3da5382ed18c6d81d42072e5a24285c27f"
+        },
+        {
+          "name": "aidocprep:notice",
+          "value": "/licenses/hacl.txt"
+        },
+        {
+          "name": "aidocprep:notice_sha256",
+          "value": "998ce04fb8ad9dedb0bc1b44938f8c3dcf1089780fa105ce1c8c30fb5554d78c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "defusedxml",
+      "version": "0.7.1",
+      "licenses": [
+        {
+          "license": {
+            "id": "PSF-2.0"
+          }
+        }
+      ],
+      "externalReferences": [
+        {
+          "type": "distribution",
+          "url": "https://pypi.org/project/defusedxml/0.7.1/"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:artifact",
+          "value": "defusedxml-0.7.1-py2.py3-none-any.whl"
+        },
+        {
+          "name": "aidocprep:sha256",
+          "value": "a352e7e428770286cc899e2542b6cdaedb2b4953ff269a210103ec58f6198a61"
+        },
+        {
+          "name": "aidocprep:notice",
+          "value": "/licenses/defusedxml.txt"
+        },
+        {
+          "name": "aidocprep:notice_sha256",
+          "value": "b80ce9da8c42a1f91079627fbbe2bf27210ae108a0ffe5f077d5b08e076c24c8"
+        }
+      ]
+    }
+  ]
+}

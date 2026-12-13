@@ -4,11 +4,16 @@
     "sha256": "afbc8a6f27dc0e0f65a5da3d73cdc8ef5cdc734e310c84e36ee9483ab5503054",
     "name": "simple.eml",
     "kind": "heldout-anchors",
-    "subject": "Test HTML Send #1 Subject (wo charset)",
-    "reason": "The first body paragraph belongs to the outer message.",
+    "subject": {
+      "length": 38,
+      "sha256": "0bd46b4c18fb6c8d3e9b0c9b9aa85f662a2dd0177f3571d111a7fc97dd915051"
+    },
     "anchors": [
       {
-        "text": "Test message",
+        "text": {
+          "length": 12,
+          "sha256": "c0719e9a8d5d838d861dc6f675c899d2b309a3a65bb9fe6b11e5afcbf9a2c0b1"
+        },
         "position": 0,
         "occurrences": 1,
         "quoted": false
@@ -20,16 +25,24 @@
     "sha256": "94417d9ff4548659c4a6ad3d94e7289e8ac4d62515d0e7cbf2e19be51ec25a41",
     "name": "multipart-text-attachment.eml",
     "kind": "heldout-anchors",
-    "subject": "test",
-    "reason": "The last body paragraph precedes the contents of the named text attachment. Each is present once.",
+    "subject": {
+      "length": 4,
+      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+    },
     "anchors": [
       {
-        "text": "This is my content",
+        "text": {
+          "length": 18,
+          "sha256": "ee302829a269d5db4b10188b2d006e4c8bb639b25d73b92db3944ec5faddd40d"
+        },
         "position": -2,
         "occurrences": 1
       },
       {
-        "text": "test",
+        "text": {
+          "length": 4,
+          "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+        },
         "path": [
           "test.txt"
         ],
@@ -43,17 +56,25 @@
     "sha256": "252ce862343a1519c76ea74e4535c2faddf11eba9a9d663b8b6f46fa020e94c6",
     "name": "simple-reply.eml",
     "kind": "heldout-anchors",
-    "subject": "Re: java.lang.NoClassDefFoundError: org/bouncycastle/asn1/pkcs/PrivateKeyInfo",
-    "reason": "The quoted list footer and the newer list footer contain the same unsubscribe address.",
+    "subject": {
+      "length": 77,
+      "sha256": "6e08ac30e3c06b27b043a988e72414b3b395da01405a9379bdc2e1c849e7e492"
+    },
     "anchors": [
       {
-        "text": "> To unsubscribe, e-mail: dev-unsubscribe@ws.apache.org",
+        "text": {
+          "length": 55,
+          "sha256": "86fd54d41ecc0266854c514ca968123e8d2e778437bd02ef853665f8b00a2792"
+        },
         "contains": true,
         "quoted": true,
         "occurrences": 1
       },
       {
-        "text": "To unsubscribe, e-mail: dev-unsubscribe@ws.apache.org",
+        "text": {
+          "length": 53,
+          "sha256": "6feafb62f0f793aba53833edf0ac61474543312b912ea0b4ff53ecbd2a603579"
+        },
         "contains": true,
         "quoted": false,
         "occurrences": 1
@@ -65,11 +86,16 @@
     "url": "https://raw.githubusercontent.com/python/cpython/18be993e07281707b549c9e933700b6931d77d59/Lib/test/test_email/data/msg_16.txt",
     "sha256": "fbb4ae9e31ddd26e43b7c051041bb3d9d6bebd418a858da67268920bc672afb9",
     "kind": "heldout-anchors",
-    "subject": "Delivery Notification: Delivery has failed",
-    "reason": "The human-readable delivery notice quotes the original Message-id. The angle brackets, leading zeros and dollar signs belong to that quoted field.",
+    "subject": {
+      "length": 42,
+      "sha256": "d6c3c524b2435232aafe58b7a2fe8ea0948d0e05223d30ec56e86a3b85c4c98c"
+    },
     "anchors": [
       {
-        "text": "Message-id: <002001c144a6$8752e060$56104586@oxy.edu>",
+        "text": {
+          "length": 52,
+          "sha256": "08427c111e4851e51c5e6ebe0486b3197dab2a505e57ca185ce8d76710e7b924"
+        },
         "contains": true,
         "occurrences": 1
       }
@@ -80,40 +106,63 @@
     "sha256": "fdcb46b2589c2b1c5ff54289da71ecb5b4af69ba9bb3d3ba3fb5bbaeb43ae862",
     "name": "disposition-notification.anonymized.eml",
     "kind": "heldout-anchors",
-    "subject": "xxxxxxxxxxx xxxxxxxxxxxx",
-    "reason": "Fresh MimeKit specimen after repairing the Commons Email receipt. Read the outer explanation, five fields in wire order (including the separate recipient labels), and the enclosed original message.",
+    "subject": {
+      "length": 24,
+      "sha256": "d9353f30015ad47969859c0fb85a50356294014b659e26996e0952cd8d7c1147"
+    },
     "anchors": [
       {
-        "text": "xxx xxxxxxx xxxx xx xxxx xxx xx xx xxxxxxxx xxxxx xxxxx xx xxx",
+        "text": {
+          "length": 62,
+          "sha256": "367c863ef1eca0441cbbbe2142217e68ed2042f2991148917d312a0db083ca02"
+        },
         "contains": true
       },
       {
-        "text": "Reporting-UA: xxxxxxxxxxxxxxxxxxxxxxx xxxxxxx xxxx",
+        "text": {
+          "length": 50,
+          "sha256": "d526a6b541d7c4afefdfb2195e28307a95b23062b4ccf2444d7f889bd60693be"
+        },
         "contains": true,
         "same_element": true
       },
       {
-        "text": "Original-Recipient: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "text": {
+          "length": 52,
+          "sha256": "9c09610ede30f5e96825c77a28b5eb34e727db400f6f1fb516dd9ca3f04a215d"
+        },
         "contains": true,
         "same_element": true
       },
       {
-        "text": "Final-Recipient: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "text": {
+          "length": 49,
+          "sha256": "0dc836ee939f2e1d92b05d3477a1abf079ee0c740e66462d20df426610542565"
+        },
         "contains": true,
         "same_element": true
       },
       {
-        "text": "Original-Message-ID: <xxxxxxxxxxxx.xxxxx@xxxxxxx.xxx>",
+        "text": {
+          "length": 53,
+          "sha256": "809c1b85ad797b96311d20d0acad28b911ea46e1392439a0b8990612fac5e876"
+        },
         "contains": true,
         "same_element": true
       },
       {
-        "text": "Disposition: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx xxxxxxxxx",
+        "text": {
+          "length": 55,
+          "sha256": "1948a4e456f140158df1f9133da687aa531d884d8c878e3a0caf72d34efdde33"
+        },
         "contains": true,
         "same_element": true
       },
       {
-        "text": "x xxxx",
+        "text": {
+          "length": 6,
+          "sha256": "ee42eb251067b466713c2dcc7e8cdbb5253dc0e49868a06b06949855677e0662"
+        },
         "nested": true,
         "occurrences": 1
       }
@@ -124,16 +173,24 @@
     "url": "https://raw.githubusercontent.com/python/cpython/18be993e07281707b549c9e933700b6931d77d59/Lib/test/test_email/data/msg_01.txt",
     "sha256": "c15a3a17f6b65e9c51c58ed3a79d12bc517f867321ed118e5dc7b5c3a1ed7d4b",
     "kind": "heldout-anchors",
-    "subject": "This is a test message",
-    "reason": "The author signs the outer plain-text note with a hyphenated signature after the closing question.",
+    "subject": {
+      "length": 22,
+      "sha256": "6f3438001129a90c5b1637928bf38bf26e39e57c6e9511005682048bedbef906"
+    },
     "anchors": [
       {
-        "text": "Do you like this message?",
+        "text": {
+          "length": 25,
+          "sha256": "36172fd2c4de0102758e325dae1c1ab13db7c18fa44ce159043a0d38f9e4d9fc"
+        },
         "position": -2,
         "occurrences": 1
       },
       {
-        "text": "-Me",
+        "text": {
+          "length": 3,
+          "sha256": "1dc80154243504312ebde4ea7139df200c9532cecbc357f17982d2cfb39adf3e"
+        },
         "position": -1,
         "occurrences": 1
       }
@@ -144,15 +201,23 @@
     "url": "https://raw.githubusercontent.com/python/cpython/18be993e07281707b549c9e933700b6931d77d59/Lib/test/test_email/data/msg_06.txt",
     "sha256": "0c4e8456a424135a4dda4829050de77b05c7fb56ef716841bdfe1371af2eb695",
     "kind": "heldout-anchors",
-    "subject": "forwarded message from Barry A. Warsaw",
-    "reason": "The outer and forwarded Date headers are fourteen seconds apart on the same day and in the same time zone.",
+    "subject": {
+      "length": 38,
+      "sha256": "89db7b6ba94cdfaf199f017adf01c41d9eac9931b6ebe9569b55ce226dda9523"
+    },
     "anchors": [
       {
-        "text": "Thu, 13 Sep 2001 17:28:42 -0400",
+        "text": {
+          "length": 31,
+          "sha256": "3c7a1845f27ed6d6d6c5ca7343051ea8e4546ceaa96f0b1781a41e5a19f2d2f3"
+        },
         "header": "Date"
       },
       {
-        "text": "Thu, 13 Sep 2001 17:28:28 -0400",
+        "text": {
+          "length": 31,
+          "sha256": "81baa100d88c19fae0f118d1a3478e61780af76d1f5d6be4bfb380b6605a9caa"
+        },
         "header": "Date",
         "nested": true
       }
@@ -163,27 +228,47 @@
     "url": "https://raw.githubusercontent.com/python/cpython/18be993e07281707b549c9e933700b6931d77d59/Lib/test/test_email/data/msg_02.txt",
     "sha256": "05d5e533f5e590d9ee2c7692d26dc87ccbf381f4831cca3362baf596691a55bb",
     "kind": "heldout-anchors",
-    "subject": "Ppp digest, Vol 1 #2 - 5 msgs",
-    "reason": "EML-081: distinguish the digest subject from its body heading. EML-049: attribute identical greetings to the first and fifth encapsulated messages by their individual subjects, in order, before the outer footer.",
+    "subject": {
+      "length": 29,
+      "sha256": "cf867d9888c639cec0d689cf0c6fec06e1e72c559bc74e4f804f72140f951963"
+    },
     "anchors": [
       {
-        "text": "Today's Topics:",
+        "text": {
+          "length": 15,
+          "sha256": "2743de1a2df0c61247604889d369cbe74bad4f5ccd2241f9314ad5ca785d3e7c"
+        },
         "occurrences": 1
       },
       {
-        "text": "hello",
+        "text": {
+          "length": 5,
+          "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+        },
         "nested": true,
-        "owner_subject": "[Ppp] testing #1",
+        "owner_subject": {
+          "length": 16,
+          "sha256": "ded32e4b07fe254fce62dfa3ee1563ba14fb6670c0801cb3099afc457f996a3e"
+        },
         "occurrences": 1
       },
       {
-        "text": "hello",
+        "text": {
+          "length": 5,
+          "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+        },
         "nested": true,
-        "owner_subject": "[Ppp] testing #5",
+        "owner_subject": {
+          "length": 16,
+          "sha256": "b2629f6fa87bc48560188bb7c2155776ccf2e987bf8fd3be61458ccb2652b7be"
+        },
         "occurrences": 1
       },
       {
-        "text": "Ppp mailing list\nPpp@zzz.org",
+        "text": {
+          "length": 28,
+          "sha256": "0328103cfe999d55644915f330e8a369e3e850f1292f6fb5cb1f48e46baa9897"
+        },
         "contains": true,
         "occurrences": 1
       }
