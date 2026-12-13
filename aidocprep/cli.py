@@ -17,20 +17,30 @@ from .tokenizer import _ENCODINGS
 SUFFIXES = {"json": ".json", "html": ".html", "md": ".md", "chunks": ".jsonl"}
 
 
+def _options(command):
+    command.add_argument("--format", choices=SUFFIXES, default="json")
+    command.add_argument("--ocr", choices=("auto", "off"), default="auto")
+    chunks = command.add_argument_group("chunk options")
+    chunks.add_argument("--limit", type=int, help="Maximum tokens per chunk (default 512).")
+    chunks.add_argument("--overlap", type=int, help="Maximum repeated tokens (default 64).")
+    chunks.add_argument("--tokenizer", choices=_ENCODINGS, help="Local vocabulary (default o200k_base).")
+
+
 def _arguments(argv):
     parser = argparse.ArgumentParser(prog="aidocprep", allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
     convert = commands.add_parser("convert", help="Convert one document.", allow_abbrev=False)
     convert.add_argument("input", type=Path, metavar="INPUT")
     convert.add_argument("-o", "--output", default="-", help="New file, or - for stdout (default).")
-    convert.add_argument("--format", choices=SUFFIXES, default="json")
-    convert.add_argument("--ocr", choices=("auto", "off"), default="auto")
-    chunks = convert.add_argument_group("chunk options")
-    chunks.add_argument("--limit", type=int, help="Maximum tokens per chunk (default 512).")
-    chunks.add_argument("--overlap", type=int, help="Maximum repeated tokens (default 64).")
-    chunks.add_argument("--tokenizer", choices=_ENCODINGS, help="Local vocabulary (default o200k_base).")
-
+    _options(convert)
+    batch = commands.add_parser("batch", help="Convert a directory tree.", allow_abbrev=False)
+    batch.add_argument("input", type=Path, metavar="INPUT_DIR")
+    batch.add_argument("-o", "--output", required=True, metavar="OUTPUT_DIR")
+    batch.add_argument("--retry-failed", action="store_true", help="Retry failed or interrupted files.")
+    _options(batch)
     args = parser.parse_args(argv)
+    if args.command == "batch" and args.output == "-":
+        parser.error("Batch conversion requires an output directory.")
     if args.format == "chunks":
         args.limit = 512 if args.limit is None else args.limit
         args.overlap = 64 if args.overlap is None else args.overlap
@@ -85,12 +95,12 @@ def _publish(staged, destination):
 
 
 @contextmanager
-def new_file(destination):
+def new_file(destination, *, update_manifest=None):
     """Commit closed, flushed bytes without replacing even a dangling link."""
     destination = destination.absolute()
     _check_name(destination)
     directory = check_directory(destination.parent)
-    if os.path.lexists(destination):
+    if update_manifest is None and os.path.lexists(destination):
         raise FileExistsError(f"Output already exists at {destination}.")
     stream = tempfile.NamedTemporaryFile(dir=destination.parent, prefix=".aidocprep-", delete=False)
     staged = Path(stream.name)
@@ -103,7 +113,10 @@ def new_file(destination):
         if (not os.path.samestat(directory, check_directory(destination.parent)) or
                 not os.path.samestat(identity, staged.lstat())):
             raise OSError("Output directory or temporary file changed during conversion.")
-        _publish(staged, destination)
+        if update_manifest is None:
+            _publish(staged, destination)
+        else:
+            update_manifest(staged, destination)
     finally:
         try:
             if os.path.samestat(identity, staged.lstat()):
@@ -145,11 +158,14 @@ def _render(source, output, args):
     return meta
 
 
-def convert_one(source, destination, args):
+def convert_one(source, destination, args, *, on_ready=None):
     """Stage even stdout until the complete conversion has succeeded."""
     if destination is not None:
         with new_file(destination) as stream, redirect_stdout(sys.stderr):
-            return _render(source, stream, args)
+            meta = _render(source, stream, args)
+            if on_ready:
+                on_ready(meta, os.fstat(stream.fileno()))
+            return meta
     with tempfile.TemporaryFile() as stream:
         with redirect_stdout(sys.stderr):
             meta = _render(source, stream, args)
@@ -168,6 +184,9 @@ def failure(exc):
 def main(argv=None):
     try:
         args = _arguments(argv)
+        if args.command == "batch":
+            from .batch import run_batch
+            return run_batch(args)
         destination = None if args.output == "-" else Path(args.output)
         meta = convert_one(args.input, destination, args)
         for warning in meta["warnings"]:
