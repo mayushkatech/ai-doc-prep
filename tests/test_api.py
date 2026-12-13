@@ -42,6 +42,17 @@ class ConversionAPI(unittest.TestCase):
         finally:
             connection.close()
 
+    def test_chunk_schema_is_served_separately_from_the_v1_document(self):
+        for name in ("aidocprep-document-v1.json", "aidocprep-chunks-v1.json"):
+            with self.subTest(name=name):
+                connection = http.client.HTTPConnection(*self.server.server_address, timeout=20)
+                self.addCleanup(connection.close)
+                connection.request("GET", f"/schemas/{name}")
+                response = connection.getresponse()
+                self.assertEqual(response.status, 200)
+                expected = Path(__file__).resolve().parents[1] / "web" / "schemas" / name
+                self.assertEqual(response.read(), expected.read_bytes())
+
     def test_complete_partial_and_failed(self):
         code, data = self.post("wrong.pdf", b"# Hello\n\nWorld")
         self.assertEqual(code, 200)

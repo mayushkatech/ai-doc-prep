@@ -1,10 +1,10 @@
 # AIDocPrep
 
-AIDocPrep converts PDFs, Office files, emails and scans into ordered JSON and HTML on your computer. Use the Python SDK in your own code or open the browser workspace to inspect page regions, worksheet cells, slides and attachment paths. Check the extraction status and warnings before using the result.
+AIDocPrep converts PDFs, Office files, emails and scans into ordered JSON, HTML, Markdown and source-linked chunks on your computer. Use the Python SDK in your own code or open the browser workspace to inspect page regions, worksheet cells, slides and attachment paths. Check the extraction status and warnings before using the result.
 
 ## Quick start
 
-The 0.2.0 beta targets **Python 3.14 on Windows and Ubuntu Linux**. Package metadata allows Python 3.12 and newer. The [Git checkout](https://github.com/mayushkatech/ai-doc-prep) includes the SDK, workspace, Word sample and tests. The Python wheel and source distribution contain the SDK and setup helpers only.
+The 0.3.0 beta targets **Python 3.14 on Windows and Ubuntu Linux**. Package metadata allows Python 3.12 and newer. The [Git checkout](https://github.com/mayushkatech/ai-doc-prep) includes the SDK, workspace, Word sample and tests. The Python wheel and source distribution contain the SDK, command line and setup helpers. The workspace runs from the checkout or a [local container](container/README.md).
 
 Start in the root of a checkout of this version, or in the directory containing your SDK archive. Create and activate a virtual environment once for the setup you choose.
 
@@ -30,11 +30,11 @@ Choose **one** install command. TXT conversion uses only the standard library.
 
 | Profile | From a checkout | From a local wheel |
 | --- | --- | --- |
-| Minimal, including TXT | `python -m pip install .` | `python -m pip install ./aidocprep-0.2.0-py3-none-any.whl` |
-| Native PDF text and tables | `python -m pip install ".[pdf]"` | `python -m pip install "./aidocprep-0.2.0-py3-none-any.whl[pdf]"` |
-| Full Python readers | `python -m pip install ".[full]"` | `python -m pip install "./aidocprep-0.2.0-py3-none-any.whl[full]"` |
+| Minimal, including TXT | `python -m pip install .` | `python -m pip install ./aidocprep-0.3.0-py3-none-any.whl` |
+| Native PDF text and tables | `python -m pip install ".[pdf]"` | `python -m pip install "./aidocprep-0.3.0-py3-none-any.whl[pdf]"` |
+| Full Python readers | `python -m pip install ".[full]"` | `python -m pip install "./aidocprep-0.3.0-py3-none-any.whl[full]"` |
 
-For a source distribution, substitute `aidocprep-0.2.0.tar.gz` for the wheel filename. To try the SDK, run `python` and paste this example. It prints `complete e1 First paragraph.`
+For a source distribution, substitute `aidocprep-0.3.0.tar.gz` for the wheel filename. To try the SDK, run `python` and paste this example. It prints `complete e1 First paragraph.`
 
 ```python
 from aidocprep import create_converter
@@ -47,6 +47,69 @@ print(doc["status"], first["id"], first["text"])
 
 For native PDFs, use `create_converter("pdf", ocr="off")`. The full profile adds Office, image and other readers. Scans and legacy files can also need [external tools](#ocr-and-legacy-documents).
 
+### Command line
+
+The SDK install provides `aidocprep`. Use `python -m aidocprep` to select the interpreter explicitly. Install the full readers for Word, spreadsheets and scans. From a checkout with those readers installed, try these examples with new output paths.
+
+```sh
+aidocprep convert web/samples/payment-terms.docx --format md
+aidocprep convert web/samples/payment-terms.docx --format html -o terms.html
+aidocprep convert web/samples/payment-terms.docx --ocr off -o terms.json
+```
+
+The default is JSON on stdout. Use `--format json|html|md|chunks` and `--output PATH` to create a file. Choose `--ocr auto` (default) or `--ocr off`. Diagnostics and warnings go to stderr. File exports are staged next to the destination, then published only if that name is free. Use `--output` when protecting existing files matters. Shell redirection can truncate a file before the program starts.
+
+| Exit | Meaning |
+| --- | --- |
+| 0 | Complete |
+| 1 | Conversion, file or output failure |
+| 2 | Invalid arguments |
+| 3 | Partial extraction with recovered content |
+
+For folders, use a separate output tree. A batch walks regular files in deterministic order, skips links and processes one input at a time. A file named `invoices/april.pdf` produces `invoices/april.pdf.md` for Markdown. The manifest records relative paths, warnings and status. A failure takes priority over a partial result.
+
+```sh
+aidocprep batch input-folder --output export-folder --format md
+aidocprep batch input-folder --output export-folder --format md --retry-failed
+```
+
+Keep `manifest.json` with the outputs. Fix the reported issue, then retry with the same folders and conversion options. Completed and partial files stay in place. Use a new output tree for changed documents. Batch preflight rejects overlapping trees and case-insensitive output collisions.
+
+### Markdown and retrieval chunks
+
+Use Markdown for compact reading. Use JSON when you need precise locations, revision metadata or OCR evidence. The SDK writes a full Markdown export from the same binary JSON spool without repeating extraction.
+
+```python
+from tempfile import TemporaryFile
+from aidocprep import write_document, write_markdown
+
+with TemporaryFile() as document, open("note.md", "xb") as output:
+    meta, count = write_document("note.txt", b"Delivery is due on Tuesday.", document)
+    write_markdown(document, meta, output)
+```
+
+For retrieval, install the optional chunks extra and explicitly stage a vocabulary while online. Choose a persistent local directory for `TIKTOKEN_CACHE_DIR` and set it in both the setup and conversion environments. Without an override, tiktoken uses its temporary cache, which the OS can clear. Missing or corrupt data stops chunk creation. Conversion never fetches a replacement.
+
+```sh
+python -m pip install ".[full,chunks]"
+python -m aidocprep.tokenizer o200k_base
+aidocprep convert web/samples/payment-terms.docx --format chunks --limit 512 --overlap 64 -o terms.jsonl
+```
+
+For the alternative vocabulary, run `python -m aidocprep.tokenizer cl100k_base` and pass `--tokenizer cl100k_base`. The limit is 1 to 1,000,000 tokens. Overlap must be an integer from zero to one less than the limit. Specify both when choosing a limit of 64 or less.
+
+```python
+from aidocprep import convert, iter_chunks
+
+doc = convert("note.txt", b"Delivery is due on Tuesday.", preview=False)
+for chunk in iter_chunks(doc, limit=512, overlap=64):
+    print(chunk["text"], chunk["spans"])
+```
+
+`write_chunks(doc, binary_output, **options)` writes UTF-8 JSON Lines and returns the number of chunks. Pass the complete v1 document. The [chunk schema](web/schemas/aidocprep-chunks-v1.json) describes one line. The document digest covers compact, sorted-key UTF-8 JSON without `document_html`. Each line includes its own digest, tokenizer, count, extraction status and source spans. To reconstruct text, take spans with role `content` in order, slice `chunk["text"][span["chunk_start"]:span["chunk_end"]]` and concatenate by `element_id`. The result matches the original element text. All offsets are zero-based Unicode code points with exclusive ends. Ignore repeated context and overlap during reconstruction.
+
+Headings and table headers consume the same budget as body text. Overlap is a maximum. Nested elements stay separate because different attachments can have identical paths. Empty elements produce no text spans. Keep the source JSON for these elements and for warnings. Chunking currently loads the complete document in memory.
+
 ### Browser workspace
 
 From the Git checkout, install the full Python dependencies and start the local server. The Word sample works without Java or OCR.
@@ -56,7 +119,7 @@ python -m pip install -r requirements.txt
 python app.py --port 8765
 ```
 
-Open <http://127.0.0.1:8765> and select **Try a Word sample**. Expect **Complete** and two elements. Choose **Download AI-ready JSON**. In `payment-terms.docx.json`, the first paragraph marks `30 days` with `strikethrough` and `15 days` with `underline`. **Save HTML preview** saves the formatted document. Use **Elements** → **Source details** to inspect locations. Press Ctrl+C in the terminal to stop the server.
+Open <http://127.0.0.1:8765> and select **Try a Word sample**. Expect **Complete** and two elements. Choose **Download AI-ready JSON**. In `payment-terms.docx.json`, the first paragraph marks `30 days` with `strikethrough` and `15 days` with `underline`. **Save HTML preview** saves the formatted document. **Download Markdown** saves the entire extraction as UTF-8, including content beyond the preview. Use **Elements** → **Source details** to inspect locations. For a scan with flagged readings, choose **Review in Elements**. Use **Previous** and **Next** or the left and right arrow keys on the focused reading. Compare the highlighted text or cell with the original at the indicated box. Review is read-only. **End review** returns to the normal elements view. Press Ctrl+C in the terminal to stop the server.
 
 ### OCR and legacy documents
 
@@ -115,7 +178,7 @@ curl.exe --fail-with-body -H "Content-Type: application/octet-stream" --data-bin
 
 By default, `POST /api/workspace` returns a multipart response with exactly three parts. The bounded `preview` comes first, followed by the full JSON `document` and the full `html` export.
 
-To opt into progressive delivery, POST the bytes of `file.csv` to `/api/workspace?name=file.csv&progressive=1`. After extraction, the server sends the preview with its byte length before building the full HTML. The browser uses this mode and keeps downloads disabled until it receives and validates all three parts. If the transfer stops early, retry the conversion.
+To opt into progressive delivery, POST the bytes of `file.csv` to `/api/workspace?name=file.csv&progressive=1`. After extraction, the server sends the preview with its byte length before building the full HTML. Add `&include_markdown=1` to request a fourth part named `markdown` with media type `text/markdown`. The browser requests both options and keeps downloads disabled until it receives and validates all four parts. If the transfer stops early, retry the conversion.
 
 Successful documents contain `schema_version`, `source`, `format`, `parser`, `status`, `warnings` and `elements`. Read the elements in array order. Use `rows` for tables, `runs` for character-level meaning and `source_path` to trace content inside containers. Ordered IDs are local to the conversion. The existing `/api/convert` endpoint adds `document_html` for applications that need the preview. In JSON, each element retains its text and source metadata. Where available, ordered `runs` identify the exact characters affected by formatting. Tables identify styled cells by zero-based row and column. For example, a Word strikethrough becomes `<s>30 days</s>` in HTML and a run marked `strikethrough` in JSON. A tracked deletion in DOCX becomes `<del>` and a `deletion` mark. Use the HTML or the runs when the distinction matters. The plain text includes both phrases.
 
