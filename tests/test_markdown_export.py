@@ -1,10 +1,14 @@
 """Markdown replays the full conversion, including partial and formatted content."""
 
 import io
+import json
+import shutil
 import unittest
 from pathlib import Path
 from tempfile import TemporaryFile
+from zipfile import ZipFile
 
+import xlwt
 from bs4 import BeautifulSoup
 from quality.large import large_workbook
 
@@ -13,6 +17,7 @@ from parsers.common import table
 from parsers.formatting import formatted, inline_html, run
 from parsers.markdown_export import markdown_parts
 from parsers.textual import markdown_renderer
+from setup_tika import JAR
 
 
 def render(*elements):
@@ -21,6 +26,13 @@ def render(*elements):
 
 def parsed(markdown):
     return BeautifulSoup(markdown_renderer().render(markdown), "html.parser")
+
+
+def export(name, data):
+    document, output = io.BytesIO(), io.BytesIO()
+    meta, _ = write_document(name, data, document)
+    write_markdown(document, meta, output)
+    return output.getvalue().decode()
 
 
 def paragraph(*runs):
@@ -50,6 +62,23 @@ class MarkdownExport(unittest.TestCase):
         self.assertEqual(dom.p.text, element["text"])
         for tag, value in (("del strong", "old"), ("ins strong", "new"), ("em", "yes"), ("s", "no")):
             self.assertEqual(dom.select_one(tag).text, value)
+
+    def test_emphasis_next_to_punctuation_and_unmarked_words(self):
+        data = b"<html><p>Old <s>(100)</s>new</p><p>Pay<strong>$20</strong>more</p></html>"
+        dom = parsed(export("terms.html", data))
+        self.assertEqual([p.text for p in dom.select("p")], ["Old (100)new", "Pay$20more"])
+        self.assertEqual(dom.s.text, "(100)")
+        self.assertEqual(dom.strong.text, "$20")
+
+    def test_short_write_is_an_error(self):
+        class ShortWrite(io.BytesIO):
+            def write(self, value):
+                return super().write(value[:1])
+
+        document = io.BytesIO()
+        meta, _ = write_document("data.txt", b"first", document)
+        with self.assertRaisesRegex(OSError, "Incomplete write"):
+            write_markdown(document, meta, ShortWrite())
 
     def test_escaped_table_values_and_short_rows(self):
         runs = [run("old", ["deletion"]), run("new", ["insertion"])]
@@ -180,6 +209,66 @@ class MarkdownExport(unittest.TestCase):
         self.assertIn("```\n\n## Attachment book.xls", markdown)
         self.assertEqual([c.text for c in parsed(markdown).select("pre code")],
                          ["A2=path\\\\x\\t南\\r\\n```\tD2=42\n"] * 2 + ["A1=one\tC1=two\nB4=three\n"])
+
+    def test_notebook_attachments_identify_cell_and_restore_container(self):
+        notebook = json.dumps({"nbformat": 4, "nbformat_minor": 2, "metadata": {}, "cells": [
+            {"cell_type": "markdown", "metadata": {}, "source": "Agreement", "attachments": {
+                "annex.txt": {"text/plain": "Additional terms"},
+                "fees.txt": {"text/plain": "Price 97"},
+            }},
+            {"cell_type": "markdown", "metadata": {}, "source": "Other"},
+        ]}).encode()
+        archive = io.BytesIO()
+        with ZipFile(archive, "w") as zipped:
+            zipped.writestr("legal.ipynb", notebook)
+        for name, data, prefix in (("legal.ipynb", notebook, ""), ("sources.zip", archive.getvalue(), "legal.ipynb / ")):
+            with self.subTest(name=name):
+                dom = parsed(export(name, data))
+                parent = "Attachment legal.ipynb" if prefix else "Source legal.ipynb"
+                self.assertEqual([e.text for e in dom.select("h2, p")][-10:], [
+                    "Agreement", "Attachment " + prefix + "annex.txt", "Notebook cell 1", "Additional terms",
+                    "Attachment " + prefix + "fees.txt", "Notebook cell 1", "Price 97", parent, "Notebook cell 2", "Other",
+                ])
+
+    def test_tika_embedded_paths_are_labeled_and_escaped(self):
+        md = render({"type": "paragraph", "part": "/files/<img>.txt", "text": "inside"},
+                    {"type": "paragraph", "part": "body", "text": "outside"})
+        dom = parsed(md)
+        self.assertFalse(dom.select("img"))
+        self.assertEqual([e.text for e in dom.select("h2, p")],
+                         ["Attachment /files/<img>.txt", "inside", "Source sample", "outside"])
+
+    def test_native_whitespace_does_not_shift_later_values_or_formatted_numbers(self):
+        cells = [{"cell": "A2", "value": "A"}, {"cell": "B2", "value": "   "},
+                 {"cell": "D2", "value": "100"}, {"cell": "A3", "value": "\n"},
+                 {"cell": "B7", "value": "B"}, {"cell": "D7", "value": "2000", "value_type": "number",
+                                                   "number_format": "#,##0"}]
+        grid = table([["A", "", "", "100"], ["", "B", "", "2,000"]], sheet="S", cells=cells)
+        self.assertEqual(parsed(render(grid)).code.text, "A2=A\tB2=   \tD2=100\nA3=\\n\nB7=B\tD7=2,000\n")
+
+    def test_unmatched_values_preserve_multiplicity_and_formula_without_shift(self):
+        grid = table([["same", "other", "same"], ["same", "last"]], sheet="S", cells=[
+            {"cell": "C2", "value": "same"}, {"cell": "F2", "value": "same"},
+            {"cell": "H2", "value": None, "formula": "D2+1"}, {"cell": "D3", "value": "last"},
+        ])
+        self.assertEqual(parsed(render(grid)).code.text, "C2=same\tF2=same\tH2==D2+1\nD3=last\n?=other\t?=same\n")
+
+    @unittest.skipUnless(JAR.is_file() and shutil.which("java"), "Legacy XLS needs the local Tika runtime.")
+    def test_legacy_xls_suppressed_and_uncached_cells_keep_later_addresses(self):
+        book = xlwt.Workbook()
+        for i, value in enumerate(("   ", "\n", xlwt.Formula("D2+1"))):
+            sheet = book.add_sheet(f"Fees {i}")
+            for row, col, content in ((0, 0, "Name"), (0, 3, "Amount"), (1, 0, "A"), (1, 1, value),
+                                      (1, 3, "100"), (2, 0, "B"), (2, 3, "200")):
+                sheet.write(row, col, content)
+        source = io.BytesIO()
+        book.save(source)
+        dom = parsed(export("sparse.xls", source.getvalue()))
+        self.assertEqual([e.text for e in dom.select("pre code")], [
+            "A1=Name\tD1=Amount\nA2=A\tB2=   \tD2=100\nA3=B\tD3=200\n",
+            "A1=Name\tD1=Amount\nA2=A\tB2=\\n\tD2=100\nA3=B\tD3=200\n",
+            "A1=Name\tD1=Amount\nA2=A\tB2=\tD2=100\nA3=B\tD3=200\n?=0\n",
+        ])
 
     def test_sheet_with_missing_rendered_values_or_addresses(self):
         grid = table([["one"]], sheet="S", cells=[
