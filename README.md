@@ -73,7 +73,7 @@ aidocprep batch input-folder --output export-folder --format md
 aidocprep batch input-folder --output export-folder --format md --retry-failed
 ```
 
-Keep `manifest.json` with the outputs. Fix the reported issue, then retry with the same folders and conversion options. Completed and partial files stay in place. Use a new output tree for changed documents. Batch preflight rejects overlapping trees and case-insensitive output collisions.
+Keep `manifest.json` with the outputs. Fix the reported issue, then retry with the same folders and conversion options. Completed and partial files stay in place. Retry only covers failures and pending entries in the manifest. New inputs are ignored. Use a new output tree for changed documents. Ctrl+C saves progress. A forced shutdown can leave a temporary file or a completed output recorded as pending. Inspect these files before retrying. An existing destination is always preserved and reported as a conflict. Batch preflight rejects overlapping trees and case-insensitive output collisions.
 
 ### Markdown and retrieval chunks
 
@@ -108,7 +108,7 @@ for chunk in iter_chunks(doc, limit=512, overlap=64):
 
 `write_chunks(doc, binary_output, **options)` writes UTF-8 JSON Lines and returns the number of chunks. Pass the complete v1 document. The [chunk schema](web/schemas/aidocprep-chunks-v1.json) describes one line. The document digest covers compact, sorted-key UTF-8 JSON without `document_html`. Each line includes its own digest, tokenizer, count, extraction status and source spans. To reconstruct text, take spans with role `content` in order, slice `chunk["text"][span["chunk_start"]:span["chunk_end"]]` and concatenate by `element_id`. The result matches the original element text. All offsets are zero-based Unicode code points with exclusive ends. Ignore repeated context and overlap during reconstruction.
 
-Headings and table headers consume the same budget as body text. Overlap is a maximum. Nested elements stay separate because different attachments can have identical paths. Empty elements produce no text spans. Keep the source JSON for these elements and for warnings. Chunking currently loads the complete document in memory.
+Headings and table headers consume the same budget as body text. Overlap is a maximum. Nested elements stay separate because different attachments can have identical paths. Empty elements produce no text spans. Worksheet citations distinguish the source row from the displayed table row (`display_row`). Unverified cell addresses are omitted. Keep the source JSON for empty elements and warnings. Chunking currently loads the complete document in memory.
 
 ### Browser workspace
 
