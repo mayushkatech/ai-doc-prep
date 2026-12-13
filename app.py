@@ -54,7 +54,12 @@ class Handler(BaseHTTPRequestHandler):
     def reply_headers(self, status, length, media):
         self.send_response(status)
         self.send_header("Content-Type", media)
-        self.send_header("Content-Length", str(length))
+        if length is None:
+            # Progressive HTTP/1.0 responses end when this connection closes.
+            self.close_connection = True
+            self.send_header("Connection", "close")
+        else:
+            self.send_header("Content-Length", str(length))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
@@ -62,7 +67,7 @@ class Handler(BaseHTTPRequestHandler):
     def as_json(self, status, data):
         self.reply(status, json.dumps(data, ensure_ascii=False).encode("utf-8", "backslashreplace"), "application/json")
 
-    def workspace(self, name, payload):
+    def workspace(self, name, payload, *, progressive=False):
         # Export files are Blobs in the browser. Only the preview enters the DOM.
         with tempfile.TemporaryFile() as doc, tempfile.TemporaryFile() as html:
             sample = []
@@ -80,28 +85,45 @@ class Handler(BaseHTTPRequestHandler):
                 preview = [{k: v for k, v in excerpt.items() if k != "id"}]
                 elements = chain((first,), elements)
             summary["document_html"] = document_html(meta["source"], preview, *args)
-            for part in html_parts(meta["source"], elements, *args):
-                html.write(part.encode("utf-8", "backslashreplace"))
-            boundary = secrets.token_hex(24)
-            def part_header(field, media):
-                return (f'--{boundary}\r\nContent-Disposition: form-data; name="{field}"; filename="{field}"\r\n'
-                        f'Content-Type: {media}\r\n\r\n').encode("ascii")
             summary_data = json.dumps(summary, ensure_ascii=True).encode("ascii")
-            parts = [(part_header("preview", "application/json"), summary_data, len(summary_data)),
-                     (part_header("document", "application/json"), doc, doc_size),
-                     (part_header("html", "text/html"), html, html.tell())]
+            boundary = secrets.token_hex(24)
+
+            def part_header(field, media, size=None):
+                length = f"Content-Length: {size}\r\n" if size is not None else ""
+                return (f'--{boundary}\r\nContent-Disposition: form-data; name="{field}"; filename="{field}"\r\n'
+                        f'Content-Type: {media}\r\n{length}\r\n').encode("ascii")
+
+            def render_html():
+                for part in html_parts(meta["source"], elements, *args):
+                    html.write(part.encode("utf-8", "backslashreplace"))
+
+            first_header = part_header("preview", "application/json", len(summary_data) if progressive else None)
+            exports = [(part_header("document", "application/json"), doc),
+                       (part_header("html", "text/html"), html)]
             end = f'--{boundary}--\r\n'.encode("ascii")
-            length = sum(len(header) + size + 2 for header, _, size in parts) + len(end)
-            self.reply_headers(200, length, "multipart/form-data; boundary=" + boundary)
-            for header, body, _ in parts:
-                self.wfile.write(header)
-                if isinstance(body, bytes):
-                    self.wfile.write(body)
-                else:
+            length = None
+            if not progressive:
+                render_html()
+                length = (len(first_header) + len(summary_data) + 2 + doc_size + html.tell() +
+                          sum(len(header) + 2 for header, _ in exports) + len(end))
+            try:
+                self.reply_headers(200, length, "multipart/form-data; boundary=" + boundary)
+                self.wfile.write(first_header)
+                self.wfile.write(summary_data)
+                self.wfile.write(b"\r\n")
+                if progressive:
+                    self.wfile.flush()
+                    render_html()
+                for header, body in exports:
+                    self.wfile.write(header)
                     body.seek(0)
                     shutil.copyfileobj(body, self.wfile)
-                self.wfile.write(b"\r\n")
-            self.wfile.write(end)
+                    self.wfile.write(b"\r\n")
+                self.wfile.write(end)
+            except (OSError, ValueError):
+                # Headers have gone out. Leave the multipart body incomplete
+                # instead of appending a second HTTP response on failure.
+                self.close_connection = True
 
     def do_GET(self):
         path = urlsplit(self.path).path
@@ -130,7 +152,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ParseError("damaged", "The upload ended before all bytes arrived.")
             name = query.get("name", [""])[0]
             if request.path == "/api/workspace":
-                return self.workspace(name, payload)
+                return self.workspace(name, payload, progressive=query.get("progressive") == ["1"])
             if request.path == "/api/document":
                 with tempfile.TemporaryFile() as output:
                     write_document(name, payload, output)
