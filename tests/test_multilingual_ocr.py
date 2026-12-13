@@ -69,12 +69,18 @@ class MultilingualOCR(unittest.TestCase):
         if len(language_data()[0]) != 2:
             self.skipTest("install Tamil and Hindi OCR models")
         try:
-            font = ImageFont.truetype("Nirmala.ttc", 44)
+            tamil = hindi = english = ImageFont.truetype("Nirmala.ttc", 44)
         except OSError:
-            self.skipTest("requires a font covering Tamil and Devanagari")
+            try:
+                tamil = ImageFont.truetype("NotoSansTamil-Regular.ttf", 44)
+                hindi = ImageFont.truetype("NotoSansDevanagari-Regular.ttf", 44)
+            except OSError:
+                self.skipTest("requires Nirmala UI or the Noto Sans Tamil and Devanagari fonts")
+            english = ImageFont.load_default(size=44)
         img = Image.new("RGB",(900,290),"white")
         draw = ImageDraw.Draw(img)
-        for y, line in enumerate(["தமிழ் மொழி தகவல்", "भारत सरकार विभाग", "English sample"]):
+        lines = [("தமிழ் மொழி தகவல்", tamil), ("भारत सरकार विभाग", hindi), ("English sample", english)]
+        for y, (line, font) in enumerate(lines):
             draw.text((30,15+82*y), line, font=font, fill="black")
         png = io.BytesIO()
         img.save(png,"PNG")

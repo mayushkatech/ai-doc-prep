@@ -409,19 +409,20 @@ class OfficeFormats(unittest.TestCase):
         second = deck.slides.add_slide(deck.slide_layouts[6])
         second.shapes.add_table(1, 1, 0, 0, Inches(3), Inches(2)).table.cell(0, 0).text = "Cell"
         second.shapes.add_picture(io.BytesIO(image_bytes("PNG")), 0, 0)
-        with patch("parsers.visual.image_page", return_value=[{"type": "paragraph", "text": "Picture text"}]):
+        with patch("parsers.visual.read_scan", return_value=[{"type": "paragraph", "text": "Picture text"}]):
             r = convert("deck", office_bytes(deck))
         self.assertEqual([e["slide"] for e in r["elements"]], [1, 1, 2, 2])
         self.assertEqual(r["elements"][1]["type"], "speaker_notes")
         self.assertEqual(r["elements"][2]["rows"], [["Cell"]])
         self.assertEqual(r["elements"][-1]["method"], "ocr")
+        self.assertEqual(r["elements"][-1]["text"], "Picture text")
 
 
 class VisualFormats(unittest.TestCase):
     @unittest.skipUnless(shutil.which("tesseract"), "Tesseract required for animated scan extraction")
     def test_lossy_webp_restoration_frame_preserves_only_printed_pages(self):
         size = (720, 192)
-        font = ImageFont.truetype("arialbd.ttf", 43)
+        font = ImageFont.load_default(size=43)
 
         def printed(label, ink):
             page = Image.new("RGB", size, (251, 251, 251))
@@ -561,12 +562,14 @@ class VisualFormats(unittest.TestCase):
 
     def test_all_images_content_sniffing_and_multiframe(self):
         for fmt in ["PNG", "JPEG", "GIF", "BMP", "WEBP", "TIFF"]:
-            with self.subTest(fmt=fmt), patch("parsers.visual.image_page", return_value=[{"type": "paragraph", "text": "Read me"}]):
+            with self.subTest(fmt=fmt), patch("parsers.visual.read_scan", return_value=[{"type": "paragraph", "text": "Read me"}]):
                 r = convert("wrong.doc", image_bytes(fmt))
                 self.assertEqual(r["format"], fmt.lower())
                 self.assertEqual(r["elements"][0]["page"], 1)
-        with patch("parsers.visual.image_page", side_effect=[[{"type": "paragraph", "text": "One"}], []]):
+                self.assertEqual(body(r), "Read me")
+        with patch("parsers.visual.read_scan", side_effect=[[{"type": "paragraph", "text": "One"}], []]):
             r = convert("scan", image_bytes("TIFF", save_all=True, append_images=[scan("SECOND")]))
+        self.assertEqual(body(r), "One")
         self.assertEqual(r["status"], "partial")
         self.assertIn("frame 2", r["warnings"][0])
 
@@ -615,7 +618,7 @@ class VisualFormats(unittest.TestCase):
     def test_pdf_search_overlay_does_not_duplicate_the_same_printed_line(self):
         def draw(canvas):
             image = Image.new("L", (720, 192), 251)
-            font = ImageFont.truetype("arialbd.ttf", 43)
+            font = ImageFont.load_default(size=43)
             ImageDraw.Draw(image).text((46, 55), "STOCK POSTED", font=font, fill=19)
             canvas.drawImage(ImageReader(image), 40, 260, width=476, height=127)
             canvas.drawImage(ImageReader(image), 40, 110, width=476, height=127)
@@ -719,7 +722,7 @@ Action: delayed
         mail.get_payload()[1].add_related(image_bytes("PNG"), maintype="image", subtype="png", cid="<fig>")
         mail.add_attachment(b"Name,Qty\nBob,2", maintype="application", subtype="octet-stream", filename="items.csv")
         mail.add_attachment(b"MZ\x00", maintype="application", subtype="octet-stream", filename="unknown.exe")
-        with patch("parsers.visual.image_page", return_value=[{"type": "paragraph", "text": "Picture"}]):
+        with patch("parsers.visual.read_scan", return_value=[{"type": "paragraph", "text": "Picture"}]):
             r = convert("message.bin", mail.as_bytes())
         self.assertEqual(r["format"], "eml")
         self.assertEqual(r["status"], "partial")
@@ -837,8 +840,11 @@ class PublicationFormats(unittest.TestCase):
                          [("paragraph", "Panel"), ("caption", "Filed diagram"), ("paragraph", "Printed legend")])
 
 
-@unittest.skipUnless(JAR.exists() and shutil.which("java"), "Install the Apache Tika compatibility runtime")
+requires_tika = unittest.skipUnless(JAR.is_file() and shutil.which("java"), "Install the Apache Tika compatibility runtime")
+
+
 class CompatibilityFormats(unittest.TestCase):
+    @requires_tika
     def test_real_binary_office_and_outlook_documents(self):
         for name in ["testWORD.doc", "testPPT.ppt", "testEXCEL.xls", "testEXCEL.xlsb", "testMSG.msg"]:
             file = Path(__file__).parent / "fixtures/tika" / name
@@ -849,6 +855,7 @@ class CompatibilityFormats(unittest.TestCase):
                 self.assertEqual(r["parser"], "apache-tika")
                 self.assertGreater(len(body(r)), 10)
 
+    @requires_tika
     def test_binary_fallback_identifies_extensionless_wordperfect(self):
         file = Path(__file__).parent / "fixtures/tika/wordperfect.wpd"
         r = convert("upload", file.read_bytes())

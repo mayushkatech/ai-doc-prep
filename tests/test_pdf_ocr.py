@@ -129,10 +129,7 @@ class RasterDocumentOCR(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("tesseract"), "Tesseract is required for raster OCR")
     def test_bilevel_scan_keeps_only_printed_colons(self):
-        try:
-            font = ImageFont.truetype("arial.ttf", 39)
-        except OSError:
-            self.skipTest("The bilevel regression uses Arial")
+        font = ImageFont.load_default(size=42)
         for expected in ("PAYMENT RECORDED", "PAYMENT: RECORDED"):
             with self.subTest(expected=expected):
                 image = Image.new("L", (617, 172), 248)
