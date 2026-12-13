@@ -73,7 +73,7 @@ aidocprep batch input-folder --output export-folder --format md
 aidocprep batch input-folder --output export-folder --format md --retry-failed
 ```
 
-Keep `manifest.json` with the outputs. Fix the reported issue, then retry with the same folders and conversion options. Completed and partial files stay in place. Retry only covers failures and pending entries in the manifest. New inputs are ignored. Use a new output tree for changed documents. Ctrl+C saves progress. A forced shutdown can leave a temporary file or a completed output recorded as pending. Inspect these files before retrying. An existing destination is always preserved and reported as a conflict. Batch preflight rejects overlapping trees and case-insensitive output collisions.
+Keep `manifest.json` with the outputs. A retry verifies the recorded SHA-256 digest of every prior complete or partial export. If a file has been changed or removed, restore the original or choose a new output directory. Fix the reported issue, then retry with the same folders and conversion options. Completed and partial files stay in place. Retry only covers failures and pending entries in the manifest. New inputs are ignored. Use a new output tree for changed documents. Ctrl+C saves progress. A forced shutdown can leave a temporary file or a completed output recorded as pending. Inspect these files before retrying. An existing destination is always preserved and reported as a conflict. Batch preflight rejects overlapping trees and case-insensitive output collisions.
 
 ### Markdown and retrieval chunks
 

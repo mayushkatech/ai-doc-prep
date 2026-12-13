@@ -307,6 +307,18 @@ class ChunkTests(unittest.TestCase):
         self.assertEqual(chunks[1]["spans"][1]["role"], "overlap")
         self.assertEqual(chunks[1]["spans"][-1]["cells"], ["C14"])
 
+    def test_suppressed_blanks_never_consume_the_next_worksheet_value(self):
+        cells = [{"cell": address, "value": value} for address, value in [
+            ("A1", "Name"), ("D1", "Amount"), ("A2", "A"), ("B2", "   "), ("D2", "100"),
+            ("B3", "\n"), ("A4", "B"), ("D4", "200"),
+        ]]
+        rows = [["Name", "", "", "Amount"], ["A", "", "", "100"], ["B", "", "", "200"]]
+        chunks = self.check_chunks(document(table(rows, sheet="Ledger", cells=cells)), limit=64, overlap=0)
+        spans = [s for chunk in chunks for s in chunk["spans"] if s["role"] == "content"]
+        self.assertEqual([(s["row"], s["display_row"], s["cells"]) for s in spans], [
+            (1, 1, ["A1", "D1"]), (2, 2, ["A2", "D2"]), (4, 3, ["A4", "D4"]),
+        ])
+
     def test_flat_legacy_fallback_preserves_addresses_across_source_rows(self):
         cells = [{"cell": "B12", "value": "East"}, {"cell": "C23", "value": "West"}]
         doc = document(table([["East", "West"]], sheet="Bank", cells=cells))
