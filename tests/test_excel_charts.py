@@ -14,6 +14,7 @@ from jsonschema import validate
 from lxml import etree
 from openpyxl import Workbook
 from openpyxl.chart import BarChart, Reference
+from openpyxl.worksheet.hyperlink import Hyperlink
 from pptx import Presentation
 from pptx.chart.data import CategoryChartData
 from pptx.enum.chart import XL_CHART_TYPE
@@ -100,6 +101,57 @@ def colliding_titles():
 
 
 class ExcelCharts(unittest.TestCase):
+    def test_only_consumed_ambiguous_or_missing_link_targets_are_partial(self):
+        book = Workbook()
+        sheet = book.active
+        sheet.title = "Links"
+        sheet.append(["Report", "Here", "Other"])
+        url = "https://example.invalid/remote.xlsx"
+        sheet["A1"].hyperlink = Hyperlink(ref="A1", target=url, location="Tab!A1")
+        sheet["B1"].hyperlink = Hyperlink(ref="B1", location="Tab!A1")
+        sheet["C1"].hyperlink = "https://example.invalid/sibling"
+        book.create_sheet("Tab")["A1"] = "After"
+        parts = parts_of(office_bytes(book))
+        path = "xl/worksheets/_rels/sheet1.xml.rels"
+        for mode in ("normal", "identical", "missing", "conflicting", "unused"):
+            with self.subTest(mode=mode):
+                rels = etree.fromstring(parts[path])
+                remote = next(r for r in rels if r.get("Target") == url)
+                rid = remote.get("Id")
+                if mode == "missing":
+                    rels.remove(remote)
+                elif mode == "identical":
+                    rels.append(deepcopy(remote))
+                elif mode in {"conflicting", "unused"}:
+                    other = deepcopy(remote)
+                    if mode == "unused":
+                        other.set("Id", "unused")
+                    rels.append(deepcopy(other))
+                    other.set("Target", "https://example.invalid/conflict.xlsx")
+                    rels.append(other)
+                    rels.append(deepcopy(remote))
+                data = package({**parts, path: etree.tostring(rels)})
+                doc = convert("links.xlsx", data)
+                stream = io.BytesIO()
+                write_document("links.xlsx", data, stream)
+                saved = json.loads(stream.getvalue())
+                self.assertEqual(saved["elements"], doc["elements"])
+                self.assertEqual(saved["warnings"], doc["warnings"])
+                self.assertEqual(doc["elements"][0]["rows"], [["Report", "Here", "Other"]])
+                self.assertEqual(doc["elements"][-1]["text"], "After")
+                expected = [("B1", "#Tab!A1"), ("C1", "https://example.invalid/sibling")]
+                if mode in {"missing", "conflicting"}:
+                    self.assertEqual(doc["status"], "partial")
+                    warning, = doc["warnings"]
+                    for detail in ("hyperlink", mode, "Links!A1", rid):
+                        self.assertIn(detail, warning)
+                else:
+                    self.assertEqual(doc["status"], "complete", doc["warnings"])
+                    self.assertEqual(doc["warnings"], [])
+                    expected.insert(0, ("A1", url + "#Tab!A1"))
+                links = [(e["cell"], e["href"]) for e in doc["elements"] if e["type"] == "hyperlink"]
+                self.assertEqual(links, expected)
+
     def convert_and_check_export(self, source):
         doc = convert("owners.xlsx", source)
         stream = io.BytesIO()

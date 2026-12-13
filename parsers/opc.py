@@ -16,8 +16,14 @@ def relationships(z, owner, *, unique=False):
     result = {}
     for rel in ET.fromstring(z.read(path)):
         key = rel.get("Id")
-        # Workbook sheet identities must not silently take the last duplicate.
-        result[key] = None if unique and key in result else rel
+        if unique and key in result:
+            # Only identical hyperlinks are safe to coalesce. A conflict
+            # remains unresolved even if a later declaration repeats a target.
+            previous = result[key]
+            if previous is None or not rel.get("Type", "").endswith("/hyperlink") or previous.attrib != rel.attrib:
+                result[key] = None
+        else:
+            result[key] = rel
     return result
 
 

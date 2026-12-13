@@ -423,16 +423,27 @@ def worksheet_nodes(z, path, merges=None):
                 parents[-1].remove(node)
 
 
-def sheet_feature(node, title, rels):
+def sheet_feature(node, title, rels, report):
     kind = tag(node)
     if kind == "hyperlink":
-        rel = rels.get(attr(node, "id"))
-        target = rel.get("Target", "") if rel is not None else ""
+        rid = attr(node, "id", None)
+        target = ""
+        if rid is not None:
+            rel = rels.get(rid)
+            if (not rid or rel is None or not rel.get("Type", "").endswith("/hyperlink")
+                    or not rel.get("Target", "").strip()):
+                reason = "conflicting" if rid in rels and rel is None else "missing or invalid"
+                report.skip(f"Skipped hyperlink at {title}!{node.get('ref', '')}: {reason} relationship {rid}.")
+                return
+            target = rel.get("Target")
+        # A location is a standalone internal link only when there was no r:id.
         if node.get("location"):
             target += "#" + node.get("location")
         if target:
             yield {"type": "hyperlink", "text": node.get("display") or target,
                    "sheet": title, "cell": node.get("ref"), "href": target}
+        else:
+            report.skip(f"Skipped hyperlink at {title}!{node.get('ref', '')}: missing target or location.")
     elif kind == "dataValidation":
         yield {"type": "data_validation", "text": node.get("sqref", ""), "sheet": title,
                "range": node.get("sqref", ""), "validation_type": node.get("type", "none"),
@@ -666,7 +677,7 @@ def workbook(data, report, *, large_workbook=False):
                         yield from drawing_charts(z, path, sheet_rels.get(attr(row, "id")), title, report, chart_data)
                         continue
                     if tag(row) != "row":
-                        yield from sheet_feature(row, title, sheet_rels)
+                        yield from sheet_feature(row, title, sheet_rels, report)
                         continue
                     row_number, conflict = worksheet_row(row, row_number)
                     cells, rich = [], []
