@@ -100,7 +100,9 @@ class WordStyles:
             props = source.find("./{*}pPr/{*}numPr")
             if props is not None:
                 number = val(props.find("{*}numId"), number)
-                level = val(props.find("{*}ilvl"), level)
+                explicit = props.find("{*}ilvl")
+                if explicit is not None:
+                    level = val(explicit)
         if number == "0" or (number is None and level is None):
             return {}
 
@@ -109,7 +111,7 @@ class WordStyles:
         # A level set on the paragraph itself takes priority over that binding.
         if paragraph.find("./{*}pPr/{*}numPr/{*}ilvl") is None:
             by_style = {val(definition.find("{*}pStyle")): idx for idx, definition in levels.items()}
-            level = next((by_style[k] for k in chain if k in by_style), level or "0")
+            level = next((by_style[k] for k in chain if k in by_style), "0" if level is None else level)
         props = {"type": "list_item", "list_level": int(level)}
         if number is not None:
             props["list_id"] = number

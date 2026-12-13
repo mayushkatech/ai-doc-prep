@@ -1,6 +1,8 @@
 import posixpath
 import re
 import struct
+import zipfile
+import zlib
 
 from defusedxml import ElementTree as ET
 
@@ -8,6 +10,8 @@ from .common import ParseError, archive, table
 from .formatting import formatted, run
 from .opc import main_part, member_path, relationships
 from .word_format import FALSE, REVISIONS, WordStyles, apply, attr, revision_info
+
+OPTIONAL_PART_ERRORS = (KeyError, ValueError, OSError, ET.ParseError, zipfile.BadZipFile, zlib.error)
 
 
 def picture_elements(ext, data, report, **options):
@@ -143,7 +147,11 @@ def word_nodes(parent, part, report, styles, import_part=None, revisions=(), lin
             if heading or name.lower() == "title":
                 el.update(type="heading", level=int(heading[1]) if heading else 1)
             else:
-                el.update(styles.list_properties(n))
+                try:
+                    el.update(styles.list_properties(n))
+                except ValueError:
+                    source = f" (style {name})" if name else ""
+                    report.skip(f"Ignored invalid Word list level in {part}{source}. Kept the paragraph text.")
             for ref in ("footnote", "endnote", "comment"):
                 ids = [attr(r, "id") for r in n.findall(".//{*}" + ref + "Reference")]
                 if ids:
@@ -184,7 +192,7 @@ def word(data, report, child):
                     return xml(z, member_path(main, rel.attrib["Target"]))
                 path = "word/" + kind + ".xml"
                 return xml(z, path) if path in z.NameToInfo else None
-            except (KeyError, ValueError, OSError, ET.ParseError) as exc:
+            except OPTIONAL_PART_ERRORS as exc:
                 report.skip(f"Unreadable Word {kind}: {exc}")
                 return None
 
@@ -386,17 +394,19 @@ def sheet_feature(node, title, rels):
 def drawing_charts(z, path, drawing_rel, title, report):
     from openpyxl.utils.cell import get_column_letter
 
+    drawing = path
     try:
         if drawing_rel is None or not drawing_rel.get("Type", "").endswith("/drawing") or drawing_rel.get("TargetMode") == "External":
             raise ValueError("missing or external drawing relationship")
         drawing = member_path(path, drawing_rel.attrib["Target"])
         targets = relationships(z, drawing)
         anchors = xml(z, drawing)
-    except (KeyError, ValueError, OSError, ET.ParseError) as exc:
-        report.skip(f"Unreadable drawing on sheet {title}: {exc}")
+    except OPTIONAL_PART_ERRORS as exc:
+        report.skip(f"Unreadable drawing on sheet {title} ({drawing}): {exc}")
         return
     for anchor in anchors:
         for chart in anchor.findall(".//{*}chart"):
+            part = drawing
             try:
                 dest = targets.get(attr(chart, "id"))
                 if dest is None or not dest.get("Type", "").endswith("/chart") or dest.get("TargetMode") == "External":
@@ -413,8 +423,8 @@ def drawing_charts(z, path, drawing_rel, title, report):
                 if position is not None:
                     meta["anchor_position_emu"] = [int(position.attrib[k]) for k in ("x", "y")]
                 yield from chart_elements(xml(z, part), meta, report)
-            except (KeyError, ValueError, OSError, ET.ParseError) as exc:
-                report.skip(f"Unreadable chart on sheet {title}: {exc}")
+            except OPTIONAL_PART_ERRORS as exc:
+                report.skip(f"Unreadable chart on sheet {title} ({part}): {exc}")
 
 
 def workbook(data, report, *, large_workbook=False):
@@ -602,7 +612,16 @@ def chart_elements(root, meta, report):
                 continue
             levels = source.findall(".//{*}lvl")
             for level in reversed(levels or [source]):
-                values = {int(pt.get("idx")): pt.findtext("{*}v", "") for pt in level.findall(".//{*}pt")}
+                values = {}
+                for point in level.findall(".//{*}pt"):
+                    try:
+                        point_index = int(point.get("idx", ""))
+                    except ValueError:
+                        location = (f"sheet {meta['sheet']} ({meta['chart_path']})" if "sheet" in meta
+                                    else f"slide {meta['slide']} ({meta['shape']})")
+                        report.skip(f"Skipped an invalid point index in chart series {index} on {location} ({key}).")
+                        continue
+                    values[point_index] = point.findtext("{*}v", "")
                 columns.append((label, values))
                 if not values and source.find(".//{*}f") is not None:
                     formula = source.findtext(".//{*}f")
