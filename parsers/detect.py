@@ -1,7 +1,7 @@
 import io
 import json
 import re
-from itertools import islice
+from itertools import islice, pairwise
 
 from .common import ParseError, archive, decode, delimiter, extension
 
@@ -17,6 +17,55 @@ SIGNATURES = [(b"\x89PNG\r\n\x1a\n", "png"), (b"\xff\xd8\xff", "jpeg"),
               (b"II+\0\x08\0\0\0", "tiff"), (b"MM\0+\0\x08\0\0", "tiff")]
 
 LARGE_FORMAT_MESSAGE = "Inputs above 20 MB must be standalone PDF, XLSX or raster image files."
+
+
+def _has_mail_headers(sample: bytes, hint: str) -> bool:
+    # The email reader needs ASCII field names in the original bytes. Decoding
+    # first could route UTF-16 notes to a reader that cannot see their headers.
+    headers = sample.replace(b"\r\n", b"\n").replace(b"\r", b"\n").partition(b"\n\n")[0]
+    fields = re.findall(rb"^(From|To|Subject|Date|MIME-Version|Content-Type|Message-ID):",
+                        headers, re.MULTILINE | re.IGNORECASE)
+    if hint == "eml":
+        return bool(fields)
+    # Ordinary notes also have From and Subject headings. Require a contiguous
+    # header block with an address or a message-specific field before inferring mail.
+    names = {field.lower() for field in fields}
+    if len(names) < 2:
+        return False
+    if headers.startswith(b"From "):  # Unix envelope line, e.g. git format-patch
+        headers = headers.partition(b"\n")[2]
+    headers = re.sub(rb"\n[ \t]+", b" ", headers)
+    if not all(re.match(rb"[!-9;-~]+:", line) for line in headers.splitlines()):
+        return False
+    return bool(names & {b"message-id", b"mime-version", b"content-type"} or
+                re.search(rb"^(?:from|to|cc):.*\S@\S", headers, re.MULTILINE | re.IGNORECASE))
+
+
+def _has_pipe_table(sample: str) -> bool:
+    if "|" not in sample:
+        return False
+    for header, separator in pairwise(sample.splitlines()):
+        if "|" not in header or "|" not in separator:
+            continue
+        if header.startswith(("    ", "\t")) or separator.startswith(("    ", "\t")):
+            continue
+        if re.match(r"-[ \t]", separator.lstrip()):  # Markdown list marker
+            continue
+        alignment = separator.strip().removeprefix("|").removesuffix("|").split("|")
+        if not all(re.fullmatch(r":?-+:?", cell.strip()) for cell in alignment):
+            continue
+        # Escaped pipes belong to the header cell, not the column count.
+        title = header.strip().replace(r"\|", " ").removeprefix("|").removesuffix("|")
+        if title.strip() and title.count("|") + 1 == len(alignment):
+            return True
+    return False
+
+
+def _decode_text(data: bytes, hint: str) -> str | None:
+    try:
+        return decode(data, allow_vertical_tab=hint in {"csv", "tsv"})[0]
+    except (UnicodeError, ParseError):
+        return None
 
 
 def detect(name, data, *, large_workbook=False, large_input=False, registry=None):
@@ -35,7 +84,11 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
             return "bmp"
         pixel_offset = int.from_bytes(data[10:14], "little")
         dib_size = int.from_bytes(data[14:18], "little")
-        if dib_size >= 12 and 14 + dib_size <= pixel_offset <= len(data):
+        # A truncated bitmap may still declare a valid offset and DIB header.
+        size = len(data)
+        if size >= 18 and dib_size in {12, 40, 52, 56, 64, 108, 124}:
+            size = max(size, int.from_bytes(data[2:6], "little"))
+        if dib_size >= 12 and 14 + dib_size <= pixel_offset <= size:
             return "bmp"
     if data[:80].removeprefix(b"\xef\xbb\xbf").lstrip(b" \t\r\n").startswith(b"{\\rtf"):
         return "rtf"
@@ -100,15 +153,22 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
                 if stream in streams:
                     return fmt
         return detect_binary(data, registry)
-    if data.startswith((b"MZ", b"\x7fELF", b"\x1f\x8b", b"Rar!", b"7z\xbc\xaf")):
+    # MZ initials can begin a note. Reject bare and binary signatures before
+    # custom detectors or the legacy binary fallback can claim an executable.
+    text = None
+    unsupported = data.startswith((b"\x7fELF", b"\x1f\x8b", b"Rar!", b"7z\xbc\xaf"))
+    if data.startswith(b"MZ"):
+        text = _decode_text(data, hint)
+        unsupported = text is None or len(text.rstrip()) <= 2
+    if unsupported:
         raise ParseError("unsupported", "No document reader is registered for this binary format.")
     if registry is not None:
         for fmt, matches in registry.detectors:
             if matches(name, data):
                 return fmt
-    try:
-        text, _ = decode(data, allow_vertical_tab=hint in {"csv", "tsv"})
-    except (UnicodeError, ParseError):
+    if text is None:
+        text = _decode_text(data, hint)
+    if text is None:
         return detect_binary(data, registry)
     sample = text.lstrip()[:8192]
     if hint in {"org", "rst"}:
@@ -137,7 +197,7 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
     if hint == "jsonl":
         return "jsonl"
     if sample.startswith(("{", "[")):
-        lines = list(islice((s.strip() for s in io.StringIO(text) if s.strip()), 2))
+        lines = list(islice((s.strip() for s in io.StringIO(text, newline=None) if s.strip()), 2))
         if len(lines) == 2 and all(s.startswith(("{", "[")) for s in lines):
             try:
                 for line in lines:
@@ -156,9 +216,7 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
                     return "txt"
     if sample.startswith(("{", "[")) and (hint == "json" or re.match(r'[\[{]\s*(?:["{\[\d}\]\-]|true|false|null)', sample)):
         return "json"
-    headers = re.split(r"\r?\n\r?\n", sample, maxsplit=1)[0]
-    mail = re.findall(r"^(From|To|Subject|Date|MIME-Version|Content-Type|Message-ID):", headers, re.MULTILINE | re.IGNORECASE)
-    if len({k.lower() for k in mail}) >= 2 or (hint == "eml" and mail):
+    if _has_mail_headers(data[:8192], hint):
         return "eml"
     if hint in {"csv", "tsv"}:
         return hint
@@ -167,6 +225,8 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
         return "md"
     if sample.startswith("#!") or hint in {"sh", "ps1", "py", "bash"}:
         return "txt"
+    if _has_pipe_table(text[:8192]):
+        return "md"
     if hint == "txt":
         paragraphs = text[:8192].splitlines()
         if any(not line.strip() for line in paragraphs[1:-1]) and (
