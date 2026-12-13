@@ -6,7 +6,7 @@ The project [MIT license](https://opensource.org/license/mit) covers AIDocPrep's
 
 | Artifact | Contents and disposition |
 | --- | --- |
-| Python wheel and source distribution (sdist) | Include project Python sources, setup helpers, the four Java sources in `parsers/`, packaging files, metadata, project documentation, `LICENSE` and this notice. No third-party code, binaries, fixtures or weights are intended as payloads. Extras request separate installations. Verify both unpacked archives before release. |
+| Python wheel and source distribution (sdist) | Include project Python sources, setup helpers, the four Java sources in `parsers/`, packaging files, metadata, project documentation, `LICENSE` and this notice. The tokenizer includes the tiktoken segmentation patterns credited below. The archives exclude external binaries, fixtures, weights and token vocabularies. Extras request separate installations. Verify both unpacked archives before release. |
 | Full Git checkout or archive | Contains additional samples and test materials described below. Hold redistribution of the full snapshot while any included item is unresolved. The sdist has a narrower scope than a Git archive. |
 | Runtime bundle, wheel mirror, offline installer or container | **Hold.** No binary or model redistribution clearance or corresponding-source offer is provided here. Review each platform's actual files, licenses, embedded dependencies and source access before supplying such a bundle. |
 
@@ -78,3 +78,29 @@ The installed payloads of these three wheels matched the PyPI archives after acc
 - **[pypandoc](https://github.com/JessicaTegner/pypandoc).** The installed `pypandoc/files/pandoc.exe` reports Pandoc 3.9, SHA-256 `ddf6bd05c7f7f48f69e1d711f732dbbe4c53dea7a0603b9d8408fb83d6c394e0`. Preserve the wrapper's MIT notice and [Pandoc's copyright and component exceptions](https://github.com/jgm/pandoc/blob/3.9/COPYRIGHT) from `pypandoc/files/COPYRIGHT.txt`. The executable is GPLv2 or later, subject to those exceptions. [Source for 3.9](https://github.com/jgm/pandoc/tree/3.9) is a starting point for verification.
 - **Other binaries.** Preserve the licenses, copyright notices, conditions and disclaimers of each installed package and its components. Examples include PDFium's `BUILD_LICENSES`, ONNX Runtime's `ThirdPartyNotices.txt`, OpenCV's `LICENSE-3RD-PARTY.txt` including FFmpeg, Shapely's `LICENSE_GEOS`, Pillow's composite `LICENSE` and NumPy's bundled notices. Reconcile native libraries, fonts, runtimes and versions separately for each target.
 - **Source arrangements.** Before distributing GPL binaries, provide matching complete corresponding source including required build and installation scripts, or document a compliant alternative under the applicable license. For online GPLv2 distribution, one route is equivalent source access from the same place as the binary. Include the license and relevant notices. Check applicable LGPL source, replacement and relinking requirements. See [GPLv2 §3](https://opensource.org/license/gpl-2.0), [GPLv3 §6](https://opensource.org/license/gpl-3.0) and [LGPLv3 §4](https://opensource.org/license/lgpl-3-0). Upstream links in this inventory do not establish those arrangements.
+
+## Optional offline retrieval tokenizer
+
+The Python SDK includes the segmentation patterns for o200k_base and cl100k_base from [tiktoken 0.14.0](https://github.com/openai/tiktoken/tree/0.14.0/tiktoken_ext). The optional chunks extra installs tiktoken separately. The explicit setup step retrieves the selected vocabulary from OpenAI and verifies its SHA-256 digest. Token vocabularies are excluded from the SDK archives. Hold redistribution of prepopulated caches pending review.
+
+MIT License
+
+Copyright (c) 2022 OpenAI, Shantanu Jain
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

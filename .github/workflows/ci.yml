@@ -50,6 +50,8 @@ jobs:
 
       - name: Install test dependencies
         run: python -m pip install -r requirements-test.txt
+      - name: Set up the offline test tokenizer
+        run: python -m aidocprep.tokenizer
       - name: Install package build tools
         if: matrix.profile == 'full'
         run: python -m pip install build
