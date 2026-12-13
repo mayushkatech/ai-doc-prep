@@ -1,15 +1,18 @@
 """Stream compact Markdown from a complete v1 conversion."""
 
 import re
+from collections import Counter
 from collections.abc import Iterable, Iterator
 from html import escape
-from itertools import groupby, zip_longest
+from itertools import groupby
+from string import punctuation
 from typing import BinaryIO
 from urllib.parse import quote
 
 from converter import saved_elements
 
 from .formatting import TAGS, safe_link
+from .worksheet_export import worksheet_rows
 
 _ESCAPES = str.maketrans({c: "\\" + c for c in r"\`*_~[]|!#"})
 _MARKERS = {"strikethrough": "~~", "double_strikethrough": "~~", "italic": "*", "bold": "**"}
@@ -67,10 +70,16 @@ def _inline(text, runs):
     # A partial set of custom-reader runs cannot replace the full text.
     if not runs or "".join(r["text"] for r in runs) != text:
         return _literal(text)
+    # An adjacent word can prevent punctuation inside an emphasis span
+    # from opening or closing its delimiter, e.g. Pay**$20**more.
+    runs = [r for r in runs if r["text"]]
     parts = []
     for i, run in enumerate(runs):
+        left = runs[i - 1]["text"][-1] if i else " "
+        right = runs[i + 1]["text"][0] if i + 1 < len(runs) else " "
         adjacent = ((i > 0 and runs[i - 1].get("marks")) or
-                    (i + 1 < len(runs) and runs[i + 1].get("marks")))
+                    (i + 1 < len(runs) and runs[i + 1].get("marks")) or
+                    any(not c.isspace() and c not in punctuation for c in (left, right)))
         parts.append(_run(run, adjacent))
     return "".join(parts)
 
@@ -103,23 +112,57 @@ def _table(element):
             i += 1
 
 
+def _sheet_field(reference, value):
+    address = re.fullmatch(r"[A-Za-z]+([0-9]+)", str(reference))
+    field = value.replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n").replace("\r", "\\r")
+    return (address[1], address[0] + "=" + field) if address else (None, "?=" + field)
+
+
+def _cell_text(cell, shown):
+    raw = cell.get("value")
+    value = "" if raw is None else str(raw)
+    if shown and (not value or shown.strip() != value.strip()):
+        return shown
+    if not value and cell.get("formula"):
+        return "=" + str(cell["formula"])
+    return value
+
+
 def _sheet_fields(element):
-    cells = element["cells"]
-    rows = element["rows"]
-    # Legacy readers can attach a whole sheet's sparse addresses to a dense
-    # multi-row rendered table. Ignore positional blanks only in that case.
-    aligned = sum(map(len, rows)) == len(cells)
-    values = (value for row in rows for value in row if aligned or value)
-    for cell, value in zip_longest(cells, values):
-        cell = cell or {}
-        address = re.fullmatch(r"[A-Za-z]+([0-9]+)", str(cell.get("cell", "")))
-        if value is None:
-            value = cell.get("value")
-        if value is None or (value == "" and cell.get("formula")):
-            value = "=" + str(cell["formula"]) if cell.get("formula") else ""
-        field = str(value).replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n").replace("\r", "\\r")
-        # Unmatched display values must remain visible without inventing a cell address.
-        yield (address[1], address[0] + "=" + field) if address else (None, "?=" + field)
+    # A rendered XLS grid can suppress a whitespace-only cell or a whole
+    # row. Only use its formatting where the reader's coordinates agree.
+    aligned = worksheet_rows(element)
+    if "row" in element and aligned:
+        # XLSX and ODS compact rows have an explicit one-to-one projection.
+        for cell, shown in zip(element["cells"], element["rows"][0], strict=True):
+            yield _sheet_field(cell.get("cell"), _cell_text(cell, shown))
+        return
+    displayed = {}
+    extras = []
+    for i, row in enumerate(element["rows"], 1):
+        _, addresses = aligned.get(i, (None, {}))
+        for j, value in enumerate(row, 1):
+            if j in addresses:
+                displayed[addresses[j]] = value
+            elif value:
+                extras.append(value)
+
+    # Keep the native order, including suppressed cells. When alignment
+    # fails, count matching values rather than guessing their addresses.
+    native = Counter()
+    for cell in element["cells"]:
+        reference = cell.get("cell")
+        shown = displayed.get(reference) if isinstance(reference, str) else None
+        value = _cell_text(cell, shown)
+        if shown is None and extras:
+            native[value.strip()] += 1
+        yield _sheet_field(reference, value)
+    for value in extras:
+        key = value.strip()
+        if native[key]:
+            native[key] -= 1
+        else:
+            yield _sheet_field(None, value)
 
 
 def _worksheet(element):
@@ -209,7 +252,13 @@ def markdown_parts(name: str, elements: Iterable[dict], status: str, warnings: I
     levels = []
     for element in elements:
         current = tuple(element.get("source_path", ()))
-        position = tuple((key, element[key]) for key in ("page", "slide", "sheet") if key in element)
+        if "attachment" in element:
+            current += (element["attachment"],)
+        elif str(element.get("part", "")).startswith("/"):
+            # Tika embedded resources can carry their path only in part.
+            current += (element["part"].lstrip("/") if current else element["part"],)
+        position = tuple((key, element[key]) for key in ("notebook_cell", "page", "slide", "sheet")
+                         if key in element)
         depth = element.get("quote_depth", int(element["type"] == "quoted_reply"))
         transition = current != path or position != location or element.get("page_break_before")
         is_sheet = element["type"] == "table" and "sheet" in element and element.get("cells")
@@ -223,7 +272,7 @@ def markdown_parts(name: str, elements: Iterable[dict], status: str, warnings: I
             yield f"## Attachment {_label(' / '.join(current))}\n\n" if current else f"## Source {_label(name)}\n\n"
         if transition:
             for key, value in position:
-                yield f"## {key.title()} {_label(value)}\n\n"
+                yield f"## {key.replace('_', ' ').capitalize()} {_label(value)}\n\n"
             if element.get("page_break_before") and "page" not in element:
                 yield "---\n\n"
         path, location, quote_depth = current, position, depth
@@ -249,4 +298,6 @@ def markdown_parts(name: str, elements: Iterable[dict], status: str, warnings: I
 def write_markdown(document: BinaryIO, meta: dict, output: BinaryIO) -> None:
     """Replay a binary write_document spool and its metadata into a binary destination."""
     for part in markdown_parts(meta["source"], saved_elements(document), meta["status"], meta["warnings"]):
-        output.write(part.encode("utf-8", "backslashreplace"))
+        data = part.encode("utf-8", "backslashreplace")
+        if output.write(data) != len(data):
+            raise OSError("Incomplete write of Markdown output.")
