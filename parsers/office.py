@@ -9,7 +9,7 @@ from defusedxml import ElementTree as ET
 from .common import ParseError, archive, table
 from .formatting import formatted, run
 from .opc import main_part, member_path, relationships
-from .word_format import FALSE, REVISIONS, WordStyles, apply, attr, revision_info
+from .word_format import FALSE, REVISIONS, TextBox, WordStyles, apply, attr, resolve_word_alternatives, revision_info
 
 OPTIONAL_PART_ERRORS = (KeyError, ValueError, OSError, ET.ParseError, zipfile.BadZipFile, zlib.error)
 
@@ -45,7 +45,7 @@ def table_children(parent, *kinds):
         kind = tag(node)
         if kind in kinds:
             yield node
-        elif kind in {"sdt", "sdtContent", "customXml"}:
+        elif kind in {"sdt", "sdtContent", "customXml", "AlternateContent"}:
             pending.extend(reversed(node))
 
 
@@ -55,7 +55,7 @@ def omitted_grid_slots(row, side):
     return min(int(value), 16384) if value.isascii() and value.isdecimal() and len(value) <= 5 else 0
 
 
-def simple_word_table(n, part, styles, revisions, links, comments, list_properties):
+def simple_word_table(n, part, cell_runs):
     rows, spans, rich, headers = [], [], [], []
     for ri, row in enumerate(table_children(n, "tr"), 1):
         values = [""] * omitted_grid_slots(row, "Before")
@@ -65,10 +65,9 @@ def simple_word_table(n, part, styles, revisions, links, comments, list_properti
                 headers.append({"row": ri-1, "column": ci-1, "header": True})
             runs = []
             for index, p in enumerate(table_children(cell, "p")):
-                list_properties(p)  # Cell paragraphs still advance the surrounding story's counters.
                 if index:
                     runs.append(run("\n"))
-                runs.extend(styles.paragraph(p, revisions, links, comments))
+                runs.extend(cell_runs(p))
             content = formatted(runs)
             values.append(content["text"])
             if "runs" in content:
@@ -83,7 +82,7 @@ def simple_word_table(n, part, styles, revisions, links, comments, list_properti
                     **({"cell_structure": headers} if headers else {}))
 
 
-def word_tables(root, part, styles, revisions, links, comments, list_properties):
+def word_tables(root, part, cell_runs):
     # A nested table occurs between ordinary paragraphs in its containing
     # cell. An explicit stack supports deeply nested, otherwise valid files.
     def cell_fragment(runs, row, ri, ci, spans, depth):
@@ -98,7 +97,7 @@ def word_tables(root, part, styles, revisions, links, comments, list_properties)
         nested = any(True for row in table_children(node, "tr") for cell in table_children(row, "tc")
                      for _ in table_children(cell, "tbl"))
         if not nested:
-            for item in simple_word_table(node, part, styles, revisions, links, comments, list_properties):
+            for item in simple_word_table(node, part, cell_runs):
                 yield dict(item, table_depth=depth) if depth else item
             return
         for ri, row in enumerate(table_children(node, "tr"), 1):
@@ -110,10 +109,9 @@ def word_tables(root, part, styles, revisions, links, comments, list_properties)
 
                 for block in table_children(cell, "p", "tbl"):
                     if tag(block) == "p":
-                        list_properties(block)
                         if runs:
                             runs.append(run("\n"))
-                        runs.extend(styles.paragraph(block, revisions, links, comments))
+                        runs.extend(cell_runs(block))
                     elif tag(block) == "tbl":
                         if runs:
                             yield cell_fragment(runs, row, ri, ci, spans, depth)
@@ -133,7 +131,8 @@ def word_tables(root, part, styles, revisions, links, comments, list_properties)
             stack.append(entries(item, len(stack)))
 
 
-def word_nodes(parent, part, report, styles, import_part=None, revisions=(), links=None, comments=None, counters=None):
+def word_nodes(parent, part, report, styles, import_part=None, revisions=(), links=None, comments=None,
+               counters=None, box=None):
     if comments is None:
         comments = {}
     if counters is None:
@@ -148,36 +147,62 @@ def word_nodes(parent, part, report, styles, import_part=None, revisions=(), lin
             report.skip(f"Ignored invalid Word list level or numbering in {part}{source}. Kept the paragraph text.")
             return {}
 
+    def paragraph_blocks(p, *, in_cell=False):
+        # A source paragraph advances its list once even when an anchor splits it.
+        props = list_properties(p)
+        if not in_cell:
+            name = attr(p.find("./{*}pPr/{*}pStyle"), "val")
+            heading = re.fullmatch(r"Heading\s*([1-9])", name, re.IGNORECASE)
+            if heading or name.lower() == "title":
+                props = {"type": "heading", "level": int(heading[1]) if heading else 1}
+        for item in styles.paragraph(p, revisions, links, comments, report, part, box):
+            if isinstance(item, TextBox):
+                # Reuse the Word reader with fresh counters and a private copy of
+                # the comment ranges. The relationships still belong to this part.
+                blocks = word_nodes(item.node, part, report, styles, import_part, item.revisions, links,
+                                    item.comments, box=item)
+                for index, el in enumerate(blocks, 1):
+                    el.setdefault("shape", item.shape)
+                    el.setdefault("text_box_paragraph", index)
+                    yield el
+                continue
+            runs, references = item
+            if in_cell:
+                yield {"runs": runs}
+                continue
+            content = formatted(runs)
+            if content["text"]:
+                yield {"type": "paragraph", "part": part, **content, **props, **references}
+                props = {}
+
+    def cell_runs(p):
+        # Preserve the full cell grid. Box paragraphs stay in their source
+        # cell with explicit paragraph separators and per-run shape evidence.
+        for index, block in enumerate(paragraph_blocks(p, in_cell=True)):
+            if index:
+                yield run("\n")
+            meta = {k: block[k] for k in ("shape", "text_box_paragraph") if k in block}
+            for piece in block.get("runs") or [run(block["text"])]:
+                yield {**meta, **piece} if meta else piece
+
     for n in parent:
         kind = tag(n)
         if kind == "p":
-            content = formatted(styles.paragraph(n, revisions, links, comments))
-            numbering = list_properties(n)
-            if not content["text"]:
-                continue
-            style = n.find("./{*}pPr/{*}pStyle")
-            name = attr(style, "val") if style is not None else ""
-            heading = re.fullmatch(r"Heading\s*([1-9])", name, re.IGNORECASE)
-            el = {"type": "paragraph", **content, "part": part}
-            if heading or name.lower() == "title":
-                el.update(type="heading", level=int(heading[1]) if heading else 1)
-            else:
-                el.update(numbering)
-            for ref in ("footnote", "endnote", "comment"):
-                ids = [attr(r, "id") for r in n.findall(".//{*}" + ref + "Reference")]
-                if ids:
-                    el[ref + "_ids"] = ids
-            yield el
+            yield from paragraph_blocks(n)
         elif kind == "tbl":
-            yield from word_tables(n, part, styles, revisions, links, comments, list_properties)
+            yield from word_tables(n, part, cell_runs)
         elif kind == "altChunk":
             if import_part:
                 yield from import_part(attr(n, "id"))
             else:
                 report.skip(f"Skipped an imported document in {part}.")
-        elif kind in {"body", "sdt", "sdtContent", "customXml"} or kind in REVISIONS:
+        elif kind in {"body", "sdt", "sdtContent", "customXml", "AlternateContent", "txBody", "txbxContent"} or kind in REVISIONS:
             changes = (*revisions, revision_info(n)) if kind in REVISIONS else revisions
-            yield from word_nodes(n, part, report, styles, import_part, changes, links, comments, counters)
+            yield from word_nodes(n, part, report, styles, import_part, changes, links, comments, counters, box)
+        elif box and any(tag(child) in {"t", "delText"} and child.text for child in n.iter()):
+            # Some damaged boxes contain bare runs instead of paragraphs.
+            report.skip(f"Recovered text from malformed Word drawing in {part}. Paragraph boundaries may be incomplete.")
+            yield from paragraph_blocks(n)
 
 
 def word(data, report, child):
@@ -211,53 +236,41 @@ def word(data, report, child):
         image_cache = {}
         drawings = []
         def drawing_reader(owner, relationships):
-            def read(drawing, marks):
-                descriptions = [n.get("descr") or n.get("title") for n in drawing.findall(".//{*}docPr")]
-                if tag(drawing) == "pict":
-                    for shape in drawing.findall(".//{*}shape"):
-                        image = shape.find("{*}imagedata")
-                        label = shape.get("alt") or (attr(image, "title") if image is not None else "")
-                        if label:
-                            descriptions.append(label)
-                            yield run(label, marks, role="image_description")
-                images = [n for n in drawing.iter() if tag(n) in {"blip", "imagedata"}]
-                native_text = any(descriptions) or any(n.text for n in drawing.findall(".//{*}t"))
-                if not images and not native_text:
-                    report.skip(f"Word drawing in {owner} may contain unextracted image text.")
-                for image in images:
-                    rid = attr(image, "embed") if tag(image) == "blip" else attr(image, "id")
-                    rel = relationships.get(rid)
-                    if rel is None or rel.get("TargetMode") == "External" or not rel.get("Type","").endswith("/image"):
-                        report.skip(f"Unavailable Word image relationship {rid} in {owner}.")
-                        continue
-                    try:
-                        path = member_path(owner, rel.attrib["Target"])
-                        if path not in image_cache:
-                            image_report = report.child_report()
-                            payload = z.read(path)
-                            items = picture_elements(path.rsplit(".", 1)[-1].lower(), payload, image_report)
-                            image_cache[path] = list(items), image_report
-                        elements, image_report = image_cache[path]
-                        for warning in image_report.warnings:
-                            if not (native_text and warning.startswith("No OCR text on image frame ")):
-                                if image_report.partial:
-                                    report.skip(warning)
-                                elif warning not in report.warnings:
-                                    report.warnings.append(warning)
-                        for el in elements:
-                            if (el.get("image_format") or el.get("ocr_status") == "disabled") and not el["text"]:
-                                drawings.append({**el, "image": path, "part": owner})
-                                continue
-                            method = "vector" if path.lower().endswith((".emf", ".wmf")) else "ocr"
-                            yield run(el["text"], marks, image=path, frame=el.get("page", 1), method=el.get("method", method),
-                                      **({"ocr_review":el["ocr_review"]} if el.get("ocr_review") else {}))
-                    except (OSError, KeyError, ValueError) as exc:
-                        report.skip(f"Cannot read Word image {rid} in {owner}: {exc}")
+            def read(image, marks, native_text):
+                rid = attr(image, "embed") if tag(image) == "blip" else attr(image, "id")
+                rel = relationships.get(rid)
+                if rel is None or rel.get("TargetMode") == "External" or not rel.get("Type", "").endswith("/image"):
+                    report.skip(f"Unavailable Word image relationship {rid} in {owner}.")
+                    return
+                try:
+                    path = member_path(owner, rel.attrib["Target"])
+                    if path not in image_cache:
+                        image_report = report.child_report()
+                        payload = z.read(path)
+                        items = picture_elements(path.rsplit(".", 1)[-1].lower(), payload, image_report)
+                        image_cache[path] = list(items), image_report
+                    elements, image_report = image_cache[path]
+                    for warning in image_report.warnings:
+                        if not (native_text and warning.startswith("No OCR text on image frame ")):
+                            if image_report.partial:
+                                report.skip(warning)
+                            elif warning not in report.warnings:
+                                report.warnings.append(warning)
+                    for el in elements:
+                        if (el.get("image_format") or el.get("ocr_status") == "disabled") and not el["text"]:
+                            drawings.append({**el, "image": path, "part": owner})
+                            continue
+                        method = "vector" if path.lower().endswith((".emf", ".wmf")) else "ocr"
+                        yield run(el["text"], marks, image=path, frame=el.get("page", 1), method=el.get("method", method),
+                                  **({"ocr_review": el["ocr_review"]} if el.get("ocr_review") else {}))
+                except OPTIONAL_PART_ERRORS as exc:
+                    report.skip(f"Cannot read Word image {rid} in {owner}: {exc}")
             return read
 
         styles.drawing_runs = drawing_reader(main, rels)
         links = {rid: rel.get("Target") for rid, rel in rels.items() if rel.get("Type", "").endswith("/hyperlink")}
         document = xml(z, main)
+        resolve_word_alternatives(document)
         yield from word_nodes(document, "body", report, styles, import_part, links=links)
         yield from word_controls(document, "body")
         section_refs = {}
@@ -286,6 +299,7 @@ def word(data, report, child):
                 continue
             try:
                 root = xml(z, part)
+                resolve_word_alternatives(root)
                 part_rels = relationships(z, part)
                 yield from word_controls(root, part)
                 styles.drawing_runs = drawing_reader(part, part_rels)

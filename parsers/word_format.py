@@ -1,10 +1,15 @@
 """Resolve Word run styles and revisions before flattening any paragraph."""
+from dataclasses import dataclass
+from xml.etree.ElementTree import Element
+
 from .formatting import run
 
 FALSE = {"0", "false", "off", "none"}
 TOGGLES = {"b": "bold", "i": "italic", "strike": "strikethrough", "dstrike": "double_strikethrough",
            "vanish": "hidden", "smallCaps": "small_caps", "caps": "all_caps"}
 REVISIONS = {"ins": "insertion", "moveTo": "insertion", "del": "deletion", "moveFrom": "deletion"}
+VML_SHAPES = {"shape", "rect", "roundrect", "oval", "line"}
+DRAWING_SHAPES = VML_SHAPES | {"drawing", "inline", "anchor", "wsp", "sp", "pic", "wgp", "grpSp", "group"}
 
 
 def local(tag):
@@ -22,6 +27,79 @@ def val(n, default=""):
 def revision_info(node):
     return {"type": local(node.tag), **{local(k): v for k, v in node.attrib.items()
                                         if local(k) in {"id", "author", "date"}}}
+
+
+@dataclass
+class TextBox:
+    """A separate story at this point in the paragraph, with its anchor context."""
+    node: Element
+    shape: dict
+    revisions: tuple
+    comments: dict
+    href: str | None
+    marks: set
+
+
+def drawing_content(node):
+    """Prefer native text and descriptions, then images, then unknown objects."""
+    result = 0
+    for child in node.iter():
+        kind = local(child.tag)
+        if ((kind in {"t", "delText"} and child.text)
+                or (kind == "docPr" and (child.get("descr") or child.get("title")))
+                or (kind in VML_SHAPES and child.get("alt"))
+                or (kind == "imagedata" and attr(child, "title"))):
+            return 2
+        if kind in {"blip", "imagedata"}:
+            result = 1
+    return result
+
+
+def resolve_word_alternatives(root):
+    # Resolve inner choices first and share the result with all consumers,
+    # including references, controls and OCR. Never traverse both copies.
+    for node in reversed(root.findall(".//{*}AlternateContent")):
+        branches = node.findall("{*}Choice") + node.findall("{*}Fallback")
+        if branches:
+            node[:] = list(max(branches, key=drawing_content))
+
+
+def shape_metadata(node, parent, links, href):
+    """Keep raw source positioning, including VML units and group-local transforms."""
+    kind = local(node.tag)
+    shape = parent.copy()
+    if kind in {"anchor", "inline"}:
+        shape["placement"] = kind
+        for key in ("anchorId", "relativeHeight", "behindDoc", "layoutInCell"):
+            if attr(node, key):
+                shape[key] = attr(node, key)
+        for child in node:
+            key = local(child.tag)
+            if key in {"positionH", "positionV", "simplePos", "extent"} or key.startswith("wrap"):
+                shape[key] = {**child.attrib, **{local(c.tag): c.text for c in child if c.text}}
+    if node.get("style"):
+        if "style" in shape:
+            shape["group_style"] = shape["style"]
+        shape["style"] = node.get("style")
+    for prop, key in (("spPr", "transform"), ("grpSpPr", "group_transform")):
+        transform = node.find(f"./{{*}}{prop}/{{*}}xfrm")
+        if transform is not None:
+            shape[key] = {**transform.attrib, **{local(c.tag): c.attrib for c in transform}}
+    props = node.find("{*}docPr")
+    if props is None:
+        props = node.find("{*}cNvPr")
+    if props is None:
+        props = node.find("./{*}nvSpPr/{*}cNvPr")
+    identity = attr(props, "id") or attr(node, "id")
+    if identity:
+        if "id" in shape:
+            shape["group_id"] = shape["id"]
+        shape["id"] = identity
+    if attr(props, "name"):
+        shape["name"] = attr(props, "name")
+    if props is not None:
+        href = links.get(attr(props.find("{*}hlinkClick"), "id"), href)
+    return shape, node.get("href") or href
 
 
 def apply(props, marks, style=False):
@@ -162,25 +240,19 @@ class WordStyles:
                 props["list_ordinal"] = ordinal
         return props
 
-    def paragraph(self, paragraph, revisions=(), links=None, active_comments=None):
+    def paragraph(self, paragraph, revisions, links, comments, report, part, box=None):
+        """Yield run segments and text boxes at their original XML positions."""
         inherited = self.defaults.copy()
-        comments = active_comments if active_comments is not None else {}
+        if box:
+            inherited.update(box.marks)
+        links = links or {}
+        references = {}
         self.apply_style(val(paragraph.find("./{*}pPr/{*}pStyle"), self.default_paragraph), inherited)
 
-        def visit(n, marks, href, changes):
+        def visit(n, marks, href, changes, shape=None, native=False):
             kind = local(n.tag)
-            if kind == "AlternateContent":
-                # Word can store a DrawingML object and a VML copy for older readers.
-                # Use one representation, preferring a choice with accessible content.
-                fallback = n.find("{*}Fallback")
-                for choice in n.findall("{*}Choice"):
-                    if any((local(el.tag) in {"t", "delText"} and el.text) or
-                           (local(el.tag) == "docPr" and (el.get("descr") or el.get("title")))
-                           for el in choice.iter()):
-                        yield from visit(choice, marks, href, changes)
-                        return
-                if fallback is not None:
-                    yield from visit(fallback, marks, href, changes)
+            if kind in {"footnoteReference", "endnoteReference", "commentReference"}:
+                references.setdefault(kind.removesuffix("Reference") + "_ids", []).append(attr(n, "id"))
                 return
             if kind in {"commentRangeStart", "commentRangeEnd"}:
                 key = next((v for k, v in n.attrib.items() if local(k) == "id"), None)
@@ -201,34 +273,59 @@ class WordStyles:
                 changes = (*changes, revision_info(n))
             elif kind == "hyperlink":
                 attrs = {local(k): v for k, v in n.attrib.items()}
-                href = (links or {}).get(attrs.get("id")) or ("#" + attrs["anchor"] if "anchor" in attrs else None)
-            if kind in {"drawing", "pict"} and self.drawing_runs:
-                for image_run in self.drawing_runs(n, marks):
-                    if href:
-                        image_run["href"] = href
-                    if changes:
-                        image_run["revisions"] = list(changes)
-                    if comments:
-                        image_run["comment_ids"] = list(comments)
-                    yield image_run
+                href = links.get(attrs.get("id")) or ("#" + attrs["anchor"] if "anchor" in attrs else None)
+            if kind in {"drawing", "pict"}:
+                shape = {"placement": "vml" if kind == "pict" else "drawing"}
+                content = drawing_content(n)
+                native = content == 2
+                if not content:
+                    report.skip(f"Word drawing in {part} may contain unextracted image text.")
+            if shape is not None and kind in DRAWING_SHAPES:
+                shape, href = shape_metadata(n, shape, links, href)
+            if kind in {"txbxContent", "txBody"}:
+                yield TextBox(n, shape or {}, changes, comments.copy(), href, marks)
+                return
+
+            extra = {}
+            if href:
+                extra["href"] = href
+            if changes:
+                extra["revisions"] = list(changes)
+            if comments:
+                extra["comment_ids"] = list(comments)
+            if shape is not None and kind in {"blip", "imagedata"} and self.drawing_runs:
+                for image_run in self.drawing_runs(n, marks, native):
+                    yield {**image_run, **extra, "shape": shape}
+                return
+            if shape is not None and kind in VML_SHAPES:
+                label = n.get("alt") or attr(n.find("{*}imagedata"), "title")
+                if label:
+                    yield run(label, marks, role="image_description", shape=shape, **extra)
             if kind in {"t", "delText", "br", "cr", "tab", "noBreakHyphen", "softHyphen", "docPr"}:
                 chars = {"br": "\n", "cr": "\n", "tab": "\t", "noBreakHyphen": "\u2011", "softHyphen": "\u00ad"}
                 text = chars.get(kind, n.text or "")
-                extra = {}
                 if kind == "docPr":
                     text = n.get("descr") or n.get("title") or ""
                     extra["role"] = "image_description"
+                    if shape:
+                        extra["shape"] = shape
                     if n.get("title"):
                         extra["title"] = n.get("title")
-                if href:
-                    extra["href"] = href
-                if changes:
-                    extra["revisions"] = list(changes)
-                if comments:
-                    extra["comment_ids"] = list(comments)
                 if text:
                     yield run(text, marks, **extra)
                 return
             for child in n:
-                yield from visit(child, marks, href, changes)
-        return list(visit(paragraph, inherited | {REVISIONS[r["type"]] for r in revisions}, None, revisions))
+                yield from visit(child, marks, href, changes, shape, native)
+
+        inherited.update(REVISIONS[r["type"]] for r in revisions)
+        runs = []
+        for item in visit(paragraph, inherited, box.href if box else None, revisions):
+            if isinstance(item, TextBox):
+                if runs:
+                    yield runs, references
+                    runs, references = [], {}
+                yield item
+            else:
+                runs.append(item)
+        if runs:
+            yield runs, references
