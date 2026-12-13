@@ -1,5 +1,6 @@
 """Batch conversion safeguards and recovery across process runs."""
 
+import hashlib
 import io
 import json
 import os
@@ -12,7 +13,7 @@ from zipfile import ZipFile
 
 from test_cli import ENCRYPTED, directory_link
 
-from aidocprep import cli
+from aidocprep import batch, cli
 
 
 class BatchConversion(unittest.TestCase):
@@ -37,6 +38,12 @@ class BatchConversion(unittest.TestCase):
         self.assertEqual(len(files), complete + partial + failed + pending)
         self.assertEqual([f["input"] for f in files], sorted(f["input"] for f in files))
         self.assertFalse(list(self.output.rglob(".aidocprep-*")))
+        for item in files:
+            if item["status"] in ("complete", "partial"):
+                expected = hashlib.sha256((self.output / item["output"]).read_bytes()).hexdigest()
+                self.assertEqual(item.get("output_sha256"), expected)
+            else:
+                self.assertNotIn("output_sha256", item)
         return {f["input"]: f for f in files}
 
     def put(self, name, content=b"readable"):
@@ -110,6 +117,146 @@ class BatchConversion(unittest.TestCase):
         self.records(complete=3)
         self.assertEqual(prior.stat().st_ino, previous)
         self.assertEqual(len(list(self.output.glob("*.txt.json"))), 3)
+
+    def test_truncated_and_same_size_changes_block_retry_before_any_conversion(self):
+        self.put("a.txt", b"valid")
+        self.put("z.txt", b"")
+        self.assertEqual(self.invoke()[0], 1)
+        self.put("z.txt", b"fixed")
+        manifest = self.manifest.read_bytes()
+        prior = self.output / "a.txt.json"
+        original, info = prior.read_bytes(), prior.stat()
+        for changed in (b"", original.replace(b"valid", b"edits")):
+            with self.subTest(size=len(changed)):
+                self.assertNotEqual(changed, original)
+                prior.write_bytes(changed)
+                os.utime(prior, ns=(info.st_atime_ns, info.st_mtime_ns))
+                with patch("aidocprep.batch.convert_one", wraps=cli.convert_one) as convert:
+                    code, err = self.invoke("--retry-failed")
+                self.assertEqual(code, 1)
+                self.assertIn("a.txt.json", err)
+                self.assertIn("new output", err)
+                convert.assert_not_called()
+                self.assertEqual(self.manifest.read_bytes(), manifest)
+                self.assertEqual(prior.read_bytes(), changed)
+                self.assertFalse((self.output / "z.txt.json").exists())
+        prior.write_bytes(original)
+        self.assertEqual(self.invoke("--retry-failed")[0], 0)
+        self.records(complete=2)
+
+    def test_damaged_partial_blocks_pending_after_interrupt_at_publication(self):
+        self.partial()
+        self.put("z.txt")
+        publish = cli._publish
+
+        def interrupt(staged, destination):
+            publish(staged, destination)
+            if destination.name == "partial.zip.json":
+                raise KeyboardInterrupt()
+
+        with patch("aidocprep.cli._publish", side_effect=interrupt):
+            self.assertEqual(self.invoke()[0], 1)
+        self.records(partial=1, pending=1)
+        manifest = self.manifest.read_bytes()
+        prior = self.output / "partial.zip.json"
+        prior.write_bytes(b"changed")
+        code, err = self.invoke("--retry-failed")
+        self.assertEqual(code, 1)
+        self.assertIn("partial.zip.json", err)
+        self.assertEqual(prior.read_bytes(), b"changed")
+        self.assertEqual(self.manifest.read_bytes(), manifest)
+        self.assertFalse((self.output / "z.txt.json").exists())
+
+    def test_prior_hardlink_and_substituted_read_handle_are_rejected_even_with_identical_bytes(self):
+        self.put("a.txt")
+        self.assertEqual(self.invoke()[0], 0)
+        manifest = self.manifest.read_bytes()
+        prior = self.output / "a.txt.json"
+        original = prior.read_bytes()
+        other = self.root / "alias"
+        os.link(prior, other)
+        self.assertEqual(self.invoke("--retry-failed")[0], 1)
+        self.assertEqual(self.manifest.read_bytes(), manifest)
+        self.assertEqual(other.read_bytes(), original)
+        other.unlink()
+        other.write_bytes(original)
+        open_path = Path.open
+
+        def substitute(path, *args, **kwargs):
+            return open_path(other if path == prior else path, *args, **kwargs)
+
+        with patch.object(Path, "open", substitute):
+            self.assertEqual(self.invoke("--retry-failed")[0], 1)
+        self.assertEqual(self.manifest.read_bytes(), manifest)
+        self.assertEqual(prior.read_bytes(), original)
+        self.assertEqual(other.read_bytes(), original)
+
+    def test_record_hash_required_only_for_published_outputs_even_if_manifest_is_rechecksummed(self):
+        self.put("a.txt")
+        self.put("z.txt", b"")
+        self.assertEqual(self.invoke()[0], 1)
+        original = self.manifest.read_bytes()
+        for index, digest in ((0, None), (0, 23), (0, "z" * 64), (0, "a" * 63), (1, "f" * 64)):
+            with self.subTest(index=index, digest=digest):
+                data = json.loads(original)
+                item = data["files"][index]
+                if digest is None:
+                    item.pop("output_sha256", None)
+                else:
+                    item["output_sha256"] = digest
+                data["files_sha256"] = batch._checksum(data["files"])
+                altered = json.dumps(data).encode()
+                self.manifest.write_bytes(altered)
+                self.assertEqual(self.invoke("--retry-failed")[0], 1)
+                self.assertEqual(self.manifest.read_bytes(), altered)
+
+    def test_replaced_destination_is_not_claimed_during_publication(self):
+        self.put("a.txt")
+        saved = self.root / "saved"
+        publish = cli._publish
+
+        def replace(staged, destination):
+            publish(staged, destination)
+            if destination.name == "a.txt.json":
+                destination.rename(saved)
+                destination.write_bytes(saved.read_bytes())
+
+        with patch("aidocprep.cli._publish", side_effect=replace):
+            self.assertEqual(self.invoke()[0], 1)
+        self.assertIn("changed", self.records(failed=1)["a.txt"]["error"])
+        prior = self.output / "a.txt.json"
+        self.assertEqual(self.invoke("--retry-failed")[0], 1)
+        self.assertEqual(prior.read_bytes(), saved.read_bytes())
+        self.records(failed=1)
+
+    def test_output_hash_reads_are_bounded_and_reject_short_or_growing_files(self):
+        data = b"binary content\n" * 20000
+
+        class BoundedReader(io.BytesIO):
+            def read(self, size=-1):
+                if not 0 < size <= 64 * 1024:
+                    raise AssertionError(f"unbounded read of {size} bytes")
+                return super().read(size)
+
+        stream = BoundedReader(data)
+        self.assertEqual(batch._output_sha256(stream, len(data)), hashlib.sha256(data).hexdigest())
+        for size in (len(data) - 1, len(data) + 1):
+            with self.assertRaises(OSError):
+                batch._output_sha256(stream, size)
+
+    def test_interrupt_while_hashing_leaves_recovery_state_intact(self):
+        self.put("a.txt")
+        with patch("aidocprep.batch._output_sha256", side_effect=KeyboardInterrupt):
+            self.assertEqual(self.invoke()[0], 1)
+        self.records(failed=1)
+        prior = self.output / "a.txt.json"
+        self.assertFalse(prior.exists())
+        self.assertEqual(self.invoke("--retry-failed")[0], 0)
+        self.records(complete=1)
+        state = self.manifest.read_bytes(), prior.read_bytes()
+        with patch("aidocprep.batch._output_sha256", side_effect=KeyboardInterrupt):
+            self.assertEqual(self.invoke("--retry-failed")[0], 1)
+        self.assertEqual((self.manifest.read_bytes(), prior.read_bytes()), state)
 
     def test_interrupt_after_atomic_publication_recognizes_completed_file(self):
         self.put("a.txt")

@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import re
 import stat
 import sys
 import unicodedata
@@ -99,11 +100,50 @@ def _settings(source, output, args):
     return settings
 
 
-def _identity(path):
-    info = path.lstat()
+def _signature(info):
     if is_link(info) or not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
-        raise ValueError("Expected a regular, unlinked batch manifest.")
+        raise OSError("Expected a regular file without links.")
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns
+
+
+def _identity(path):
+    return _signature(path.lstat())
+
+
+def _output_sha256(stream, size):
+    """Hash exactly the observed file length, even if a writer extends it."""
+    stream.seek(0)
+    digest = hashlib.sha256()
+    while size:
+        block = stream.read(min(size, 64 * 1024))
+        if not block:
+            raise OSError("Output changed while reading.")
+        digest.update(block)
+        size -= len(block)
+    if stream.read(1):
+        raise OSError("Output changed while reading.")
+    return digest.hexdigest()
+
+
+def _verify_export(path, expected):
+    try:
+        check_directory(path.parent)
+        previous = _identity(path)
+        with path.open("rb") as stream:
+            info = os.fstat(stream.fileno())
+            if previous != _signature(info):
+                raise OSError("File changed while opening.")
+            digest = _output_sha256(stream, info.st_size)
+            if previous != _signature(os.fstat(stream.fileno())):
+                raise OSError("File changed while reading.")
+        check_directory(path.parent)
+        if previous != _identity(path) or digest != expected:
+            raise OSError("File changed since conversion.")
+    except OSError as exc:
+        raise ValueError(
+            f"Cannot verify prior export {path}: {exc} "
+            "Restore the original file or start a batch in a new output directory."
+        ) from exc
 
 
 def _counts(files):
@@ -135,13 +175,20 @@ def _resume(path, settings, plans):
             raise ValueError("The manifest does not match the input files.")
         seen.add(name)
         if item["status"] in ("complete", "partial"):
-            info = (path.parent / plans[name]).lstat()
-            if is_link(info) or not stat.S_ISREG(info.st_mode):
-                raise ValueError(f"Missing or linked prior export for {name}.")
+            digest = item.get("output_sha256")
+            if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+                raise ValueError(f"Missing or invalid export checksum for {name}. Use a new output directory.")
+        elif "output_sha256" in item:
+            raise ValueError(f"Unexpected export checksum for unfinished input {name}.")
     if data.get("counts") != _counts(files):
         raise ValueError("Invalid batch manifest counts.")
     if data.get("files_sha256") != _checksum(files):
         raise ValueError("Batch manifest records changed or were truncated.")
+    # Verify the entire prior batch before publishing even one retry or
+    # rewriting the manifest. Preserve damaged files for the owner to review.
+    for item in files:
+        if item["status"] in ("complete", "partial"):
+            _verify_export(path.parent / item["output"], item["output_sha256"])
     if len(plans) > len(files):
         print(f"Skipping {len(plans) - len(files)} new files outside the original batch.", file=sys.stderr)
     return files, identity
@@ -168,33 +215,45 @@ def _save(path, settings, files, previous):
 def _attempt(source, destination, args, item):
     ready = None
 
-    def prepared(meta, identity):
+    def prepared(meta, stream):
         nonlocal ready
-        ready = (meta, identity)
+        info = os.fstat(stream.fileno())
+        digest = _output_sha256(stream, info.st_size)
+        ready = (_signature(info), dict(status=meta["status"], warnings=meta["warnings"], output_sha256=digest))
+
+    def published():
+        if ready is None:
+            return False
+        try:
+            return ready[0] == _identity(destination)
+        except OSError:
+            return False
+
+    def record_export():
+        item.update(ready[1])
+        item.pop("error", None)
 
     try:
         check_directory(source.parent)
         check_directory(destination.parent, create=True)
-        meta = convert_one(source, destination, args, on_ready=prepared)
+        convert_one(source, destination, args, on_ready=prepared)
+        if not published():
+            raise OSError("Export changed during publication. Review it before retrying.")
     except (OSError, ValueError, RuntimeError, KeyboardInterrupt) as exc:
         # Ctrl+C can arrive just after publication. Attribute the final name
         # only if it is the very same file the converter prepared.
-        if ready and os.path.lexists(destination) and os.path.samestat(ready[1], destination.lstat()):
-            meta = ready[0]
-        else:
-            message = failure(exc)
-            if isinstance(exc, FileExistsError):
-                message = "Output already exists. Review it before retrying."
-            item.update(status="failed", error=message or "Interrupted.", warnings=[])
-            print(f"{item['input']}: {item['error']}", file=sys.stderr)
-            if isinstance(exc, KeyboardInterrupt):
-                raise
-            return
-        item.update(status=meta["status"], warnings=meta["warnings"])
-        item.pop("error", None)
-        raise
-    item.update(status=meta["status"], warnings=meta["warnings"])
-    item.pop("error", None)
+        if published():
+            record_export()
+            raise
+        message = failure(exc)
+        if isinstance(exc, FileExistsError):
+            message = "Output already exists. Review it before retrying."
+        item.update(status="failed", error=message or "Interrupted.", warnings=[])
+        print(f"{item['input']}: {item['error']}", file=sys.stderr)
+        if isinstance(exc, KeyboardInterrupt):
+            raise
+        return
+    record_export()
 
 
 def run_batch(args):
