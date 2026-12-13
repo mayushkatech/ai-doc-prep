@@ -18,6 +18,24 @@ Cell indices in errors are zero-based element, row and column. Spreadsheet addre
 
 A pass meets every label and has complete status. Partial means the reader returned a document with discrepancies. Conversion failures and unrun cases exit nonzero. Always inspect the summary, including skips and each partial case, before comparing versions.
 
+## Replay the same sources across environments
+
+Fonts and encoders can produce different bytes on different systems, even with the same Python package versions. On a machine that reproduces the manifest hashes, save the 15 generated inputs to a new directory outside the checkout.
+
+```sh
+python tests/quality/score.py --set development --save-sources ../development-sources
+```
+
+The runner refuses an existing directory. It saves each input after checking its hash and before conversion. A missing generation font, hash mismatch or write error makes that case unrun and the command exits nonzero. The directory may then be incomplete. Check the report before copying it.
+
+Make the directory available locally on the other system, preserving filenames and bytes. Keep these files out of Git and CI artifacts. With the same manifest and test requirements installed, run the following from the checkout root.
+
+```sh
+python tests/quality/score.py --set development --sources ../development-sources
+```
+
+Replay reads only the names in the manifest and never regenerates an input. A missing, unreadable or changed file is unrun and causes a nonzero exit. Use only one of the two options per run. Replay avoids rendering the fixtures, but OCR results can still vary with Tesseract and its models. Matching optional fonts also help the reader verify printed glyphs against the source image.
+
 ## Large-document benchmark
 
 From the candidate checkout, run the following on an otherwise idle machine. Supply a second local checkout of the beta to compare both versions in the same Python environment. Use `--runs 5` alone for a single checkout. Add `--progressive` to request early previews on a candidate that supports them. The baseline always uses the default route.

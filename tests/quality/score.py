@@ -126,13 +126,26 @@ def score(label, document):
     return counts, errors
 
 
-def evaluate(name, label):
-    try:
-        data = generate(name)
-    except MissingFont as exc:
-        return {"outcome": "skipped", "reason": str(exc)}
-    if digest(data) != label["sha256"]:
-        return {"outcome": "unrun", "reason": "source hash mismatch", "sha256": digest(data)}
+def evaluate(name, label, *, sources=None, save_sources=None):
+    if sources is None:
+        try:
+            data = generate(name)
+        except MissingFont as exc:
+            return {"outcome": "skipped" if save_sources is None else "unrun", "reason": str(exc)}
+    else:
+        try:
+            data = (sources / name).read_bytes()
+        except OSError:
+            return {"outcome": "unrun", "reason": "missing or unreadable source"}
+    checksum = digest(data)
+    if checksum != label["sha256"]:
+        return {"outcome": "unrun", "reason": "source hash mismatch", "sha256": checksum}
+    if save_sources is not None:
+        try:
+            with (save_sources / name).open("xb") as target:
+                target.write(data)
+        except OSError as exc:
+            return {"outcome": "unrun", "reason": f"cannot save source: {exc.strerror}"}
     if label.get("ocr") and not shutil.which("tesseract"):
         return {"outcome": "skipped", "reason": "requires Tesseract"}
     try:
@@ -169,15 +182,26 @@ def runtime():
             "models": {f.name: digest(f.read_bytes()) for f in sorted(DIRECTORY.glob("*.traineddata"))}}
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--set", required=True, choices=("development",))
-    parser.parse_args()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--save-sources", type=Path, metavar="DIR",
+                      help="save verified generated inputs in a new directory")
+    mode.add_argument("--sources", type=Path, metavar="DIR",
+                      help="score saved inputs after verifying their hashes")
+    args = parser.parse_args(argv)
     labels = json.loads(MANIFEST.read_text(encoding="utf-8"))
     # The stem is the source identity. Encodings of one image share a stem.
     if len({Path(name).stem for name in labels}) != len(labels):
         parser.error("choose only one encoding per source")
-    cases = {name: evaluate(name, ref) for name, ref in labels.items()}
+    if args.save_sources is not None:
+        try:
+            args.save_sources.mkdir(parents=True)
+        except OSError as exc:
+            parser.error(f"cannot create new source directory: {exc}")
+    cases = {name: evaluate(name, ref, sources=args.sources, save_sources=args.save_sources)
+             for name, ref in labels.items()}
     totals = summary(cases.values())
     groups = {}
     for name, result in cases.items():
