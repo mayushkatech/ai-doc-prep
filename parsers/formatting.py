@@ -89,8 +89,10 @@ def html_blocks(elements):
             instance = e.get("list_id") if "list_kind" in e else None
             story = None
             if instance is not None:
-                story = (e.get("source_path"), e.get("part"), e.get("note_id"), e.get("comment_id"))
-            while lists and (list_story != story or lists[-1][0] > level):
+                story = (e.get("source_path"), e.get("part"), e.get("note_id"), e.get("comment_id"), e.get("shape"))
+            # Adjacent boxes can omit their IDs and share the same placement.
+            new_box = e.get("text_box_paragraph") == 1
+            while lists and (new_box or list_story != story or lists[-1][0] > level):
                 close_list()
             list_story = story
             if lists and lists[-1][0] == level:
