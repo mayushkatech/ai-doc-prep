@@ -19,6 +19,8 @@ Before distributing a lean image run `python container/lean.py verify aidocprep:
 
 **Private review only.** The MIT grant covers project-owned code. Third-party components retain their own terms. Keep images, layers, caches, original input archives and the source collection private. The v1.0.0 Git tag and earlier history remain unchanged.
 
+Maintainers can run the [private release rehearsal](https://github.com/mayushkatech/ai-doc-prep/blob/main/tools/FULL_RELEASE.md) from a complete Git checkout. It verifies a separate proposed source archive, native provenance, rebuild evidence, the selected platform digest and signed asset hashes. It exercises local OCI transfers without registry access. The release hold rejects publication before contacting the registry. Checkout-only tools are omitted from Git source downloads.
+
 ### What the image includes
 
 | Area | Review evidence |
@@ -57,7 +59,7 @@ The verifier resolves the image ID, checks process settings and streams each lay
 
 Keep the Dockerfile, toolchain versions, input locks, upstream scripts and local changes. Pass `--build-context cvsource=output/review/sources/python/opencv-python-headless` to use the verified OpenCV archive. The Dockerfile still checks its hash. Follow the [HEIF recipe](heif/README.md) for rebuilding from filtered sources.
 
-The raw HEIF archives contain test media, including Nokia copyright statements. The ONNX Runtime source archive contains hundreds of model fixtures omitted from the image. Keep the original archives private and identify the source subset needed for distribution. The Java collector obtains 59 available sources. Adobe XMPCore 6.1.11 has no Maven source classifier and retains its BSD notice.
+The raw HEIF archives contain test media, including Nokia copyright statements. The proposed selection substitutes three filtered archives and excludes the original ONNX Runtime tree with 887 model fixtures. It retains 296 complete Debian and Pandoc source sets. The private collector also covers the two omitted font and language data source sets. Review the [selection and exclusions](https://github.com/mayushkatech/ai-doc-prep/blob/main/tools/SOURCE_POLICY.md) before any distribution. The Java collector obtains 59 available sources. Adobe XMPCore 6.1.11 has no Maven source classifier and retains its BSD notice.
 
 ### Decisions before distribution
 

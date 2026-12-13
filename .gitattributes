@@ -2,6 +2,7 @@
 tests/fixtures/**/*.rtf binary
 tests/fixtures/tika/*.txt -text whitespace=-blank-at-eol
 licenses/native/NOTICE.txt text eol=lf
+tools/native-provenance.json text eol=lf
 tests/audits/**/files.jsonl text eol=lf
 
 # Keep fixtures, audit data and checkout-only tools out of release downloads.

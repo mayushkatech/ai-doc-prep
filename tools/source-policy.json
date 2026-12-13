@@ -1,0 +1,50 @@
+{
+  "version": "1.0.1",
+  "commit": "88169bddae86fad4d2b5705695b44245fc6863d2",
+  "image_id": "sha256:1343df998e381b16714f864a94b58c7a9fa322dac8e010ee48f0574c25e8ab60",
+  "evidence": {
+    "image.json": "a373c312e7d24a69ca43d145906ebbd488c99ce801edab507a174fe8ed75316f",
+    "inventory.json": "aa49c4415605dd829a07b7ca8ac8fc7c719c2d1fc8993740c1674e41b00bb8a8",
+    "full.cdx.json": "67c03b6c082793085b1ee6bf6eb5ba0af76935302381356d8ad186167c52b072",
+    "aidocprep-build-inputs.zip": "e9a14023e90074c75068c326210fe3123520f36fe5c00c9db5656e16c9480ca4",
+    "base-build.txt": "61540a004d00ad52b82daf96a8bb30fe431342ec430d65a3112a0879e5ebc31a"
+  },
+  "heif_tree_sha256": "c4071ab786e538dd0ff6c490c462e91e3b62e3ee761acb62883583adb14ecc06",
+  "source_lock_sha256": "ec32bf83684f2ca5e4489b7173169e6199508b482842596c47abc3305bf552b1",
+  "include": {
+    "debian/*": "Keep the complete Debian source version, including originals, packaging and patches.",
+    "pandoc/*": "Keep GHC and all 171 Haskell development source versions for static linkage review.",
+    "build/pandoc": "Retain the Debian amd64 build record for Pandoc.",
+    "native/geos": "Retain the replaceable GEOS library source.",
+    "native/shapely-build": "Retain the GEOS build and wheel integration scripts.",
+    "python/shapely": "Retain the Python interface to GEOS.",
+    "python/certifi": "Preserve the MPL-labelled source distribution.",
+    "python/tqdm": "Preserve the MPL and MIT source distribution.",
+    "native/openblas": "Include the OpenBLAS revision for the static GCC runtime review.",
+    "native/blas-build": "Preserve the OpenBLAS build and libgfortran selection scripts."
+  },
+  "filter": {
+    "native/libheif": "Use the rebuilt source set without example images and fuzzing media.",
+    "native/libde265": "Use the rebuilt source set without the logo.",
+    "python/pillow-heif": "Use the rebuilt source set without upstream test photographs."
+  },
+  "exclude": {
+    "debian/fonts-noto": "Keep the installed OFL font notices. Review Debian packaging separately from the font data.",
+    "debian/tesseract-lang": "Keep notices for the installed Apache-labelled language data. Omit the complete language collection.",
+    "native/onnxruntime": "Keep runtime notices. Omit the original archive with 887 model fixtures.",
+    "native/barcode-tools": "Build tooling only. Preserve the barcode recipe and pins.",
+    "native/cpython": "Keep interpreter notices, the base recipe and the source hash. Omit the test tree.",
+    "native/libffi": "Keep the CFFI and libffi notices and build references.",
+    "native/libxml2": "Keep lxml and library notices.",
+    "native/libxslt": "Keep lxml and library notices.",
+    "native/pdfium-build": "Keep PDFium build notices and hold the builder inputs for provenance review.",
+    "native/pdfium-source": "Hold the branch snapshot for precise revision and external dependency review.",
+    "native/pillow-build": "Keep the composite Pillow notice. Hold the optional codec build inputs for review.",
+    "native/pyyaml-libyaml": "Keep the PyYAML and LibYAML notices.",
+    "native/rust": "Keep dependency notices and the Cargo source hashes for the two extensions.",
+    "native/ssl": "Keep the cryptography and OpenSSL notices.",
+    "python/opencv-python-headless": "Keep the still-image build, packaging changes and notices. Omit upstream datasets.",
+    "python/zxing-cpp": "Keep the reader-only binding changes and notices. Omit the full writer sources.",
+    "python/*": "Keep installed package notices and the source pin. Omit the additional upstream distribution and any fixtures."
+  }
+}

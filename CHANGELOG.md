@@ -7,6 +7,7 @@
 - Use PaddlePaddle's pinned English ONNX weights and extract their matching alphabet for photo OCR.
 - Build a private full container with a decoder-only HEIC reader, still-image OpenCV, Debian Pandoc and an Office-focused Tika JAR.
 - Record system, Python, Java and model inputs, collect matching source archives and check every image layer for excluded content.
+- Verify the proposed source archive, native library provenance and replacement builds. Rehearse signed image and source delivery locally while public distribution remains disabled.
 
 ### Migration
 

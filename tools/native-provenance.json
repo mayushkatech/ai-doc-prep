@@ -1,0 +1,112 @@
+{
+  "wheels": {
+    "numpy": {
+      "url": "https://files.pythonhosted.org/packages/a4/1f/fcdce1061fba2bfb2e9bfda01fbd8132d5f7522a4f7c8e2b2f629d54ee38/numpy-2.5.5-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "sha256": "c48960d420e90cf305cb1fde0d4e6082cc90512cda87a9acf0b6e04e91cf4abe",
+      "provenance_sha256": "aa32f4377b8fbd127376e04a23c79b84e405a35e13083868da13f89ba9dc646b",
+      "publisher": {
+        "environment": "pypi",
+        "kind": "GitHub",
+        "repository": "numpy/numpy-release",
+        "workflow": "wheels.yml"
+      },
+      "commit": "ef53c697b0dc7898c38b077844ed30ee69dedf5c",
+      "run": "https://github.com/numpy/numpy-release/actions/runs/43756299266/attempts/1"
+    },
+    "scipy-openblas64": {
+      "url": "https://files.pythonhosted.org/packages/6a/0b/ddc916bf24605bcd67184b7a76981b1fdfbbc23d15675fada2d4101432e9/scipy_openblas64-0.3.34.237.2-py3-none-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "sha256": "291e1e4f9ce4b60decbd2e29fd6a45d0270d84d936bb3321853e006325f719ff",
+      "provenance_sha256": "605bf68b1eed350872b0eaaec2af24cd149c8c2c0b4df43fd7452867264c3083",
+      "publisher": {
+        "environment": "pypi",
+        "kind": "GitHub",
+        "repository": "MacPython/openblas-libs",
+        "workflow": "publish.yml"
+      },
+      "commit": "596ed7c42625e6a85b03cd1112b019d2e4c4b350",
+      "run": "https://github.com/MacPython/openblas-libs/actions/runs/39048610721/attempts/1"
+    },
+    "pillow": {
+      "url": "https://files.pythonhosted.org/packages/1d/f2/1371707ce438ba9a43f9d24089828494ec6f9396e28cd7903aa704dd6306/pillow-13.0.0-cp314-cp314-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+      "sha256": "e91c2b1cbeae768c98752e67e717e283d68dae45717b41f2d91eaee648e37b7d",
+      "provenance_sha256": "a31bfd03755e7d9cc813cd466b680b5a920b0a142c8aa71bc92707814e6d09c6",
+      "publisher": {
+        "environment": "release-pypi",
+        "kind": "GitHub",
+        "repository": "python-pillow/Pillow",
+        "workflow": "wheels.yml"
+      },
+      "commit": "293218ad059d994baf1777d882911bed6a49704a",
+      "run": "https://github.com/python-pillow/Pillow/actions/runs/38960170632/attempts/2"
+    },
+    "pypdfium2": {
+      "url": "https://files.pythonhosted.org/packages/c8/e5/2e668bc1bc6fe22f9006694b5571a2dd2c9b874d6a21d16ee839c8f7f6ea/pypdfium2-5.15.2-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+      "sha256": "dc31aea5b0fb9fefc9b537a65f4113980b2c40798445736a7e6565bc85161e37",
+      "provenance_sha256": "d54735f16495e8c016afc79881e932e496cbca7476bfcd87359ee5b670df7c3a",
+      "publisher": {
+        "environment": "release",
+        "kind": "GitHub",
+        "repository": "pypdfium2-team/pypdfium2",
+        "workflow": "main.yaml"
+      },
+      "commit": "03134b8716ca8791cefedb3ed7e3db12bbe865dd",
+      "run": "https://github.com/pypdfium2-team/pypdfium2/actions/runs/42640517128/attempts/1"
+    }
+  },
+  "inputs": {
+    "adobe.pom": {
+      "url": "https://repo.maven.apache.org/maven2/com/adobe/xmp/xmpcore/6.1.11/xmpcore-6.1.11.pom",
+      "sha256": "719118182102c2533e92a2f67c03510264e6160571a738ac863e75712417323d"
+    },
+    "adobe.jar": {
+      "url": "https://repo.maven.apache.org/maven2/com/adobe/xmp/xmpcore/6.1.11/xmpcore-6.1.11.jar",
+      "sha256": "8f7033c579b99fa0d9d6ddcb9448875b5e4b577c350002278ce46997d678b737"
+    },
+    "gcc.pow4": {
+      "url": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-14.2.0/libgfortran/generated/pow_r4_i8.c",
+      "sha256": "85c4d48d49d1b0b7638ddc80fc06232a731521bdaccc0bdce2c49b666b1bd542"
+    },
+    "gcc.pow8": {
+      "url": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-14.2.0/libgfortran/generated/pow_r8_i8.c",
+      "sha256": "cf4214597fd590999373ee4e61adffc56bf7b21c9f87c05c4933826735da1aa6"
+    },
+    "pdf.ref": {
+      "url": "https://pdfium.googlesource.com/pdfium/+refs/heads/chromium/8149?format=JSON",
+      "sha256": "5d533aa1b3d8ca43878e99e06792a9e28c50370450d3d559a35ff1840d7b3734"
+    },
+    "pdf.gitdeps": {
+      "url": "https://pdfium.googlesource.com/pdfium/+/6688c576fd851f4159c6fae39396da50939de110/DEPS?format=TEXT",
+      "sha256": "eb676b491df0ac46d164d060f87ea109451d684bfc55093472fa737928d168bd"
+    },
+    "pdf.commitbuild": {
+      "url": "https://raw.githubusercontent.com/pypdfium2-team/pypdfium2/03134b8716ca8791cefedb3ed7e3db12bbe865dd/setupsrc/base.py",
+      "sha256": "011f785e28f160e87bc26c1e2c9478c80673b5b4e6486e383f74b5661ec59a2c"
+    },
+    "pdf.mainwf": {
+      "url": "https://raw.githubusercontent.com/pypdfium2-team/pypdfium2/03134b8716ca8791cefedb3ed7e3db12bbe865dd/.github/workflows/main.yaml",
+      "sha256": "320beca4646b6e282e4bc84a50582267777f4d1b9bc73098df1ce785f77334ed"
+    },
+    "gfortran.rpm": {
+      "url": "https://repo.almalinux.org/almalinux/8/AppStream/x86_64/os/Packages/gcc-toolset-14-gcc-gfortran-14.2.1-11.el8_10.x86_64.rpm",
+      "sha256": "72309da01a3f22e82b2158ff2b61018f2708018ca3d5ffbfa2d6da6754b9f863"
+    }
+  },
+  "pillow_features": {
+    "pil": "13.0.0",
+    "freetype2": "2.14.3",
+    "littlecms2": "2.19",
+    "webp": "1.6.0",
+    "avif": "1.4.2",
+    "raqm": "0.11.0",
+    "fribidi": "1.0.16",
+    "harfbuzz": "14.5.0",
+    "libjpeg_turbo": "3.2.0",
+    "zlib_ng": "2.3.3",
+    "xcb": null,
+    "jpg": "6.2",
+    "jpg_2000": "2.5.4",
+    "zlib": "1.3.1",
+    "libtiff": "4.7.2"
+  },
+  "adobe_notice_sha256": "aaaddad8df614f8dfb5e120d962c4a3806943e05d4584a8522c88a0627397505"
+}

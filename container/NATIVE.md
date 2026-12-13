@@ -29,13 +29,103 @@ in the image. Recheck the actual libraries and their linkage after any wheel cha
 
 | Installed component | Evidence and scope |
 | --- | --- |
-| NumPy 2.5.5 | Keep the entire licenses directory. Its OpenBLAS 64-bit integer build identifies [scipy-openblas64 0.3.34.237.2](https://pypi.org/project/scipy-openblas64/0.3.34.237.2/). The upstream library hash starts with `4b78795a`, matching the installed filename. The [recipe](https://github.com/MacPython/openblas-libs/tree/596ed7c42625e6a85b03cd1112b019d2e4c4b350) pins [OpenBLAS](https://github.com/OpenMathLib/OpenBLAS/tree/1ad90fb122f1e5d06646c40d807c7d48f38f7d9b). Three static libgfortran routines match the [runtime selection script](https://github.com/MacPython/openblas-libs/blob/596ed7c42625e6a85b03cd1112b019d2e4c4b350/tools/gfortran_compat.sh). No libquadmath symbols or dependency were found. Retain the GPLv3 and [GCC runtime exception](https://www.gnu.org/licenses/gcc-exception-3.1.html) texts. Verify eligibility of the upstream compilation process before relying on the exception. |
-| pypdfium2 5.15.2 | The wheel records PDFium 159.0.8149.0, `sourcebuild-toolchained`. Keep both `LICENSES` and `BUILD_LICENSES` in full. The [builder pin](https://github.com/pypdfium2-team/pypdfium2/blob/a618c900bc03ab071e5ee8aea3c196a935cfa8a7/setupsrc/base.py) matches [branch 8149](https://pdfium.googlesource.com/pdfium/+/refs/heads/chromium/8149). All 5,251 regular files in the locked mirror snapshot matched [Google's source tree](https://pdfium.googlesource.com/pdfium/+/6688c576fd851f4159c6fae39396da50939de110/) by SHA-256. The wheel supplies no commit hash. Treat this as a matching branch snapshot pending confirmation of its precise build revision and external DEPS inputs. |
+| NumPy 2.5.5 | Keep all licenses, including GPLv3 and the GCC runtime exception. See the OpenBLAS comparison below. |
+| pypdfium2 5.15.2 | Preserve both `LICENSES` and `BUILD_LICENSES`. The [branch 8149 source](https://pdfium.googlesource.com/pdfium/+/6688c576fd851f4159c6fae39396da50939de110/) is a candidate snapshot. See the build details below. |
 | ONNX Runtime 1.32.0 | The runtime reports `fab30a4`, matching [the release commit](https://github.com/microsoft/onnxruntime/tree/fab30a46491a40f5e4c968b80e8a59acbbb91b53). Keep `LICENSE` and `ThirdPartyNotices.txt`. The package stage removes the three unused demo models in the install layer. The upstream source tarball includes 887 ONNX files including those demos. Keep that archive private pending separate review. |
-| Pillow 13.0.0 | Keep its entire composite LICENSE, including the codec, font, compression and X11 notices. Compare [wheel versions](https://github.com/python-pillow/Pillow/blob/293218ad059d994baf1777d882911bed6a49704a/.github/dependencies.json) with `PIL.features` and `pillow.libs`. On Linux the font extension loads Debian's FriBidi at runtime. The locked build scripts do not archive every optional library. |
+| Pillow 13.0.0 | Keep the entire composite license, including the codec, font, compression and X11 notices. See the Linux feature check below. |
 | CFFI, PyYAML and lxml | The [CFFI Linux recipe](https://github.com/python-cffi/cffi/blob/fd33e7700f0ebafe6f30bd5053f13327221b77a2/.github/workflows/ci.yaml) builds static libffi 3.4.6 with the observed `cffistatic_ffi_call` symbol. PyYAML reports [LibYAML 0.2.6](https://github.com/yaml/libyaml/tree/fc96aa689026e314f2177e69a2903ef045aec571). lxml reports libxml2 2.14.6 and libxslt 1.1.43. Preserve both lxml license files. |
 | cryptography and rpds-py | The backend reports [OpenSSL 4.1.1](https://github.com/openssl/openssl/releases/tag/openssl-4.1.1). The source inventory includes the 50 distinct registry packages from both source distributions' Cargo locks, checked against Cargo checksums. This includes build-only crates. The supplementary notices record the license options used. |
 | Other extensions | Retain the package notices for charset-normalizer, protobuf and pyclipper. The pyclipper source includes Angus Johnson's Clipper 6.4.2 under [Boost 1.0](https://www.boost.org/LICENSE_1_0.txt). |
+
+## Verify private build evidence
+
+Use an isolated Python 3.11+ environment, Docker and libarchive's `bsdtar`
+(Windows includes it as `tar`). Supply the private source cache from
+[the distribution guide](DISTRIBUTION.md). The first run downloads pinned
+inputs into the output directory. Add `--offline` for subsequent runs.
+Keep that directory private. It contains upstream binaries and notices.
+
+```sh
+python -m pip install pypi-attestations==0.0.32 sigstore==4.6.0
+python tools/native_provenance.py --image "$image" --signatures \
+    --sources output/review-v1.0.1/sources --output output/v101-engineering/native
+python -m unittest tests.test_native_provenance
+```
+
+The [checker](../tools/native_provenance.py) resolves a local image ID, runs
+the probe read-only without network access, and compares the installed files
+with the [pinned inputs](../tools/native-provenance.json). The reviewed build
+matched 47 shared objects, 55 license files and PDFium's version metadata.
+Check `report.json` for the candidate's `image_id`, `passed` and all four
+`signature_verified` values. Omitting `--signatures` only checks hashes and
+publication metadata. The signed check uses the verifier's local trust roots
+and validates the publisher, wheel digest, workflow commit and run URI.
+[PyPI publication attestations](https://docs.pypi.org/attestations/)
+identify the publisher. They do not trace individual compiler invocations.
+Passing these comparisons leaves the full image private pending legal review.
+
+### PDFium
+
+The [publishing workflow](https://github.com/pypdfium2-team/pypdfium2/actions/runs/42640517128)
+and [5.15.2 release](https://github.com/pypdfium2-team/pypdfium2/tree/a618c900bc03ab071e5ee8aea3c196a935cfa8a7)
+have identical `setupsrc/base.py` and `.github/workflows/main.yaml`. The
+[toolchained builder](https://github.com/pypdfium2-team/pypdfium2/blob/a618c900bc03ab071e5ee8aea3c196a935cfa8a7/setupsrc/build_toolchained.py)
+defaults to pin 8149 and a minimal checkout. The wheel reports
+`159.0.8149.0`, `sourcebuild-toolchained`, no feature flags and a null hash.
+The [version writer](https://github.com/pypdfium2-team/pypdfium2/blob/a618c900bc03ab071e5ee8aea3c196a935cfa8a7/setupsrc/_build_helpers.py)
+deliberately omits the hash for numbered builds.
+
+The recorded [branch head](https://pdfium.googlesource.com/pdfium/+/refs/heads/chromium/8149)
+is `6688c576fd851f4159c6fae39396da50939de110`. All 5,251 regular files in
+the locked mirror matched Google's archive in the initial review. The checker
+compares the locked [DEPS](https://pdfium.googlesource.com/pdfium/+/6688c576fd851f4159c6fae39396da50939de110/DEPS)
+with Google's copy and records 41 top-level Git pins and their conditions.
+These include build tools and optional checkouts such as V8 and Skia, which
+the minimal configuration disables. This list excludes recursive manifests
+and downloaded tool binaries. To establish the historical checkout exactly,
+obtain the builder's resolved revision log or rebuild from pinned sources
+and repeat the image review.
+
+### NumPy and the Fortran runtime
+
+The NumPy wheel's OpenBLAS library and the published
+[scipy-openblas64 0.3.34.237.2 wheel](https://pypi.org/project/scipy-openblas64/0.3.34.237.2/)
+match byte-for-byte in their ELF `.text`, `.rodata` and `.data` sections.
+The [build recipe](https://github.com/MacPython/openblas-libs/tree/596ed7c42625e6a85b03cd1112b019d2e4c4b350)
+pins [OpenBLAS](https://github.com/OpenMathLib/OpenBLAS/tree/1ad90fb122f1e5d06646c40d807c7d48f38f7d9b).
+The [selection script](https://github.com/MacPython/openblas-libs/blob/596ed7c42625e6a85b03cd1112b019d2e4c4b350/tools/gfortran_compat.sh)
+uses two objects from the compiler's static archive. For both
+`pow_r4_i8.o` and `pow_r8_i8.o`, the checker matches the installed code
+against [AlmaLinux 8 GCC Toolset 14](https://repo.almalinux.org/almalinux/8/AppStream/x86_64/os/Packages/)
+14.2.1-11, excluding only the three four-byte PC-relative relocations per
+object. The [string concatenation routine](https://github.com/MacPython/openblas-libs/blob/596ed7c42625e6a85b03cd1112b019d2e4c4b350/tools/gfortran_compat.c)
+is a separate LAPACK-derived implementation. The installed library has no
+dynamic libgfortran or libquadmath dependency.
+
+The private inputs include the upstream GCC 14.2.0 power routines as references
+for the [runtime exception](https://spdx.org/licenses/GCC-exception-3.1.html).
+The compiler markers identify Red Hat 14.2.1-11 and 8.5.0-28. Debian GCC sources
+cover the system packages separately. Have the reviewer assess eligible
+compilation under the exception. Proving the full upstream compilation
+process would require toolchain and plugin records from the builder.
+
+### Pillow and Adobe XMPCore
+
+The [Pillow recipe](https://github.com/python-pillow/Pillow/blob/293218ad059d994baf1777d882911bed6a49704a/.github/dependencies.json)
+and runtime feature versions are recorded separately. The checker compares
+all 18 libraries in `pillow.libs` and eight extension modules against the
+wheel. On Linux the font extension loads Debian FriBidi 1.0.16 at runtime.
+The recipe lists 1.0.17. Little CMS reports 2.19 for the
+2.19.1 recipe. The checker also verifies the composite license. The build
+scripts alone do not supply source archives for every optional codec.
+
+All 59 Adobe classes in the reduced Tika JAR match
+[XMPCore 6.1.11 on Maven Central](https://repo.maven.apache.org/maven2/com/adobe/xmp/xmpcore/6.1.11/).
+The checker verifies the full XMPCore notice inside Tika's `META-INF/LICENSE`.
+Keep this [BSD-3-Clause](https://spdx.org/licenses/BSD-3-Clause.html) notice
+with the binary. The [POM](https://repo.maven.apache.org/maven2/com/adobe/xmp/xmpcore/6.1.11/xmpcore-6.1.11.pom)
+references Adobe's corporate source repository. Maven Central provides no
+source classifier for this version. Record this as a binary provenance check.
 
 ## Check replacement of the GEOS C library
 

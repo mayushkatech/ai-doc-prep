@@ -83,6 +83,10 @@ python tests/verify_corpus.py --port 8765 --anonymous
 
 The cache is under `.runtime/corpus/files/` in the checkout. Review the source terms in [the manifest](tests/corpus_sources.json) and [notices](THIRD_PARTY_NOTICES.md) before fetching. To restrict setup to specific samples, pass their names to `tests/fetch_corpus.py`. The verifier also accepts `--fetch` for compatibility. For numbered cases, follow the [benchmark setup](tests/parity/README.md). Use `--non-pdf` to limit the check to the 48 non-PDF samples. Record the pass count and investigate each difference separately for each naming mode.
 
+## Rehearse the full image privately
+
+See the [full image procedure](tools/FULL_RELEASE.md) for the source selection, offline replacement checks, native signatures and local OCI rehearsal. Keep the image and generated evidence private pending legal clearance. CI checks the hold and tests the transfer with synthetic files.
+
 ## Rehearse an SDK release
 
 Start with a clean, full checkout at the commit under review. Use Python 3.14 and a JDK with `java` and `javac` on `PATH`. The version must match `pyproject.toml`, the newest [changelog entry](CHANGELOG.md) and the [third-party notices](THIRD_PARTY_NOTICES.md).
@@ -94,10 +98,10 @@ python -m pip install build -r requirements-test.txt
 python -m aidocprep.tokenizer
 python -m pip check
 python setup_tika.py
-python release.py 1.0.0
+python release.py 1.0.1
 ```
 
-The command builds in a fresh directory, checks both archives against the expected sources, metadata and notices, verifies the [eight public audit ledgers](tests/audits/README.md) and runs the isolated installation tests. It leaves `dist/` untouched. A successful run creates `output/aidocprep-1.0.0-<full-commit-SHA>/` with the wheel, source distribution, license, notices, `RELEASE_NOTES.md` and `SHA256SUMS`. The notes identify the tested commit and platform. Move the previous candidate to a safe location before repeating a run at the same commit.
+The command builds in a fresh directory, checks both archives against the expected sources, metadata and notices, verifies the [eight public audit ledgers](tests/audits/README.md) and runs the isolated installation tests. It leaves `dist/` untouched. A successful run creates `output/aidocprep-1.0.1-<full-commit-SHA>/` with the wheel, source distribution, license, notices, `RELEASE_NOTES.md` and `SHA256SUMS`. The notes identify the tested commit and platform. Move the previous candidate to a safe location before repeating a run at the same commit.
 
 From the candidate directory, run `sha256sum -c SHA256SUMS` on Ubuntu. In PowerShell use the following to check every listed file.
 

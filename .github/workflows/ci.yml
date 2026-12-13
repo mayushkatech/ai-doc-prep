@@ -93,6 +93,20 @@ jobs:
 
       - name: Install test dependencies
         run: python -m pip install -r requirements-test.txt
+      - name: Verify the full image distribution hold
+        run: python tools/full_release.py check-hold
+      - name: Install verified ORAS for the offline source round trip
+        if: runner.os == 'Linux' && matrix.profile == 'full'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 -o oras.tar.gz \
+            https://github.com/oras-project/oras/releases/download/v1.4.0/oras_1.4.0_linux_amd64.tar.gz
+          echo 'd8e1dce2fd8ce996f1d901845b688eb0cf505a6082897606f053825bb47935d1  oras.tar.gz' | sha256sum -c -
+          mkdir oras-bin
+          tar -xzf oras.tar.gz -C oras-bin oras
+          echo "$RUNNER_TEMP/oras-bin" >> "$GITHUB_PATH"
       - name: Set up the offline test tokenizer
         run: python -m aidocprep.tokenizer
       - name: Install package build tools
@@ -187,7 +201,7 @@ jobs:
               test_historical_ledger_checksums
             )
             if [[ "$RUNNER_OS" == Linux ]]; then
-              required+=(test_wordperfect_42_dos_formatting_and_disguised_extension)
+              required+=(test_wordperfect_42_dos_formatting_and_disguised_extension test_offline_oci_source_round_trip)
             fi
           fi
 
