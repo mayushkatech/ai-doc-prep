@@ -10,8 +10,8 @@ from reportlab.lib.utils import ImageReader
 from test_formats import pdf_bytes
 
 from converter import convert
-from parsers.common import Report
-from parsers.ocr_language import choose_reader, language_data, merge_readings, words
+from parsers.common import ParseError, Report
+from parsers.ocr_language import choose_reader, language_data, merge_readings, recheck_identifiers, words
 from parsers.pdf_ocr import RasterGrid, grid_element, review_fields
 from parsers.printed_text import verified_line
 from parsers.scan_layout import separated_layout
@@ -33,6 +33,43 @@ def multilingual_fonts():
 
 
 class MultilingualOCR(unittest.TestCase):
+    def test_recheck_identifier_needs_ink_and_two_consistent_readings(self):
+        image = Image.new("L", (240, 100), 255)
+        draw = ImageDraw.Draw(image)
+        for x in range(10, 150, 20):
+            draw.rectangle((x, 20, x + 12, 79), fill=0)
+        box = (10, 20, 170, 80)
+        token = ("AC-/7402", box, 55, (1, 1))
+        good = [("AC-7402", box, 91, (1, 1))]
+        with patch("parsers.ocr_language.words", return_value=good) as reader:
+            changed, revisions = recheck_identifiers(image, None, [token], set())
+            self.assertEqual(reader.call_count, 2)
+            self.assertEqual(changed, [("AC-7402", *token[1:])])
+            self.assertEqual(revisions, {box})
+        for second in ([], good * 2, [("AC/7402", box, 94, ())], [("AC-7402", box, 57, ())],
+                       [("AC-7407", box, 99, ())], ParseError("ocr_failed", "Reread failed")):
+            with patch("parsers.ocr_language.words", side_effect=[good, second]):
+                self.assertEqual(recheck_identifiers(image, None, [token], set()), ([token], set()))
+        with patch("parsers.ocr_language.words", side_effect=AssertionError):
+            for ignored in (("-13.21", box, 20, ()), ("AC-/7402", box, 97, ())):
+                self.assertEqual(recheck_identifiers(image, None, [ignored], set()), ([ignored], set()))
+            self.assertEqual(recheck_identifiers(image, None, [token], {box}), ([token], set()))
+            # The second separator is actually visible, even with low confidence.
+            draw.rectangle((150, 20, 162, 79), fill=0)
+            self.assertEqual(recheck_identifiers(image, None, [token], set()), ([token], set()))
+
+    def test_rechecked_identifier_keeps_its_original_review_box(self):
+        image = Image.new("L", (240, 100), 255)
+        rect = (10, 20, 170, 80)
+        for x in range(10, 150, 20):
+            ImageDraw.Draw(image).rectangle((x, 20, x + 12, 79), fill=0)
+        readings = [("AC-/7402", rect, 55, (1, 1))]
+        with patch("parsers.ocr_language.layout_words", return_value=(readings, set())), \
+                patch("parsers.ocr_language.words", return_value=[("AC-7402", rect, 98, ())]):
+            block, = image_page(image, Report(), reader=lambda *_: "")
+        self.assertEqual(block["text"], "AC-7402")
+        self.assertEqual(block["ocr_review"], [dict(text="AC-7402", bbox=rect, reason="revised_reading")])
+
     def test_ocr_removes_only_the_non_joiner_after_a_final_tamil_pulli(self):
         samples = ["தமிழ்\u200c", "க்\u200cக", "क्\u200c", "தமிழ்\u200d"]
         tsv = "level\tleft\ttop\twidth\theight\tconf\ttext\tblock_num\tpar_num\n" + "".join(

@@ -6,6 +6,7 @@
 
 - Establish compatibility guarantees for the Python SDK, CLI, local HTTP endpoints, document v1 and chunk v1.
 - Route headerless WordPerfect 4.2 files with recognized settings and paired bold controls to libwpd so formatting bytes stay out of the text.
+- Recheck low-confidence printed identifiers with two adjacent separators against the source pixels at two scales. Revised readings retain their source box and review flag.
 - Add versioned beta examples, a two-way wheel upgrade check and a separate local qualification procedure for unseen documents.
 
 ### Migration

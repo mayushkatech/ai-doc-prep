@@ -181,7 +181,7 @@ def rotated_raster_table(image):
 
 
 def image_page(image, report, *, reader=None):
-    from .ocr_language import choose_reader, layout_words, words
+    from .ocr_language import choose_reader, layout_words, recheck_identifiers, words
 
     if reader is None:
         reader = choose_reader(image, ocr, report)
@@ -190,6 +190,8 @@ def image_page(image, report, *, reader=None):
     if not tokens and image.width > 2*image.height:
         tokens = list(words(image, reader, 7))
     tokens, punctuation_repairs = without_zero_width_colons(image, reader, tokens)
+    tokens, revised = recheck_identifiers(image, reader, tokens, conflicts)
+    punctuation_repairs.update(revised)
     tables = list(ruled_image_tables(image, tokens, conflicts, punctuation_repairs)) if tokens else []
     if tables:
         tokens = [t for t in tokens if not any(center_in(t[1], grid["bbox"]) for grid in tables)]

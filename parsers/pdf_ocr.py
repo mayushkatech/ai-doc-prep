@@ -14,7 +14,7 @@ import zxingcpp
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat
 
 from .common import table
-from .ocr_language import REVIEW_THRESHOLD, layout_words, words
+from .ocr_language import REVIEW_THRESHOLD, layout_words, recheck_identifiers, words
 from .pdf_geometry import bounds, union
 
 
@@ -689,6 +689,7 @@ def scanned_page(page, bitmap, grids, ocr, report):
             backdrop and region[3]-region[1] > .85*page.height) else []
         loose_blocks.extend(footers)
         positioned, conflicts = layout_words(raster, ocr)
+        positioned, revised = recheck_identifiers(raster, ocr, positioned, conflicts)
         for text, (a,b,c,d), conf, group in positioned:
             box = (region[0]+a*rx, region[1]+b*ry, region[0]+c*rx, region[1]+d*ry)
             if tiled and any(inside(box, strip) for strip in strips):
@@ -699,7 +700,9 @@ def scanned_page(page, bitmap, grids, ocr, report):
                 graphics.append(box)
                 continue
             token = {"text": text, "bbox": box, "confidence": conf}
-            if (a,b,c,d) in conflicts:
+            if (a,b,c,d) in revised:
+                token["reason"] = "revised_reading"
+            elif (a,b,c,d) in conflicts:
                 token["reason"] = "conflicting_readings"
             if any(inside(box, grid.bbox) for grid in grids):
                 tokens.append(token)

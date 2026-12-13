@@ -1,12 +1,13 @@
 """Local script selection and sparse text recovery for raster documents."""
 import csv
 import io
+import re
 import shutil
 import subprocess
 import unicodedata
 from functools import lru_cache
 
-from PIL import Image, ImageChops, ImageFilter
+from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 from setup_ocr import DIRECTORY as MODEL_DIR
 
@@ -158,3 +159,47 @@ def layout_words(image, reader):
     if max(image.size) > 1440:
         merge_readings(primary, sparse_words(image, reader, 1440), conflicts)
     return primary, {primary[i][1] for i in conflicts}
+
+
+def recheck_identifiers(image, reader, tokens, conflicts):
+    """Recheck suspect doubled separators in large, clearly separated printed IDs."""
+    from .printed_text import profile_runs
+
+    revised = set()
+    result = list(tokens)
+    attempts = 0
+    for index, (text, box, confidence, group) in enumerate(tokens):
+        if attempts >= 4:
+            break
+        if confidence >= REVIEW_THRESHOLD or box in conflicts:
+            continue
+        parts = re.fullmatch(r"([A-Za-z]{2,32})([-_/:]{2})([0-9]{2,32})", text)
+        if not parts:
+            continue
+        a, b, c, d = box
+        if not (48 <= d - b <= 320 and d - b < c - a <= 2400):
+            continue
+        # Separate ink columns must support exactly one fewer symbol. Never
+        # remove a separator merely because the spelling looks unusual.
+        attempts += 1
+        patch = image.crop(box).convert("L")
+        mask = patch.point(lambda value: 255 if value < 140 else 0)
+        if len(list(profile_runs(mask.getprojection()[0]))) != len(text) - 1:
+            continue
+        region = max(0, a - 4), max(0, b - 6), min(image.width, c + 4), min(image.height, d + 6)
+        crop = image.crop(region).convert("L")
+        choices = {parts[1] + char + parts[3] for char in parts[2]}
+        for height in (32, 48):
+            size = round(crop.width * height / crop.height), height
+            scaled = crop.resize(size, Image.Resampling.LANCZOS)
+            try:
+                reading = list(words(ImageOps.expand(scaled, border=16, fill=255), reader, 7))
+            except ParseError:
+                break
+            if len(reading) != 1 or reading[0][2] < 85 or reading[0][0] not in choices:
+                break
+            choices = {reading[0][0]}
+        else:
+            result[index] = (reading[0][0], box, confidence, group)
+            revised.add(box)
+    return result, revised
