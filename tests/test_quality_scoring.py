@@ -1,10 +1,15 @@
 """Fault injection for the development scorecard. No OCR, models or host fonts needed."""
 
 import copy
+import io
 import json
+import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
 
-from quality.score import MANIFEST, digest, evaluate, score, summary
+from quality.score import MANIFEST, MissingFont, digest, evaluate, main, score, summary
 
 
 LABELS = json.loads(MANIFEST.read_text(encoding="utf-8"))
@@ -72,3 +77,57 @@ class QualityScoring(unittest.TestCase):
         self.assertEqual(totals["total"], 3)
         self.assertEqual(totals["matched"]["amounts"], [2, 2])
         self.assertEqual(totals["skipped"], 1)
+
+
+class SourceReplay(unittest.TestCase):
+    def setUp(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.sources = root / "saved"
+        manifest = root / "manifest.json"
+        manifest.write_text(json.dumps({"orders.csv": LABELS["orders.csv"]}), encoding="utf-8")
+        self.enterContext(patch("quality.score.MANIFEST", manifest))
+        self.enterContext(patch("quality.score.runtime", return_value={}))
+
+    def run_score(self, mode):
+        with redirect_stdout(io.StringIO()) as output:
+            status = main(["--set", "development", mode, str(self.sources)])
+        return status, json.loads(output.getvalue())["cases"]["orders.csv"]
+
+    def test_verified_export_and_replay_without_generation(self):
+        saved = self.run_score("--save-sources")
+        self.assertEqual(saved, (0, evaluate("orders.csv", LABELS["orders.csv"])))
+        self.assertEqual(digest((self.sources / "orders.csv").read_bytes()), LABELS["orders.csv"]["sha256"])
+        with patch("quality.score.generate", side_effect=AssertionError):
+            self.assertEqual(self.run_score("--sources"), saved)
+
+    def test_missing_and_changed_sources_never_reach_converter(self):
+        self.sources.mkdir()
+        with patch("quality.score.convert", side_effect=AssertionError):
+            status, missing = self.run_score("--sources")
+            self.assertEqual((status, missing["outcome"]), (1, "unrun"))
+            (self.sources / "orders.csv").write_bytes(b"changed")
+            status, changed = self.run_score("--sources")
+            self.assertEqual((status, changed["outcome"]), (1, "unrun"))
+            self.assertEqual(changed["sha256"], digest(b"changed"))
+
+    def test_unverified_sources_are_never_saved(self):
+        with patch("quality.score.generate", return_value=b"changed"):
+            status, changed = self.run_score("--save-sources")
+        self.assertEqual((status, changed["outcome"]), (1, "unrun"))
+        self.assertEqual(list(self.sources.iterdir()), [])
+        with patch("quality.score.generate", side_effect=MissingFont("font unavailable")):
+            self.assertEqual(evaluate("orders.csv", LABELS["orders.csv"])["outcome"], "skipped")
+            skipped = evaluate("orders.csv", LABELS["orders.csv"], save_sources=self.sources)
+            self.assertEqual(skipped["outcome"], "unrun")
+        self.assertEqual(list(self.sources.iterdir()), [])
+
+    def test_exclusive_options_and_no_overwrite(self):
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            main(["--set", "development", "--save-sources", str(self.sources), "--sources", str(self.sources)])
+        self.assertFalse(self.sources.exists())
+        self.sources.mkdir()
+        source = self.sources / "orders.csv"
+        source.write_bytes(b"existing")
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            self.run_score("--save-sources")
+        self.assertEqual(source.read_bytes(), b"existing")
