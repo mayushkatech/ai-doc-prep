@@ -1,10 +1,13 @@
 import io
+import shutil
 import unittest
 import zipfile
+from unittest.mock import patch
 
 from PIL import Image
 
 from converter import ParseError, create_converter
+from parsers.detect import detect
 
 
 def package(**files):
@@ -26,6 +29,30 @@ def bitmap():
 class DetectionTests(unittest.TestCase):
     def setUp(self):
         self.reader = create_converter(ocr="off")
+
+    def test_headerless_wordperfect_needs_settings_and_formatted_text(self):
+        settings = bytes.fromhex("c20ac2ca4aca")
+        body = b"\x9dCapital account\x9c P-0004\nDebit 21.07\n"
+        for prefix in (settings, bytes.fromhex("c00549094ac0"), bytes.fromhex("cb0a01f601cb")):
+            self.assertEqual(detect("unknown", prefix + body), "application/vnd.wordperfect; version=4.2")
+        self.assertEqual(detect("note.wpd", b"Ordinary text"), "txt")
+        with patch("parsers.detect.detect_binary", return_value="other"):
+            for data in (settings + body.replace(b"\x9c", b""), body, b"\xc2\x01\xcb" + body):
+                self.assertNotEqual(detect("receipt.wpd", data), "application/vnd.wordperfect; version=4.2")
+        with patch("parsers.legacy.shutil.which", return_value=None), self.assertRaises(ParseError) as raised:
+            self.reader.convert("unknown", settings + body)
+        self.assertEqual(raised.exception.code, "dependency")
+        with self.assertRaises(ParseError) as raised:
+            create_converter("txt").convert("note.txt", settings + body)
+        self.assertEqual(raised.exception.code, "unsupported")
+
+    @unittest.skipUnless(shutil.which("wpd2text"), "Requires libwpd")
+    def test_headerless_wordperfect_keeps_visible_text_without_formatting_bytes(self):
+        data = bytes.fromhex("c20ac2ca4aca") + b"\x9dCapital account\x9c P-0004\nDebit 21.07\n"
+        doc = self.reader.convert("receipt.wpd", data)
+        self.assertEqual((doc["status"], doc["parser"]), ("complete", "libwpd"))
+        words = " ".join(el["text"] for el in doc["elements"]).split()
+        self.assertEqual(words, "Capital account P-0004 Debit 21.07".split())
 
     def test_initials_in_text_and_delimited_data(self):
         for encoding in ("utf-8", "cp1252", "utf-16", "utf-16-le", "utf-16-be"):

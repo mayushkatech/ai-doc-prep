@@ -68,6 +68,18 @@ def _decode_text(data: bytes, hint: str) -> str | None:
         return None
 
 
+def _wordperfect_42(data: bytes) -> bool:
+    # Headerless DOS files can be identified as text/plain by the generic
+    # detector. Require a complete leading settings record (same code at both
+    # ends) and paired bold controls around actual text, never a suffix alone.
+    settings = re.match(rb"(?s)(?:([\xc0\xcb]).{4}\1|([\xc2\xca]).\2|\xce..\xce)", data)
+    if not settings:
+        return False
+    body = data[settings.end():8192]
+    spans = re.finditer(rb"\x9d([^\x9c\x9d]+)\x9c", body)
+    return any(re.search(rb"[!-~]", span[1]) for span in spans)
+
+
 def detect(name, data, *, large_workbook=False, large_input=False, registry=None):
     ext = extension(name)
     hint = ALIASES.get(ext, ext)
@@ -169,6 +181,8 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
     if text is None:
         text = _decode_text(data, hint)
     if text is None:
+        if _wordperfect_42(data):
+            return "application/vnd.wordperfect; version=4.2"
         return detect_binary(data, registry)
     sample = text.lstrip()[:8192]
     if hint in {"org", "rst"}:
