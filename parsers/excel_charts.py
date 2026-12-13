@@ -1,0 +1,111 @@
+"""Bounded lookups of uncached Excel chart data in the current workbook."""
+import re
+
+# Limit expansion both for a single range and across the entire workbook.
+MAX_RANGE = 10_000
+MAX_POINTS = 50_000
+MAX_TEXT = 8 * 1024 * 1024
+
+CELL = r"\$?([A-Za-z]{1,3})\$?([1-9][0-9]{0,6})"
+REFERENCE = re.compile(r"=?(?:(?:'((?:[^']|'')+)'|([\w.]+))!)?" + CELL + "(?::" + CELL + ")?")
+
+
+def local_range(owner, formula, scalar):
+    """Parse only local A1 coordinates. Never interpret expressions or open links."""
+    from openpyxl.utils.cell import column_index_from_string
+
+    if "[" in formula or "]" in formula:
+        raise ValueError("external or structured reference")
+    match = REFERENCE.fullmatch(formula.strip())
+    if not match:
+        raise ValueError("dynamic or unsupported A1 reference")
+    quoted, plain, col, row, end_col, end_row = match.groups()
+    title = (quoted.replace("''", "'") if quoted else plain or owner).casefold()
+    first, last = int(row), int(end_row or row)
+    left, right = column_index_from_string(col), column_index_from_string(end_col or col)
+    if max(first, last) > 1048576 or max(left, right) > 16384:
+        raise ValueError("reference outside worksheet bounds")
+    if first != last and left != right:
+        raise ValueError("range is not one-dimensional")
+    if first > last or left > right:
+        raise ValueError("reversed range")
+    size = max(last - first, right - left) + 1
+    if scalar and size != 1:
+        raise ValueError("series name needs one cell")
+    if size > MAX_RANGE:
+        raise ValueError(f"range exceeds {MAX_RANGE} points")
+    return title, range(first, last + 1), range(left, right + 1)
+
+
+class ChartData:
+    """Collect only requested cells. Empty positions are distinct from an unavailable result."""
+
+    def __init__(self, sheets):
+        self.sheets = sheets
+        self.cells = {}
+        self.failures = {}
+        self.remaining = MAX_POINTS
+        self.output = MAX_POINTS
+        self.storage = MAX_TEXT
+        self.characters = MAX_TEXT
+
+    def collect(self, owner, chart):
+        for series in chart.iterfind(".//{*}ser"):
+            for source in series:
+                axis = source.tag.rsplit("}", 1)[-1]
+                if axis not in {"tx", "cat", "xVal", "val", "yVal", "bubbleSize"}:
+                    continue
+                formula = source.findtext(".//{*}f")
+                if not formula or source.find(".//{*}pt") is not None or source.find("{*}v") is not None:
+                    continue
+                try:
+                    title, rows, columns = local_range(owner, formula, axis == "tx")
+                except ValueError:
+                    continue  # Report the reason at the chart's actual anchor.
+                count = len(rows) * len(columns)
+                if title not in self.sheets or count > self.remaining:
+                    continue
+                self.remaining -= count
+                cells = self.cells.setdefault(title, {})
+                for row in rows:
+                    requested = cells.setdefault(row, {})
+                    for column in columns:
+                        requested[column] = ("", "")
+
+    def store(self, columns, column, value, reason):
+        # A shared string can be referenced thousands of times.
+        if len(value) > self.storage:
+            columns[column] = ("", "workbook chart text limit reached")
+            return
+        self.storage -= len(value)
+        columns[column] = value, reason
+
+    def resolve(self, owner, formula, axis):
+        try:
+            title, rows, columns = local_range(owner, formula, axis == "tx")
+        except ValueError as exc:
+            return {}, str(exc)
+        if title not in self.sheets:
+            return {}, "worksheet is unavailable"
+        if title in self.failures:
+            return {}, self.failures[title]
+        # A chart part can be anchored multiple times. Bound output separately.
+        count = len(rows) * len(columns)
+        if count > self.output:
+            return {}, "workbook chart point limit reached"
+        self.output -= count
+        values, problem = {}, ""
+        for row in rows:
+            for column in columns:
+                try:
+                    value, reason = self.cells[title][row][column]
+                except KeyError:
+                    return {}, "workbook chart point limit reached"
+                if len(value) > self.characters:
+                    return {}, "workbook chart text limit reached"
+                self.characters -= len(value)
+                values[len(values)] = value
+                problem = problem or reason
+        if not problem and not any(values.values()):
+            problem = "no stored values in the range"
+        return values, problem
