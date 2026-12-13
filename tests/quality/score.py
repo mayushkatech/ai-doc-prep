@@ -1,4 +1,4 @@
-"""Score the synthetic development set against source labels, without downloading inputs."""
+"""Score development or sealed release inputs against source labels, without downloading inputs."""
 
 import argparse
 import hashlib
@@ -18,6 +18,7 @@ if __name__ == "__main__":
 
 from converter import ParseError, convert
 from quality.fixtures import MissingFont, generate
+from quality.holdout import load_holdout, match_facts, public_result
 from setup_ocr import DIRECTORY
 
 MANIFEST = HERE / "development.json"
@@ -39,15 +40,19 @@ def near(box, target):
     return len(box) == 4 and all(abs(a-b) <= 5 for a, b in zip(box, target))
 
 
+OWNER_FIELDS = ("page", "method", "sheet", "row", "part", "line", "slide", "source_path",
+                "notebook_cell", "spine_index", "cell_type", "source_format")
+
+
 def located(el, label):
-    return (all(el.get(k) == label[k] for k in ("page", "method", "sheet", "row", "part") if k in label)
+    return (all(el.get(k) == label[k] for k in OWNER_FIELDS if k in label)
             and ("bbox" not in label or near(el.get("bbox", ()), label["bbox"])))
 
 
 def score(label, document):
-    expected, actual = label["elements"], document["elements"]
-    source, output = list(blocks(expected)), list(blocks(actual))
-    words, read = " ".join(source).split(), " ".join(output).split()
+    actual = document["elements"]
+    output = list(blocks(actual))
+    read = " ".join(output).split()
     errors = {}
     counts = {}
 
@@ -59,6 +64,21 @@ def score(label, document):
         if required - found:
             errors[field] = list((required - found).elements())
 
+    if document["status"] != label.get("status", "complete"):
+        errors["status"] = document["status"]
+    if document["status"] == "partial" and not document.get("warnings"):
+        errors["warnings"] = True
+    if "facts" in label:
+        matches = match_facts(label["facts"], actual)
+        counts["facts"] = [sum(matches), len(matches)]
+        if not all(matches):
+            errors["facts"] = [i for i, hit in enumerate(matches) if not hit]
+    if "elements" not in label:
+        return counts, errors
+
+    expected = label["elements"]
+    source = list(blocks(expected))
+    words = " ".join(source).split()
     # Exact text and relative order are independent. Compare order on shared words.
     if Counter(source) != Counter(output) or any(
             "rows" in el and el["text"] != "\n".join(" | ".join(row) for row in el["rows"])
@@ -87,8 +107,11 @@ def score(label, document):
     cells, owners = [], []
     for i, ref in enumerate(expected):
         el = actual[i] if i < len(actual) else {}
-        if any(key in ref for key in ("page", "part", "sheet")):
-            owners.append(located(el, ref))
+        if any(key in ref for key in (*OWNER_FIELDS, "bbox")):
+            owner = located(el, ref)
+            if "critical" in label and "text" in ref:
+                owner = owner and el.get("text") == ref["text"]
+            owners.append(owner)
         if "list_ordinal" in ref and ref["list_ordinal"] != el.get("list_ordinal"):
             errors.setdefault("ordinal", []).append(i)
         if "rows" not in ref:
@@ -119,8 +142,6 @@ def score(label, document):
         counts[key] = [sum(checks), len(checks)]
         if not all(checks) and key not in errors:
             errors[key] = [i for i, ok in enumerate(checks) if not ok]
-    if document["status"] != "complete":
-        errors["status"] = document["status"]
     for field in ("order", "text"):
         counts[field] = [int(field not in errors), 1]
     return counts, errors
@@ -151,11 +172,20 @@ def evaluate(name, label, *, sources=None, save_sources=None):
     try:
         doc = convert(name, data, preview=False)
     except ParseError as exc:
+        if label.get("error") == exc.code:
+            return {"outcome": "pass", "status": "failed", "matched": {"expected_errors": [1, 1]}}
         return {"outcome": "failure", "reason": exc.code}
+    if label.get("error"):
+        return {"outcome": "failure", "status": doc["status"], "errors": {"expected_error": True}}
     counts, errors = score(label, doc)
-    if doc["format"] != Path(name).suffix[1:]:
+    fmt = label.get("format", Path(name).suffix[1:])
+    if doc["format"] != fmt and not (
+        fmt == "application/vnd.wordperfect" and doc["format"].startswith(fmt + "; version=")
+    ):
         errors["format"] = doc["format"]
     result = {"outcome": "partial" if errors else "pass", "matched": counts}
+    if "critical" in label:
+        result["status"] = doc["status"]
     if errors:
         result.update(errors=errors, observed=list(blocks(doc["elements"])))
     return result
@@ -184,16 +214,28 @@ def runtime():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--set", required=True, choices=("development",))
+    parser.add_argument("--set", required=True, choices=("development", "holdout"))
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--save-sources", type=Path, metavar="DIR",
                       help="save verified generated inputs in a new directory")
     mode.add_argument("--sources", type=Path, metavar="DIR",
                       help="score saved inputs after verifying their hashes")
     args = parser.parse_args(argv)
-    labels = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    holdout = args.set == "holdout"
+    if holdout:
+        if args.save_sources or args.sources:
+            parser.error("holdout uses its own sealed sources")
+        try:
+            labels, args.sources, manifest_hash = load_holdout()
+        except OSError:
+            parser.error("cannot read sealed holdout")
+        except ValueError as exc:
+            parser.error(str(exc))
+    else:
+        manifest = MANIFEST.read_text(encoding="utf-8")
+        labels, manifest_hash = json.loads(manifest), digest(manifest.encode())
     # The stem is the source identity. Encodings of one image share a stem.
-    if len({Path(name).stem for name in labels}) != len(labels):
+    if len({Path(name).stem.casefold() for name in labels}) != len(labels):
         parser.error("choose only one encoding per source")
     if args.save_sources is not None:
         try:
@@ -205,12 +247,19 @@ def main(argv=None):
     totals = summary(cases.values())
     groups = {}
     for name, result in cases.items():
-        key = Path(name).suffix[1:] + "/" + labels[name]["language"]
+        key = labels[name].get("format", Path(name).suffix[1:]) + "/" + labels[name]["language"]
         groups.setdefault(key, []).append(result)
-    print(json.dumps({"runtime": runtime(), "manifest_sha256": digest(MANIFEST.read_text(encoding="utf-8").encode()),
-                      "summary": totals, "by_format_language": {k: summary(v) for k, v in groups.items()},
-                      "cases": cases}, indent=2))
-    return int(bool(totals["failure"] or totals["unrun"]))
+    report = {"runtime": runtime(), "manifest_sha256": manifest_hash, "summary": totals,
+              "by_format_language": {k: summary(v) for k, v in groups.items()}}
+    failed = bool(totals["failure"] or totals["unrun"])
+    if holdout:
+        critical = summary([v for k, v in cases.items() if labels[k]["critical"]])
+        report["critical"] = critical
+        failed |= critical["pass"] != critical["total"] or bool(totals["skipped"])
+        cases = {f"case-{i:03}": public_result(v, labels[k]["critical"])
+                 for i, (k, v) in enumerate(cases.items(), 1)}
+    print(json.dumps({**report, "cases": cases}, indent=2))
+    return int(failed)
 
 
 if __name__ == "__main__":

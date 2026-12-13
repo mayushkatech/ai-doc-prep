@@ -1,4 +1,6 @@
-# Development scorecard
+# Extraction quality
+
+## Development scorecard
 
 From the checkout root, with the test requirements installed, run these PowerShell commands.
 
@@ -51,3 +53,29 @@ The benchmark and `test_large_documents.py` share fixture generators with fixed 
 * Timings start immediately before the POST. `preview_part_ms` measures receipt of the first complete part. `preview_ms` measures when the workspace can use it, after the complete transfer by default or after the length-delimited preview in progressive mode. `complete_ms` ends at the last response byte. Browser parsing and painting require separate UI checks.
 
 The report includes input and export SHA-256 hashes, sizes, individual runs and medians. Compare only matching input hashes. The command fails if exports differ across runs or checkouts. With a baseline it also fails unless the CSV median peak saving exceeds the baseline peak range (maximum minus minimum). Review PDF and workbook peaks and timings for regressions. A single measured run is useful only for testing the harness.
+
+## Release holdout
+
+A quality owner prepares the release set before observing conversion results. Use independently authored or permitted documents, one encoding per source, covering each advertised family. Include native, scanned and mixed PDFs, multilingual amounts and identifiers, sparse cells, review text, nested attachments and known partial and failed outcomes. Keep private input and labels outside the checkout and out of hosted jobs and artifacts.
+
+Keep the exact bytes in a directory named `sources` beside a UTF-8 `manifest.json`. A JSON object maps each filename to a label as in [development.json](development.json). Supply a unique lowercase SHA-256 for each source, its producer, language and a boolean `critical`. Use `format` to override the extension. Predeclare `ocr` for scans. Choose the checks that correspond to the source.
+
+- For full text, use `elements` with paragraphs or table rows. A single paragraph can include several lines. Supply source coordinates, spreadsheet addresses and review marks where relevant.
+- For compound documents, use `facts` with ordered objects such as `{"text": "Paid 56.72", "source_path": ["invoice.txt"]}`. Each fact must match within one element at the declared location. Repeated facts need separate occurrences. EPUB chapter paths use `part`. Notebook cells, pages and slides are one-based. Use `amounts` and `ids` for additional exact token counts.
+- The default expected status is `complete`. Use `"status": "partial"` for planned recovery with a warning, or `"error": "encrypted"` alone for an expected conversion failure. A matching error counts as a passed expectation and retains the failed conversion status in the report.
+
+Record the SHA-256 of the manifest bytes separately before running either reader. Obtain it from the quality owner. In PowerShell, set both variables and use the same sealed inputs and scorer on the beta and candidate.
+
+```powershell
+$env:AIDOCPREP_HOLDOUT = "C:\private\qualification"
+$env:AIDOCPREP_HOLDOUT_SHA256 = "<independently recorded manifest digest>"
+python tests/quality/score.py --set holdout
+```
+
+To score the earlier checkout without editing it, use the candidate's tests directory on the import path. Run this from the candidate checkout with the same Python environment and adjust the path to the beta.
+
+```sh
+python -c "import sys; sys.path[:0] = ['../beta', 'tests']; from quality.score import main; sys.exit(main(['--set','holdout']))"
+```
+
+The report identifies cases by manifest order, starting at 1. It omits filenames, extracted text and private labels. Use non-sensitive format and language names. A missing or changed source is unrun. Each critical case must pass. Skips, unrun cases and unexpected failures return a nonzero exit. Review all noncritical partials, compare the two reports for regressions, and record limitations even when the exit code is zero. For disagreements, request independent review against the originals. Preserve superseded seals and transfer any case used to change code or labels into regression testing. Replace it with an unseen example before qualification.
