@@ -1,0 +1,4 @@
+{"elements":[
+{"type":"paragraph","text":"Dispatch D007","source_path":["first.txt"],"source_format":"txt","id":"e1"},
+{"type":"paragraph","text":"Invoice A001 — ₹42","source_path":["nested.zip","invoice.txt"],"source_format":"txt","id":"e2"}
+],"schema_version":"1.0","source":"bundle.zip","format":"zip","parser":"aidocprep-container","status":"partial","warnings":["empty.txt (empty): The file is empty."]}

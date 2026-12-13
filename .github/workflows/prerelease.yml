@@ -1,4 +1,4 @@
-name: Rehearse SDK prerelease
+name: Rehearse SDK release
 
 on:
   workflow_dispatch:
@@ -44,7 +44,7 @@ jobs:
         if: inputs.upload_for_review
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: aidocprep-${{ inputs.version }}-prerelease-${{ github.sha }}
+          name: aidocprep-${{ inputs.version }}-candidate-${{ github.sha }}
           path: output/aidocprep-${{ inputs.version }}-${{ github.sha }}/
           if-no-files-found: error
           retention-days: 7

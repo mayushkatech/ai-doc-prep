@@ -1,4 +1,4 @@
-"""Rehearse the SDK prerelease locally. No tagging or publication."""
+"""Rehearse the SDK release locally. No tagging or publication."""
 
 import argparse
 import hashlib
@@ -27,8 +27,8 @@ def release_notes(version, commit):
         raise SystemExit(f"Expected pyproject.toml version {VERSION}, got {version}")
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     section = changelog.partition("\n## ")[2].partition("\n## ")[0]
-    if section.partition("\n")[0] != f"v{version} (beta prerelease)":
-        raise SystemExit(f"Missing current prerelease entry for v{version} in CHANGELOG.md")
+    if section.partition("\n")[0] != f"v{version}":
+        raise SystemExit(f"Missing current release entry for v{version} in CHANGELOG.md")
     return (
         f"# AIDocPrep {section.strip()}\n\n"
         f"SDK installation and archive checks passed at `{commit}` "
@@ -72,7 +72,7 @@ def rehearse(version):
         checksums = finish_bundle(stage, notes)
         stage.rename(destination)
     print(checksums, end="")
-    print(f"Prerelease for review: {destination}")
+    print(f"Release candidate for review: {destination}")
 
 
 if __name__ == "__main__":

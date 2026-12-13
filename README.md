@@ -4,7 +4,7 @@ AIDocPrep converts PDFs, Office files, emails and scans into ordered JSON, HTML,
 
 ## Quick start
 
-The 0.3.0 beta targets **Python 3.14 on Windows and Ubuntu Linux**. Package metadata allows Python 3.12 and newer. The [Git checkout](https://github.com/mayushkatech/ai-doc-prep) includes the SDK, workspace, Word sample and tests. The Python wheel and source distribution contain the SDK, command line and setup helpers. The workspace runs from the checkout or a [local container](container/README.md).
+Version 1.0.0 targets **Python 3.14 on Windows and Ubuntu Linux**. Package metadata allows Python 3.12 and newer. See the [compatibility policy and upgrade guide](COMPATIBILITY.md) for tested platforms and stable interfaces. The [Git checkout](https://github.com/mayushkatech/ai-doc-prep) includes the SDK, workspace, Word sample and tests. The Python wheel and source distribution contain the SDK, command line and setup helpers. The workspace runs from the checkout or a [local container](container/README.md).
 
 Start in the root of a checkout of this version, or in the directory containing your SDK archive. Create and activate a virtual environment once for the setup you choose.
 
@@ -30,11 +30,11 @@ Choose **one** install command. TXT conversion uses only the standard library.
 
 | Profile | From a checkout | From a local wheel |
 | --- | --- | --- |
-| Minimal, including TXT | `python -m pip install .` | `python -m pip install ./aidocprep-0.3.0-py3-none-any.whl` |
-| Native PDF text and tables | `python -m pip install ".[pdf]"` | `python -m pip install "./aidocprep-0.3.0-py3-none-any.whl[pdf]"` |
-| Full Python readers | `python -m pip install ".[full]"` | `python -m pip install "./aidocprep-0.3.0-py3-none-any.whl[full]"` |
+| Minimal, including TXT | `python -m pip install .` | `python -m pip install ./aidocprep-1.0.0-py3-none-any.whl` |
+| Native PDF text and tables | `python -m pip install ".[pdf]"` | `python -m pip install "./aidocprep-1.0.0-py3-none-any.whl[pdf]"` |
+| Full Python readers | `python -m pip install ".[full]"` | `python -m pip install "./aidocprep-1.0.0-py3-none-any.whl[full]"` |
 
-For a source distribution, substitute `aidocprep-0.3.0.tar.gz` for the wheel filename. To try the SDK, run `python` and paste this example. It prints `complete e1 First paragraph.`
+For a source distribution, substitute `aidocprep-1.0.0.tar.gz` for the wheel filename. To try the SDK, run `python` and paste this example. It prints `complete e1 First paragraph.`
 
 ```python
 from aidocprep import create_converter
@@ -194,7 +194,7 @@ For spreadsheet ingestion, use each cell's address to locate it in a sparse row.
 
 AIDocPrep processes every PDF page and every populated worksheet row in source order. A PDF page with no extracted text has a page element identifying it as blank, unreadable, or lacking readable text. The canonical API writes records incrementally to a temporary file and returns one JSON document when conversion finishes.
 
-The workspace preview includes up to 120 whole elements from the first 256 KiB of JSON. If the first element exceeds that limit, the browser shows a separate excerpt. For tables, the excerpt shows up to 10 rows and 10 columns plus the total row count. Both downloads include the full conversion. The workspace writes HTML row by row, but a CSV still occupies memory as one table.
+The workspace preview includes up to 120 whole elements from the first 256 KiB of JSON. If the first element exceeds that limit, the browser shows a separate excerpt. For tables, the excerpt shows up to 10 rows and 10 columns plus the total row count. All workspace downloads include the full conversion. The workspace writes HTML row by row, but a CSV still occupies memory as one table.
 
 Standalone PDFs, XLSX workbooks and raster images can be up to 256 MiB. Other inputs and nested files can be up to 20 MiB each. Standalone XLSX worksheet XML is read row by row with a 1 GiB expanded package limit and an 80 MiB budget for other parts. Other ZIP packages have an 80 MiB expanded limit. All packages allow at most 3,000 entries. Nested processing has a four-level nesting limit, a 100-file budget and an 80 MiB aggregate input budget. Image readers process up to 100 frames. Up to two local conversions run concurrently. This service is intended for single-user use on loopback.
 

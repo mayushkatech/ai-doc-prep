@@ -1,4 +1,4 @@
-# Third-party notices for AIDocPrep 0.3.0
+# Third-party notices for AIDocPrep 1.0.0
 
 The project [MIT license](https://opensource.org/license/mit) covers AIDocPrep's own code. Keep the full `LICENSE` with copies or substantial portions. It names **MAYUSHKA TECHNOLOGIES (OPC) PRIVATE LIMITED**, copyright 2026. The maintainer confirmed that the company is authorized to release the project-owned code under MIT.
 

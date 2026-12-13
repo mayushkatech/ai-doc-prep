@@ -17,14 +17,14 @@ import release
 from test_package_install import NAME, PROJECT, ROOT, SDIST, WHEEL
 
 
-class PrereleaseTests(unittest.TestCase):
+class ReleaseNotesTests(unittest.TestCase):
     def test_version_and_notes(self):
         self.assertEqual(PROJECT["name"], "aidocprep")
         self.assertEqual(PROJECT["license-files"], list(release.NOTICES))
         with self.assertRaises(SystemExit):
             release.release_notes("0.0.0", "abc")
         notes = release.release_notes(PROJECT["version"], "abc")
-        for label in ("beta prerelease", "Migration", "Known limitations", "`abc`"):
+        for label in (f"# AIDocPrep v{release.VERSION}\n", "Migration", "Known limitations", "`abc`"):
             self.assertIn(label, notes)
         notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
         self.assertEqual(notices.splitlines()[0], f"# Third-party notices for AIDocPrep {release.VERSION}")
