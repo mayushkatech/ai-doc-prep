@@ -1,24 +1,82 @@
 # AIDocPrep
 
-AIDocPrep prepares PDFs, Office documents, emails, and scans for AI workflows. It runs locally and preserves document structure and source references. Drop in a document, inspect its detected format and extraction status, then choose **Download AI-ready JSON** to save the whole document in a versioned JSON format. The HTML preview is available separately. Select **Source details** to inspect a page region, worksheet cell, slide, or attachment path.
+AIDocPrep converts PDFs, Office files, emails and scans into ordered JSON and HTML on your computer. Use the Python SDK in your own code or open the browser workspace to inspect page regions, worksheet cells, slides and attachment paths. Check the extraction status and warnings before using the result.
 
-## Run on Windows
+## Quick start
 
-From this project directory, run `python app.py` and open <http://127.0.0.1:8765>. The launcher uses the project's installed virtual environment. The service listens on loopback and uses temporary files for tools that need them.
+The 0.1.0 beta targets **Python 3.14 on Windows and Ubuntu Linux**. Package metadata allows Python 3.12 and newer. The [Git checkout](https://github.com/mayushkatech/ai-doc-prep) includes the SDK, workspace, Word sample and tests. The Python wheel and source distribution contain the SDK and setup helpers only.
 
-The Windows setup below uses Python 3.14. For OCR, install Tesseract with English language data and make sure it is on PATH. For legacy document conversion, put Java 17 or newer on PATH.
+Start in the root of a checkout of this version, or in the directory containing your SDK archive. Create and activate a virtual environment once for the setup you choose.
+
+**Windows PowerShell** with the Python launcher
 
 ```powershell
 py -3.14 -m venv .venv
-.\.venv\Scripts\python -m pip install -r requirements.txt
-.\.venv\Scripts\python setup_tika.py
-.\.venv\Scripts\python setup_ocr.py
-.\.venv\Scripts\python app.py
+.\.venv\Scripts\Activate.ps1
 ```
 
-Open <http://127.0.0.1:8765>, select **Try a Word sample**, then choose **Download AI-ready JSON**.
+If script execution is restricted, use `.\.venv\Scripts\python.exe` in place of `python` below.
 
-Run `setup_ocr.py` once to install the checksum-verified English, Tamil, Hindi, Arabic and Indonesian Tesseract models and the English photographic recognizer in the project runtime. AIDocPrep checks each scan for Tamil and Devanagari lettering and can read them alongside English. AIDocPrep also checks isolated lines for Arabic. Photographs use local RapidOCR detection and recognition. On standalone images it can reread faint print with local contrast adjustment and suppress the color of a red stamp when recovering black text. The additional reading must agree with the page orientation before AIDocPrep uses it. For Indonesian receipts, it can reread a clipped initial when visible ink and nearby words support the correction. Extraction runs locally. If the local model set is missing, AIDocPrep uses installed system languages and reports the missing coverage. The Apache Tika setup script downloads a pinned JAR and verifies its SHA-256 digest.
+**Ubuntu** with Python 3.14 and its `venv` module installed
+
+```bash
+python3.14 -m venv .venv
+source .venv/bin/activate
+```
+
+### Python SDK
+
+Choose **one** install command. TXT conversion uses only the standard library.
+
+| Profile | From a checkout | From a local wheel |
+| --- | --- | --- |
+| Minimal, including TXT | `python -m pip install .` | `python -m pip install ./aidocprep-0.1.0-py3-none-any.whl` |
+| Native PDF text and tables | `python -m pip install ".[pdf]"` | `python -m pip install "./aidocprep-0.1.0-py3-none-any.whl[pdf]"` |
+| Full Python readers | `python -m pip install ".[full]"` | `python -m pip install "./aidocprep-0.1.0-py3-none-any.whl[full]"` |
+
+For a source distribution, substitute `aidocprep-0.1.0.tar.gz` for the wheel filename. To try the SDK, run `python` and paste this example. It prints `complete e1 First paragraph.`
+
+```python
+from aidocprep import create_converter
+
+reader = create_converter("txt", preview=False)
+doc = reader.convert("notes.txt", b"First paragraph.\n\nSecond paragraph.")
+first = doc["elements"][0]
+print(doc["status"], first["id"], first["text"])
+```
+
+For native PDFs, use `create_converter("pdf", ocr="off")`. The full profile adds Office, image and other readers. Scans and legacy files can also need [external tools](#ocr-and-legacy-documents).
+
+### Browser workspace
+
+From the Git checkout, install the full Python dependencies and start the local server. The Word sample works without Java or OCR.
+
+```sh
+python -m pip install -r requirements.txt
+python app.py --port 8765
+```
+
+Open <http://127.0.0.1:8765> and select **Try a Word sample**. Expect **Complete** and two elements. Choose **Download AI-ready JSON**. In `payment-terms.docx.json`, the first paragraph marks `30 days` with `strikethrough` and `15 days` with `underline`. **Save HTML preview** saves the formatted document. Use **Elements** → **Source details** to inspect locations. Press Ctrl+C in the terminal to stop the server.
+
+### OCR and legacy documents
+
+Install only the tools you need. On Windows, put Tesseract with English data on `PATH` for scans and a JDK 17 or newer (`java` and `javac`) on `PATH` for Apache Tika and Office helpers. On Ubuntu, the following installs both, plus multilingual test fonts and `wpd2text` for WordPerfect 4.2.
+
+```bash
+sudo apt-get update
+sudo apt-get install tesseract-ocr tesseract-ocr-eng openjdk-21-jdk-headless fonts-noto-core libwpd-tools
+```
+
+With the full Python dependencies installed, run the corresponding setup commands before starting conversion. Both work in the checkout and with the installed SDK. Each downloads missing assets and verifies SHA-256 hashes.
+
+```sh
+python -m setup_ocr
+python -m setup_tika
+```
+
+The helpers and readers use `.runtime/` when imported from the checkout and `~/.aidocprep/runtime/` under your home directory when installed. To share assets or choose another writable directory, set `AIDOCPREP_RUNTIME` **before setup and conversion**. Use the same absolute path in both sessions. Restart the workspace after changing assets.
+
+OCR setup installs English, Tamil, Hindi, Arabic and Indonesian Tesseract models and an English photographic recognizer. AIDocPrep checks scans for Tamil and Devanagari alongside English and checks isolated lines for Arabic. Without local language models, it checks system languages and warns about missing coverage. Photographs use local RapidOCR detection and recognition. For standalone images, AIDocPrep can reread faint print, suppress red stamps over black text and check the orientation of a second reading. On Indonesian receipts it can reread a clipped initial when ink and nearby words support the correction. Tika setup installs the Apache Tika 3.4.0 JAR.
 
 ## Detection and coverage
 
@@ -49,7 +107,7 @@ OCR elements can carry an `ocr_review` array. Each entry identifies a word in th
 
 ## API
 
-POST raw bytes as `application/octet-stream` to `/api/document`. A URL-encoded filename can resolve ambiguous text formats. This returns the same JSON as **Download AI-ready JSON**. The machine-readable [v1 schema](web/schemas/aidocprep-document-v1.json) is served at `/schemas/aidocprep-document-v1.json`.
+POST raw bytes as `application/octet-stream` to `/api/document`. A URL-encoded filename can resolve ambiguous text formats. This returns the same JSON as **Download AI-ready JSON**. The machine-readable [v1 schema](https://github.com/mayushkatech/ai-doc-prep/blob/main/web/schemas/aidocprep-document-v1.json) is served at `/schemas/aidocprep-document-v1.json`. The browser uses `/api/workspace` for a multipart response with a bounded `preview` and full `document` and `html` downloads.
 
 ```powershell
 curl.exe --fail-with-body -H "Content-Type: application/octet-stream" --data-binary "@report.pdf" "http://127.0.0.1:8765/api/document?name=report.pdf" -o report.json
@@ -73,16 +131,17 @@ Standalone PDFs, XLSX workbooks and raster images can be up to 256 MiB. Other in
 
 ## Configuring the Python converter
 
-Run the examples from the project directory. Plain TXT uses only the Python standard library. For native PDF text, tables and metadata, install `python -m pip install -r requirements-pdf.txt`. The full setup above adds the other readers and built-in OCR engines.
+The examples work from a checkout or with an installed SDK. Existing `from converter import ...` imports still work. To stream JSON to a binary file and read its elements back, use `write_document` and `saved_elements`. This example uses an in-memory file.
 
 ```python
-from pathlib import Path
-from converter import create_converter
+from io import BytesIO
+from aidocprep import create_converter, saved_elements
 
 reader = create_converter(formats=["txt", "pdf"], ocr="off", preview=False)
-document = reader.convert("notes.txt", b"First paragraph.\n\nSecond paragraph.")
-with open("report.json", "wb") as out:
-    reader.write_document("report.pdf", Path("report.pdf").read_bytes(), out)
+out = BytesIO()
+metadata, count = reader.write_document("notes.txt", b"One.\n\nTwo.", out)
+assert metadata["status"] == "complete" and count == 2
+assert [e["text"] for e in saved_elements(out)] == ["One.", "Two."]
 ```
 
 The converter selects the reader by detected content. A disabled format produces an `unsupported` error. In a ZIP or email, that member generates a warning and the other members can still be read. Enable the container format and each attachment format you want to extract. A picture used internally by a PDF or slide follows the enclosing reader’s OCR setting. The original `convert` and `write_document` functions and the web app use the full default configuration.
@@ -92,7 +151,7 @@ The converter selects the reader by detected content. A disabled format produces
 A `ParserSpec` supplies a metadata label and a zero-argument loader. The loader returns a function that yields document elements. Loaders run on first use within each top-level conversion. Children share the loaded readers and limits. Custom detectors are ordered pairs of a format ID and a predicate taking the filename and bytes. Built-in file signatures take precedence.
 
 ```python
-from converter import ParserSpec, create_converter
+from aidocprep import ParserSpec, create_converter
 
 def read_note(data, context):
     yield {"type": "paragraph", "text": data.removeprefix(b"NOTE!").decode("utf-8")}
@@ -117,27 +176,18 @@ Inline DOCX and ODT image text uses the existing run format, which records text 
 
 The Apache Tika reader may dispatch its own embedded parsers and OCR inside Java. It reports `unsupported` when a format allowlist, parser customization or nondefault OCR policy would require control over that dispatch. The default full converter continues to support its legacy formats.
 
-## Regression tests
+## Contributing and support
 
-Use the Python 3.14 environment from the Windows setup. The pinned test dependencies require at least Python 3.12.
+See the [contributor guide](https://github.com/mayushkatech/ai-doc-prep/blob/main/CONTRIBUTING.md) for a smaller checkout, regression tests, package checks and a synthetic bug report. Tests generate PDFs, images, MIME messages, modern Office files and malformed inputs. The full suite also exercises local OCR and Java when installed.
 
-```powershell
-.\.venv\Scripts\python -m pip install -r requirements-test.txt
-.\.venv\Scripts\python -m unittest discover -s tests -v
-```
-
-Tests generate synthetic PDFs, images, MIME messages, modern Office files and malformed inputs. Compatibility tests use small binary fixtures from Apache Tika, with attribution in [the fixture directory](tests/fixtures/tika/SOURCES.md). Live OCR and Java compatibility tests run when their runtimes are installed.
-
+Report suspected vulnerabilities privately to [sundararaj@mayushkatech.com](mailto:sundararaj@mayushkatech.com). Follow the [security guide](https://github.com/mayushkatech/ai-doc-prep/blob/main/SECURITY.md) and keep real documents, extracted text, logs and downloads out of reports. The workspace is for one local user and has no authentication. It uses temporary files during conversion.
 
 ### Public document corpus
 
-With AIDocPrep running, run `.\.venv\Scripts\python tests/verify_corpus.py --fetch` to download missing public samples, verify their hashes and test the HTTP API. Subsequent runs use the cached files. Use `--non-pdf` for the 48 non-PDF samples. Add `--anonymous` to submit all documents under the same extensionless filename. The live check validates each AI document against the v1 schema and compares its elements with the preview response. Each sample has a content or structure assertion in addition to format, completion and document-order checks. The [corpus manifest](tests/corpus_sources.json) records the source, any transformation and the expected digest.
+The [current corpus](https://github.com/mayushkatech/ai-doc-prep/blob/main/tests/corpus_sources.json) has **49 documents across 32 formats**. The verifier checks the v1 schema, ordered IDs, agreement between the JSON and preview responses, and selected content or structure in each document. A LibreOffice Word fixture checks comment ranges and formatting. Six image encodings use the same published scan. The binary Census workbook was exported from XLSX with Excel.
 
-The corpus spans 49 files across 32 formats, including government documents, a conference deck, technical specifications, public datasets and upstream compatibility fixtures. A LibreOffice Word fixture checks the exact ranges and formatting of review comments. The six image encodings use the same published scan, and the binary Census workbook was exported from the source XLSX with Excel. Keeping the content fixed makes cross-format differences visible.
-
-
-The initial implementation passed 26 of the 40 document checks. The updated readers passed all 40 with their original filenames. Examples include an exact four-year budget table recovered from both PPT and PPTX, all 41 slides of a FOSDEM talk in source order, and all 22 EPUB spine entries associated with their chapter files. The assertions check specific content and structure in these samples. OCR checks use known phrases from the scanned page.
+The **historical 40-document check** went from 26 to 40 passes with original filenames. It covered a four-year budget table in PPT and PPTX, 41 slides in source order and 22 EPUB spine entries with their chapter files. Those results apply only to the earlier set. Report current results out of 49 and keep named and extensionless runs separate.
 
 ## License
 
-AIDocPrep is available under the [MIT License](LICENSE). Third-party fixtures retain their upstream terms. See the [Apache Tika fixture notices](tests/fixtures/tika/SOURCES.md) and the [public corpus manifest](tests/corpus_sources.json) for source attribution.
+The [MIT License](https://github.com/mayushkatech/ai-doc-prep/blob/main/LICENSE) covers AIDocPrep's own code. See [third-party notices](https://github.com/mayushkatech/ai-doc-prep/blob/main/THIRD_PARTY_NOTICES.md) and [Apache Tika fixture attribution](https://github.com/mayushkatech/ai-doc-prep/blob/main/tests/fixtures/tika/SOURCES.md) for separate terms and redistribution holds. Both SDK archives include `LICENSE` and `THIRD_PARTY_NOTICES.md`.
