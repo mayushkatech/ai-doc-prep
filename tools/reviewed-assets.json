@@ -15,13 +15,28 @@
     "text": true
   },
   "container/requirements.lock": {
-    "review": "Local full target, reviewed Linux wheel pins. No bundled wheels in lean.",
-    "sha256": "fe9d497c3fc443c6ea24d90f940005f6ec1b436ea2856499d3cefdeb60cd87c9",
+    "review": "Private Linux runtime wheels. HEIC, OpenCV and ZXing use source builds. Plain pypandoc uses Debian Pandoc.",
+    "sha256": "e5a50c6b4f94427aaa30c51447520f4a34b1b020721ac7e5512b7a9755bc8dfd",
+    "text": true
+  },
+  "licenses/models/NOTICE.md": {
+    "review": "Pinned model origins, attribution, transformation and alphabet digest.",
+    "sha256": "56828700f22cadd0acdca886b42aea7769190df1206d05fe09aa4cccaf8d67d2",
+    "text": true
+  },
+  "licenses/native/NOTICE.txt": {
+    "review": "Supplementary native attributions. Keep upstream terms and changes with the private image.",
+    "sha256": "b93e93136af361d2d1e8bdabd03cf2ccf4856f00573a9663c3ba43424443f56a",
+    "text": true
+  },
+  "sbom/full.cdx.json": {
+    "review": "Private candidate only. Compare build inputs, versions and notice evidence against the locally verified image.",
+    "sha256": "67c03b6c082793085b1ee6bf6eb5ba0af76935302381356d8ad186167c52b072",
     "text": true
   },
   "setup_ocr.py": {
-    "review": "Only download instructions. Verify model origins and license terms before any change.",
-    "sha256": "72ed36fff83a945f62733c81fae2466377e828f46e78905d768ff24f44653906",
+    "review": "Pinned Tesseract and official PaddlePaddle weights. Verify dictionary input, output and model notices.",
+    "sha256": "44572445b50e397b69bcc2a5de095b14d546c6825298d3407dae505b3c93f31f",
     "text": true
   },
   "setup_tika.py": {

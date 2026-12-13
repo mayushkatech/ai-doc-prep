@@ -15,43 +15,53 @@ Build the [default target](README.md#default-lightweight-workspace) from a revie
 
 Before distributing a lean image run `python container/lean.py verify aidocprep:lean`. Keep the verified image ID and inventory with the review. The check validates the platform, process settings, uncompressed layer hashes, component notices and application bytes. It rejects files hidden by later layers. It also exercises the browser workspace and seven document formats using a loopback server. Treat any change to the builder, packaged files or notices as a new review. Compare the changed inputs with upstream sources and terms before updating the digest pins.
 
-## Full target and historical v1.0.0 image
+## Full target for v1.0.1
 
-**Local builds only.** Keep the full image, saved layers, wheel cache, JAR and model files out of uploads. The lean image omits the packages and weights below. The published v1.0.0 release included instructions for building the full target locally.
+**Private review only.** The MIT grant covers project-owned code. Third-party components retain their own terms. Keep images, layers, caches, original input archives and the source collection private. The v1.0.0 Git tag and earlier history remain unchanged.
 
-### Evidence from the earlier candidate
+### What the image includes
 
-The local Linux amd64 image had Docker image ID `sha256:665673cdc4f5152551a7a12c7a780e2d706eda8da33ab1b6a5dc947777502d2a`. This inventory predates the replacement Word demonstration. Recheck each rebuilt image by ID, even when a tag is reused.
-
-- All 15 filesystem layers matched the ordered uncompressed digests from Docker. They contained 15,660 archive entries, including directories and links. The final application directory held 75 files, including seven separately staged runtime assets.
-- The image contained 197 installed Debian packages from 134 source package and version pairs. Each had a readable copyright file. The inventory also covered 271 font files and the OpenJDK legal tree.
-- The installed Python distributions matched 57 pinned versions in the [Linux lock](requirements.lock), plus pip from the base. The wheel payloads included 89 shared objects and the Pandoc executable. Review bundled code as well as each wrapper.
-
-### Items to resolve before offering a full image
-
-| Payload | Evidence and remaining work |
+| Area | Review evidence |
 | --- | --- |
-| Python 3.14.11 and Debian trixie | Retain the pinned [base image](../Dockerfile), Python build inputs, `/usr/local/lib/python3.14/LICENSE.txt`, [Debian copyright files](https://www.debian.org/doc/debian-policy/ch-docs.html#copyright-information) and referenced texts in `/usr/share/common-licenses`. Match source versions, including Debian patches and build scripts, using the [Debian snapshot archive](https://snapshot.debian.org/). |
-| System readers and fonts | Preserve OpenJDK 21 legal files, Tesseract and language data notices, libwpd and its component notices, and Noto font attribution. Record the applicable license choices, exceptions and matching sources. Binary rebuild suffixes can differ from source versions. For example, `libwpd-tools 0.10.3-2+b2` used source `libwpd 0.10.3-2`. |
-| Pandoc and HEIF | The pypandoc-binary wheel includes [Pandoc 3.9](https://raw.githubusercontent.com/jgm/pandoc/3.9/COPYRIGHT). The pillow-heif wheel's [bundled license notice](https://raw.githubusercontent.com/bigcat88/pillow_heif/master/LICENSES_bundled.txt) identifies libheif 1.23.7, libde265 1.1.3 and x265 4.3. All three libraries were present. Verify license compatibility, source, build options and library replacement rights for these exact binaries. |
-| Other native wheels | Retain the complete PDFium `BUILD_LICENSES` tree, OpenCV third-party text including FFmpeg, ONNX Runtime notices and example model terms, GEOS license and the composite licenses in Pillow and NumPy. Trace the bundled libraries to their builds. |
-| OCR weights | Keep Tesseract data notices and the RapidOCR wheel's `MODEL_LICENSES.md` and attribution for its three included weights. The separate English photo model has SHA-256 `c3461add59bb4323ecba96a492ab75e06dda42467c9e3d0c18db5d1d21924be8`. The [upstream model card](https://huggingface.co/PaddlePaddle/en_PP-OCRv5_mobile_rec_onnx) does not establish the terms of the exact RapidAI conversion. Obtain its provenance, terms and attribution or omit it from any distributed build. |
-| Tika app 3.4.0 | Preserve the two license files, NOTICE, jsoup license and DEPENDENCIES in the JAR. Its dependency list contains 109 entries. Resolve the Junrar restrictions, the applicable JHighlight and juniversalchardet license options and corresponding sources before bundling. |
+| System | [system.lock](system.lock) lists each Debian binary, version, source package, source version and copyright SHA-256. The 173 packages come from 126 source versions. Keep the OpenJDK legal tree, common licenses, Noto attribution and Tesseract notices. |
+| Pandoc | Debian Pandoc 3.1.11.1+ds-2 and pandoc-data 3.1.11.1-3 replace the binary wheel. The [build record](https://buildinfos.debian.net/buildinfo-pool/p/pandoc/pandoc_3.1.11.1+ds-2_amd64.buildinfo) matches the amd64 package digest. We collected GHC and 171 Haskell development-package source versions as a conservative set for static linkage. |
+| Python | The base supplies CPython 3.14.11 and pip 26.3. The ensurepip wheel matches the Python source archive. The 58 Python distributions include pip, three local builds and the [hashed wheels](requirements.lock). See [native libraries](NATIVE.md) for bundled components and replacement rights. The installer removes three ONNX Runtime demo models before it commits the layer. |
+| Images | The [HEIC decoder](heif/README.md) uses replaceable libheif and libde265. There is no x265 encoder. The [barcode build](zxing/build.py) omits Zint and writing methods. OpenCV excludes FFmpeg, IPP, video I/O, cascade data and optional typing files. The Dockerfile records the packaging change. Keep the upstream licenses and supplemental notices. |
+| Java | The [reduced Office application](tika/README.md) contains 60 selected Maven components. It omits Junrar, JHighlight and juniversalchardet. Its JAR retains upstream and supplemental notices, its change log and the original larger application's dependency list. |
+| OCR | The [model notices](../licenses/models/NOTICE.md) cover Tesseract data, three RapidOCR weights, the official PaddlePaddle English model and its derived alphabet. |
+| Inventory | The [full SBOM](../sbom/full.cdx.json) records build inputs, components and model hashes. Debian terms are referenced through component-specific copyright files. The private `/licenses/inventory.json` records native object, model, font and notice hashes. |
 
-### Recheck a full build
+### Reproduce the review
 
-Run these commands with the image already present locally. Keep the resulting inventory and the saved image in private build storage.
+Use a complete Git checkout and follow the [build instructions](README.md). The collector downloads several gigabytes into a dedicated directory. Run from the repository root with the full image available locally.
 
-```sh
-image=$(docker image inspect --format '{{.Id}}' aidocprep:check)
-docker image inspect "$image" > image.json
-docker image history --no-trunc "$image" > history.txt
-docker image save "$image" -o layers.tar
-docker run --rm --read-only --network none "$image" dpkg-query -W \
-    -f='${Package}\t${Version}\t${source:Package}\t${source:Version}\n' > packages.tsv
-docker run --rm --read-only --network none "$image" python -m pip --no-cache-dir inspect > python.json
-```
+~~~sh
+python tools/license_check.py
+python container/review.py
+python container/review.py aidocprep:check --output output/review
+python container/sources.py output/review/sources --download
+python container/sources.py output/review/sources
+python container/tika/build.py sources --cache output/review/java
+python container/tika/build.py sources --offline --cache output/review/java
+python container/heif/repack.py output/review/sources output/review/heif-filtered
+python tests/full_offline.py aidocprep:check
+~~~
 
-Check every layer, including files deleted in later layers. Compare payload hashes and retained notices against the exact downloaded packages and model sources. For [Apache-2.0 section 4](https://www.apache.org/licenses/LICENSE-2.0), preserve required attribution, notices and change records.
+The last test requires all 49 [corpus documents](../tests/corpus_sources.json) staged locally. It mounts them read-only and checks named and extensionless uploads with external networking disabled. Repeat the [GEOS replacement test](NATIVE.md#check-replacement-of-the-geos-c-library). The HEIF replacement check uses an executable temporary mount only in its isolated verification process.
 
-No corresponding-source collection accompanies this image. Before online distribution, prepare matching complete source and build instructions for covered binaries. One route is equivalent source access alongside the binaries under [GPLv2 section 3](https://opensource.org/license/gpl-2.0) and [GPLv3 section 6](https://opensource.org/license/gpl-3.0). Check [LGPLv3 section 4](https://opensource.org/license/lgpl-3-0) for library replacement or relinking. Verify access to the actual source collection and document the chosen compliance route. Upstream project links alone leave this work open.
+The verifier resolves the image ID, checks process settings and streams each layer against its uncompressed digest. It matches application and runtime bytes and flags excluded paths even if removed later. It writes a private layer report, file inventory and SBOM. Review changed artifacts and terms before using `python container/review.py aidocprep:check --write` to update the tracked SBOM. Review the resulting diff. CI has no registry credentials or image upload step.
+
+### Source collection
+
+[sources.lock](sources.lock) lists SHA-256, destination group and upstream URL for each archive or build input. Debian rows come from signed trixie, updates and security source indexes. Haskell versions were matched using the [15 October 2024 snapshot](https://snapshot.debian.org/archive/debian/20241015T120000Z/) and exact matches in trixie. Use source versions including epochs when updating the lock. Filenames omit epochs. Each .dsc must accompany all original and patch files in its SHA-256 section. Use `dpkg-source -x` on a verified descriptor, install declared build dependencies in an isolated matching environment and follow debian/rules with `dpkg-buildpackage -b -uc -us`. Preserve [Debian copyright notices](https://www.debian.org/doc/debian-policy/ch-docs.html#copyright-information).
+
+Keep the Dockerfile, toolchain versions, input locks, upstream scripts and local changes. Pass `--build-context cvsource=output/review/sources/python/opencv-python-headless` to use the verified OpenCV archive. The Dockerfile still checks its hash. Follow the [HEIF recipe](heif/README.md) for rebuilding from filtered sources.
+
+The raw HEIF archives contain test media, including Nokia copyright statements. The ONNX Runtime source archive contains hundreds of model fixtures omitted from the image. Keep the original archives private and identify the source subset needed for distribution. The Java collector obtains 59 available sources. Adobe XMPCore 6.1.11 has no Maven source classifier and retains its BSD notice.
+
+### Decisions before distribution
+
+1. Have a qualified reviewer confirm applicable GPL and LGPL versions, exceptions, static and dynamic linkage, corresponding source coverage and build scripts for the exact image. Review HEVC patent exposure separately for intended territories and uses, including decoding.
+2. Agree on the public source subset. Confirm the filtered HEIF build, embedded native code and [Apache-2.0 section 4](https://www.apache.org/licenses/LICENSE-2.0) notices and change records. Check all component notices and record any required permissions.
+3. Preserve replacement and debugging rights. Review [LGPL 2.1 section 6](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html) and [LGPLv3 section 4](https://www.gnu.org/licenses/lgpl-3.0.html). Keep replacement instructions with the image.
+4. After approval, arrange equivalent access to applicable sources alongside the binaries under [GPLv2 section 3](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html) and [GPLv3 section 6](https://www.gnu.org/licenses/gpl-3.0.html). Test access from a clean client and verify checksums. Private copies and upstream links leave this step open.

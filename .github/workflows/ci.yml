@@ -24,11 +24,36 @@ jobs:
         with:
           python-version: "3.14"
       - name: Check notices, asset fingerprints, dependencies and SBOMs
-        run: python tools/license_check.py
+        run: |
+          python tools/license_check.py
+          python container/review.py
       - name: Inspect lightweight image and exercise offline conversion
         run: |
           docker build --network=none -t aidocprep:lean .
           python container/lean.py verify aidocprep:lean
+
+  full-image:
+    name: Private full image checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Verify the locked inputs and prepare OCR and Office files
+        run: |
+          python container/review.py
+          grep '^PyYAML==' container/requirements.lock > "$RUNNER_TEMP/yaml.txt"
+          python -m pip install --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/yaml.txt"
+          python setup_ocr.py
+          python setup_tika.py
+      - name: Build locally and check every layer without uploading the image or cache
+        run: |
+          docker build --target full -t aidocprep:review .
+          python container/review.py aidocprep:review
 
   test:
     name: ${{ matrix.os }} / ${{ matrix.profile }}
@@ -148,6 +173,7 @@ jobs:
             export PYTHONPATH=tests
             export AIDOCPREP_TEST_INSTALL=1
             required+=(
+              test_english_photo_recognition_offline
               test_real_binary_office_and_outlook_documents
               test_mixed_language_image_and_pdf
               test_independent_invoice_and_dispatch_documents

@@ -1,5 +1,52 @@
 # Linux/amd64. The default target is lean. The optional full build is local only.
-FROM python:3.14-slim-trixie@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e AS full
+FROM python:3.14-slim-trixie@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e AS base
+
+# OCR uses still images. Build only the OpenCV modules it needs.
+FROM scratch AS cvsource
+ADD --checksum=sha256:9002add14b121b9a0d64dcaff48e5cac69a7987efcf2847f7db075c2d3b9633b https://files.pythonhosted.org/packages/6b/51/33b8c7255f3bdd920d6238aa478faf1e2136d5a51f17d826c13902ca7195/opencv_python_headless-5.1.0.95.tar.gz /
+
+FROM base AS cvtools
+COPY container/vision.lock /
+RUN python -m pip download --require-hashes --only-binary=:all: -d /wheels -r /vision.lock
+
+FROM base AS vision
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    cmake g++ make ninja-build libjpeg62-turbo-dev libpng-dev && rm -rf /var/lib/apt/lists/*
+COPY container/vision.lock /
+RUN --network=none --mount=from=cvtools,source=/wheels,target=/wheels \
+    python -m pip install --no-index --find-links=/wheels --require-hashes -r /vision.lock
+COPY --from=cvsource /opencv_python_headless-5.1.0.95.tar.gz /sources/
+ENV CMAKE_BUILD_PARALLEL_LEVEL=4 ENABLE_HEADLESS=1 \
+    CMAKE_ARGS="-DBUILD_LIST=core,imgproc,imgcodecs,python3 -DWITH_FFMPEG=OFF -DWITH_IPP=OFF -DWITH_OPENCL=OFF -DWITH_LAPACK=OFF -DWITH_OPENEXR=OFF -DWITH_AVIF=OFF -DWITH_WEBP=OFF -DWITH_TIFF=OFF -DWITH_OPENJPEG=OFF -DWITH_JASPER=OFF -DWITH_ITT=OFF -DCPU_DISPATCH="
+# The reduced build has no Feature2D stubs. Exclude the typing marker and
+# unused cascade datasets from packaging, leaving the runtime sources intact.
+WORKDIR /opencv
+RUN --network=none echo '9002add14b121b9a0d64dcaff48e5cac69a7987efcf2847f7db075c2d3b9633b  /sources/opencv_python_headless-5.1.0.95.tar.gz' | sha256sum -c - \
+    && tar -xzf /sources/*.tar.gz --strip-components=1 \
+    && sed -i '1i# AIDocPrep omitted unused type stubs and cascade data for the still-image build.' cmake/package/install_package.cmake \
+    && sed -i '/py\.typed/d; s/mat_wrapper misc utils typing/mat_wrapper misc utils/; /haarcascades/d' cmake/package/install_package.cmake \
+    && python -m pip wheel --no-index --no-deps --no-build-isolation -w /wheels .
+
+FROM base AS toolchain
+RUN apt-get update && apt-get install -y --no-install-recommends cmake g++ make pkg-config && rm -rf /var/lib/apt/lists/*
+WORKDIR /build
+
+FROM toolchain AS zxing
+COPY container/zxing/ ./
+RUN --mount=type=cache,target=/zxing-cache,sharing=locked python build.py fetch
+RUN --network=none python build.py compile
+
+FROM toolchain AS heif
+COPY container/heif/ ./
+RUN --mount=type=cache,target=/heif-cache python build.py fetch
+RUN --network=none python build.py compile
+
+FROM base AS tika
+COPY container/tika/ /tika/
+COPY .runtime/tika-app-3.4.0.jar /upstream.jar
+RUN --mount=type=cache,target=/cache python /tika/build.py build /upstream.jar /tika-app-3.4.0.jar --cache /cache
+
+FROM base AS system
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONUTF8=1 \
     AIDOCPREP_RUNTIME=/opt/aidocprep/.runtime HOME=/tmp
@@ -7,28 +54,45 @@ WORKDIR /opt/aidocprep
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     fonts-noto-core=20201225-2 \
-    libgl1=1.7.0-1+b2 \
-    libglib2.0-0t64=2.84.4-3~deb13u5 \
     libgomp1=14.2.0-19 \
     libwpd-tools=0.10.3-2+b2 \
     openjdk-21-jdk-headless=21.0.13.1+2-1~deb13u1 \
+    pandoc=3.1.11.1+ds-2 \
+    pandoc-data=3.1.11.1-3 \
     tesseract-ocr=5.5.0-1+b1 \
     tesseract-ocr-eng=1:4.1.0-2 \
     && rm -rf /var/lib/apt/lists/*
 
+FROM system AS packages
 COPY container/requirements.lock ./container/
 RUN --mount=type=cache,target=/tmp/.cache/pip \
-    python -m pip install --disable-pip-version-check --only-binary=:all: --require-hashes \
-    -r container/requirements.lock && python -m pip check
+    python -m pip install --disable-pip-version-check --no-deps --only-binary=:all: --require-hashes \
+    -r container/requirements.lock && rm -r /usr/local/lib/python3.14/site-packages/onnxruntime/datasets
 
-COPY .runtime/ ./.runtime/
+FROM packages AS full
+RUN --network=none --mount=from=vision,source=/wheels,target=/wheels \
+    python -m pip install --no-cache-dir --no-index --no-deps /wheels/*.whl
+RUN --network=none --mount=from=zxing,source=/wheels,target=/wheels \
+    python -m pip install --no-cache-dir --no-index --no-deps /wheels/*.whl
+COPY --from=heif /out/ /
+RUN --network=none ldconfig && python /usr/share/doc/aidocprep-heif/verify.py && python -m pip check
+
+RUN --network=none --mount=type=bind,source=.runtime,target=/inputs \
+    install -d .runtime/photo-ocr .runtime/tessdata \
+    && install -m 644 /inputs/photo-ocr/* .runtime/photo-ocr/ \
+    && install -m 644 /inputs/tessdata/* .runtime/tessdata/
+COPY --from=tika /tika-app-3.4.0.jar ./.runtime/
+COPY licenses/models/NOTICE.md /licenses/models/NOTICE.md
+COPY licenses/native/NOTICE.txt /licenses/native/NOTICE.txt
+COPY --from=vision /opencv/opencv/LICENSE /licenses/native/OpenCV-LICENSE
 COPY setup_ocr.py setup_tika.py ./
 COPY parsers/ ./parsers/
-RUN --network=none python setup_ocr.py && python setup_tika.py
+RUN --network=none python setup_ocr.py
 
 COPY aidocprep/ ./aidocprep/
 COPY web/ ./web/
 COPY LICENSE THIRD_PARTY_NOTICES.md app.py converter.py ./
+RUN --network=none --mount=type=bind,source=container,target=/review python /review/full.py
 USER 10001:10001
 EXPOSE 8765
 CMD ["python", "app.py", "--container"]

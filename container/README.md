@@ -21,6 +21,7 @@ BuildKit needs network access to fetch the pinned builder, notices and XML wheel
 This optional target adds the full set of readers. Run the setup commands with `AIDOCPREP_RUNTIME` unset so that they populate `.runtime` in this checkout. They download model weights, language files and the Tika JAR to your computer. The full target also installs system packages and Python wheels during the build.
 
 ```sh
+python -m pip install PyYAML==6.0.4
 python setup_ocr.py
 python setup_tika.py
 docker build --target full -t aidocprep:check .
@@ -37,14 +38,15 @@ docker run --rm --read-only --tmpfs /tmp --network none aidocprep:check python -
 
 ### Full build inputs
 
-The Dockerfile pins the Python base by digest and names exact versions for the system tools. The Debian repositories can replace packages and resolve different transitive system libraries over time. Recheck the package inventory for each build. If a version has retired, review its replacement and renew the pins. The Linux Python lock lists the SHA-256 of every selected wheel, including transitive dependencies. Regenerate it for the pinned base from the project requirements when changing a reader.
+The Dockerfile pins the Python base by digest and names exact versions for the system tools. The Debian repositories can replace packages and resolve different transitive system libraries over time. Recheck the package inventory for each build. If a version has retired, review its replacement and renew the pins. The Linux Python lock lists the SHA-256 of every downloaded runtime wheel, including transitive dependencies. OpenCV, pillow-heif and zxing-cpp are source builds. A plain pypandoc wrapper uses Debian Pandoc. Budget several minutes for native compilation. Regenerate it for the pinned base from the project requirements when changing a reader.
 
 ```sh
-docker run --rm -v "$PWD/requirements.txt:/requirements.txt:ro" python:3.14-slim-trixie@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e python -m pip install --only-binary=:all: --ignore-installed --dry-run -r /requirements.txt --report - -q > report.json
+python -c "from pathlib import Path; Path('linux.txt').write_text(Path('requirements.txt').read_text().replace('pypandoc-binary==', 'pypandoc=='))"
+docker run --rm -v "$PWD/linux.txt:/requirements.txt:ro" python:3.14-slim-trixie@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e python -m pip install --only-binary=:all: --ignore-installed --dry-run -r /requirements.txt --report - -q > report.json
 python container/lock.py report.json > container/requirements.lock
 ```
 
-Run `python tests/verify_corpus.py --port 8766` against the running image with the public corpus staged. Repeat with `--anonymous`. Capture the base digest, `docker image inspect aidocprep:check`, `docker run --rm aidocprep:check dpkg-query -W` and `docker run --rm aidocprep:check python -m pip list` with your release evidence.
+In a full Git checkout, run `python container/review.py aidocprep:check` to verify the SBOM and layers. With the 49 corpus files staged, `python tests/full_offline.py aidocprep:check` runs both naming modes in a separate read-only container without external networking.
 
 ## Distribution
 

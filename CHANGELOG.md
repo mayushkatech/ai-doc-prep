@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.0.1
+
+### Changes
+
+- Use PaddlePaddle's pinned English ONNX weights and extract their matching alphabet for photo OCR.
+- Build a private full container with a decoder-only HEIC reader, still-image OpenCV, Debian Pandoc and an Office-focused Tika JAR.
+- Record system, Python, Java and model inputs, collect matching source archives and check every image layer for excluded content.
+
+### Migration
+
+Install the full Python extras before rerunning `python setup_ocr.py`. Existing installations need the new model and dictionary. Rebuild the optional full container from the updated checkout. Document and chunk schemas are unchanged.
+
+### Known limitations
+
+The full image is a private review candidate. See [distribution status](container/DISTRIBUTION.md) before distributing any image or source collection. The default lean container continues to support seven formats. The v1.0.0 tag and historical files remain unchanged.
+
 ## v1.0.0
 
 ### Changes

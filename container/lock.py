@@ -9,12 +9,16 @@ def lock(report):
     env = report["environment"]
     if (env["sys_platform"], env["platform_machine"], env["python_version"]) != ("linux", "x86_64", "3.14"):
         raise ValueError("Run resolution in the pinned Linux x86-64 Python 3.14 image.")
-    yield "# Full workspace, Linux x86-64, CPython 3.14. Resolved from requirements.txt."
+    yield "# Linux x86-64 CPython 3.14 wheels. OpenCV, pillow-heif and zxing-cpp are built separately."
     for package in sorted(report["install"], key=lambda p: p["metadata"]["name"].lower()):
         info = package["download_info"]
         if not info["url"].endswith(".whl"):
             raise ValueError("The container accepts binary wheels only.")
         meta = package["metadata"]
+        if meta["name"].lower().replace("_", "-") in {"pillow-heif", "opencv-python-headless", "zxing-cpp"}:
+            continue
+        if meta["name"].lower().replace("_", "-") == "pypandoc-binary":
+            raise ValueError("Resolve pypandoc instead of pypandoc-binary for Debian Pandoc.")
         digest = info["archive_info"]["hashes"]["sha256"]
         yield f"{meta['name']}=={meta['version']} --hash=sha256:{digest}"
 

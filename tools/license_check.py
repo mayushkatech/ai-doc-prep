@@ -72,7 +72,13 @@ def inventory(project, groups):
             require(key not in items, f"Duplicate pin {line} in {filename}")
             items.add(key)
         profiles[profile] = items
-    require(profiles["full"] <= profiles["local"], "Local image lock differs from full requirements")
+    replaced = {"pypandoc-binary==1.17", "pillow-heif==1.9.0", "zxing-cpp==3.2.0.post1"}
+    require(profiles["full"] - profiles["local"] == replaced
+            and "pypandoc==1.17" in profiles["local"]
+            and not any(key.startswith(("opencv-", "pillow-heif==", "pypandoc-binary==", "zxing-cpp=="))
+                        for key in profiles["local"]), "Review full image build substitutions")
+    profiles["source-build"] = {"opencv-python-headless==5.1.0.95", "pillow-heif==1.9.0",
+                                "zxing-cpp==3.2.0.post1"}
     extras = project["optional-dependencies"]
     require(set(extras) == {"chunks", "full", "pdf"}, "Review new SDK extras")
     require({normalized(pin) for pin in extras["full"]} == profiles["full"], "Full extra mismatch")

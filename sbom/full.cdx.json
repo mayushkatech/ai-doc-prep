@@ -1,0 +1,7121 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "container",
+      "name": "aidocprep-full",
+      "version": "1.0.1"
+    },
+    "properties": [
+      {
+        "name": "aidocprep:.dockerignore",
+        "value": "e5ed8ea7e519912891b2eb5cd6044287ea240120e017d3792c0a6013f8702817"
+      },
+      {
+        "name": "aidocprep:Dockerfile",
+        "value": "5ce8dfb24b69a48db73a4a3f8eec547601778d5f3d7e699e09f80fdbf352105e"
+      },
+      {
+        "name": "aidocprep:container/full.py",
+        "value": "ac4fa137f0ecd435407e80de1dc1a0188139209310a7166f8885ef91a50689dc"
+      },
+      {
+        "name": "aidocprep:container/heif/build.py",
+        "value": "4cbdfc2a057bba0ab4ef925a3340bc58d2a5974616d26f6ccfc2f446268c8213"
+      },
+      {
+        "name": "aidocprep:container/heif/inputs.json",
+        "value": "b307254410a93204fdd29363baa564a4d4b72f1d9683c7a21d953075f7262fde"
+      },
+      {
+        "name": "aidocprep:container/heif/repack.py",
+        "value": "9b94cbf54bf870364f8549ff01a9b068210dd3e64ea93f56a77430092833a46c"
+      },
+      {
+        "name": "aidocprep:container/heif/verify.py",
+        "value": "346ed2d32f756a311c095e20cb161add21ee87d5668841b951eb11645506136e"
+      },
+      {
+        "name": "aidocprep:container/requirements.lock",
+        "value": "e5a50c6b4f94427aaa30c51447520f4a34b1b020721ac7e5512b7a9755bc8dfd"
+      },
+      {
+        "name": "aidocprep:container/sources.lock",
+        "value": "ec32bf83684f2ca5e4489b7173169e6199508b482842596c47abc3305bf552b1"
+      },
+      {
+        "name": "aidocprep:container/system.lock",
+        "value": "20a513f6697a439ec02957dc1d64a425db0776b322031a02c7f203273f28f91b"
+      },
+      {
+        "name": "aidocprep:container/tika/build.py",
+        "value": "7fc8e07c71612d2cf018bd2248d7b7569bcea7f5873611f78bebed89b72df0b6"
+      },
+      {
+        "name": "aidocprep:container/tika/components.json",
+        "value": "e6f52288fd29528ccef521449ad2460cd6c463d919956daae41c780b3ddf9f4a"
+      },
+      {
+        "name": "aidocprep:container/vision.lock",
+        "value": "01b7becdc30a15a68dd3d3a18e2f6e5da4fb04406058d709f9a78849a6d4ab34"
+      },
+      {
+        "name": "aidocprep:container/zxing/build.py",
+        "value": "7f95c8fed5f21ffff7c41d26b6afa4172dce9991feb3a3b8ccc727c1d0b28ebb"
+      },
+      {
+        "name": "aidocprep:container/zxing/inputs.json",
+        "value": "ba10f18b238e64332389f7b9562f132bcca49be77deb2dac603add1c709ecd5c"
+      },
+      {
+        "name": "aidocprep:licenses/models/NOTICE.md",
+        "value": "56828700f22cadd0acdca886b42aea7769190df1206d05fe09aa4cccaf8d67d2"
+      },
+      {
+        "name": "aidocprep:licenses/native/NOTICE.txt",
+        "value": "b93e93136af361d2d1e8bdabd03cf2ccf4856f00573a9663c3ba43424443f56a"
+      },
+      {
+        "name": "aidocprep:setup_ocr.py",
+        "value": "44572445b50e397b69bcc2a5de095b14d546c6825298d3407dae505b3c93f31f"
+      },
+      {
+        "name": "aidocprep:setup_tika.py",
+        "value": "ea6d9f76ebebb2575505539928505514a1ed9023ba3713d99c4bca674515f9a7"
+      },
+      {
+        "name": "aidocprep:tools/external-licenses.json",
+        "value": "3b04ae4bfcd5a433ce23ba37f1db40c4e4ae84c31cc62e5916157e81e7cc9dbb"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "application",
+      "name": "AIDocPrep",
+      "version": "1.0.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tiktoken segmentation patterns",
+      "version": "0.14.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "CPython",
+      "version": "3.14.11",
+      "licenses": [
+        {
+          "license": {
+            "name": "PSF-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "usr/local/lib/python3.14/ensurepip/_bundled/pip-26.3-py3-none-any.whl",
+      "version": "26.3",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libheif",
+      "version": "1.23.7",
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-or-later"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libde265",
+      "version": "1.1.3",
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-3.0-or-later"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "GEOS",
+      "version": "3.14.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "LGPL-2.1-or-later"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "adduser",
+      "version": "3.152",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "adduser"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.152"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/adduser/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "46a62796c410dd88c0df99066519127a29ddca803078f7a8554fc779c30101bb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "apt",
+      "version": "3.0.4",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "apt"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.0.4"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/apt/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "77ab918ade9bce20b07524572fc8eab3f8c0cab4d246f282043892aaa9538803"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "base-files",
+      "version": "13.8+deb13u8",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "base-files"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "13.8+deb13u8"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/base-files/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "c84c664bce3a83eaa327bb9e354c0df588bc535b5e95474aab7ca3cce74937cd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "base-passwd",
+      "version": "3.6.7",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "base-passwd"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.6.7"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/base-passwd/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "0f1cde79bd80a75f9029ae9a8c252b642223027ef36f6989c63a8230aae576a7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "bash",
+      "version": "5.2.37-2+b10",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "bash"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "5.2.37-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/bash/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "06319d84c3e5ed096036f6a9310a030c7e84e50dff2b8a6792285c83ec0ada73"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "bsdutils",
+      "version": "1:2.41.5-0+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "util-linux"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.41.5-0+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/bsdutils/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "ca-certificates",
+      "version": "20250419+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "ca-certificates"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "20250419+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/ca-certificates/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "e85e1bcad3a915dc7e6f41412bc5bdeba275cadd817896ea0451f2140a93967c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "ca-certificates-java",
+      "version": "20240118",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "ca-certificates-java"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "20240118"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/ca-certificates-java/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "54bbeb45ea77054c58cbad020f6a50a87c2570057d495b8c86e9a8f72fb083fd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "coreutils",
+      "version": "9.7-3",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "coreutils"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "9.7-3"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/coreutils/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "3a63d4b11a7ba4c1c17175072ea28e07b0f80c7bc1ca042b27431fe65a14755b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "dash",
+      "version": "0.5.12-12",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "dash"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "0.5.12-12"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/dash/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "d98c53f281321baad38164aa9ae6e368a9253be6ec51bd26a759b5e72b326f4a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "debconf",
+      "version": "1.5.91",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "debconf"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.5.91"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/debconf/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "57163c71bd8a5289660892827dd0dfaa7fef47f89deedc9dc6711ced7d0a28d7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "debian-archive-keyring",
+      "version": "2025.1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "debian-archive-keyring"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2025.1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/debian-archive-keyring/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "8f918c0bebd1454a084698a95c09d9a03cec8453dad1fc6eab9e6427da9d33a9"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "debianutils",
+      "version": "5.23.2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "debianutils"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "5.23.2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/debianutils/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "aeb68ea374f488431b8963df24f05482692edfa70d7556d7e528dd06d255461c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "diffutils",
+      "version": "1:3.10-4",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "diffutils"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1:3.10-4"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/diffutils/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "ac6fcf18142bab7569188ae75b204a9e1c73c050c0f9467adaf080759e516123"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "dpkg",
+      "version": "1.22.22",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "dpkg"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.22.22"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/dpkg/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "3376ec6f7bebf6b1e55da9d5dc591c73e752b45dccb0488e8365d2cf216a1746"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "findutils",
+      "version": "4.10.0-3",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "findutils"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "4.10.0-3"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/findutils/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "f51541fbdfe15c01cd3fd3a06ad3b74478902d36a958d95b1756434979d97ed5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fontconfig",
+      "version": "2.15.0-2.3",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "fontconfig"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.15.0-2.3"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/fontconfig/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "b215a61cdd3e62b5b17cc28b1852c78acb3dd38be0fb30706f7efc050dba91db"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fontconfig-config",
+      "version": "2.15.0-2.3",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "fontconfig"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.15.0-2.3"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/fontconfig-config/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "b215a61cdd3e62b5b17cc28b1852c78acb3dd38be0fb30706f7efc050dba91db"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fonts-noto-core",
+      "version": "20201225-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "fonts-noto"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "20201225-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/fonts-noto-core/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "075f91382875da1c4b491f1facf2586f55448705133264d98ce15cab6211b125"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fonts-noto-mono",
+      "version": "20201225-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "fonts-noto"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "20201225-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/fonts-noto-mono/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "075f91382875da1c4b491f1facf2586f55448705133264d98ce15cab6211b125"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gcc-14-base",
+      "version": "14.2.0-19",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "gcc-14"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "14.2.0-19"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/gcc-14-base/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "20390f8a6f3b1e4d7cb45dd8652dabb259bbef688cbad839bcdb0b9ba7252f79"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "grep",
+      "version": "3.11-4",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "grep"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.11-4"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/grep/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "42d9b4d610396b1e8d1303dcb9487af3f5a2d2709623cf03a04cf76acdf6c5e3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "gzip",
+      "version": "1.13-1+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "gzip"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.13-1+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/gzip/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "02c197fa26ad056ed2382bb8c3e6323d47edfda4539f727b4ab3f4dbf64ac413"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "hostname",
+      "version": "3.25",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "hostname"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.25"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/hostname/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "94189fc5a9a7b7224d96e1a0cfdfe9be0df2018b04bf21d591627ab96b30cad1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "init-system-helpers",
+      "version": "1.69~deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "init-system-helpers"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.69~deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/init-system-helpers/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "7534601cc4fa513804d16490359f5831e7b6a1212da3bbf948bebdd4c8799783"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "java-common",
+      "version": "0.76",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "java-common"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "0.76"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/java-common/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "db8b023bf3e6f03cc696e7d20a3b2c335d4c388fb7ee6a06643176ed1204a76e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libacl1",
+      "version": "2.3.2-2+b1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "acl"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.3.2-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libacl1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "9a2dfb4a5abc7e84be2cc41f1089be665519c9409549296f6c19de57ab1d37c2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libapt-pkg7.0",
+      "version": "3.0.4",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "apt"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.0.4"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libapt-pkg7.0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "77ab918ade9bce20b07524572fc8eab3f8c0cab4d246f282043892aaa9538803"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libarchive13t64",
+      "version": "3.7.4-4+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libarchive"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.7.4-4+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libarchive13t64/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "4110a6408770289c577a09ed70cf732a4483f12a7187f4d838f8fdc5f92da7bf"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libatomic1",
+      "version": "14.2.0-19",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "gcc-14"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "14.2.0-19"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libatomic1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "20390f8a6f3b1e4d7cb45dd8652dabb259bbef688cbad839bcdb0b9ba7252f79"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libattr1",
+      "version": "1:2.5.2-3",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "attr"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1:2.5.2-3"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libattr1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "0cbec745d85ea775450b2d54fac55277197f429e52d611f72852ed420450620e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libaudit-common",
+      "version": "1:4.0.2-2+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "audit"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1:4.0.2-2+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libaudit-common/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "6c7011e93f643b112c4cc3622131e28a30477afad6c4f5efe466b13aa7f603cc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libaudit1",
+      "version": "1:4.0.2-2+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "audit"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1:4.0.2-2+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libaudit1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "6c7011e93f643b112c4cc3622131e28a30477afad6c4f5efe466b13aa7f603cc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libblkid1",
+      "version": "2.41.5-0+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "util-linux"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.41.5-0+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libblkid1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libbrotli1",
+      "version": "1.1.0-2+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "brotli"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.1.0-2+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libbrotli1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "24a64e5bb83d0960d1835696a1e23c0896ad6055b0ca47c66ab0eb9a766324b1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libbsd0",
+      "version": "0.12.2-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libbsd"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "0.12.2-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libbsd0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "47eaa031b1741a33a93e7cc8909bfe153acaec7ddff12e4dc7377d0e2ec10e91"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libbz2-1.0",
+      "version": "1.0.8-6",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "bzip2"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.0.8-6"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libbz2-1.0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "832ed535ff3c3d025a8d2348eb1b697b89addcf2eaadbc17650262040b9145e2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libc-bin",
+      "version": "2.41-12+deb13u6",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "glibc"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.41-12+deb13u6"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libc-bin/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "f5788886720a2605a946e81d571e6c8162b09f58d2e2ceb8d36e5768fccd850d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libc6",
+      "version": "2.41-12+deb13u6",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "glibc"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.41-12+deb13u6"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libc6/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "f5788886720a2605a946e81d571e6c8162b09f58d2e2ceb8d36e5768fccd850d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libcairo2",
+      "version": "1.18.4-1+b1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "cairo"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.18.4-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libcairo2/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "408fb9e704e875cd42d432e7c9b3b378f568e3c89db2b5c5ef3d11c025319574"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libcap-ng0",
+      "version": "0.8.5-4+b1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libcap-ng"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "0.8.5-4"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libcap-ng0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "567997de097e3738564c90e6fe13343b2daae21a7926d6fb161df41322c1840b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libcap2",
+      "version": "1:2.75-10+deb13u1+b3",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libcap2"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1:2.75-10+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libcap2/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "04f9fb974e10f6ca0cd226811f72b3855f8383daad0e5de7adac8d5b0b7796c3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libcom-err2",
+      "version": "1.47.2-3+b12",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "e2fsprogs"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.47.2-3"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libcom-err2/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "2041b5febdc110151ca3372d01b16b85dda1888e33f3f60fce0f59940eed7d19"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libcrypt1",
+      "version": "1:4.4.38-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libxcrypt"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1:4.4.38-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libcrypt1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "5a5e7ca0e9f3f9679977e3a3e9ede45ad92885a3297ea78e766979f9866c5a16"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libcurl4t64",
+      "version": "8.14.1-2+deb13u7",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "curl"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "8.14.1-2+deb13u7"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libcurl4t64/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "e1b7678c8443b4f8ac69350e1eefd6132339b010cc3b870675fec0c0c29779a5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libdatrie1",
+      "version": "0.2.13-3+b1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libdatrie"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "0.2.13-3"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libdatrie1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "7c994f175cb0da0bbe158f729ca43bc6193bb99d3c8bc82b41c46d93904b584d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libdb5.3t64",
+      "version": "5.3.28+dfsg2-9",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "db5.3"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "5.3.28+dfsg2-9"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libdb5.3t64/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "8b53da37d73289d9df7317b3a2dbe16491f1fa9fec8b77b86d69704b40ce2c26"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libdebconfclient0",
+      "version": "0.280",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "cdebconf"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "0.280"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libdebconfclient0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "cf63099896d1c0f6529c41b8d95738e6fea342ffba609187d339c4f38ce36ecc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libdeflate0",
+      "version": "1.23-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libdeflate"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.23-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libdeflate0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "b08d3438a0eadaee3103fba087a3e0f639506388ed71e7e2dfbb3e3484e9742c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libexpat1",
+      "version": "2.9.0-1~deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "expat"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.9.0-1~deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libexpat1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "60919fe1a156395ff14511bb6ff79756c50ade2fff59ac60c9bae1d8a7fe6292"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libffi8",
+      "version": "3.4.8-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libffi"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.4.8-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libffi8/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "25ee86cfccc2b7eb9a156a127f1e1b38c46c231f516ff201912223eaf62ee186"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libfontconfig1",
+      "version": "2.15.0-2.3",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "fontconfig"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.15.0-2.3"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libfontconfig1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "b215a61cdd3e62b5b17cc28b1852c78acb3dd38be0fb30706f7efc050dba91db"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libfreetype6",
+      "version": "2.13.3+dfsg-1+deb13u2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "freetype"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.13.3+dfsg-1+deb13u2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libfreetype6/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "acdab1506824347784d2cc0a634cfa17dbf525c0d5b4902b4ac9d0d4e1fed6c7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libfribidi0",
+      "version": "1.0.16-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "fribidi"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.0.16-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libfribidi0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "a9b76593ba12d42b47000f8779d0b631432147980e71464e8ba88238becbc038"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libgcc-s1",
+      "version": "14.2.0-19",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "gcc-14"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "14.2.0-19"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libgcc-s1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "20390f8a6f3b1e4d7cb45dd8652dabb259bbef688cbad839bcdb0b9ba7252f79"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libgdbm6t64",
+      "version": "1.24-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "gdbm"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.24-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libgdbm6t64/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "c68f7e6c9b84dd360916a21c951a11829cc55b8793d66094dbfc39eba1618696"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libgif7",
+      "version": "5.2.2-1+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "giflib"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "5.2.2-1+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libgif7/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "479e834b17e61f0afe5f4a62e1794a4543208dea955820399e2d9589a1938fb0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libglib2.0-0t64",
+      "version": "2.84.4-3~deb13u5",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "glib2.0"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.84.4-3~deb13u5"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libglib2.0-0t64/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "b9fe78c8a0720c051c9ac8e8c6f25663b54f228e501d24fc0ba89c66cec7f7c1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libgmp10",
+      "version": "2:6.3.0+dfsg-3",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "gmp"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2:6.3.0+dfsg-3"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libgmp10/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "7d366aef5ba325150246de1d7820c4c9926cd27ca61a69948492b26cd3b61601"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libgnutls30t64",
+      "version": "3.8.9-3+deb13u4",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "gnutls28"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.8.9-3+deb13u4"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libgnutls30t64/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "a07e99815cf1998f1dabbc21fe199460bfa09b85ead0d56b49a32cac3d1791b5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libgomp1",
+      "version": "14.2.0-19",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "gcc-14"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "14.2.0-19"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libgomp1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "20390f8a6f3b1e4d7cb45dd8652dabb259bbef688cbad839bcdb0b9ba7252f79"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libgraphite2-3",
+      "version": "1.3.14-2+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "graphite2"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.3.14-2+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libgraphite2-3/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "a33017ba0308c41bdbde4751bff349ab7b26af45fadbb1e3e7ac67c372985572"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libgssapi-krb5-2",
+      "version": "1.21.3-5+deb13u2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "krb5"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.21.3-5+deb13u2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libgssapi-krb5-2/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "936728f4181718f42951b881c1e8f1386bf6b2723c4fbc533c374d6f42c71816"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libharfbuzz0b",
+      "version": "10.2.0-1+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "harfbuzz"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "10.2.0-1+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libharfbuzz0b/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "9295e101a07824e8ae77c448884bd357a64b831cd4c47f125bf4ac7ea0d8f911"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libhogweed6t64",
+      "version": "3.10.1-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "nettle"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.10.1-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libhogweed6t64/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "344396197142cd506468b20029ea5722d507c980129bb3db4af02424ed6f39c6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libicu76",
+      "version": "76.1-4",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "icu"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "76.1-4"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libicu76/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "5bbff5f646ce750ac0a347e7f91793279b7422a1119820b5f75d98879c201c68"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libidn2-0",
+      "version": "2.3.8-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libidn2"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.3.8-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libidn2-0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "32df8170a3c5e55c553f684576a2911e6a0611320ccd7fd65f7dceae26be61ee"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libjbig0",
+      "version": "2.1-6.1+b2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "jbigkit"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.1-6.1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libjbig0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "89ab20c324a191652e94598f2144a65442faed4f14f77bbd10516130ee20f05a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libjpeg62-turbo",
+      "version": "1:2.1.5-4",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libjpeg-turbo"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1:2.1.5-4"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libjpeg62-turbo/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "3821184e23385bf2cdc01f56bd999b34036fc3aa03d5135d41680374eb81bf8a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libk5crypto3",
+      "version": "1.21.3-5+deb13u2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "krb5"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.21.3-5+deb13u2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libk5crypto3/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "936728f4181718f42951b881c1e8f1386bf6b2723c4fbc533c374d6f42c71816"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libkeyutils1",
+      "version": "1.6.3-6",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "keyutils"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.6.3-6"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libkeyutils1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "73f5682b0466f41cea2b9b7f1ff8a8052464f6c09fb29eeac4490512af09bd50"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libkrb5-3",
+      "version": "1.21.3-5+deb13u2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "krb5"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.21.3-5+deb13u2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libkrb5-3/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "936728f4181718f42951b881c1e8f1386bf6b2723c4fbc533c374d6f42c71816"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libkrb5support0",
+      "version": "1.21.3-5+deb13u2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "krb5"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.21.3-5+deb13u2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libkrb5support0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "936728f4181718f42951b881c1e8f1386bf6b2723c4fbc533c374d6f42c71816"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "liblastlog2-2",
+      "version": "2.41.5-0+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "util-linux"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.41.5-0+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/liblastlog2-2/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "liblcms2-2",
+      "version": "2.16-2+deb13u2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "lcms2"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.16-2+deb13u2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/liblcms2-2/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "420fd2c72204652c08a48548a0d1002edab3d9b180d3c416578c61f74092f460"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libldap2",
+      "version": "2.6.10+dfsg-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "openldap"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.6.10+dfsg-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libldap2/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "2656a8ac4f2fda614be8fe6fd7f649665a6ca3abcf19f6ac125e2ff165b60939"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libleptonica6",
+      "version": "1.84.1-4",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "leptonlib"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.84.1-4"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libleptonica6/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "cff4f0cb5db14528a8b84f4a3389012d5c6e0f5a75a882509367b2147c05a83e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "liblerc4",
+      "version": "4.0.0+ds-5",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "lerc"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "4.0.0+ds-5"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/liblerc4/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "6e694f6e6063e7b1ffb5f723ce4e696aa015944cf1b4d15e8f3ea7e90417a71d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "liblua5.4-0",
+      "version": "5.4.7-1+b2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "lua5.4"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "5.4.7-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/liblua5.4-0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "f4a404a022b1158e458b64d8ccd91749fb5262558043039def89eeaa40c2c1b2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "liblz4-1",
+      "version": "1.10.0-4",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "lz4"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.10.0-4"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/liblz4-1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "8dce0cb8c5a4486e4aac00466e4dd4b0b5b28d70efe3b3256ea4594099a8509c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "liblzma5",
+      "version": "5.8.1-1+deb13u2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "xz-utils"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "5.8.1-1+deb13u2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/liblzma5/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "d755588e2d89d7845d0d4e718ac45d49ae9fc53cec4540af105963c20598f9d7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libmd0",
+      "version": "1.1.0-2+b1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libmd"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.1.0-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libmd0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "4365ef6255ad553fce69dd4bc0e093472c5d0e41b8ea493a545cc926ce171aa6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libmount1",
+      "version": "2.41.5-0+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "util-linux"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.41.5-0+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libmount1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libncursesw6",
+      "version": "6.5+20250216-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "ncurses"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "6.5+20250216-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libncursesw6/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "f838d6048fbc59356b7e56c207a7cb32dc6bf4adea95514a002596bde8f6e1e7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libnettle8t64",
+      "version": "3.10.1-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "nettle"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.10.1-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libnettle8t64/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "344396197142cd506468b20029ea5722d507c980129bb3db4af02424ed6f39c6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libnghttp2-14",
+      "version": "1.64.0-1.1+deb13u2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "nghttp2"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.64.0-1.1+deb13u2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libnghttp2-14/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "a34ae32a5eba61e535835a8de7c398f47e420247d339bc400a3b9c618ba29a3d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libnghttp3-9",
+      "version": "1.8.0-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "nghttp3"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.8.0-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libnghttp3-9/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "e66d68610e086493b2dcf19539793786017922591dee5d0795b57e4219e5cc91"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libnspr4",
+      "version": "2:4.36-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "nspr"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2:4.36-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libnspr4/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "3c4fcc131809b2b6993513bfe4cf6f1ede391ec84f1d5ceca78fb75537b22452"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libnss3",
+      "version": "2:3.110-1+deb13u5",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "nss"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2:3.110-1+deb13u5"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libnss3/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "3f450f9453233852b3a469a36a897cc68fb87be3e8b3a5ba64f63a7904528408"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libnuma1",
+      "version": "2.0.19-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "numactl"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.0.19-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libnuma1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "179c34f5e56cd0b6b73dd7970a97357ee784e2236e8293826656c7ebb3bface7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libopenjp2-7",
+      "version": "2.5.3-2.1~deb13u2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "openjpeg2"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.5.3-2.1~deb13u2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libopenjp2-7/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "ba3ae385ad2337d6cfc862e280a9f155bb421b43f6ee47e77ebcaaf24e992151"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libp11-kit0",
+      "version": "0.25.5-3",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "p11-kit"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "0.25.5-3"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libp11-kit0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "008107de203c9f89a6c71b625fb47e10074c6b7ccb0e310694014d4551f67b2b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libpam-modules",
+      "version": "1.7.0-5",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "pam"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.7.0-5"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libpam-modules/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "6b11ef9ab5429d9618cc72e8dfd4efefde363165ef174be0549918e0c44f5dcb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libpam-modules-bin",
+      "version": "1.7.0-5",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "pam"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.7.0-5"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libpam-modules-bin/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "6b11ef9ab5429d9618cc72e8dfd4efefde363165ef174be0549918e0c44f5dcb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libpam-runtime",
+      "version": "1.7.0-5",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "pam"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.7.0-5"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libpam-runtime/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "6b11ef9ab5429d9618cc72e8dfd4efefde363165ef174be0549918e0c44f5dcb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libpam0g",
+      "version": "1.7.0-5",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "pam"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.7.0-5"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libpam0g/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "6b11ef9ab5429d9618cc72e8dfd4efefde363165ef174be0549918e0c44f5dcb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libpango-1.0-0",
+      "version": "1.56.3-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "pango1.0"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.56.3-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libpango-1.0-0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "8d9dd932bc836ab2ea02e0b13c7cc1e9e5472a71008f0caa2a8793eb5780ee94"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libpangocairo-1.0-0",
+      "version": "1.56.3-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "pango1.0"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.56.3-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libpangocairo-1.0-0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "8d9dd932bc836ab2ea02e0b13c7cc1e9e5472a71008f0caa2a8793eb5780ee94"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libpangoft2-1.0-0",
+      "version": "1.56.3-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "pango1.0"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.56.3-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libpangoft2-1.0-0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "8d9dd932bc836ab2ea02e0b13c7cc1e9e5472a71008f0caa2a8793eb5780ee94"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libpcre2-8-0",
+      "version": "10.46-1~deb13u3",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "pcre2"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "10.46-1~deb13u3"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libpcre2-8-0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "e915cde4251f96ec6af107ecd2e194440a4e69440893b0c982802f8a1e4ae40a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libpcsclite1",
+      "version": "2.3.3-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "pcsc-lite"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.3.3-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libpcsclite1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "d887f9b7ab95ec9099296b8d315b9f436b1ff0e21c1621f033ef7f162f5c4a79"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libpixman-1-0",
+      "version": "0.44.0-3",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "pixman"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "0.44.0-3"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libpixman-1-0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "1b3fb5690861e15ca4fd6640fd4def4b2576617942eec04b6fcb7d8bc6c4c9da"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libpng16-16t64",
+      "version": "1.6.48-1+deb13u6",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libpng1.6"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.6.48-1+deb13u6"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libpng16-16t64/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "7e729164c60950b2b57f1712d82a051c9ba54f421c9b69815d9e4686ddc5709b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libpsl5t64",
+      "version": "0.21.2-1.1+b1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libpsl"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "0.21.2-1.1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libpsl5t64/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "bbafb0cf52d34465fc69f5ffd22d724224f6a2f28402c88b045c69d88af06aaf"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libreadline8t64",
+      "version": "8.2-6",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "readline"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "8.2-6"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libreadline8t64/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "854c6f5f249a109a913e1e58528445c4fec96f063ae8ba496bfb2b460bcc6866"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "librevenge-0.0-0",
+      "version": "0.0.5-3+b2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "librevenge"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "0.0.5-3"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/librevenge-0.0-0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "cf2e2537a607b08cfc6ed41242559d057f15a9e7435b87ea3df8d551931737f6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "librtmp1",
+      "version": "2.4+20151223.gitfa8646d.1-2+b5",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "rtmpdump"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.4+20151223.gitfa8646d.1-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/librtmp1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "4302abcc1ea1b6cbe8d19c79b892acf78878030220210707c19006828866207c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libsasl2-2",
+      "version": "2.1.28+dfsg1-9",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "cyrus-sasl2"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.1.28+dfsg1-9"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libsasl2-2/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "ddb128a81d3a140ef5b3574ae000a1a50d0cb9a2ec59917121a155f91b670166"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libsasl2-modules-db",
+      "version": "2.1.28+dfsg1-9",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "cyrus-sasl2"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.1.28+dfsg1-9"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libsasl2-modules-db/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "ddb128a81d3a140ef5b3574ae000a1a50d0cb9a2ec59917121a155f91b670166"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libseccomp2",
+      "version": "2.6.0-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libseccomp"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.6.0-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libseccomp2/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "6da0653a365b80ab31478dbfe9e7c358e80d58b6d2b52b4e16b4dbb42d7d9f5c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libselinux1",
+      "version": "3.8.1-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libselinux"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.8.1-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libselinux1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "864f1bb189f609075d580b8c4aada16d85a44546884f1687989e1cacc8c56751"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libsemanage-common",
+      "version": "3.8.1-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libsemanage"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.8.1-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libsemanage-common/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "fe5876a94047cafbeb8b164fd98304912d94b6028e19415f08b7a8a2f90645fe"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libsemanage2",
+      "version": "3.8.1-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libsemanage"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.8.1-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libsemanage2/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "fe5876a94047cafbeb8b164fd98304912d94b6028e19415f08b7a8a2f90645fe"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libsepol2",
+      "version": "3.8.1-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libsepol"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.8.1-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libsepol2/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "78d2a34606a0302057ec499a3b3c07bcbc43ca334064ce4c80891a0f69c8f6c6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libsharpyuv0",
+      "version": "1.5.0-0.1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libwebp"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.5.0-0.1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libsharpyuv0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "725344c9200f6e6dad88d1ea88add2d673cdf1d8fbc3961bcd2693ab0c26d30d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libsmartcols1",
+      "version": "2.41.5-0+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "util-linux"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.41.5-0+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libsmartcols1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libsqlite3-0",
+      "version": "3.46.1-7+deb13u2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "sqlite3"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.46.1-7+deb13u2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libsqlite3-0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "7b1679aaa97e6e49ec12460eefa85a82b432053bc468dd89dbdb50f2326589f3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libssh2-1t64",
+      "version": "1.11.1-1+deb13u2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libssh2"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.11.1-1+deb13u2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libssh2-1t64/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "fb5d6b7a53710b6ba04e412a016d222a3e56b9d6e1a2572a8ffc2eae05e6acfb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libssl3t64",
+      "version": "3.5.10-1~deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "openssl"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.5.10-1~deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libssl3t64/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libstdc++6",
+      "version": "14.2.0-19",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "gcc-14"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "14.2.0-19"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libstdc++6/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "20390f8a6f3b1e4d7cb45dd8652dabb259bbef688cbad839bcdb0b9ba7252f79"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libsystemd0",
+      "version": "257.13-1~deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "systemd"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "257.13-1~deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libsystemd0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "a79e4b379cabbd960bb44f6cc1a069081a3778c59a25ee529b68df5a2cb7d27d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libtasn1-6",
+      "version": "4.20.0-2+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libtasn1-6"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "4.20.0-2+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libtasn1-6/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "5f9f7b538d221104bdb561ae80fd794ec5f813eb8fd04650293bddcc0f856e7d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libtesseract5",
+      "version": "5.5.0-1+b1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "tesseract"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "5.5.0-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libtesseract5/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "88a60e74ee421a24f89b5a33ede6300bf51fc12f0144f41cd311909f9445d346"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libthai-data",
+      "version": "0.1.29-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libthai"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "0.1.29-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libthai-data/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "62d2835587b92a6abdbe62fe4524a7b6a59ac478df2c591eb98c3fbce6c3fa08"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libthai0",
+      "version": "0.1.29-2+b1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libthai"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "0.1.29-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libthai0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "62d2835587b92a6abdbe62fe4524a7b6a59ac478df2c591eb98c3fbce6c3fa08"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libtiff6",
+      "version": "4.7.0-3+deb13u3",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "tiff"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "4.7.0-3+deb13u3"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libtiff6/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "d73e31b03a0d7a515851601c19fee5792c7db03a312efacae146ddf9c91f86f1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libtinfo6",
+      "version": "6.5+20250216-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "ncurses"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "6.5+20250216-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libtinfo6/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "f838d6048fbc59356b7e56c207a7cb32dc6bf4adea95514a002596bde8f6e1e7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libudev1",
+      "version": "257.13-1~deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "systemd"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "257.13-1~deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libudev1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "a79e4b379cabbd960bb44f6cc1a069081a3778c59a25ee529b68df5a2cb7d27d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libunistring5",
+      "version": "1.3-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libunistring"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.3-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libunistring5/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "a585cd2cc2a5fcb8e58f12c7a710a35e06e5b897c59cd5ae4a7d835f0b49eae3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libuuid1",
+      "version": "2.41.5-0+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "util-linux"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.41.5-0+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libuuid1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libwebp7",
+      "version": "1.5.0-0.1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libwebp"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.5.0-0.1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libwebp7/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "725344c9200f6e6dad88d1ea88add2d673cdf1d8fbc3961bcd2693ab0c26d30d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libwebpmux3",
+      "version": "1.5.0-0.1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libwebp"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.5.0-0.1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libwebpmux3/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "725344c9200f6e6dad88d1ea88add2d673cdf1d8fbc3961bcd2693ab0c26d30d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libwpd-0.10-10",
+      "version": "0.10.3-2+b2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libwpd"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "0.10.3-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libwpd-0.10-10/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "27d757fbad1aa6bec2c0b1e3da384860155be846fd5bb1914cecd79e28aa6b94"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libwpd-tools",
+      "version": "0.10.3-2+b2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libwpd"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "0.10.3-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libwpd-tools/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "27d757fbad1aa6bec2c0b1e3da384860155be846fd5bb1914cecd79e28aa6b94"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libx11-6",
+      "version": "2:1.8.12-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libx11"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2:1.8.12-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libx11-6/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "0b380a7fd5b2228f26e9585e56f14812efd3350f3df307507d2bc055dfd8de3e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libx11-data",
+      "version": "2:1.8.12-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libx11"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2:1.8.12-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libx11-data/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "0b380a7fd5b2228f26e9585e56f14812efd3350f3df307507d2bc055dfd8de3e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libxau6",
+      "version": "1:1.0.11-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libxau"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1:1.0.11-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libxau6/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "118dd263a7b91c8f21c489f949bf13281dff9e766deea92b829dac4dce66601a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libxcb-render0",
+      "version": "1.17.0-2+b1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libxcb"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.17.0-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libxcb-render0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "4f7cb9db6bf6542f5417e3d674c780d3a5fd12291a54d63054fb576ee0cfae80"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libxcb-shm0",
+      "version": "1.17.0-2+b1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libxcb"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.17.0-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libxcb-shm0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "4f7cb9db6bf6542f5417e3d674c780d3a5fd12291a54d63054fb576ee0cfae80"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libxcb1",
+      "version": "1.17.0-2+b1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libxcb"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.17.0-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libxcb1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "4f7cb9db6bf6542f5417e3d674c780d3a5fd12291a54d63054fb576ee0cfae80"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libxdmcp6",
+      "version": "1:1.1.5-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libxdmcp"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1:1.1.5-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libxdmcp6/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "1bcbb50f8603fe8b86d330bfa460b772ea04fbd3c70e4499f0768b5340b9fd6e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libxext6",
+      "version": "2:1.3.4-1+b3",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libxext"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2:1.3.4-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libxext6/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "bc57e445ca1d9fe082c8d54189dd411ff26caa8552c9c63d44ea06a982f32124"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libxml2",
+      "version": "2.12.7+dfsg+really2.9.14-2.1+deb13u3",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libxml2"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.12.7+dfsg+really2.9.14-2.1+deb13u3"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libxml2/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "ee746b96cfa5be73c3ea3e4cfb1285e9b315d4c9267f99b2ee9c5d911d9fe3f4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libxrender1",
+      "version": "1:0.9.12-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libxrender"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1:0.9.12-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libxrender1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "ed2a78123a5076b4f11da38cb1ffb85b5cb9fdc26b5746c517b1d7e7a9029704"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libxxhash0",
+      "version": "0.8.3-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "xxhash"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "0.8.3-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libxxhash0/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "81affefe3047c8a88a9e4c94c8c698f51a7e0787e75b58e901bf1f8fcd433f58"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libyaml-0-2",
+      "version": "0.2.5-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libyaml"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "0.2.5-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libyaml-0-2/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "3415b508dee94adcff525a8a2335dca6b9122e2543fd16566e7cfd8ab7713d6b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libzstd1",
+      "version": "1.5.7+dfsg-1+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "libzstd"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.5.7+dfsg-1+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/libzstd1/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "5cec9fef4d3fa7e0371fbef4ec3fc416e0105dc2a9922117f84e825cb11f50f8"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "login",
+      "version": "1:4.16.0-2+really2.41.5-0+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "util-linux"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.41.5-0+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/login/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "login.defs",
+      "version": "1:4.17.4-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "shadow"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1:4.17.4-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/login.defs/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "305494b6f5f6bb65ead9160077d4fdf45ccdf06de7c958ff96f27a632b8729a3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "mawk",
+      "version": "1.3.4.20250131-1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "mawk"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.3.4.20250131-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/mawk/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "f6b94f461b09398ef192207356d89d7bf59833fe03082a14b910b3c740f2a318"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "mount",
+      "version": "2.41.5-0+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "util-linux"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.41.5-0+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/mount/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "ncurses-base",
+      "version": "6.5+20250216-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "ncurses"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "6.5+20250216-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/ncurses-base/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "f838d6048fbc59356b7e56c207a7cb32dc6bf4adea95514a002596bde8f6e1e7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "ncurses-bin",
+      "version": "6.5+20250216-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "ncurses"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "6.5+20250216-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/ncurses-bin/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "f838d6048fbc59356b7e56c207a7cb32dc6bf4adea95514a002596bde8f6e1e7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "netbase",
+      "version": "6.5",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "netbase"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "6.5"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/netbase/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "795b66147ea5ad692991caa7008ece551fb0fa88b9c53656223bd1518dc58ab2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "openjdk-21-jdk-headless",
+      "version": "21.0.13.1+2-1~deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "openjdk-21"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "21.0.13.1+2-1~deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/openjdk-21-jdk-headless/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "bfc31a86ad1b616d6382bc4f86886d04814d9676bcd0cc835a4850e6db76850f"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "openjdk-21-jre-headless",
+      "version": "21.0.13.1+2-1~deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "openjdk-21"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "21.0.13.1+2-1~deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/openjdk-21-jre-headless/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "bfc31a86ad1b616d6382bc4f86886d04814d9676bcd0cc835a4850e6db76850f"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "openssl",
+      "version": "3.5.10-1~deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "openssl"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.5.10-1~deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/openssl/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "openssl-provider-legacy",
+      "version": "3.5.10-1~deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "openssl"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.5.10-1~deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/openssl-provider-legacy/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "6a7da622fe0637a334d2a8fc470852d2ffb77d9a2b2f930f854e32a41ad6ef35"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pandoc",
+      "version": "3.1.11.1+ds-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "pandoc"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.1.11.1+ds-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/pandoc/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "12feb4a3efaaf7ddd4b19fb10a3353e6e8c27439f10223c11e0ed37bdb99c97b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pandoc-data",
+      "version": "3.1.11.1-3",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "haskell-pandoc"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.1.11.1-3"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/pandoc-data/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "a835815f9af91036cf0ada546138f0d3d2cf8629de743adbd86a6e904aec0fbf"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "passwd",
+      "version": "1:4.17.4-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "shadow"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1:4.17.4-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/passwd/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "305494b6f5f6bb65ead9160077d4fdf45ccdf06de7c958ff96f27a632b8729a3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "perl-base",
+      "version": "5.40.1-6+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "perl"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "5.40.1-6+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/perl-base/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "8adf04cb72ca0719dee8fdb8d711768548d10373905eac21e8a640881c230257"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "readline-common",
+      "version": "8.2-6",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "readline"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "8.2-6"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/readline-common/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "854c6f5f249a109a913e1e58528445c4fec96f063ae8ba496bfb2b460bcc6866"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "sed",
+      "version": "4.9-2+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "sed"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "4.9-2+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/sed/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "719320e425e8e6da53a55e0fcfa2f2ed9b1332cea16abd65321bd651b2a88568"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "sqv",
+      "version": "1.3.0-3+b2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "rust-sequoia-sqv"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.3.0-3"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/sqv/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "b7ae2cde83ad585eae83cded853d125b034fcef480f6c4cee6d9ddd63327181a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "sysvinit-utils",
+      "version": "3.14-4",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "sysvinit"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "3.14-4"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/sysvinit-utils/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "53c7ef3839f64b24cc25a0937d11ce228517a48be0cc794f0d67b7e209b2a9ba"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tar",
+      "version": "1.35+dfsg-3.1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "tar"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1.35+dfsg-3.1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/tar/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "a0a44d41b2a045eb5946a8952487151cfa6ff0cd080bbf4b2eec220751d23024"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tesseract-ocr",
+      "version": "5.5.0-1+b1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "tesseract"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "5.5.0-1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/tesseract-ocr/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "88a60e74ee421a24f89b5a33ede6300bf51fc12f0144f41cd311909f9445d346"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tesseract-ocr-eng",
+      "version": "1:4.1.0-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "tesseract-lang"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1:4.1.0-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/tesseract-ocr-eng/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "33fb8161898e34fcf5c6b8585d6be97642d7e8f34a922e783c6c5c970d0b09ad"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tesseract-ocr-osd",
+      "version": "1:4.1.0-2",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "tesseract-lang"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1:4.1.0-2"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/tesseract-ocr-osd/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "33fb8161898e34fcf5c6b8585d6be97642d7e8f34a922e783c6c5c970d0b09ad"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tzdata",
+      "version": "2026f-0+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "tzdata"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2026f-0+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/tzdata/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "cb61132bc0fc7b26ef5a82ee18b2fb644a1362f4f286ed980ff22e408471f59a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "util-linux",
+      "version": "2.41.5-0+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "util-linux"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "2.41.5-0+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/util-linux/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "56b67e2eb8bac5a15d91e261d558d73f1f029113cced229753138194997366b6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zlib1g",
+      "version": "1:1.3.dfsg+really1.3.1-1+deb13u1",
+      "properties": [
+        {
+          "name": "aidocprep:source",
+          "value": "zlib"
+        },
+        {
+          "name": "aidocprep:source_version",
+          "value": "1:1.3.dfsg+really1.3.1-1+deb13u1"
+        },
+        {
+          "name": "aidocprep:copyright_file",
+          "value": "/licenses/system/zlib1g/copyright"
+        },
+        {
+          "name": "aidocprep:copyright_sha256",
+          "value": "9e5b96d63773a5d177ba264254390f792be07e41748ebd94730981c6cac31cc6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "attrs",
+      "version": "26.1.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/attrs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "beautifulsoup4",
+      "version": "4.15.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d6f88de62e1d4e38ecb1077eb9724cd0eff29d2a08ca16a401e9b9e93f117cf9"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/beautifulsoup4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "certifi",
+      "version": "2026.11.20",
+      "licenses": [
+        {
+          "license": {
+            "name": "MPL-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/certifi"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "cffi",
+      "version": "2.1.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT-0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b0431303acaea1089ad4b3e9ce4e6518193def1118d4073ca848635ee4ea2e96"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/cffi"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "charset-normalizer",
+      "version": "3.5.3",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ee9de080e8d6221bbe4ba2667367b1cee0f47a53f60ffc5e431b698cd2f2b214"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/charset-normalizer"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "colorlog",
+      "version": "6.12.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "30d392604e9110045a2c2aeefc27d7a017abbab63f3a8aee594eac0801df784e"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/colorlog"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "cryptography",
+      "version": "51.0.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR BSD-3-Clause"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "17805e0fa1d90997b0841d4091e7f96b333af9ad5807f6dfee3ea2e630f5ed54"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/cryptography"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "defusedxml",
+      "version": "0.7.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "PSF-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a352e7e428770286cc899e2542b6cdaedb2b4953ff269a210103ec58f6198a61"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/defusedxml"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "et-xmlfile",
+      "version": "2.0.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7a91720bc756843502c3b7504c77b8fe44217c85c537d85037f0f536151b2caa"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/et-xmlfile"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fastjsonschema",
+      "version": "2.22.3",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f670b443830b75aca3f00b75949efa20f4b2a80302ec7a21505c28dd54cffd43"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/fastjsonschema"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "flatbuffers",
+      "version": "26.12.11",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d66fbef33012bcb895eed8254f91ced8c3d5ef4ed6019ae3fe96195edd53e6b3"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/flatbuffers"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "html5lib",
+      "version": "1.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0d78f8fde1c230e99fe37986a60526d7049ed4bf8a9fadbad5f00e22e58e041d"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/html5lib"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "idna",
+      "version": "3.22",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/idna"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jsonschema-specifications",
+      "version": "2025.9.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/jsonschema-specifications"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jsonschema",
+      "version": "4.26.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "d489f15263b8d200f8387e64b4c3a75f06629559fb73deb8fdfb525f2dab50ce"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/jsonschema"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jupyter-core",
+      "version": "5.9.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ebf87fdc6073d142e114c72c9e29a9d7ca03fad818c5d300ce2adc1fb0743407"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/jupyter-core"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "lxml",
+      "version": "6.2.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2f42f649a9d5939a73f2a09da4fce97f18f4017a7c54e07f14dcda3e710550a8"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/lxml"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "markdown-it-py",
+      "version": "4.3.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7aa1511a46c39138de78d9eba92ce47e63124d8003fc98b3a351909e04239efa"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/markdown-it-py"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "mdurl",
+      "version": "0.1.2",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/mdurl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "nbformat",
+      "version": "5.10.4",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "3b48d6c8fbca4b299bf3982ea7db1af21580e4fec269ad087b9e81588891200b"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/nbformat"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "numpy",
+      "version": "2.5.5",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c48960d420e90cf305cb1fde0d4e6082cc90512cda87a9acf0b6e04e91cf4abe"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/numpy"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "olefile",
+      "version": "0.47",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD family, see package notice"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "543c7da2a7adadf21214938bb79c83ea12b473a4b6ee4ad4bf854e7715e13d1f"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/olefile"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "omegaconf",
+      "version": "2.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD family, see package notice"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f141a664c777582405e3cc6e0545ecc79429e79f844995b1a6e71c35946a025c"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/omegaconf"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "onnxruntime",
+      "version": "1.32.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "48b878f9551d465aa79ee94ecaf49a1f6b5d27f2975efa775ded374db14d0af1"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/onnxruntime"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "opencv-python-headless",
+      "version": "5.1.0.95",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/opencv-python-headless"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "openpyxl",
+      "version": "3.1.5",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5282c12b107bffeef825f4617dc029afaf41d0ea60823bbb665ef3079dc79de2"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/openpyxl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "packaging",
+      "version": "26.4",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR BSD-2-Clause"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/packaging"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pdfminer-six",
+      "version": "20260107",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "366585ba97e80dffa8f00cebe303d2f381884d8637af4ce422f1df3ef38111a9"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/pdfminer-six"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pdfplumber",
+      "version": "0.11.11",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "81fd7c493ac69a0645a68da49320e4e2cace05d99824439accc7b5b3d955f3bc"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/pdfplumber"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pillow-heif",
+      "version": "1.9.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/pillow-heif"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pillow",
+      "version": "13.0.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT-CMU"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e91c2b1cbeae768c98752e67e717e283d68dae45717b41f2d91eaee648e37b7d"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/pillow"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pip",
+      "version": "26.3",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/pip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "platformdirs",
+      "version": "4.14.10",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "07e98f10d92bf06a67da3ed7c0ddaf972b44d2325294e42e63bf7ac56eb98207"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/platformdirs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "protobuf",
+      "version": "7.37.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b711b8fea9ed92527a2239b1fc22b6f70a05ef1d58ff602d4698e35f10b271c7"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/protobuf"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pyclipper",
+      "version": "1.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "773c0e06b683214dcfc6711be230c83b03cddebe8a57eae053d4603dd63582f9"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/pyclipper"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pycparser",
+      "version": "3.12",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/pycparser"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pypandoc",
+      "version": "1.17",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "01fdbffa61edb9f8e82e8faad6954efcb7b6f8f0634aead4d89e322a00225a67"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/pypandoc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pypdf",
+      "version": "7.2.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5edb9b033dd55cecead9303370e6854c1a3b979669bde1c46024cde0228405b1"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/pypdf"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pypdfium2",
+      "version": "5.15.2",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause, Apache-2.0, dependency licenses"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "dc31aea5b0fb9fefc9b537a65f4113980b2c40798445736a7e6565bc85161e37"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/pypdfium2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "python-pptx",
+      "version": "1.0.2",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "160838e0b8565a8b1f67947675886e9fea18aa5e795db7ae531606d68e785cba"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/python-pptx"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pyyaml",
+      "version": "6.0.4",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c604dc2613c417130479cdd6e55c2faa691b6365aa82b3dafddfcecc2eaf1ac7"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/pyyaml"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "rapidocr",
+      "version": "3.10.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2fc34e26cd0f48514804a94f8832283039c7334076bff60768b1fed9ad068050"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/rapidocr"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "referencing",
+      "version": "0.37.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/referencing"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "requests",
+      "version": "2.34.2",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/requests"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "rpds-py",
+      "version": "2026.9.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "eac2f5dbafd585dfe31f86a23ebf0d3ba480a9d49ebc87947267b5608d4ea0cd"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/rpds-py"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "shapely",
+      "version": "2.2.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "74f4313af38d6e49ea83532d6cedfb4fe5e6c5485d7c40202bd61b19d6ff09bf"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/shapely"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "six",
+      "version": "1.17.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/six"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "soupsieve",
+      "version": "4.1.5",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "dc826c879da19a5f4bac5bc326dbf02972eaae9fb63da33737ffa176112e073e"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/soupsieve"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "striprtf",
+      "version": "0.0.35",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2c8e207f47c9de355374d604167b17c99a06eb4d238e07cfba772f8669db60e4"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/striprtf"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tifffile",
+      "version": "2026.11.26",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5a8abf8e792a94f43e5c318931fbc2fd61fb9469ca095cdc94a396f45d51cca5"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/tifffile"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "tqdm",
+      "version": "4.70.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MPL-2.0 AND MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c293e525e6fef9c20e8728fd4612df02a0aa31bb5fe91ecd93e123b1b7bffa73"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/tqdm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "traitlets",
+      "version": "5.16.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f775618166caa0396c8e337099240f2bd3e5e917d203b2e6fbe21a58d3cb1f6b"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/traitlets"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "typing-extensions",
+      "version": "4.16.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "PSF-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/typing-extensions"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "urllib3",
+      "version": "2.8.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/urllib3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "webencodings",
+      "version": "0.6.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD family, see package notice"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7fab6269c8bf237c657876b52058ccb182e861518d1c695c1a9aaa8c1c105d5b"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/webencodings"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "xlrd",
+      "version": "2.0.2",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD family, see package notice"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ea762c3d29f4cca48d82df517b6d89fbce4db3107f9d78713e48cd321d5c9aa9"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/xlrd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "xlsxwriter",
+      "version": "3.3.5",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-2-Clause"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "655bd84020f3edbff5b5b6bd188d0b9865064c999aafccdae63e44d3f9dadf7e"
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/xlsxwriter"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "zxing-cpp",
+      "version": "3.2.0.post1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:notices",
+          "value": "/licenses/python/zxing-cpp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "com.adobe.xmp:xmpcore",
+      "version": "6.1.11",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "8f7033c579b99fa0d9d6ddcb9448875b5e4b577c350002278ce46997d678b737"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "com.drewnoakes:metadata-extractor",
+      "version": "2.22.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "af451be6b366b581d8deacccd1866a5264e6c7781fd2f46941811a1a2f7777f9"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "com.fasterxml.jackson.core:jackson-annotations",
+      "version": "2.23",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "e5b60c3088e0887b290ff9226394354589a1dad583743944b7f5538661056b4c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "com.fasterxml.jackson.core:jackson-core",
+      "version": "2.23.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "449798beb4c4ec26de9cc25b39ca2198036883fb905ca968cbef7136d19a25d9"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "com.fasterxml.jackson.core:jackson-databind",
+      "version": "2.23.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "abd1edd2736c764da03fe6cb7a9de70d48dd0a198aed131604c564bff62f9cc1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "com.github.jai-imageio:jai-imageio-core",
+      "version": "1.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause-No-Nuclear-Warranty"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "8ad3c68e9efffb10ac87ff8bc589adf64b04a729c5194c079efd0643607fd72a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "com.github.virtuald:curvesapi",
+      "version": "1.08",
+      "licenses": [
+        {
+          "license": {
+            "name": "BSD-3-Clause"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "ad95b08b8bbf9d7d17e5e00814898fa23324f32bc5b62f1a37801e6a56ce0079"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "com.zaxxer:SparseBitSet",
+      "version": "1.3",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "f76b85adb0c00721ae267b7cfde4da7f71d3121cc2160c9fc00c0c89f8c53c8a"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "commons-codec:commons-codec",
+      "version": "1.23.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "47504a3ce71d73a1b0af07675546b8d8c5af87f82ef12b6381f9eb3c17dd5a5b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "commons-io:commons-io",
+      "version": "2.22.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "2b9a7b1f726fb86216dbd2c8321eabe0221dbd5b1be81c18e1cb53811b104758"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "commons-logging:commons-logging",
+      "version": "1.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "d175dbd751dd782a63bde28c7a039520e971f25e84b79c19b8435edc3603e0dc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "de.l3s.boilerpipe:boilerpipe",
+      "version": "1.1.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "088203df4326c4dcc42cec1253a2b41e03dc8904984eae744543b48e2cc63846"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.commons:commons-collections4",
+      "version": "4.6.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "4e0d0896bac5356cead277bac0283f09813e14417e3e84e0c86b573b54d218a3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.commons:commons-compress",
+      "version": "1.28.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "e1522945218456f3649a39bc4afd70ce4bd466221519dba7d378f2141a4642ca"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.commons:commons-csv",
+      "version": "1.14.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "32be0e1e76673092f5d12cb790bd2acb6c2ab04c4ea6efc69ea5ee17911c24fe"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.commons:commons-exec",
+      "version": "1.6.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "13dcf3850478ef8de5d24d298a60eed5e8305eb20538fe632c82ea1dff6b5ea0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.commons:commons-lang3",
+      "version": "3.22.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "2ea88052c8662bf51874f4159467ba24b040b22dfd54d2596e11936896c76192"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.commons:commons-math3",
+      "version": "3.6.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "1e56d7b058d28b65abd256b8458e3885b674c1d588fa43cd7d1cbb9c7ef2b308"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.james:apache-mime4j-core",
+      "version": "0.8.15",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "2140f3cf7f311044d0e053e221863a62d5a0635d1ab1ce5af7d79a4e30637ce9"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.james:apache-mime4j-dom",
+      "version": "0.8.15",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "2a71d7f42bb5b7022adfd8597a7db38cec46dd8fb25fe8839dea8d42aa6eeb7b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.logging.log4j:log4j-api",
+      "version": "2.26.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "f1810a4704ccce019d02bba029dc02a4f2ac0c997f647b465e7d409c1927f822"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.logging.log4j:log4j-core",
+      "version": "2.26.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "2ec8c3bf5a6d7c89be8620116a2fc973f7dda1ad0261ad393c4d4726edfd3dcb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.logging.log4j:log4j-slf4j2-impl",
+      "version": "2.26.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "cbdfb4c2bcc10f0927c61036db54924250f3924ecd13ea913cefe4f99c08fa66"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.pdfbox:fontbox",
+      "version": "3.0.8",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "a1915c24e3edbe0ecec93896dfbf6d41427810b663ade97bd4e8bae86ec3fdab"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.pdfbox:jbig2-imageio",
+      "version": "3.0.5",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "d426cc8b6ac211dd5ffd120a86a65e55ae65d808c818207c1261bc1880b42653"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.pdfbox:jempbox",
+      "version": "1.8.17",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "ded9c81038dd1bbcba18f07e1028d70c9ceaf0b48ac56cea8ab6ec2c255fc1b3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.pdfbox:pdfbox-io",
+      "version": "3.0.8",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "36a0e04001010b4c764857817412b96339930b19755e728959805cc0352061b2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.pdfbox:pdfbox-tools",
+      "version": "3.0.8",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "73091ece9b8a15bc7f946c224aaec2f7b3104b4c24f1978122ddd452ddc0a578"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.pdfbox:pdfbox",
+      "version": "3.0.8",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "97647cfbde61ebcfc06b4cf8c9b0ffcaaee073396eceb4a7f6836a9b9128903c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.pdfbox:xmpbox",
+      "version": "3.0.8",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "f044d2e316e57714a0adf272ad8abf4a863b8978fd17dc5b86dcfa8135469b10"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.poi:poi-ooxml-full",
+      "version": "5.5.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "dbc7c6e6108ceb9f151c2fc866a2b287d48af3a10b05425da21315eec16ce022"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.poi:poi-ooxml",
+      "version": "5.5.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "bd7be2fdfe3fd2c1684fa813351c2798fd636b44f6236e0674500d4f8ff1c2f9"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.poi:poi-scratchpad",
+      "version": "5.5.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "24c3f407eff517432d5cfd5628b6b8a091f94c1dbb7481384599b5a0fbeedeb9"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.poi:poi",
+      "version": "5.5.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "6c52e876ca75775a11b56e4b36a7541f682827f56406725fcd87560b792ee3d8"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.tika:tika-app",
+      "version": "3.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "c59db2203a85f3019f863ae2ece714d786d35f1c2e5852f9f0f7bf8382345857"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.tika:tika-core",
+      "version": "3.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "d0cb8d0706c9f02c13fcd0998c1d69ed3d98592ecc76b487b0eb813bf03bde5b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.tika:tika-handler-boilerpipe",
+      "version": "3.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "c234567e979cb37a478a16a4b124ef3f0589319d0aaefaf3445e8246ec33744d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.tika:tika-parser-digest-commons",
+      "version": "3.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "c4579e72e66b12d623a22d9017b8b5248907d9cb54abb82d54fb0cc1fc949db4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.tika:tika-parser-html-module",
+      "version": "3.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "93cea18fbf28fca20e77e371e482ad1d2e569358ea74401d60124de0a06c5abb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.tika:tika-parser-image-module",
+      "version": "3.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "a38a59be6d27f8f80aa3c1936b37228b527881fe22128c710ee701571ec1503e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.tika:tika-parser-mail-commons",
+      "version": "3.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "e3c5d2e245ee660d8950135e58cdb1fe88accb274f6e6bdc1bc41784835b4373"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.tika:tika-parser-mail-module",
+      "version": "3.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "78a9fdbccaf5d6781835adf7be5efd1f66cf9a09003ee11ba8144e45bb94dbc1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.tika:tika-parser-microsoft-module",
+      "version": "3.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "d56a4447e664fee2083beba5e27616db6d6d4f6152a1d63626e6f56d527d9aa4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.tika:tika-parser-miscoffice-module",
+      "version": "3.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "74a1c3a221213ec05a06e73d14e4d26939de5a62330ab9a890a2fd1684728611"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.tika:tika-parser-ocr-module",
+      "version": "3.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "c90cef5393bc78c11c360df8aecde0bd74ddbbf57a20c15da493542f8d393af7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.tika:tika-parser-pdf-module",
+      "version": "3.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "18e42577a75c261180e076ee4f86a8c19485ea5d2495f321bc15b9dc2314c7c3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.tika:tika-parser-text-module",
+      "version": "3.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "04421772288155c5cb0bc29a745c55b770041b292b214c0d66f2d50ef01e3adb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.tika:tika-parser-xml-module",
+      "version": "3.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "ac6b68645dbf75bde42bf4cc68417df77ed405f2517680fb8eb64b5b9cdad807"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.tika:tika-parser-xmp-commons",
+      "version": "3.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "a05d8fcd79baad53edf4fc2eb5ea3a6d26bfb77bb1ca4c7d244ce5f005fcf95d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.tika:tika-parser-zip-commons",
+      "version": "3.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "452fe03600fd9f6fb99db40acb1a1f42229c67c6ffeab35ab9dd51ea21cd9c7e"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.tika:tika-serialization",
+      "version": "3.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "79ff980b185705811c9f27377531a58630f4d1b41597900e954765d9894d2e3f"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.tika:tika-xmp",
+      "version": "3.4.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "c210382a8cf9693fd80f269ff281c4958e4d9253cdad2423f5c1cc917a89d7b7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.apache.xmlbeans:xmlbeans",
+      "version": "5.4.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "b8fe946b41983e86496a7a68508af82a41daafd0e2a2cc8c9302c53fcbd9802c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.bouncycastle:bcjmail-jdk18on",
+      "version": "1.87",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "051e36c28b9659c7dfd80b13405d2ae61b3e729ee739d9f5fda66ae661ab185f"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.bouncycastle:bcpkix-jdk18on",
+      "version": "1.87",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "a44be2660d72ed88673372b8cc2d53a25a5aaf27122fb803ed93f07147536aa1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.bouncycastle:bcprov-jdk18on",
+      "version": "1.87",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "12d2d3dd82a9ec15e92ec7c7943ee64f6097c6dc12c07e984f1693b77565b9aa"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.bouncycastle:bcutil-jdk18on",
+      "version": "1.87",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "af46dd381553fdc466cd0c18f8bf2144c7dbcb7337eee3e16cab15e96613ddf0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.jsoup:jsoup",
+      "version": "1.24.1",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "fabbb4aaf7fb5340aed0613826ecd110427999d765d8e0367cedde2950d7097c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.slf4j:jcl-over-slf4j",
+      "version": "2.0.20",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "32f95628a4baa60ea8a5b052c8cb6e51d07b0fee3e6092414070874f69daf710"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "org.slf4j:slf4j-api",
+      "version": "2.0.20",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:upstream_sha256",
+          "value": "7e1446499b359675d8aabe6af2de86b85e72ae8a2a932c0b40d0e5ba57097439"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "AIDocPrep Office JAR",
+      "version": "3.4.0",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "0d93a666faa10df5f594a9838691fe8cb5ba5ccb6f2c8c52dbf73014280fa093"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "name": ".runtime/photo-ocr/en_PP-OCRv5_rec_mobile.onnx",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": ".runtime/photo-ocr/en_PP-OCRv5_rec_mobile.txt",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e025a66d31f327ba0c232e03f407ae8d105e1e709e7ccb3f408aa778c24e70d6"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "name": ".runtime/tessdata/ara.traineddata",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ab9d157d8e38ca00e7e39c7d5363a5239e053f5b0dbdb3167dde9d8124335896"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "name": ".runtime/tessdata/eng.traineddata",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "name": ".runtime/tessdata/hin.traineddata",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "bd2e65a2184af08a167b0be2439e91fa5edbc4394399ca2f692b843ae26e78d6"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "name": ".runtime/tessdata/ind.traineddata",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1f6596041ffb4cd5094e5f98764db43cfde04edb8f02b988f90ebc1353ac73b8"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "name": ".runtime/tessdata/tam.traineddata",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "4b9ce85987f629dd31eaf87443a1646452a43cdf91fcf05e017382ad595dcb9e"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "name": "/usr/local/lib/python3.14/site-packages/rapidocr/models/PP-OCRv6_det_small.onnx",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "name": "/usr/local/lib/python3.14/site-packages/rapidocr/models/PP-OCRv6_rec_small.onnx",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "name": "/usr/local/lib/python3.14/site-packages/rapidocr/models/ch_ppocr_mobile_v2.0_cls_mobile.onnx",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "name": "/usr/share/tesseract-ocr/5/tessdata/eng.traineddata",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "name": "/usr/share/tesseract-ocr/5/tessdata/osd.traineddata",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9cf5d576fcc47564f11265841e5ca839001e7e6f38ff7f7aacf46d15a96b00ff"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "name": "PIL/_avif.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "PIL/_imaging.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "PIL/_imagingcms.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "PIL/_imagingft.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "PIL/_imagingmath.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "PIL/_imagingmorph.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "PIL/_imagingtk.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "PIL/_webp.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "_cffi_backend.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "_pillow_heif.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "charset_normalizer/cd.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "charset_normalizer/md.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "cryptography/hazmat/bindings/_rust.abi3.so"
+    },
+    {
+      "type": "file",
+      "name": "cv2/cv2.abi3.so"
+    },
+    {
+      "type": "file",
+      "name": "google/_upb/_message.abi3.so"
+    },
+    {
+      "type": "file",
+      "name": "lxml/_elementpath.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "lxml/builder.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "lxml/etree.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "lxml/html/_difflib.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "lxml/html/diff.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "lxml/objectify.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "lxml/sax.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy.libs/libscipy_openblas64_-4b78795a.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy/_core/_multiarray_tests.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy/_core/_multiarray_umath.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy/_core/_operand_flag_tests.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy/_core/_rational_tests.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy/_core/_simd.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy/_core/_struct_ufunc_tests.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy/_core/_umath_tests.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy/fft/_pocketfft_umath.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy/linalg/_umath_linalg.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy/linalg/lapack_lite.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy/random/_bounded_integers.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy/random/_common.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy/random/_generator.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy/random/_mt19937.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy/random/_pcg64.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy/random/_philox.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy/random/_sfc64.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy/random/bit_generator.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "numpy/random/mtrand.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "onnxruntime/capi/libonnxruntime.so.1.32.0"
+    },
+    {
+      "type": "file",
+      "name": "onnxruntime/capi/libonnxruntime_providers_shared.so"
+    },
+    {
+      "type": "file",
+      "name": "onnxruntime/capi/onnxruntime_pybind11_state.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "pillow.libs/libXau-154567c4.so.6.0.0"
+    },
+    {
+      "type": "file",
+      "name": "pillow.libs/libavif-c6062d5f.so.16.4.2"
+    },
+    {
+      "type": "file",
+      "name": "pillow.libs/libbrotlicommon-53534446.so.1.2.0"
+    },
+    {
+      "type": "file",
+      "name": "pillow.libs/libbrotlidec-7e5462ba.so.1.2.0"
+    },
+    {
+      "type": "file",
+      "name": "pillow.libs/libfreetype-57f805ba.so.6.20.6"
+    },
+    {
+      "type": "file",
+      "name": "pillow.libs/libharfbuzz-fb49c9fc.so.0.61450.0"
+    },
+    {
+      "type": "file",
+      "name": "pillow.libs/libjpeg-6dc8d115.so.62.4.0"
+    },
+    {
+      "type": "file",
+      "name": "pillow.libs/liblcms2-88eaba2f.so.2.0.19"
+    },
+    {
+      "type": "file",
+      "name": "pillow.libs/liblzma-de26b416.so.5.8.4"
+    },
+    {
+      "type": "file",
+      "name": "pillow.libs/libopenjp2-e530e1bf.so.2.5.4"
+    },
+    {
+      "type": "file",
+      "name": "pillow.libs/libpng16-1d1ba958.so.16.58.0"
+    },
+    {
+      "type": "file",
+      "name": "pillow.libs/libsharpyuv-0066295b.so.0.1.2"
+    },
+    {
+      "type": "file",
+      "name": "pillow.libs/libtiff-20b7e810.so.6.3.0"
+    },
+    {
+      "type": "file",
+      "name": "pillow.libs/libwebp-51b0b3f7.so.7.2.0"
+    },
+    {
+      "type": "file",
+      "name": "pillow.libs/libwebpdemux-9fe2abcc.so.2.0.17"
+    },
+    {
+      "type": "file",
+      "name": "pillow.libs/libwebpmux-8fb1c9f6.so.3.1.2"
+    },
+    {
+      "type": "file",
+      "name": "pillow.libs/libxcb-9065bb12.so.1.1.0"
+    },
+    {
+      "type": "file",
+      "name": "pillow.libs/libzstd-40ad5e7e.so.1.5.7"
+    },
+    {
+      "type": "file",
+      "name": "pyclipper/_pyclipper.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "pypdfium2_raw/libpdfium.so"
+    },
+    {
+      "type": "file",
+      "name": "rpds/rpds.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "shapely.libs/libgeos-d1e818bb.so.3.14.1"
+    },
+    {
+      "type": "file",
+      "name": "shapely.libs/libgeos_c-ac38a227.so.1.20.5"
+    },
+    {
+      "type": "file",
+      "name": "shapely/_geometry_helpers.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "shapely/_geos.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "shapely/lib.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "yaml/_yaml.cpython-314-x86_64-linux-gnu.so"
+    },
+    {
+      "type": "file",
+      "name": "zxingcpp/zxingcpp.abi3.so"
+    }
+  ]
+}

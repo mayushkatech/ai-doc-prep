@@ -7,7 +7,7 @@
     "component": {
       "type": "application",
       "name": "aidocprep-separate-installs",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "licenses": [
         {
           "license": {
@@ -1730,11 +1730,7 @@
       "properties": [
         {
           "name": "aidocprep:profiles",
-          "value": "local"
-        },
-        {
-          "name": "aidocprep:linux-wheel-sha256",
-          "value": "7d387d4a64abe0c737440d38b5a90822f9bbcc10c8ce06a35904d6ecf7a2fb30"
+          "value": "source-build"
         }
       ]
     },
@@ -1990,11 +1986,7 @@
       "properties": [
         {
           "name": "aidocprep:profiles",
-          "value": "local,full"
-        },
-        {
-          "name": "aidocprep:linux-wheel-sha256",
-          "value": "1ffd5b00570bdd686b9a120b0859b97504065eb2a364f71c292d1a5a6b9705a1"
+          "value": "full,source-build"
         }
       ]
     },
@@ -2334,11 +2326,31 @@
       "properties": [
         {
           "name": "aidocprep:profiles",
-          "value": "local,reference,full"
+          "value": "reference,full"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "pypandoc",
+      "version": "1.17",
+      "purl": "pkg:pypi/pypandoc@1.17",
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "aidocprep:profiles",
+          "value": "local"
         },
         {
           "name": "aidocprep:linux-wheel-sha256",
-          "value": "d6b620b21c9374e3e48aabd518492bf0776b148442ee28816f6aaf52da3d4387"
+          "value": "01fdbffa61edb9f8e82e8faad6954efcb7b6f8f0634aead4d89e322a00225a67"
         }
       ]
     },
@@ -3798,11 +3810,7 @@
       "properties": [
         {
           "name": "aidocprep:profiles",
-          "value": "local,full"
-        },
-        {
-          "name": "aidocprep:linux-wheel-sha256",
-          "value": "580c019d79399edf7f5f066aa9b87624d83e08bf110a098d39fd270dc762a753"
+          "value": "full,source-build"
         }
       ]
     }

@@ -4,7 +4,7 @@ AIDocPrep converts PDFs, Office files, emails and scans into ordered JSON, HTML,
 
 ## Quick start
 
-Version 1.0.0 targets **Python 3.14 on Windows and Ubuntu Linux**. Package metadata allows Python 3.12 and newer. See the [compatibility policy and upgrade guide](#compatibility-and-upgrades) for tested platforms and stable interfaces. The [Git checkout](https://github.com/mayushkatech/ai-doc-prep) includes the SDK, workspace, Word sample and tests. The Python wheel and source distribution contain the SDK, command line and setup helpers. The workspace runs from the checkout or a [local container](https://github.com/mayushkatech/ai-doc-prep/blob/main/container/README.md).
+The 1.0.1 candidate targets **Python 3.14 on Windows and Ubuntu Linux**. Package metadata allows Python 3.12 and newer. See the [compatibility policy and upgrade guide](#compatibility-and-upgrades) for tested platforms and stable interfaces. The [Git checkout](https://github.com/mayushkatech/ai-doc-prep) includes the SDK, workspace, Word sample and tests. The Python wheel and source distribution contain the SDK, command line and setup helpers. The workspace runs from the checkout or a [local container](https://github.com/mayushkatech/ai-doc-prep/blob/main/container/README.md).
 
 The [v1.0.0 release](https://github.com/mayushkatech/ai-doc-prep/releases/tag/v1.0.0) includes the SDK wheel and source distribution. Choose the GitHub source ZIP or tarball to run the workspace with the Word demo. These downloads exclude the test corpus and contributor tooling. For the updated test data, use a shallow checkout of the current `main` branch.
 
@@ -140,6 +140,8 @@ With the full Python dependencies installed, run the corresponding setup command
 python -m setup_ocr
 python -m setup_tika
 ```
+
+Upgrading a full installation to 1.0.1 requires rerunning the OCR helper. It installs PaddlePaddle’s English model and its matching character dictionary. Install the full extras first so PyYAML is available for the dictionary extraction.
 
 The helpers and readers use `.runtime/` when imported from the checkout and `~/.aidocprep/runtime/` under your home directory when installed. To share assets or choose another writable directory, set `AIDOCPREP_RUNTIME` **before setup and conversion**. Use the same absolute path in both sessions. Restart the workspace after changing assets.
 
@@ -338,4 +340,4 @@ The **historical 40-document check** went from 26 to 40 passes with original fil
 
 The [MIT License](https://github.com/mayushkatech/ai-doc-prep/blob/main/LICENSE) covers AIDocPrep's own code. See [third-party notices](https://github.com/mayushkatech/ai-doc-prep/blob/main/THIRD_PARTY_NOTICES.md) and [Apache Tika fixture attribution](https://github.com/mayushkatech/ai-doc-prep/blob/main/tests/fixtures/tika/SOURCES.md) for the terms that apply to each component. Both SDK archives include `LICENSE` and `THIRD_PARTY_NOTICES.md`.
 
-The [software bills of materials](https://github.com/mayushkatech/ai-doc-prep/tree/main/sbom) separate the SDK, lightweight container and optional installations. The full local image, model caches and downloaded samples are outside the distribution. Older commits and the v1.0.0 Git tag retain earlier test documents and audit data. The published v1.0.0 release archives exclude the tests.
+The [software bills of materials](https://github.com/mayushkatech/ai-doc-prep/tree/main/sbom) separate the SDK, lightweight container, private full build and optional installations. The full local image, model caches and downloaded samples are outside the distribution. Older commits and the v1.0.0 Git tag retain earlier test documents and audit data. The published v1.0.0 release archives exclude the tests.

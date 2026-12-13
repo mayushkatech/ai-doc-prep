@@ -6,7 +6,7 @@ from threading import Lock
 
 from PIL import ImageFilter
 
-from setup_ocr import PHOTO_MODEL
+from setup_ocr import PHOTO_KEYS, PHOTO_KEYS_SHA, PHOTO_MODEL, PHOTO_SHA, verified
 
 from .confirm_ink import confirm_faint_letters
 from .pdf_ocr import line_groups
@@ -28,9 +28,11 @@ def _engine(english=False):
         return None
     params = {stage+".model_path": str(models / name) for stage,name in files.items()}
     if english:
-        if not PHOTO_MODEL.is_file():
+        # RapidOCR otherwise attempts a network fallback for missing labels.
+        if not verified(PHOTO_KEYS, PHOTO_KEYS_SHA) or not verified(PHOTO_MODEL, PHOTO_SHA):
             return None
         params["Rec.model_path"] = str(PHOTO_MODEL)
+        params["Rec.rec_keys_path"] = str(PHOTO_KEYS)
     params.update({"Global.log_level": "error", "EngineConfig.onnxruntime.intra_op_num_threads": 2,
                    "EngineConfig.onnxruntime.inter_op_num_threads": 1})
     return RapidOCR(params=params)

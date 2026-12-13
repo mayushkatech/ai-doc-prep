@@ -2,6 +2,18 @@
 **
 !Dockerfile
 !container/requirements.lock
+!container/vision.lock
+!container/system.lock
+!container/full.py
+!container/heif/*.py
+!container/heif/*.json
+!container/heif/*.md
+!container/zxing/build.py
+!container/zxing/inputs.json
+!container/tika/*.py
+!container/tika/*.json
+!licenses/models/NOTICE.md
+!licenses/native/NOTICE.txt
 !container/lean.py
 !container/lean.json
 !LICENSE
@@ -20,6 +32,7 @@
 !web/samples/payment-terms.docx
 !.runtime/tika-app-3.4.0.jar
 !.runtime/photo-ocr/en_PP-OCRv5_rec_mobile.onnx
+!.runtime/photo-ocr/en_PP-OCRv5_rec_mobile.txt
 !.runtime/tessdata/eng.traineddata
 !.runtime/tessdata/ara.traineddata
 !.runtime/tessdata/hin.traineddata

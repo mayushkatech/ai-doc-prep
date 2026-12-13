@@ -167,6 +167,7 @@
     "pyclipper==1.4.0",
     "pydantic-core==2.50.5",
     "pydantic==2.14.4",
+    "pypandoc==1.17",
     "pypandoc-binary==1.17",
     "pyparsing==3.3.3",
     "pypng==0.20220715.0",

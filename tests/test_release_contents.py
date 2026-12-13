@@ -67,6 +67,13 @@ class ReleaseContentsTests(unittest.TestCase):
             "container/lock.py", "container/requirements.lock", "web/index.html", "web/style.css",
             "container/lean.py", "container/lean.json", "sbom/sdk.cdx.json", "sbom/lean.cdx.json",
             "sbom/external.cdx.json",
+            "container/full.py", "container/sources.py", "container/sources.lock",
+            "container/system.lock", "container/NATIVE.md", "container/review.py",
+            "container/vision.lock", "licenses/native/NOTICE.txt",
+            "container/zxing/build.py", "container/zxing/inputs.json",
+            "container/heif/README.md", "container/heif/build.py", "container/heif/inputs.json",
+            "container/heif/verify.py", "container/heif/repack.py", "container/tika/README.md", "container/tika/build.py",
+            "container/tika/components.json", "licenses/models/NOTICE.md", "sbom/full.cdx.json",
             "web/workspace.js", "web/samples/payment-terms.docx",
             "web/schemas/aidocprep-chunks-v1.json", "web/schemas/aidocprep-document-v1.json",
         ]
