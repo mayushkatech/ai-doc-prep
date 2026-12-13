@@ -11,8 +11,11 @@ from test_formats import pdf_bytes
 
 from converter import convert
 from parsers.common import Report
-from parsers.ocr_language import choose_reader, language_data, merge_readings
+from parsers.ocr_language import choose_reader, language_data, merge_readings, words
 from parsers.pdf_ocr import RasterGrid, grid_element, review_fields
+from parsers.printed_text import verified_line
+from parsers.scan_layout import separated_layout
+from parsers.visual import image_page
 
 
 def multilingual_fonts():
@@ -30,6 +33,60 @@ def multilingual_fonts():
 
 
 class MultilingualOCR(unittest.TestCase):
+    def test_ocr_removes_only_the_non_joiner_after_a_final_tamil_pulli(self):
+        samples = ["தமிழ்\u200c", "க்\u200cக", "क्\u200c", "தமிழ்\u200d"]
+        tsv = "level\tleft\ttop\twidth\theight\tconf\ttext\tblock_num\tpar_num\n" + "".join(
+            f"5\t0\t0\t30\t15\t90\t{text}\t1\t1\n" for text in samples)
+        result = list(words(None, lambda *_: tsv, 7))
+        self.assertEqual([w[0] for w in result], ["தமிழ்", *samples[1:]])
+        native = convert("words.txt", " ".join(samples).encode())
+        self.assertEqual(native["elements"][0]["text"], " ".join(samples))
+
+    def test_conflicting_prices_retain_signs_and_separators(self):
+        box = (20, 30, 77, 53)
+        for first, second in [("-1.01", "1.01"), ("+1.01", "1.01"), ("1.01", "101"),
+                              ("25.000", "25,000"), ("−١٫٢", "١٫٢"), ("١٫٢", "١٢")]:
+            with self.subTest(first=first, second=second):
+                primary = [(first, box, 87, ())]
+                conflicts = set()
+                merge_readings(primary, [(second, box, 90, ())], conflicts)
+                self.assertEqual(conflicts, {0})
+                self.assertEqual(primary[0][0], first)
+
+    def test_ruled_table_preserves_reviews_and_owns_a_boundary_word_once(self):
+        image = Image.new("L", (220, 120), 255)
+        draw = ImageDraw.Draw(image)
+        for x in (10, 110, 210):
+            draw.line((x, 10, x, 110), 0)
+        for y in (10, 60, 110):
+            draw.line((10, y, 210, y), 0)
+        tokens = [("Ref", (20, 15, 73, 44), 60, ()), ("Value", (112, 15, 155, 44), 59, ()),
+                  ("REF-001", (20, 73, 77, 101), 89, ()), ("-0.51", (100, 70, 120, 100), 95, ())]
+        with patch("parsers.ocr_language.layout_words", return_value=(tokens, {tokens[3][1]})), \
+                patch("parsers.visual.without_zero_width_colons", return_value=(tokens, {tokens[2][1]})):
+            result, = image_page(image, Report(), reader=lambda *_: "")
+        self.assertEqual(result["rows"], [["Ref", "Value"], ["REF-001", "-0.51"]])
+        self.assertEqual(result["ocr_review"], [
+            dict(text="Value", bbox=tokens[1][1], confidence=59, row=0, column=1),
+            dict(text="REF-001", bbox=tokens[2][1], reason="revised_reading", row=1, column=0),
+            dict(text="-0.51", bbox=tokens[3][1], confidence=95, reason="conflicting_readings", row=1, column=1),
+        ])
+
+    def test_adjacent_revisions_and_conflict_keep_individual_boxes_in_pdf_cell(self):
+        readings = [
+            dict(text="Due", bbox=(12, 15, 50, 35), confidence=91, reason="conflicting_readings"),
+            dict(text="51", bbox=(62, 15, 97, 35), confidence=76),
+            dict(text="51", bbox=(102, 15, 137, 35), confidence=59),
+        ]
+        strip = dict(text="Due .51 -.51", word_readings=readings, confidence=59, bbox=(12, 15, 137, 35))
+        grid = RasterGrid((0, 0, 150, 40), [(0, 0, 150, 40)])
+        result = grid_element([strip], grid, grid.bbox, "t1")
+        self.assertEqual(result["ocr_review"], [
+            dict(readings[0], row=0, column=0),
+            dict(text=".51", bbox=readings[1]["bbox"], reason="revised_reading", row=0, column=0),
+            dict(text="-.51", bbox=readings[2]["bbox"], reason="revised_reading", row=0, column=0),
+        ])
+
     def test_different_confident_spellings_at_the_same_position_need_review(self):
         box = (10,10,51,28)
         words = [("படி", box, 82, ("1","1"))]
@@ -102,6 +159,46 @@ class MultilingualOCR(unittest.TestCase):
                 text = " ".join(e["text"] for e in doc["elements"])
                 for anchor in ["தமிழ்", "தகவல்", "भारत", "सरकार", "English", "sample"]:
                     self.assertIn(anchor, text)
+
+
+class PrintedNumbers(unittest.TestCase):
+    def printed_line(self, image, top, label, printed, observed):
+        font = ImageFont.load_default(size=38)
+        ImageDraw.Draw(image).text((18, top), f"{label} {printed}", font=font, fill=0)
+        split = round(18 + font.getlength(label + " "))
+        box = image.crop((0, top, image.width, top + 56)).point(lambda v: 255 if v < 208 else 0).getbbox()
+        left, y, right, bottom = box
+        return [(label, (left, top+y, split-3, top+bottom), 96, ("1", "1")),
+                (observed, (split, top+y, right, top+bottom), 59, ("1", "1"))]
+
+    def test_numeric_revisions_follow_the_ink_in_both_directions(self):
+        pairs = [("Dispatch", "BOX-001I5", "BOX-00115"), ("Total", "-105.00", "10500"),
+                 ("Jumlah", "25.000", "25000"), ("Total", "10.500", "105.00")]
+        for label, a, b in pairs:
+            for printed, observed in ((a, b), (b, a)):
+                with self.subTest(printed=printed, observed=observed):
+                    image = Image.new("L", (580, 84), 255)
+                    line = self.printed_line(image, 10, label, printed, observed)
+                    tokens = [{"text": s, "bbox": box} for s, box, _, _ in line]
+                    self.assertEqual(verified_line(image, (0, 0, *image.size), tokens), f"{label} {printed}")
+                    image.paste(255, line[1][1])
+                    self.assertIsNone(verified_line(image, (0, 0, *image.size), tokens))
+
+    def test_repeated_corrected_ids_remain_at_their_own_positions(self):
+        image = Image.new("L", (580, 215), 255)
+        top = self.printed_line(image, 10, "Dispatch", "BOX-001I5", "BOX-00115")
+        middle = self.printed_line(image, 74, "Total", "-105.00", "10500")
+        bottom = self.printed_line(image, 138, "Dispatch", "BOX-001I5", "BOX-00115")
+        with patch("parsers.scan_layout.words", return_value=top + middle + bottom):
+            paragraph, = separated_layout(image, None)
+        self.assertEqual(paragraph["text"], "Dispatch BOX-001I5 Total -105.00 Dispatch BOX-001I5")
+        self.assertEqual(paragraph["ocr_review"], [
+            dict(text="BOX-001I5", bbox=top[1][1], reason="revised_reading"),
+            dict(text="-105.00", bbox=middle[1][1], reason="revised_reading"),
+            dict(text="BOX-001I5", bbox=bottom[1][1], reason="revised_reading"),
+        ])
+
+
 class PhotographicPrintTests(unittest.TestCase):
     def test_receipt_initial_reread_requires_visible_ink_and_retains_punctuation(self):
         from unittest.mock import patch
@@ -181,6 +278,8 @@ class PhotographicPrintTests(unittest.TestCase):
             (rows, True, {1: "8000"}),
             (rows, False, {}),
             ([*rows[:3], ("AMOUNT", "-3,100")], True, {}),
+            ([*rows[:3], ("AMOUNT", "-3.200")], True, {}),
+            ([("1X", "03000"), *rows[1:]], True, {}),
             ([("2X", "3000"), *rows[1:]], True, {}),
             ([*rows[:2], ("SALES TAX", "-40.000%"), rows[-1]], True, {}),
             ([*rows[:3], ("AMOUNT", "3,200")], True, {}),

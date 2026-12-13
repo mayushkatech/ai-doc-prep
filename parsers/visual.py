@@ -41,7 +41,21 @@ def ocr(image, options=(), *, languages="eng", directory=()):
         return result.stdout.decode("utf-8", "replace").strip()
 
 
-def ruled_image_tables(image, tokens):
+def image_reviews(tokens, conflicts, revisions):
+    from .pdf_ocr import review_fields
+
+    readings = []
+    for text, box, confidence, *_ in tokens:
+        word = {"text": text, "bbox": box, "confidence": confidence}
+        if box in revisions:
+            word["reason"] = "revised_reading"
+        elif box in conflicts:
+            word["reason"] = "conflicting_readings"
+        readings.append(word)
+    return review_fields(readings)
+
+
+def ruled_image_tables(image, tokens, conflicts=(), revisions=()):
     """Assign OCR words to cells only when both horizontal and vertical ruling is visible."""
     from .pdf_ocr import raster_grids
 
@@ -64,6 +78,9 @@ def ruled_image_tables(image, tokens):
                 borders.append(top + (lines[0] + lines[-1]) / 2)
         if len(borders) < 3:
             continue
+        # The outer rule centers can lie inside the grid. Include the full
+        # edge cells so no word removed from the page is lost at a border.
+        borders[0], borders[-1] = grid.bbox[1], grid.bbox[3]
         inside_tokens = [t for t in tokens if center_in(t[1], grid.bbox)]
         if not inside_tokens:
             continue
@@ -81,9 +98,8 @@ def ruled_image_tables(image, tokens):
                     lines[-1].append(t)
                 row.append("\n".join(" ".join(t[0] for t in sorted(line,key=lambda t:t[1][0])) for line in lines))
                 scores.append(min((t[2] for t in cell), default=None))
-                for text, rect, score, _ in cell:
-                    if score < 60:
-                        reviews.append({"row":row_index,"column":column,"text":text,"bbox":rect,"confidence":score})
+                marked = image_reviews(cell, conflicts, revisions)
+                reviews.extend(dict(word, row=row_index, column=column) for word in marked.get("ocr_review", []))
             rows.append(row)
             confidence.append(scores)
         if sum(any(row) for row in rows) >= 2:
@@ -166,7 +182,6 @@ def rotated_raster_table(image):
 
 def image_page(image, report, *, reader=None):
     from .ocr_language import choose_reader, layout_words, words
-    from .pdf_ocr import review_fields
 
     if reader is None:
         reader = choose_reader(image, ocr, report)
@@ -175,7 +190,7 @@ def image_page(image, report, *, reader=None):
     if not tokens and image.width > 2*image.height:
         tokens = list(words(image, reader, 7))
     tokens, punctuation_repairs = without_zero_width_colons(image, reader, tokens)
-    tables = list(ruled_image_tables(image, tokens)) if tokens else []
+    tables = list(ruled_image_tables(image, tokens, conflicts, punctuation_repairs)) if tokens else []
     if tables:
         tokens = [t for t in tokens if not any(center_in(t[1], grid["bbox"]) for grid in tables)]
     for text, box, confidence, group in tokens:
@@ -191,6 +206,7 @@ def image_page(image, report, *, reader=None):
             initial = reader(crop, ("--psm", "10"))
             if len(initial) == 1 and initial.isupper() and reader(crop, ("--psm", "13")) == initial:
                 tokens[0] = (initial, rect, score)
+                punctuation_repairs.add(rect)
         box = union(t[1] for t in tokens)
         a,b,c,d = box
         confidence = median(t[2] for t in tokens)
@@ -198,9 +214,7 @@ def image_page(image, report, *, reader=None):
             continue
         blocks.append({"type":"paragraph", "text":" ".join(t[0] for t in tokens), "bbox":box,
                        "ocr_confidence":round(confidence),
-                       **review_fields([{"text":t,"bbox":r,"confidence":c, **(
-                           {"reason": "revised_reading"} if r in punctuation_repairs else
-                           {"reason": "conflicting_readings"} if r in conflicts else {})} for t,r,c in tokens]),
+                       **image_reviews(tokens, conflicts, punctuation_repairs),
                        "word_height":word_height})
     if reader is not ocr:
         blocks.sort(key=lambda block: (block["bbox"][1], block["bbox"][0]))
@@ -745,7 +759,8 @@ def region_elements(rendered, bbox, cache, report, *, table_only=False):
 def center_in(bbox, container):
     x0, y0, x1, y1 = bbox
     a, b, c, d = container
-    return a <= (x0 + x1) / 2 <= c and b <= (y0 + y1) / 2 <= d
+    # Assign a word centered on a shared grid edge to exactly one cell.
+    return a <= (x0 + x1) / 2 < c and b <= (y0 + y1) / 2 < d
 
 
 def native_line_covers(block, native_lines):

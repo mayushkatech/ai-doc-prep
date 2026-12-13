@@ -21,7 +21,12 @@ def words(image, reader, mode):
     for record in csv.DictReader(io.StringIO(result), delimiter="\t", quoting=csv.QUOTE_NONE):
         if record["level"] == "5" and record["text"] and record["text"].strip():
             x, y, w, h = (int(record[k]) for k in ("left", "top", "width", "height"))
-            yield record["text"].strip(), (x, y, x+w, y+h), float(record["conf"]), (record["block_num"], record["par_num"])
+            text = record["text"].strip()
+            # Tesseract can append a non-joiner to a Tamil word ending in pulli.
+            # Leave word-internal shaping controls and other scripts intact.
+            if text.endswith("\u0bcd\u200c"):
+                text = text[:-1]
+            yield text, (x, y, x+w, y+h), float(record["conf"]), (record["block_num"], record["par_num"])
 
 
 @lru_cache(maxsize=1)
@@ -105,8 +110,10 @@ def sparse_words(image, reader, limit):
 
 
 def spelling(text):
+    # Signs and separators distinguish amounts even when every digit agrees.
+    punctuation = "+-−.,٫٬" if any(c.isdecimal() for c in text) else ""
     return "".join(c for c in unicodedata.normalize("NFC", text.casefold())
-                   if unicodedata.category(c)[0] in {"L", "M", "N"})
+                   if c in punctuation or unicodedata.category(c)[0] in {"L", "M", "N"})
 
 
 def merge_readings(primary, candidates, conflicts):

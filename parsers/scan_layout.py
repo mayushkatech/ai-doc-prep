@@ -5,7 +5,7 @@ from statistics import median
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
-from .ocr_language import MODEL_DIR, SCRIPTS, LanguageReader, words
+from .ocr_language import MODEL_DIR, REVIEW_THRESHOLD, SCRIPTS, LanguageReader, words
 from .pdf_ocr import line_groups, review_fields, union
 from .printed_text import verified_line
 
@@ -403,6 +403,14 @@ def close_dot_matrix(crop):
     return None
 
 
+def line_element(tokens, verified):
+    box = union(t["bbox"] for t in tokens)
+    text = verified or " ".join(t["text"] for t in tokens)
+    review = review_fields([{"text": text, "bbox": box, "word_readings": tokens}])
+    return {"type": "paragraph", "text": text, "bbox": box,
+            "ocr_confidence": round(median(t["confidence"] for t in tokens)), **review}
+
+
 def read_line(gray, box, reader):
     left, top, right, bottom = box
     height = bottom-top
@@ -446,9 +454,7 @@ def read_line(gray, box, reader):
                 tokens = [{"text":s, "bbox":(left+a-padding,top+b-padding,left+c-padding,top+d-padding),
                            "confidence":conf} for s,(a,b,c,d),conf,_ in readings]
                 verified = " ".join(t["text"] for t in tokens)
-        return {"type":"paragraph", "text":verified or " ".join(t["text"] for t in tokens),
-                "bbox":union(t["bbox"] for t in tokens),
-                "ocr_confidence":round(median(t["confidence"] for t in tokens)), **review_fields(tokens)}, bool(verified)
+        return line_element(tokens, verified), bool(verified)
 
 
 def separated_layout(image, reader):
@@ -491,7 +497,8 @@ def separated_layout(image, reader):
     layout_evidence = columns or graphics or shaded or interiors is not None or marks_removed or bool(angle)
     if (not layout_evidence and len(rows)>=2 and all(len(row)==1 for row in rows)
             and max(row[0][0] for row in rows)-min(row[0][0] for row in rows)<gray.width*.04):
-        tokens = [{"text":text,"bbox":box,"confidence":conf} for text,box,conf,_ in words(gray,reader,6)]
+        tokens = [{"text": text, "bbox": box, "confidence": conf, "group": group}
+                  for text, box, conf, group in words(gray, reader, 6)]
         lines = line_groups(tokens)
         if len(lines)==len(rows) and all(row[0][1]-2 <= (line[0]["bbox"][1]+line[0]["bbox"][3])/2 <= row[0][3]+2
                                          for row,line in zip(rows,lines)):
@@ -508,10 +515,20 @@ def separated_layout(image, reader):
                         continue
                     if min(t["confidence"] for t in line)<65:
                         break
-                grouped.append({"type":"paragraph","text":verified or " ".join(t["text"] for t in line),
-                                "bbox":union(t["bbox"] for t in line),
-                                "ocr_confidence":round(median(t["confidence"] for t in line)),**review_fields(line)})
+                grouped.append(line_element(line, verified))
             else:
+                # A weak reading normally falls through to paragraph OCR. Keep
+                # that grouping when glyph checks rescue a compact paragraph.
+                reviews = [w for block in grouped for w in block.get("ocr_review", [])]
+                if (any(t["confidence"] < REVIEW_THRESHOLD for t in tokens)
+                        and any(w.get("reason") == "revised_reading" for w in reviews)
+                        and len({t["group"] for t in tokens}) == 1
+                        and all(b[1]-a[3] <= 2 * min(a[3]-a[1], b[3]-b[1])
+                                for a, b in pairwise(row[0] for row in rows))):
+                    return [{"type": "paragraph", "text": " ".join(b["text"] for b in grouped),
+                             "bbox": union(b["bbox"] for b in grouped),
+                             "ocr_confidence": round(median(t["confidence"] for t in tokens)),
+                             "ocr_review": reviews}]
                 return grouped
     if sum(map(len, rows)) > (96 if layout_evidence else 12):
         return []
