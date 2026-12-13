@@ -5,12 +5,14 @@ import unittest
 from email import policy
 from email.parser import BytesParser
 from http.server import ThreadingHTTPServer
+from io import BytesIO
 from pathlib import Path
+from unittest.mock import patch
 
 from bs4 import BeautifulSoup
 from jsonschema import Draft202012Validator
 
-from app import Handler
+from app import Handler, write_document
 
 
 class QuietHandler(Handler):
@@ -94,21 +96,31 @@ class ConversionAPI(unittest.TestCase):
         code, data = self.post("data.txt", b"hello", "text/plain")
         self.assertEqual((code, data["code"]), (415, "invalid_request"))
 
-    def workspace(self, name, payload):
+    def workspace(self, name, payload, *, markdown=False):
         connection = http.client.HTTPConnection(*self.server.server_address)
         try:
-            connection.request("POST", "/api/workspace?name=" + name, payload,
+            query = "&include_markdown=1" if markdown else ""
+            connection.request("POST", "/api/workspace?name=" + name + query, payload,
                                {"Content-Type":"application/octet-stream"})
             response = connection.getresponse()
             self.assertEqual(response.status, 200)
             mime = b"Content-Type: " + response.getheader("Content-Type").encode() + b"\r\n\r\n"
-            msg = BytesParser(policy=policy.default).parsebytes(mime + response.read())
-            return {p.get_filename(): p.get_payload(decode=True) for p in msg.iter_parts()}
+            body = response.read()
+            self.assertEqual(int(response.getheader("Content-Length")), len(body))
+            msg = BytesParser(policy=policy.default).parsebytes(mime + body)
+            self.assertFalse(msg.defects)
+            parts = list(msg.iter_parts())
+            expected = [("preview", "application/json"), ("document", "application/json"), ("html", "text/html")]
+            if markdown:
+                expected.append(("markdown", "text/markdown"))
+            self.assertEqual([(p.get_filename(), p.get_content_type()) for p in parts], expected)
+            return {p.get_filename(): p.get_payload(decode=True) for p in parts}
         finally:
             connection.close()
 
     def test_workspace_sample_and_downloads_share_one_conversion(self):
-        payload = b'{"index":1}\n' * 130 + b'{"index":131}'
+        payload = "\n".join(json.dumps({"index": i, "text": "தமிழ் 🧾"}, ensure_ascii=False)
+                            for i in range(1, 132)).encode()
         files = self.workspace("rows.ndjson", payload)
         preview = json.loads(files["preview"])
         self.assertEqual((len(preview["elements"]), preview["element_count"]), (120, 131))
@@ -117,6 +129,38 @@ class ConversionAPI(unittest.TestCase):
         self.assertEqual(json.loads(files["document"]), doc)
         _, full = self.post("rows.ndjson", payload)
         self.assertEqual(files["html"].decode(), full["document_html"])
+        with patch("app.write_document", wraps=write_document) as write:
+            extended = self.workspace("rows.ndjson", payload, markdown=True)
+            write.assert_called_once()
+        markdown = extended.pop("markdown").decode()
+        self.assertEqual(extended, files)
+        self.assertEqual([json.loads(line) for line in markdown.splitlines() if line.startswith("{")],
+                         [{"index": i, "text": "தமிழ் 🧾"} for i in range(1, 132)])
+
+    def test_workspace_markdown_preserves_partial_and_failed_results(self):
+        files = self.workspace("rows.csv", b'id,x\n1,"unfinished', markdown=True)
+        self.assertEqual(json.loads(files["document"])["status"], "partial")
+        self.assertIn(b"**Partial extraction**", files["markdown"])
+        self.assertIn(b"| id | x |", files["markdown"])
+        code, error = self.post("broken.zip&include_markdown=1", b"PK\x03\x04broken", route="workspace")
+        self.assertEqual((code, error["status"], error["code"]), (422, "failed", "damaged"))
+        with patch("app.write_markdown", side_effect=OSError("device full")):
+            code, error = self.post("notes.txt&include_markdown=1", b"text", route="workspace")
+        self.assertEqual((code, error["status"], error["code"]), (500, "failed", "local_io"))
+
+    def test_workspace_markdown_reuses_the_original_ocr_reading(self):
+        from PIL import Image
+
+        source = BytesIO()
+        image = Image.new("L", (32, 32), 255)
+        image.putpixel((1, 1), 0)
+        image.save(source, format="PNG")
+        block = {"type": "paragraph", "text": "OCR 0015", "bbox": (1, 1, 20, 20)}
+        with patch("parsers.visual.read_scan", return_value=[block]) as read:
+            files = self.workspace("scan.png", source.getvalue(), markdown=True)
+            read.assert_called_once()
+        for part in files.values():
+            self.assertIn(b"OCR 0015", part)
 
     def test_workspace_excerpts_large_table_and_keeps_both_exports_complete(self):
         header = ["id", "description"] + [f"column {index}" for index in range(3, 12)]

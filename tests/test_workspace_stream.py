@@ -39,7 +39,7 @@ class WorkspaceStream(unittest.TestCase):
         self.addCleanup(response.close)
         return response
 
-    def parts(self, response, body, *, progressive):
+    def parts(self, response, body, *, progressive, markdown=False):
         self.assertEqual(response.status, 200)
         if progressive:
             self.assertNotIn("Content-Length", response.headers)
@@ -51,10 +51,13 @@ class WorkspaceStream(unittest.TestCase):
         self.assertFalse(message.defects)
         parts = list(message.iter_parts())
         names = ["preview", "document", "html"]
+        types = ["application/json", "application/json", "text/html"]
+        if markdown:
+            names.append("markdown")
+            types.append("text/markdown")
         self.assertEqual([part.get_filename() for part in parts], names)
         self.assertEqual([part.get_param("name", header="Content-Disposition") for part in parts], names)
-        self.assertEqual([part.get_content_type() for part in parts],
-                         ["application/json", "application/json", "text/html"])
+        self.assertEqual([part.get_content_type() for part in parts], types)
         files = {part.get_filename(): part.get_payload(decode=True) for part in parts}
         if progressive:
             self.assertEqual(int(parts[0]["Content-Length"]), len(files["preview"]))
@@ -99,15 +102,20 @@ class WorkspaceStream(unittest.TestCase):
 
     def test_large_excerpt_and_exports_match_default(self):
         payload = b"id,description\n" + b"1,Long description\n" * 12000
-        default = self.post(payload, query="")
-        expected = self.parts(default, default.read(), progressive=False)
-        response = self.post(payload)
-        files = self.parts(response, response.read(), progressive=True)
-        self.assertEqual(files, expected)
-        preview = json.loads(files["preview"])
-        self.assertEqual(preview["elements"], [])
-        self.assertEqual(preview["excerpt"]["row_count"], 12001)
-        self.assertEqual(len(preview["excerpt"]["rows"]), 10)
+        for markdown in (False, True):
+            with self.subTest(markdown=markdown):
+                query = "&include_markdown=1" if markdown else ""
+                default = self.post(payload, query=query)
+                expected = self.parts(default, default.read(), progressive=False, markdown=markdown)
+                response = self.post(payload, query=query + "&progressive=1")
+                files = self.parts(response, response.read(), progressive=True, markdown=markdown)
+                self.assertEqual(files, expected)
+                preview = json.loads(files["preview"])
+                self.assertEqual(preview["elements"], [])
+                self.assertEqual(preview["excerpt"]["row_count"], 12001)
+                self.assertEqual(len(preview["excerpt"]["rows"]), 10)
+                if markdown:
+                    self.assertEqual(files["markdown"].count(b"Long description"), 12000)
 
     def test_failed_extraction_still_returns_json(self):
         response = self.post(b"")
@@ -125,17 +133,20 @@ class WorkspaceStream(unittest.TestCase):
             return file
 
         payload = b"id,item\n1,Test"
-        for target, error in [("app.html_parts", OSError()), ("app.shutil.copyfileobj", BrokenPipeError())]:
+        for target, error in [("app.html_parts", OSError()), ("app.shutil.copyfileobj", BrokenPipeError()),
+                              ("app.write_markdown", OSError())]:
             with self.subTest(target=target):
                 opened.clear()
+                markdown = target == "app.write_markdown"
+                query = "&progressive=1" + ("&include_markdown=1" if markdown else "")
                 with patch.object(app.tempfile, "TemporaryFile", track), patch(target, side_effect=error):
-                    response = self.post(payload)
+                    response = self.post(payload, query=query)
                     body = response.read()
                 self.assertEqual(response.status, 200)
                 self.assertIn(b'name="preview"', body)
                 self.assertNotIn(b"HTTP/", body)
                 self.assertNotIn(b"--" + response.headers.get_boundary().encode() + b"--", body)
-                self.assertEqual(len(opened), 2)
+                self.assertEqual(len(opened), 3 if markdown else 2)
                 self.assertTrue(all(file.closed for file in opened))
                 self.assertTrue(app.SLOTS.acquire(timeout=2))
                 try:
@@ -143,6 +154,6 @@ class WorkspaceStream(unittest.TestCase):
                     app.SLOTS.release()
                 finally:
                     app.SLOTS.release()
-                retry = self.post(payload)
-                files = self.parts(retry, retry.read(), progressive=True)
+                retry = self.post(payload, query=query)
+                files = self.parts(retry, retry.read(), progressive=True, markdown=markdown)
                 self.assertEqual(json.loads(files["document"])["status"], "complete")

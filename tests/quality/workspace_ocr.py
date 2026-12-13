@@ -46,7 +46,7 @@ def select(page, name):
     page.locator("#file").set_input_files(dict(name=name, mimeType="application/octet-stream", buffer=b"data"))
     expect(page.locator("#review")).to_be_hidden()
     expect(page.locator("mark")).to_have_count(0)
-    expect(page.locator("#download")).to_be_disabled()
+    expect(page.locator(".exports button:disabled")).to_have_count(3)
 
 
 def downloads(page):
@@ -76,6 +76,7 @@ def check_review(page):
     expect(page.locator("#reviewCount")).to_have_text("3 flagged words")
     before = downloads(page)
     assert len(json.loads(before[0])["elements"]) == 123
+    assert b"-0.51" in before[2]
     page.locator("#reviewStart").press("Enter")
     expect(page.locator("[data-view=elements]")).to_have_attribute("aria-pressed", "true")
     expect(page.locator("#reviewPrevious")).to_be_disabled()
