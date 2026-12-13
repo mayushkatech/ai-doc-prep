@@ -3,12 +3,12 @@ import re
 import struct
 import zipfile
 import zlib
+from collections import Counter
 from functools import cache
 
 from defusedxml import ElementTree as ET
 
 from .common import ParseError, archive, table
-from .excel_charts import ChartData
 from .formatting import formatted, run
 from .opc import main_part, member_path, relationships
 from .word_format import FALSE, REVISIONS, TextBox, WordStyles, apply, attr, resolve_word_alternatives, revision_info
@@ -381,6 +381,22 @@ def worksheet_comments(z, path, sheet):
                        **formatted(spreadsheet_runs(text, set()))}
 
 
+def worksheet_row(row, previous):
+    """An omitted row number can still be explicit in the cell addresses."""
+    if row.get("r") is not None:
+        return int(row.get("r")), False
+    from openpyxl.utils.cell import coordinate_to_tuple
+
+    inferred = None
+    for cell in row.iterfind("{*}c"):
+        if ref := cell.get("r"):
+            number, _ = coordinate_to_tuple(ref)
+            if inferred is not None and number != inferred:
+                return previous + 1, True
+            inferred = number
+    return (inferred if inferred is not None else previous + 1), False
+
+
 def worksheet_nodes(z, path, merges=None):
     # A populated sheet can expand to hundreds of thousands of XML nodes.
     # Discard each row after the caller has consumed its cells.
@@ -431,11 +447,11 @@ def sheet_feature(node, title, rels):
 def local_parts(z, owner, kind):
     """Follow local workbook relationships only. The main read reports damaged parts."""
     try:
-        targets = relationships(z, owner)
+        targets = relationships(z, owner, unique=True)
     except OPTIONAL_PART_ERRORS:
         return
     for rel in targets.values():
-        if rel.get("TargetMode") != "External" and rel.get("Type", "").endswith("/" + kind):
+        if rel is not None and rel.get("TargetMode") != "External" and rel.get("Type", "").endswith("/" + kind):
             try:
                 yield member_path(owner, rel.attrib["Target"])
             except (KeyError, ValueError):
@@ -465,26 +481,57 @@ def chart_cell(cell, shared, ref):
     return raw or "", ""
 
 
-def workbook_chart_data(z, sheets, book_rels, shared):
+def workbook_tabs(z, book, report):
+    """Keep declarations even when the corresponding worksheet is unavailable."""
+    sheets = book.findall("./{*}sheets/{*}sheet")
+    book_rels = relationships(z, "xl/workbook.xml", unique=True)
+    ids = Counter(attr(sheet, "id") for sheet in sheets)
+    titles = Counter(sheet.get("name") for sheet in sheets)
+    tabs = []
+    for sheet in sheets:
+        rid = attr(sheet, "id")
+        title = sheet.get("name") or ""
+        if not title:
+            report.skip(f"Missing worksheet name for relationship {rid}.")
+        elif titles[title] > 1:
+            report.skip(f"Duplicate worksheet name {title}.")
+        rel = book_rels.get(rid)
+        kind = ""
+        try:
+            if not rid or rid not in book_rels:
+                raise ValueError("missing workbook relationship")
+            if rel is None or ids[rid] > 1:
+                raise ValueError(f"duplicate workbook relationship {rid}")
+            if rel.get("TargetMode", "Internal") != "Internal":
+                raise ValueError("external or invalid worksheet target")
+            kind = rel.get("Type", "").rsplit("/", 1)[-1]
+            if kind not in {"worksheet", "chartsheet"} or not rel.get("Target"):
+                raise ValueError("invalid workbook relationship")
+            path = member_path("xl/workbook.xml", rel.attrib["Target"])
+            if path not in z.NameToInfo:
+                raise ValueError(f"missing worksheet part {path}")
+        except ValueError as exc:
+            report.skip(f"Skipped worksheet {title}: {exc}.")
+            path = None
+        tabs.append((sheet, title, path, kind))
+    paths = Counter(path for _, _, path, _ in tabs if path)
+    for sheet, title, path, kind in tabs:
+        if path and paths[path] > 1:
+            report.skip(f"Skipped worksheet {title}: ambiguous worksheet target {path}.")
+            path = None
+        yield sheet, title, path, kind
+
+
+def workbook_chart_data(z, tabs, shared):
     from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter
 
-    # Discover chart sources through relationship parts without expanding worksheets.
-    sources, owners = {}, []
-    for sheet in sheets:
-        rel = book_rels.get(attr(sheet, "id"))
-        title = sheet.get("name")
-        if not title or rel is None or rel.get("TargetMode") == "External":
-            continue
-        try:
-            path = member_path("xl/workbook.xml", rel.attrib["Target"])
-        except (KeyError, ValueError):
-            continue
-        owners.append((title, path))
-        if rel.get("Type", "").endswith("/worksheet"):
-            sources[title] = path
+    from .excel_charts import ChartData
 
-    data = ChartData(sources)
-    for title, path in owners:
+    # Discover chart sources through relationship parts without expanding worksheets.
+    data = ChartData((title, path if kind == "worksheet" else None) for _, title, path, kind in tabs)
+    for _, title, path, _ in tabs:
+        if path is None:
+            continue
         seen = set()
         for drawing in local_parts(z, path, "drawing"):
             for part in local_parts(z, drawing, "chart"):
@@ -496,29 +543,32 @@ def workbook_chart_data(z, sheets, book_rels, shared):
                 except OPTIONAL_PART_ERRORS:
                     continue  # drawing_charts reports failures at the anchor.
 
-    # Read each requested worksheet once, retaining just the requested positions.
+    # Even the final requested coordinate can recur later. Scan through sheetData
+    # but retain only the bounded set of requested positions.
     for title, requested in data.cells.items():
         row_number = 0
-        last_row = max(requested)
+        path, = data.sheets[title]
         try:
-            for row in worksheet_nodes(z, sources[title]):
+            for row in worksheet_nodes(z, path):
                 if tag(row) != "row":
                     continue
-                row_number = int(row.get("r", row_number + 1))
-                if row_number > last_row:
-                    break
-                if row_number not in requested:
-                    continue
-                columns = requested[row_number]
+                row_number, conflict = worksheet_row(row, row_number)
+                columns = requested.get(row_number, {})
                 column = 0
                 for cell in row.findall("{*}c"):
                     ref = cell.get("r")
-                    column = coordinate_to_tuple(ref)[1] if ref else column + 1
+                    cell_row, column = coordinate_to_tuple(ref) if ref else (row_number, column + 1)
+                    if conflict or cell_row != row_number:
+                        for position in (row_number, cell_row):
+                            if column in requested.get(position, {}):
+                                requested[position][column] = ("", f"conflicting coordinate {ref} in row {row_number}")
+                        continue
                     if column in columns:
                         ref = ref or f"{get_column_letter(column)}{row_number}"
-                        data.store(columns, column, *chart_cell(cell, shared, ref))
-                if row_number == last_row:
-                    break
+                        if columns[column] is not None:
+                            columns[column] = ("", f"duplicate cell {ref}")
+                        else:
+                            data.store(columns, column, *chart_cell(cell, shared, ref))
         except WORKSHEET_ERRORS as exc:
             data.failures[title] = f"unreadable worksheet ({exc})"
     return data
@@ -532,7 +582,7 @@ def drawing_charts(z, path, drawing_rel, title, report, chart_data):
         if drawing_rel is None or not drawing_rel.get("Type", "").endswith("/drawing") or drawing_rel.get("TargetMode") == "External":
             raise ValueError("missing or external drawing relationship")
         drawing = member_path(path, drawing_rel.attrib["Target"])
-        targets = relationships(z, drawing)
+        targets = relationships(z, drawing, unique=True)
         anchors = xml(z, drawing)
     except OPTIONAL_PART_ERRORS as exc:
         report.skip(f"Unreadable drawing on sheet {title} ({drawing}): {exc}")
@@ -571,7 +621,6 @@ def workbook(data, report, *, large_workbook=False):
 
     with archive(data, large_workbook=large_workbook) as z:
         book = xml(z, "xl/workbook.xml")
-        book_rels = relationships(z, "xl/workbook.xml")
         shared = list(xml(z, "xl/sharedStrings.xml")) if "xl/sharedStrings.xml" in z.namelist() else []
         styles, cell_fonts = [], []
         if "xl/styles.xml" in z.namelist():
@@ -594,27 +643,22 @@ def workbook(data, report, *, large_workbook=False):
             if name.get("name"):
                 yield {"type": "defined_name", "text": name.get("name"), "name": name.get("name"),
                        "definition": name.text or "", **{key: name.get(key) for key in ("localSheetId", "hidden") if key in name.attrib}}
-        sheets = book.findall("./{*}sheets/{*}sheet")
+        tabs = list(workbook_tabs(z, book, report))
 
         @cache
         def chart_data():
             # Ordinary and fully cached workbooks never perform the selective pass.
-            return workbook_chart_data(z, sheets, book_rels, shared)
+            return workbook_chart_data(z, tabs, shared)
 
-        for sheet in sheets:
-            title = sheet.get("name")
+        for sheet, title, path, kind in tabs:
+            if path is None:
+                continue
             try:
-                relationship = book_rels[attr(sheet, "id")]
-                if relationship.get("TargetMode") == "External":
-                    report.skip(f"Skipped external worksheet {title}.")
-                    continue
-                path = member_path("xl/workbook.xml", relationship.attrib["Target"])
-                if relationship.get("Type", "").endswith("/chartsheet"):
-                    sheet_rels = relationships(z, path)
+                sheet_rels = relationships(z, path, unique=True)
+                if kind == "chartsheet":
                     for drawing in xml(z, path).findall("{*}drawing"):
                         yield from drawing_charts(z, path, sheet_rels.get(attr(drawing, "id")), title, report, chart_data)
                     continue
-                sheet_rels = relationships(z, path)
                 merges = []
                 row_number = 0
                 for row in worksheet_nodes(z, path, merges):
@@ -624,13 +668,15 @@ def workbook(data, report, *, large_workbook=False):
                     if tag(row) != "row":
                         yield from sheet_feature(row, title, sheet_rels)
                         continue
-                    row_number = int(row.get("r", row_number + 1))
+                    row_number, conflict = worksheet_row(row, row_number)
                     cells, rich = [], []
                     column = 0
                     for c in row.findall("{*}c"):
                         ref = c.get("r")
-                        column = coordinate_to_tuple(ref)[1] if ref else column + 1
+                        cell_row, column = coordinate_to_tuple(ref) if ref else (row_number, column + 1)
                         ref = ref or f"{get_column_letter(column)}{row_number}"
+                        if conflict or cell_row != row_number:
+                            report.skip(f"Conflicting cell coordinate {title}!{ref} in row {row_number}.")
                         raw = c.findtext("{*}v") or None
                         formula = c.find("{*}f")
                         value = raw

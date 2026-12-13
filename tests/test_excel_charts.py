@@ -3,6 +3,7 @@ import io
 import json
 import unittest
 from collections import Counter
+from copy import deepcopy
 from pathlib import Path
 from unittest.mock import patch
 from zipfile import ZipFile
@@ -99,6 +100,124 @@ def colliding_titles():
 
 
 class ExcelCharts(unittest.TestCase):
+    def convert_and_check_export(self, source):
+        doc = convert("owners.xlsx", source)
+        stream = io.BytesIO()
+        write_document("owners.xlsx", source, stream)
+        self.assertEqual(json.loads(stream.getvalue())["elements"], doc["elements"])
+        first = series(doc)[0]
+        html = BeautifulSoup(doc["document_html"], "html.parser")
+        table = html.select_one(f'table[data-cell="{first["cell"]}"]')
+        self.assertEqual([[c.text for c in tr.select("td")] for tr in table.select("tr")], first["rows"])
+        return doc
+
+    def test_missing_or_ambiguous_worksheet_cannot_redirect_chart_ranges(self):
+        source = colliding_titles()
+        for fault in ("missing relationship", "external", "empty target", "duplicate relationship",
+                      "duplicate declaration ID", "missing name", "duplicate name", "deleted declaration"):
+            with self.subTest(fault=fault):
+                parts = parts_of(source)
+                book = etree.fromstring(parts["xl/workbook.xml"])
+                sheets = book.find("{*}sheets")
+                path = "xl/_rels/workbook.xml.rels"
+                rels = etree.fromstring(parts[path])
+                first = next(r for r in rels if r.get("Target").endswith("/sheet2.xml"))
+                if fault == "missing relationship":
+                    rels.remove(first)
+                elif fault == "external":
+                    first.set("TargetMode", "External")
+                elif fault == "empty target":
+                    del first.attrib["Target"]
+                elif fault == "duplicate relationship":
+                    duplicate = deepcopy(next(r for r in rels if r.get("Target").endswith("/sheet3.xml")))
+                    duplicate.set("Id", first.get("Id"))
+                    rels.append(duplicate)
+                elif fault == "duplicate declaration ID":
+                    sheets.append(deepcopy(sheets[1]))
+                    sheets[-1].set("name", "Other")
+                elif fault == "missing name":
+                    del sheets[1].attrib["name"]
+                elif fault == "duplicate name":
+                    sheets[2].set("name", "Straße")
+                else:
+                    sheets.remove(sheets[1])
+                parts[path] = etree.tostring(rels)
+                parts["xl/workbook.xml"] = etree.tostring(book)
+                doc = self.convert_and_check_export(package(parts))
+                self.assertEqual(doc["status"], "partial")
+                self.assertEqual(series(doc)[0]["rows"], [["Category", "Value"]])
+                self.assertEqual({e["axis"] for e in doc["elements"] if e["type"] == "chart_reference"
+                                  and e.get("sheet") == "View" and e["cell"] == "D2"}, {"tx", "cat", "val"})
+                self.assertTrue(any("Chart series" in w and "Straße" in w for w in doc["warnings"]))
+                if fault != "duplicate name":
+                    self.assertEqual(series(doc)[1]["rows"][1], ["Pen Strasse", "200"])
+                    self.assertTrue(any(e.get("sheet") == "Strasse" and e.get("row") == "3" for e in doc["elements"]))
+                if fault == "missing name":
+                    self.assertTrue(any("missing worksheet owner" in w for w in doc["warnings"]))
+
+    def test_chart_sheet_still_reserves_its_declared_name(self):
+        book = Workbook()
+        source = book.create_sheet("Strasse")
+        for row in ROWS:
+            source.append(row)
+        insert_chart(book.active, source)
+        insert_chart(book.create_chartsheet("Straße"), source, anchor=None)
+        for title in ("Straße", "STRASSE"):
+            with self.subTest(title=title):
+                data = edit_chart(office_bytes(book), tx=f"'{title}'!B1", cat=f"'{title}'!A2:A3", val=f"'{title}'!B2:B3")
+                doc = self.convert_and_check_export(data)
+                self.assertEqual(doc["status"], "partial")
+                first, second = series(doc)
+                self.assertEqual(first["rows"], [["Category", "Value"]])
+                self.assertEqual(second["rows"], EXPECTED)
+
+    def test_omitted_row_number_uses_explicit_cell_rows_or_sequential_positions(self):
+        for mode in ("sparse", "mixed", "implicit"):
+            with self.subTest(mode=mode):
+                parts = parts_of(uncached())
+                path = "xl/worksheets/sheet1.xml"
+                sheet = etree.fromstring(parts[path])
+                rows = sheet.find("{*}sheetData")
+                if mode == "implicit":
+                    for row in rows:
+                        del row.attrib["r"]
+                        for cell in row:
+                            del cell.attrib["r"]
+                else:
+                    rows.remove(rows[1])
+                    del rows[1].attrib["r"]
+                    if mode == "mixed":
+                        del rows[1][0].attrib["r"]
+                parts[path] = etree.tostring(sheet)
+                doc = self.convert_and_check_export(package(parts))
+                self.assertEqual(doc["status"], "complete", doc["warnings"])
+                february, = [e for e in doc["elements"] if e.get("row") == "3"]
+                self.assertEqual([c["cell"] for c in february["cells"]], ["A3", "B3"])
+                expected = EXPECTED if mode == "implicit" else [EXPECTED[0], ["", ""], EXPECTED[2]]
+                self.assertEqual(series(doc)[0]["rows"], expected)
+
+    def test_conflicting_and_duplicate_cells_leave_an_explicit_gap(self):
+        for mode in ("conflicting", "duplicate cell", "duplicate last row"):
+            with self.subTest(mode=mode):
+                parts = parts_of(uncached())
+                path = "xl/worksheets/sheet1.xml"
+                sheet = etree.fromstring(parts[path])
+                rows = sheet.find("{*}sheetData")
+                if mode == "conflicting":
+                    rows[1][1].set("r", "B8")
+                elif mode == "duplicate cell":
+                    rows[1].append(deepcopy(rows[1][1]))
+                    rows[1][-1].find("{*}v").text = "999"
+                else:
+                    rows.append(deepcopy(rows[2]))
+                    rows[-1][1].find("{*}v").text = "999"
+                parts[path] = etree.tostring(sheet)
+                doc = self.convert_and_check_export(package(parts))
+                self.assertEqual(doc["status"], "partial")
+                self.assertTrue(any("Chart series" in w and mode.split()[0] in w for w in doc["warnings"]))
+                values = [row[1] for row in series(doc)[0]["rows"][1:]]
+                self.assertEqual(values, ["100", ""] if mode == "duplicate last row" else ["", "200"])
+
     def test_exact_and_unqualified_owners_win_over_colliding_casefolds(self):
         source = colliding_titles()
         stream = io.BytesIO()

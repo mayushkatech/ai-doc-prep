@@ -21,6 +21,8 @@ def local_range(owner, formula, scalar):
         raise ValueError("dynamic or unsupported A1 reference")
     quoted, plain, col, row, end_col, end_row = match.groups()
     title = quoted.replace("''", "'") if quoted else plain or owner
+    if not title:
+        raise ValueError("missing worksheet owner")
     first, last = int(row), int(end_row or row)
     left, right = column_index_from_string(col), column_index_from_string(end_col or col)
     if max(first, last) > 1048576 or max(left, right) > 16384:
@@ -40,10 +42,15 @@ def local_range(owner, formula, scalar):
 class ChartData:
     """Collect only requested cells. Empty positions are distinct from an unavailable result."""
 
-    def __init__(self, sheets):
-        self.sheets = sheets
+    def __init__(self, declarations):
+        # Include inaccessible tabs and chart sheets in the name index. A
+        # missing relationship must never make a different sheet a match.
+        self.sheets = {}
         self.folded_names = {}
-        for title in sheets:
+        for title, path in declarations:
+            if not title:
+                continue
+            self.sheets.setdefault(title, []).append(path)
             self.folded_names.setdefault(title.casefold(), []).append(title)
         self.cells = {}
         self.failures = {}
@@ -62,7 +69,16 @@ class ChartData:
                 raise ValueError("worksheet is unavailable")
             if len(matches) > 1:
                 raise ValueError("ambiguous worksheet name")
+            # Case folding alone also maps Straße to Strasse. Only allow
+            # ordinary differences of case for an inexact lookup.
+            if len(matches[0]) != len(title) or matches[0].lower() != title.lower():
+                raise ValueError("worksheet is unavailable")
             title = matches[0]
+        paths = self.sheets[title]
+        if len(paths) != 1:
+            raise ValueError("ambiguous worksheet name")
+        if paths[0] is None:
+            raise ValueError("worksheet is unavailable")
         return title, rows, columns
 
     def collect(self, owner, chart):
@@ -86,7 +102,7 @@ class ChartData:
                 for row in rows:
                     requested = cells.setdefault(row, {})
                     for column in columns:
-                        requested[column] = ("", "")
+                        requested[column] = None
 
     def store(self, columns, column, value, reason):
         # A shared string can be referenced thousands of times.
@@ -112,7 +128,7 @@ class ChartData:
         for row in rows:
             for column in columns:
                 try:
-                    value, reason = self.cells[title][row][column]
+                    value, reason = self.cells[title][row][column] or ("", "")
                 except KeyError:
                     return {}, "workbook chart point limit reached"
                 if len(value) > self.characters:
