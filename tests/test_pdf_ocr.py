@@ -96,6 +96,38 @@ def layered_statement(mask, ref, tax_id, footer):
 
 class RasterDocumentOCR(unittest.TestCase):
     @unittest.skipUnless(shutil.which("tesseract"), "Tesseract is required for raster OCR")
+    def test_cropped_scan_exports_only_visible_table_words_at_their_page_positions(self):
+        bitmap = Image.new("RGB", (800, 1000), "white")
+        brush = ImageDraw.Draw(bitmap)
+        font = ImageFont.load_default(29)
+        for y, row in [(305, ("HIDDEN", "ALPHA", "BRAVO")), (405, ("OMITTED", "DELTA", "ECHO"))]:
+            for x, word in zip((48, 324, 561), row):
+                brush.text((x, y), word, "black", font=font)
+
+        def draw(canvas, raster):
+            canvas.drawImage(raster, 0, 0, 400, 500)
+            canvas.setCropBox((140, 250, 390, 375))
+            canvas.setStrokeGray(.80)
+            canvas.setLineWidth(.3)
+            for x in (12, 140, 260, 386):
+                canvas.line(x, 260, x, 360)
+            for y in (260, 310, 360):
+                canvas.line(12, y, 386, y)
+
+        for encoding, raster in [("JPEG", jpeg(bitmap)), ("lossless", ImageReader(bitmap))]:
+            with self.subTest(encoding=encoding):
+                doc = convert("scan.pdf", pdf_bytes(lambda canvas: draw(canvas, raster)))
+                self.assertEqual(doc["status"], "complete", doc["warnings"])
+                self.assertEqual([e["type"] for e in doc["elements"]], ["table"])
+                table = doc["elements"][0]
+                self.assertEqual(table["rows"], [["ALPHA", "BRAVO"], ["DELTA", "ECHO"]])
+                self.assertEqual(tuple(table["bbox"]), (140, 140, 386, 240))
+                self.assertEqual(table["column_edges"], [140, 260, 386])
+                for (x0, y0, x1, y1), top in zip(table["row_bboxes"], (140, 190), strict=True):
+                    self.assertTrue(140 <= x0 < 260 < x1 <= 386)
+                    self.assertTrue(top <= y0 < y1 <= top + 50)
+
+    @unittest.skipUnless(shutil.which("tesseract"), "Tesseract is required for raster OCR")
     def test_bilevel_scan_keeps_only_printed_colons(self):
         try:
             font = ImageFont.truetype("arial.ttf", 39)

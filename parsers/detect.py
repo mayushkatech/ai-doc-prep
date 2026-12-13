@@ -12,7 +12,7 @@ ALIASES = {"jpg": "jpeg", "tif": "tiff", "htm": "html", "xhtml": "html",
            "ndjson": "jsonl", "wpd": "application/vnd.wordperfect", "wp": "application/vnd.wordperfect"}
 
 SIGNATURES = [(b"\x89PNG\r\n\x1a\n", "png"), (b"\xff\xd8\xff", "jpeg"),
-              (b"GIF87a", "gif"), (b"GIF89a", "gif"), (b"BM", "bmp"),
+              (b"GIF87a", "gif"), (b"GIF89a", "gif"),
               (b"II*\0", "tiff"), (b"MM\0*", "tiff"),
               (b"II+\0\x08\0\0\0", "tiff"), (b"MM\0+\0\x08\0\0", "tiff")]
 
@@ -28,6 +28,15 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
     for magic, fmt in SIGNATURES:
         if data.startswith(magic):
             return fmt
+    if data.startswith(b"BM"):
+        # The BM prefix also occurs in ordinary text. Check the reserved words,
+        # or the DIB and pixel offset for producers that use the reserved fields.
+        if data[6:10] == b"\0" * 4:
+            return "bmp"
+        pixel_offset = int.from_bytes(data[10:14], "little")
+        dib_size = int.from_bytes(data[14:18], "little")
+        if dib_size >= 12 and 14 + dib_size <= pixel_offset <= len(data):
+            return "bmp"
     if data[:80].removeprefix(b"\xef\xbb\xbf").lstrip(b" \t\r\n").startswith(b"{\\rtf"):
         return "rtf"
     if data.startswith(b"\xffWPC") and data[8:11] == b"\x01\x0a\x02":

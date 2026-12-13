@@ -35,17 +35,20 @@ function refreshControls() {
 // Keep only the records the user has opened, even for multi-gigabyte exports.
 async function* readRemaining(file, alreadyShown) {
   const reader = file.stream().pipeThrough(new TextDecoderStream()).getReader();
-  let pending = "";
+  let fragments = [];
   let lineNumber = 0;
   try {
     while (true) {
       const {value, done} = await reader.read();
       if (done) return;
-      const lines = (pending + value).split("\n");
-      pending = lines.pop();
-      for (const line of lines) {
-        if (line.startsWith("]")) return;
+      const pieces = value.split("\n");
+      for (let index = 0; index < pieces.length; index++) {
+        if (lineNumber > alreadyShown) fragments.push(pieces[index]);
+        if (index === pieces.length - 1) break;
         if (lineNumber++ <= alreadyShown) continue;
+        const line = fragments.join("");
+        fragments = [];
+        if (line.startsWith("]")) return;
         yield JSON.parse(line.endsWith(",") ? line.slice(0, -1) : line);
       }
     }
@@ -80,7 +83,8 @@ function render() {
   }
   if (view === "document") {
     if (documentPreviewLimited) {
-      output.append(node("p", "The inline preview is limited in size. Both downloads include the full conversion."));
+      const note = result.excerpt?.note || "The inline preview is limited in size.";
+      output.append(node("p", note + " Both downloads include the full conversion."));
     }
     const frame = document.createElement("iframe");
     frame.setAttribute("sandbox", "");
@@ -108,6 +112,7 @@ function render() {
     if (record.method) labels.push(record.method.toUpperCase());
     if (record.headings?.length) labels.push(record.headings.join(" / "));
     article.append(node("div", labels.join(" · "), "meta"));
+    if (record === result.excerpt) article.append(node("p", record.note));
     if (record.type === "table") {
       const wrapper = node("div", "", "tablewrap");
       const grid = document.createElement("table");
@@ -132,7 +137,27 @@ function render() {
     const metadata = Object.fromEntries(Object.entries(record).filter(
       ([key]) => !["id", "text", "rows", "type"].includes(key)
     ));
-    if (view === "elements" && Object.keys(metadata).length) {
+    if (record === result.excerpt) {
+      const load = node("button", record.type === "table" ? "Expand table preview" : "Load full element");
+      load.onclick = async () => {
+        const current = version;
+        load.disabled = true;
+        const reader = readRemaining(documentFile, 0);
+        try {
+          const entry = await reader.next();
+          if (current !== version) return;
+          if (entry.done || entry.value.id !== record.id) throw new Error("Unable to read the full element.");
+          records[0] = entry.value;
+          render();
+        } catch (error) {
+          if (current === version) byId("status").textContent = error.message;
+        } finally {
+          await reader.return();
+          load.disabled = false;
+        }
+      };
+      article.append(load);
+    } else if (Object.keys(metadata).length) {
       const details = document.createElement("details");
       details.append(node("summary", "Source details"));
       details.addEventListener("toggle", () => {
@@ -224,10 +249,11 @@ async function convert() {
     htmlFile = htmlExport;
     elementCount = element_count;
     documentPreviewLimited = data.elements.length < elementCount;
+    if (data.excerpt) data.elements.push(data.excerpt);
     remainingElements = readRemaining(documentFile, data.elements.length);
     previewHtml = document_html;
     visible = PAGE_SIZE;
-    byId("status").textContent = [data.format.toUpperCase() + " · " + data.parser + " · " + (data.status === "partial" ? "Partial extraction" : "Complete"), elementCount + " elements", ...data.warnings].join("\n");
+    byId("status").textContent = [data.format.toUpperCase() + " · " + data.parser + " · " + (data.status === "partial" ? "Partial extraction" : "Complete"), elementCount + (elementCount === 1 ? " element" : " elements"), ...data.warnings].join("\n");
   } catch (error) {
     if (current === version) byId("status").textContent = error.message;
   } finally {

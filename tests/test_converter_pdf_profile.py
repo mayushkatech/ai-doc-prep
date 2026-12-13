@@ -44,6 +44,31 @@ print(json.dumps(doc))
                 self.assertEqual(doc["status"], expected, doc["warnings"])
                 self.assertEqual([e["text"] for e in doc["elements"]], ["Native"])
 
+    def test_cropped_table_keeps_visible_cells_and_page_coordinates(self):
+        def ruled_table(c, crop):
+            c.setCropBox(crop)
+            for x in (30, 110, 190, 270, 350):
+                c.line(x, 100, x, 220)
+            for y in (100, 140, 180, 220):
+                c.line(30, y, 350, y)
+            for row, baseline in enumerate((112, 152, 192), start=1):
+                for column, x in zip("ABCD", (75, 155, 235, 315)):
+                    c.drawString(x, baseline, f"{column}{row}")
+            c.drawString(195, 152, "Old")
+
+        cases = [
+            ((110, 140, 350, 220), [["B3", "C3", "D3"], ["B2", "Old C2", "D2"]], (110, 280, 350, 360)),
+            ((220, 145, 350, 175), [["C2", "D2"]], (220, 325, 350, 355)),
+        ]
+        for crop, rows, bbox in cases:
+            with self.subTest(crop=crop):
+                data = pdf_bytes(lambda c: ruled_table(c, crop))
+                doc = create_converter("pdf", ocr="off").convert("table.pdf", data)
+                self.assertEqual(doc["status"], "complete", doc["warnings"])
+                table, = doc["elements"]
+                self.assertEqual((table["type"], table["rows"]), ("table", rows))
+                self.assertEqual((table["page"], tuple(table["bbox"])), (1, bbox))
+
     def test_off_preserves_native_scan_and_blank_page_positions(self):
         def draw(c):
             for mixed in (True, False):

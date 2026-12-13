@@ -530,6 +530,27 @@ def visible_content(page):
     return images, chars, content
 
 
+def visible_tables(page):
+    from pdfplumber.table import Table
+    from pdfplumber.utils import calculate_area, get_bbox_overlap
+
+    tables = page.find_tables()
+    if page.cropbox == page.mediabox:
+        return tables
+    # Find the ruled cells before cropping: a cut through a cell can remove its
+    # closing border. Extract characters only from the visible part of each cell.
+    result = []
+    for table in tables:
+        cells = []
+        for cell in table.cells:
+            overlap = get_bbox_overlap(cell, page.cropbox)
+            if overlap and calculate_area(overlap) > 0:
+                cells.append(overlap)
+        if cells:
+            result.append(Table(page, cells))
+    return result
+
+
 def full_page_scan(page):
     if (len(page.images) != 1 or page.cropbox != page.mediabox
             or set(page.objects) - {"figure", "image"}):
@@ -844,10 +865,8 @@ def pdf(data, report):
             try:
                 compressed = list(flate_streams(page))
                 load_visible_page(page)
-                tables = page.find_tables()
+                tables = visible_tables(page)
                 cropped = page.cropbox != page.mediabox
-                if cropped:
-                    tables = [t for t in tables if center_in(t.bbox, page.cropbox)]
                 # Use one rendered area for text, raster and vector recognition decisions.
                 visible_page = page.crop(page.cropbox, strict=False) if cropped else page
                 image_boxes, has_chars, has_content = visible_content(visible_page)
@@ -866,7 +885,7 @@ def pdf(data, report):
                             bitmap = rendered.original
                             from .ocr_language import choose_reader
                             from .pdf_ocr import scanned_page
-                            scanned = scanned_page(page, bitmap, tables, choose_reader(bitmap, ocr, report), report)
+                            scanned = scanned_page(visible_page, bitmap, tables, choose_reader(bitmap, ocr, report), report)
                     if not scanned:
                         report.skip(f"No readable content on PDF page {number}.")
                         yield {"type": "page", "text": "", "page": number, "page_status": "no_readable_text"}

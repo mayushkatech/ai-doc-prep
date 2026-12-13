@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from itertools import chain
 from pathlib import Path
 from threading import BoundedSemaphore
 from urllib.parse import parse_qs, urlsplit
@@ -23,6 +24,26 @@ from parsers.formatting import document_html, html_parts
 
 STATIC = Path(__file__).parent / "web"
 SLOTS = BoundedSemaphore(2)
+
+
+def preview_excerpt(element):
+    """Return a bounded plain-text view when the first whole element cannot fit."""
+    def shorten(value, limit):
+        return value if len(value) <= limit else value[:limit - 1] + "…"
+
+    if element["type"] == "table":
+        rows = element["rows"]
+        shown = [[shorten(cell, 160) for cell in row[:10]] for row in rows[:10]]
+        unit = "row" if len(rows) == 1 else "rows"
+        note = f"Showing {len(shown):,} of {len(rows):,} {unit}."
+        if any(len(row) > 10 for row in rows[:10]):
+            note += " Showing up to 10 columns."
+        if any(len(cell) > 160 for row in rows[:10] for cell in row[:10]):
+            note += " Long cell values are shortened."
+        return {"id": element["id"], "type": "table", "rows": shown,
+                "row_count": len(rows), "note": note}
+    return {"id": element["id"], "type": "paragraph", "text": shorten(element["text"], 2000),
+            "note": "Showing a plain-text excerpt."}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -47,10 +68,19 @@ class Handler(BaseHTTPRequestHandler):
             sample = []
             meta, count = write_document(name, payload, doc, preview_elements=sample)
             args = (meta["status"], meta["warnings"])
-            preview = document_html(meta["source"], sample, *args)
-            summary = dict(meta, elements=sample, element_count=count, document_html=preview)
             doc_size = doc.tell()
-            for part in html_parts(meta["source"], saved_elements(doc), *args):
+            elements = saved_elements(doc)
+            summary = dict(meta, elements=sample, element_count=count)
+            preview = sample
+            if count and not sample:
+                first = next(elements)
+                excerpt = preview_excerpt(first)
+                summary["excerpt"] = excerpt
+                # Only complete canonical elements receive data-id in document_html.
+                preview = [{k: v for k, v in excerpt.items() if k != "id"}]
+                elements = chain((first,), elements)
+            summary["document_html"] = document_html(meta["source"], preview, *args)
+            for part in html_parts(meta["source"], elements, *args):
                 html.write(part.encode("utf-8", "backslashreplace"))
             boundary = secrets.token_hex(24)
             def part_header(field, media):

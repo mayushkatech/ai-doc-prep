@@ -86,6 +86,8 @@ def review_fields(tokens):
 def strip_bitmap(source, crop):
     # Lossless one-bit text masks often contain sharper digits than the
     # resampled page. Check their orientation and polarity against the page.
+    if source is None:
+        return crop
     stream = source["stream"]
     attrs = stream.attrs
     w, h = source["srcsize"]
@@ -631,10 +633,12 @@ def scanned_page(page, bitmap, grids, ocr, report):
                 min(bitmap.width, ceil((box[2]-x0)*sx)), min(bitmap.height, ceil((box[3]-y0)*sy)))
 
     sources = {}
-    for image in page.images:
+    for image in page.root_page.images:
         a,b,c,d = bounds(image)
         if min(x1,c)-max(x0,a) > 2 and min(y1,d)-max(y0,b) > 1:
-            sources[max(x0,a), max(y0,b), min(x1,c), min(y1,d)] = image
+            region = max(x0,a), max(y0,b), min(x1,c), min(y1,d)
+            # A partially visible image must be read from its rendered crop.
+            sources[region] = image if region == (a,b,c,d) else None
     images = sorted(sources)
     strips = [box for box in images if box[3]-box[1] <= 0.035 * page.height
               and box[2]-box[0] >= 1.5*(box[3]-box[1])]

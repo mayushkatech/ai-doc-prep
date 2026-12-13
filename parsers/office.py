@@ -7,7 +7,7 @@ from defusedxml import ElementTree as ET
 from .common import ParseError, archive, table
 from .formatting import formatted, run
 from .opc import main_part, member_path, relationships
-from .word_format import FALSE, REVISIONS, WordStyles, apply, revision_info
+from .word_format import FALSE, REVISIONS, WordStyles, apply, attr, revision_info
 
 
 def picture_elements(ext, data, report, **options):
@@ -26,10 +26,6 @@ def xml(z, part):
 
 def tag(element):
     return element.tag.rsplit("}", 1)[-1]
-
-
-def attr(element, name, default=""):
-    return next((v for k, v in element.attrib.items() if k.rsplit("}", 1)[-1] == name), default)
 
 
 def header_row(row):
@@ -143,16 +139,11 @@ def word_nodes(parent, part, report, styles, import_part=None, revisions=(), lin
             style = n.find("./{*}pPr/{*}pStyle")
             name = attr(style, "val") if style is not None else ""
             heading = re.fullmatch(r"Heading\s*([1-9])", name, re.IGNORECASE)
-            numbered = n.find("./{*}pPr/{*}numPr")
             el = {"type": "paragraph", **content, "part": part}
             if heading or name.lower() == "title":
                 el.update(type="heading", level=int(heading[1]) if heading else 1)
-            elif numbered is not None:
-                level = numbered.find("{*}ilvl")
-                el.update(type="list_item", list_level=int(attr(level, "val", "0")) if level is not None else 0)
-                numbering_id = numbered.find("{*}numId")
-                if numbering_id is not None:
-                    el["list_id"] = attr(numbering_id, "val")
+            else:
+                el.update(styles.list_properties(n))
             for ref in ("footnote", "endnote", "comment"):
                 ids = [attr(r, "id") for r in n.findall(".//{*}" + ref + "Reference")]
                 if ids:
@@ -185,9 +176,19 @@ def word(data, report, child):
             except (ValueError, KeyError) as exc:
                 report.skip(f"Cannot read Word import {rid}: {exc}")
 
-        style_path = next((member_path(main, r.attrib["Target"]) for r in rels.values()
-                           if r.get("Type", "").endswith("/styles") and r.get("TargetMode") != "External"), "word/styles.xml")
-        styles = WordStyles(xml(z, style_path) if style_path in z.NameToInfo else None)
+        def word_part(kind):
+            rel = next((r for r in rels.values() if r.get("Type", "").endswith("/" + kind)
+                        and r.get("TargetMode") != "External"), None)
+            try:
+                if rel is not None:
+                    return xml(z, member_path(main, rel.attrib["Target"]))
+                path = "word/" + kind + ".xml"
+                return xml(z, path) if path in z.NameToInfo else None
+            except (KeyError, ValueError, OSError, ET.ParseError) as exc:
+                report.skip(f"Unreadable Word {kind}: {exc}")
+                return None
+
+        styles = WordStyles(word_part("styles"), word_part("numbering"))
         image_cache = {}
         drawings = []
         def drawing_reader(owner, relationships):
@@ -356,7 +357,7 @@ def worksheet_nodes(z, path, merges):
                 merges.append(node.attrib["ref"])
             elif parents and (tag(parents[-1]), tag(node)) in {
                     ("hyperlinks", "hyperlink"), ("dataValidations", "dataValidation"),
-                    ("worksheet", "conditionalFormatting")}:
+                    ("worksheet", "conditionalFormatting"), ("worksheet", "drawing")}:
                 yield node
                 parents[-1].remove(node)
 
@@ -382,16 +383,38 @@ def sheet_feature(node, title, rels):
                    "formulas": [f.text or "" for f in rule.findall("{*}formula")]}
 
 
-def chart_sheet(z, path, title, report):
-    for rel in relationships(z, path).values():
-        if rel.get("TargetMode") == "External" or not rel.get("Type", "").endswith("/drawing"):
-            continue
-        drawing = member_path(path, rel.attrib["Target"])
+def drawing_charts(z, path, drawing_rel, title, report):
+    from openpyxl.utils.cell import get_column_letter
+
+    try:
+        if drawing_rel is None or not drawing_rel.get("Type", "").endswith("/drawing") or drawing_rel.get("TargetMode") == "External":
+            raise ValueError("missing or external drawing relationship")
+        drawing = member_path(path, drawing_rel.attrib["Target"])
         targets = relationships(z, drawing)
-        for chart in xml(z, drawing).findall(".//{*}chart"):
-            dest = targets.get(attr(chart, "id"))
-            if dest is not None and dest.get("TargetMode") != "External":
-                yield from chart_elements(xml(z, member_path(drawing, dest.attrib["Target"])), {"sheet": title}, report)
+        anchors = xml(z, drawing)
+    except (KeyError, ValueError, OSError, ET.ParseError) as exc:
+        report.skip(f"Unreadable drawing on sheet {title}: {exc}")
+        return
+    for anchor in anchors:
+        for chart in anchor.findall(".//{*}chart"):
+            try:
+                dest = targets.get(attr(chart, "id"))
+                if dest is None or not dest.get("Type", "").endswith("/chart") or dest.get("TargetMode") == "External":
+                    raise ValueError("missing or external chart relationship")
+                part = member_path(drawing, dest.attrib["Target"])
+                meta = {"sheet": title, "chart_path": part}
+                for marker, field in (("from", "cell"), ("to", "end_cell")):
+                    corner = anchor.find("{*}" + marker)
+                    if corner is not None:
+                        column = get_column_letter(1 + int(corner.findtext("{*}col", "")))
+                        row = 1 + int(corner.findtext("{*}row", ""))
+                        meta[field] = f"{column}{row}"
+                position = anchor.find("{*}pos")
+                if position is not None:
+                    meta["anchor_position_emu"] = [int(position.attrib[k]) for k in ("x", "y")]
+                yield from chart_elements(xml(z, part), meta, report)
+            except (KeyError, ValueError, OSError, ET.ParseError) as exc:
+                report.skip(f"Unreadable chart on sheet {title}: {exc}")
 
 
 def workbook(data, report, *, large_workbook=False):
@@ -438,12 +461,17 @@ def workbook(data, report, *, large_workbook=False):
                 target = relationship.attrib["Target"]
                 path = posixpath.normpath(posixpath.join("xl", target)).lstrip("/")
                 if relationship.get("Type", "").endswith("/chartsheet"):
-                    yield from chart_sheet(z, path, title, report)
+                    sheet_rels = relationships(z, path)
+                    for drawing in xml(z, path).findall("{*}drawing"):
+                        yield from drawing_charts(z, path, sheet_rels.get(attr(drawing, "id")), title, report)
                     continue
                 sheet_rels = relationships(z, path)
                 merges = []
                 row_number = 0
                 for row in worksheet_nodes(z, path, merges):
+                    if tag(row) == "drawing":
+                        yield from drawing_charts(z, path, sheet_rels.get(attr(row, "id")), title, report)
+                        continue
                     if tag(row) != "row":
                         yield from sheet_feature(row, title, sheet_rels)
                         continue
@@ -580,13 +608,16 @@ def chart_elements(root, meta, report):
                     formula = source.findtext(".//{*}f")
                     yield {"type": "chart_reference", "text": formula or key,
                            "series": index, "axis": key, **meta}
-                    report.skip(f"Chart series {index} has no cached {key} values.")
+                    location = f" on sheet {meta['sheet']}" if "sheet" in meta else ""
+                    report.skip(f"Chart series {index}{location} has no cached data for “{label}”. "
+                                "The export includes the cell reference.")
         indices = sorted({i for _, values in columns for i in values})
         if columns:
             rows = [[label for label, _ in columns]]
             rows.extend([values.get(i, "") for _, values in columns] for i in indices)
+            name_ref = series.findtext("./{*}tx/{*}strRef/{*}f")
             yield table(rows, part="chart_series", series=index, series_name=name,
-                        point_indices=indices, **meta)
+                        point_indices=indices, **({"series_name_ref": name_ref} if name_ref else {}), **meta)
     if root.find(".//{*}ser") is None:
         plots = root.findall(".//{*}plotArea/*")
         for plot in plots:

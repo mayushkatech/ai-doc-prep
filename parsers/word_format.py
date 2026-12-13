@@ -11,8 +11,12 @@ def local(tag):
     return tag.rsplit("}", 1)[-1]
 
 
+def attr(n, name, default=""):
+    return next((v for k, v in n.attrib.items() if local(k) == name), default) if n is not None else default
+
+
 def val(n, default=""):
-    return next((v for k, v in n.attrib.items() if local(k) == "val"), default) if n is not None else default
+    return attr(n, "val", default)
 
 
 def revision_info(node):
@@ -49,11 +53,22 @@ def apply(props, marks, style=False):
 
 
 class WordStyles:
-    def __init__(self, root=None):
+    def __init__(self, root=None, numbering=None):
         self.drawing_runs = None
         self.styles = {}
         self.default_paragraph = ""
         self.defaults = set()
+        self.list_levels = {}
+        if numbering is not None:
+            abstracts = {attr(n, "abstractNumId"): {attr(lvl, "ilvl"): lvl for lvl in n.findall("{*}lvl")}
+                         for n in numbering.findall("{*}abstractNum")}
+            for instance in numbering.findall("{*}num"):
+                levels = abstracts.get(val(instance.find("{*}abstractNumId")), {}).copy()
+                for override in instance.findall("{*}lvlOverride"):
+                    definition = override.find("{*}lvl")
+                    if definition is not None:
+                        levels[attr(override, "ilvl")] = definition
+                self.list_levels[attr(instance, "numId")] = levels
         if root is None:
             return
         apply(root.find("./{*}docDefaults/{*}rPrDefault/{*}rPr"), self.defaults)
@@ -64,13 +79,44 @@ class WordStyles:
             if attributes.get("type") == "paragraph" and attributes.get("default") in {"1", "true"}:
                 self.default_paragraph = key
 
-    def apply_style(self, key, marks):
+    def style_chain(self, key):
         chain = []
         while key in self.styles and key not in chain:
             chain.append(key)
             key = val(self.styles[key].find("{*}basedOn"))
+        return chain
+
+    def apply_style(self, key, marks):
+        chain = self.style_chain(key)
         for key in reversed(chain):
             apply(self.styles[key].find("{*}rPr"), marks, style=True)
+
+    def list_properties(self, paragraph):
+        key = val(paragraph.find("./{*}pPr/{*}pStyle"), self.default_paragraph)
+        chain = self.style_chain(key)
+        sources = [self.styles[k] for k in reversed(chain)] + [paragraph]
+        number = level = None
+        for source in sources:
+            props = source.find("./{*}pPr/{*}numPr")
+            if props is not None:
+                number = val(props.find("{*}numId"), number)
+                level = val(props.find("{*}ilvl"), level)
+        if number == "0" or (number is None and level is None):
+            return {}
+
+        levels = self.list_levels.get(number, {})
+        # Numbering definitions may bind a paragraph style to a specific level.
+        # A level set on the paragraph itself takes priority over that binding.
+        if paragraph.find("./{*}pPr/{*}numPr/{*}ilvl") is None:
+            by_style = {val(definition.find("{*}pStyle")): idx for idx, definition in levels.items()}
+            level = next((by_style[k] for k in chain if k in by_style), level or "0")
+        props = {"type": "list_item", "list_level": int(level)}
+        if number is not None:
+            props["list_id"] = number
+        if level in levels:
+            fmt = val(levels[level].find("{*}numFmt"), "decimal")
+            props["list_kind"] = "ul" if fmt in {"bullet", "none"} else "ol"
+        return props
 
     def paragraph(self, paragraph, revisions=(), links=None, active_comments=None):
         inherited = self.defaults.copy()
