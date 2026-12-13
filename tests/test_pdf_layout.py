@@ -79,6 +79,59 @@ class NativePDFLayout(unittest.TestCase):
                 self.assertCountEqual([line for item in items for line in item["text"].splitlines()],
                                       [text for row in rows for text in row if text])
 
+    def test_paragraph_gaps_do_not_restart_columns(self):
+        left = ["First, preheat the oven", "and grease the pan.",
+                "Second, beat the eggs", "and stir in the sugar."]
+        right = ["Third, add the flour", "and mix until smooth.",
+                 "Fourth, bake until golden", "and serve warm."]
+        heading = "READ THIS BEFORE THE NEXT SECTION"
+
+        def draw(c):
+            for top in (450, 310):
+                for x, column in ((20, left), (230, right)):
+                    for offset, text in zip((0, 15, 45, 60), column, strict=True):
+                        c.drawString(x, top - offset, text)
+            c.drawCentredString(200, 350, heading)
+
+        items = self.read(draw)
+        self.assertEqual({item["type"] for item in items}, {"paragraph"})
+        self.assertEqual([line for item in items for line in item["text"].splitlines()],
+                         [*left, *right, heading, *left, *right])
+
+    def test_adjacent_table_with_same_margins_stays_separate_from_prose(self):
+        rows = [["Stock", "Quantity"], ["Pens", "3"], ["Ruler", "2"]]
+
+        def draw(c):
+            for x, side in ((20, "L"), (230, "R")):
+                for i, y in enumerate((450, 435, 405, 390, 285, 270, 240, 225)):
+                    c.drawString(x, y, f"{side}{i}")
+            for i, row in enumerate(rows):
+                for x, text in zip((20, 230), row, strict=True):
+                    c.drawString(x, 360 - 20 * i, text)
+
+        items = self.read(draw)
+        self.assertEqual([line for item in items for line in item["text"].splitlines()],
+                         ["L0", "L1", "L2", "L3", "R0", "R1", "R2", "R3",
+                          "Stock | Quantity", "Pens | 3", "Ruler | 2",
+                          "L4", "L5", "L6", "L7", "R4", "R5", "R6", "R7"])
+        self.assertEqual([item["rows"] for item in items if item["type"] == "table"], [rows])
+
+    def test_ruled_grid_breaks_prose_across_a_short_gap(self):
+        def draw(c):
+            for x, side in ((20, "L"), (230, "R")):
+                for i, y in enumerate((450, 435, 393, 378)):
+                    c.drawString(x, y, f"{side}{i}")
+            for x in (20, 200, 360):
+                c.line(x, 404, x, 430)
+            for y in (404, 417, 430):
+                c.line(20, y, 360, y)
+            c.setFont("Helvetica", 8)
+            c.drawString(30, 420, "A")
+            c.drawString(210, 407, "B")
+
+        self.assertEqual([line for item in self.read(draw) for line in item["text"].splitlines()],
+                         ["L0", "L1", "R0", "R1", "A | ", " | B", "L2", "L3", "R2", "R3"])
+
     def test_uneven_prose_keeps_column_order(self):
         def draw(c):
             for x, side, ys in ((230, "R", (450, 425, 400, 375)), (20, "L", (450, 425, 410, 385))):

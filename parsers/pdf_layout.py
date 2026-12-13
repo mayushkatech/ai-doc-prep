@@ -116,22 +116,38 @@ def borderless_table(rows, regions):
                  column_edges=[bbox[0], *((a[2] + b[0]) / 2 for a, b in pairwise(boxes)), bbox[2]])
 
 
-def prose_columns(rows, band, index):
-    """Continue established margins through uneven line breaks in either column."""
+def prose_columns(rows, band, index, regions):
+    """Continue established prose margins across line and paragraph breaks."""
     columns = [[cell for cell in col if cell] for col in zip(*band)]
-    if len(columns) == 2:
-        left, right = band[0]
-        while index < len(rows) and len(rows[index]) == 1:
-            line, = rows[index]
-            if line.baseline - rows[index - 1][0].baseline > 3.5 * line.height:
+    if len(columns) != 2:
+        return columns, index
+    left, right = band[0]
+    while index < len(rows):
+        row = rows[index]
+        line, previous = row[0], rows[index - 1][0]
+        if len(row) > 2 or line.baseline - previous.baseline > 3.5 * line.height:
+            break
+        if any(a < right.bbox[0] and c > left.bbox[2] and previous.bbox[3] <= b < d <= line.bbox[1]
+               for a, b, c, d in regions):
+            break
+        at_left = abs(line.bbox[0] - left.bbox[0]) <= .25 * line.height and line.bbox[2] < right.bbox[0]
+        at_right = abs(row[-1].bbox[0] - right.bbox[0]) <= .25 * row[-1].height
+        if len(row) == 1:
+            if not (at_left or at_right):
                 break
-            if abs(line.bbox[0] - left.bbox[0]) <= .25 * line.height and line.bbox[2] < right.bbox[0]:
-                columns[0].append(line)
-            elif abs(line.bbox[0] - right.bbox[0]) <= .25 * line.height:
-                columns[1].append(line)
-            else:
-                break
+            columns[0 if at_left else 1].append(line)
             index += 1
+            continue
+        if not (at_left and at_right):
+            break
+        # A spacing change ends a table candidate, but the next paragraph may
+        # still belong to the same columns. Check the new band independently.
+        following = list(aligned_rows(rows, index))
+        if borderless_table(following, regions):
+            break
+        for column, cells in zip(columns, zip(*following)):
+            column.extend(cells)
+        index += len(following)
     return columns, index
 
 
@@ -167,7 +183,7 @@ def native_layout(lines, regions):
         if grid:
             tables.append(grid)
         else:
-            columns, i = prose_columns(rows, band, i)
+            columns, i = prose_columns(rows, band, i, regions)
             paragraphs(cell for col in columns for cell in col)
     paragraphs(sorted(pending, key=lambda line: line.group))
     return items, glyphs, tables
