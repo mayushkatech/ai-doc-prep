@@ -77,5 +77,5 @@ def rehearse(version):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("version", help="Exact SDK version, e.g. 0.1.0")
+    parser.add_argument("version", help=f"Exact SDK version, e.g. {VERSION}")
     rehearse(parser.parse_args().version)

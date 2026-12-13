@@ -8,7 +8,7 @@ Include the AIDocPrep version or commit, OS, Python version, affected reader or 
 
 ## Scope and safe use
 
-The current 0.1.0 beta covers the local Python SDK, setup helpers and single-user browser workspace. Include the dependency version if an issue involves an external reader.
+The current 0.2.0 beta covers the local Python SDK, setup helpers and single-user browser workspace. Include the dependency version if an issue involves an external reader.
 
 - Keep the workspace on `127.0.0.1`. It has no user authentication or tenant isolation. Do not expose it through a public proxy or tunnel.
 - Readers can invoke local programs and use temporary files. Use a trusted runtime directory and isolate unfamiliar files from private data. File size and nesting limits do not provide a sandbox.
