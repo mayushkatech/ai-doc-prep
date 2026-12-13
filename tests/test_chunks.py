@@ -256,9 +256,81 @@ class ChunkTests(unittest.TestCase):
         chunks = self.check_chunks(doc, limit=12, overlap=2)
         spans = [s for c in chunks for s in c["spans"]]
         self.assertTrue(all(s["sheet"] == "Fees" and s["row"] == "27" for s in spans))
+        self.assertTrue(all(s["display_row"] == 1 for s in spans))
         self.assertEqual(spans[0]["cells"], ["D27", "AB27"])
         self.assertEqual(spans[2]["cells"], ["AB27"])
         self.assertEqual(spans[-1]["cells"][-1], "BA27")
+
+    def test_sparse_legacy_rows_preserve_worksheet_addresses_and_merged_anchors(self):
+        # Legacy readers can omit blank source rows, keep empty projected rows,
+        # and format numbers differently from the underlying cell records.
+        rows = [["Sales"], ["", "Region", "Total"], [], ["", "West", "68,909,283"]]
+        cells = [
+            {"cell": "A1", "value": "Sales\n"},
+            {"cell": "B4", "value": "Region"},
+            {"cell": "C4", "value": "Total"},
+            {"cell": "B6", "value": "West"},
+            {"cell": "C6", "value": "68909283", "value_type": "number", "number_format": "#,##0"},
+        ]
+        doc = document(
+            table(rows, sheet="Fees", cells=cells),
+            {"type": "merged_ranges", "sheet": "Fees", "ranges": ["A1:C1"], "text": "A1:C1"},
+        )
+        chunk, = self.check_chunks(doc)
+        title, labels, blank, data, merged = chunk["spans"]
+        self.assertEqual(title["cells"], ["A1"])
+        self.assertEqual((labels["display_row"], labels["row"]), (2, 4))
+        self.assertEqual((labels["columns"], labels["cells"]), ([2, 3], ["B4", "C4"]))
+        self.assertNotIn("cells", blank)
+        self.assertEqual((data["display_row"], data["row"]), (4, 6))
+        self.assertEqual(data["cells"], ["B6", "C6"])
+        self.assertNotIn("cells", merged)
+
+    def test_legacy_addresses_follow_only_the_intersected_cells_in_every_fragment(self):
+        text = " amount" * 150
+        rows = [["Budget"], ["", "first", text, *([""] * 24), "last"]]
+        cells = [
+            {"cell": "A2", "value": "Budget"}, {"cell": "B14", "value": "first"},
+            {"cell": "C14", "value": text}, {"cell": "AB14", "value": "last"},
+        ]
+        chunks = self.check_chunks(document(table(rows, sheet="Fees", cells=cells)), limit=18, overlap=4)
+        for chunk in chunks:
+            for span in chunk["spans"]:
+                if span["row"] == 2:
+                    self.assertEqual(span["cells"], ["A2"])
+                    self.assertEqual(span["display_row"], 1)
+                else:
+                    self.assertEqual((span["row"], span["display_row"]), (14, 2))
+                    refs = {2: "B14", 3: "C14", 28: "AB14"}
+                    self.assertEqual(span.get("cells", []), [refs[i] for i in span.get("columns", [])])
+        self.assertEqual(chunks[1]["spans"][0]["role"], "context")
+        self.assertEqual(chunks[1]["spans"][1]["role"], "overlap")
+        self.assertEqual(chunks[1]["spans"][-1]["cells"], ["C14"])
+
+    def test_flat_legacy_fallback_preserves_addresses_across_source_rows(self):
+        cells = [{"cell": "B12", "value": "East"}, {"cell": "C23", "value": "West"}]
+        doc = document(table([["East", "West"]], sheet="Bank", cells=cells))
+        chunk, = self.check_chunks(doc)
+        span, = chunk["spans"]
+        self.assertEqual(span["cells"], ["B12", "C23"])
+        self.assertEqual(span["display_row"], 1)
+        self.assertNotIn("row", span)
+
+    def test_unaligned_legacy_records_cannot_supply_worksheet_coordinates(self):
+        for address, value in (("B5", "two"), ("A2", "two"), ("A5", "wrong"), ("bad", "two"), (None, "two")):
+            with self.subTest(address=address, value=value):
+                records = [{"cell": "A2", "value": "one"}, {"cell": address, "value": value}]
+                doc = document(table([["one"], ["two"]], sheet="Fees", cells=records))
+                chunk, = self.check_chunks(doc)
+                self.assertEqual([s["display_row"] for s in chunk["spans"]], [1, 2])
+                for span in chunk["spans"]:
+                    self.assertNotIn("cells", span)
+                    self.assertNotIn("row", span)
+        records = [{"cell": "A2", "value": "one"},
+                   {"cell": "A3", "value": "2300", "value_type": "number", "number_format": "#,##0"}]
+        doc = document(table([["one"], ["2,301"]], sheet="Fees", cells=records))
+        chunk, = self.check_chunks(doc)
+        self.assertNotIn("cells", chunk["spans"][-1])
 
     def test_partial_archive_identical_member_names_never_share_a_chunk(self):
         nested = io.BytesIO()
