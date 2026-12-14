@@ -15,8 +15,8 @@
     "text": true
   },
   "container/lean.json": {
-    "review": "Lightweight runtime inventory, component license and payload hashes",
-    "sha256": "a63ce096bba48db02bf33e26220de16f5ae420aab6510508acbe45b163d02fd6",
+    "review": "Lightweight runtime inventory including CPython _codecs_cn and _codecs_jp from the pinned builder, component licenses and payload hashes",
+    "sha256": "67f60ec029536e91c98e004c5d8076802baaf9835163583ed78e108aee181d51",
     "text": true
   },
   "container/requirements.lock": {

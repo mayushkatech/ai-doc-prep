@@ -17,7 +17,7 @@ from .recognition import REVIEW_THRESHOLD
 SCRIPTS = {"tam": ("\u0b80", "\u0bff"), "hin": ("\u0900", "\u097f")}
 
 
-def words(image, reader, mode):
+def words(image, reader, mode, *, keep_lines=False):
     result = reader(image, ("--psm", str(mode), "tsv"))
     for record in csv.DictReader(io.StringIO(result), delimiter="\t", quoting=csv.QUOTE_NONE):
         if record["level"] == "5" and record["text"] and record["text"].strip():
@@ -27,7 +27,10 @@ def words(image, reader, mode):
             # Leave word-internal shaping controls and other scripts intact.
             if text.endswith("\u0bcd\u200c"):
                 text = text[:-1]
-            yield text, (x, y, x+w, y+h), float(record["conf"]), (record["block_num"], record["par_num"])
+            group = (record["block_num"], record["par_num"])
+            if keep_lines:
+                group += (record["line_num"],)
+            yield text, (x, y, x+w, y+h), float(record["conf"]), group
 
 
 @lru_cache(maxsize=1)
@@ -212,7 +215,7 @@ def _field_candidates(tokens, fields):
             if len(tokens) == 1 and (issue := field.issue(tokens[0][0])):
                 failed[tokens[0][1]] = dict(field=field.name, field_issue=issue)
             continue
-        names = field.label.casefold().rstrip(":#").split()
+        names = field.label.casefold().rstrip(":# ").split()
         for i in range(len(names), len(tokens)):
             if not names or any(tokens[i-j][0].casefold().rstrip(":#") != name
                                 for j, name in enumerate(reversed(names), 1)):

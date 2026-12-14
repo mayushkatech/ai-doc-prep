@@ -1,7 +1,7 @@
 {
   "builder": "python:3.14-alpine@sha256:79f85c2af9a373515e2984df6b14215f22bb6b1015de7b3f007d9563a8cf5b75",
   "platform": "linux/amd64",
-  "runtime_sha256": "9c000152cfac90d47dcd6ed0317a01289b9c3f4f972e6360eaf5fc2e5dd39a3a",
+  "runtime_sha256": "7f18aae797c29d52ca9690578c829bb1a93f1f336638793d31198c8c520097c3",
   "python_notices_sha256": "8a7329b25131f64b2bea284155f0824876b1af9f4a2f970e6335751d97dfa6dd",
   "components": [
     {

@@ -9,6 +9,7 @@ from itertools import chain, groupby
 from typing import BinaryIO
 
 from .parsers.worksheet_export import worksheet_rows
+from .parsers.xml_export import xml_label
 
 # Longest vocabulary entry, in bytes, in the supported offline encodings.
 _TOKEN_LOOKAHEAD = 128
@@ -32,6 +33,7 @@ class _Piece:
     role: str = "content"
     sheet_row: int | str | None = None
     addresses: dict[int, str] | None = None
+    label: str = ""
 
     def text(self) -> str:
         return self.element["text"][self.start:self.end]
@@ -117,8 +119,12 @@ def _likely_header(rows: list[list[str]]) -> bool:
     """Do not repeat a date, amount or numeric ID shared in kind by consecutive rows."""
     if len(rows) < 2:
         return False
-    return not any(_VALUE.fullmatch(first) and _VALUE.fullmatch(second)
-                   for first, second in zip(rows[0], rows[1]))
+
+    def is_value(cell):
+        # Use the same price grammar as the chunk and overlap boundaries.
+        return _VALUE.fullmatch(cell) or _MONEY.fullmatch(cell.strip())
+
+    return not any(is_value(first) and is_value(second) for first, second in zip(rows[0], rows[1]))
 
 
 def _table_pieces(element: dict) -> Iterator[_Piece]:
@@ -173,6 +179,12 @@ def _units(elements: Iterator[dict], encoding, limit: int, table_headers: str) -
             continue
         if e["type"] != "table":
             piece = _Piece(e, 0, len(text))
+            if label := xml_label(e):
+                # Include complete XML fields with their labels. A label must
+                # never displace or split the source value it describes.
+                labelled = replace(piece, label=label + " ")
+                if len(label) < limit * _TOKEN_LOOKAHEAD and _fit([], labelled, encoding, limit) == piece.end:
+                    piece = labelled
             if e["type"] == "heading":
                 yield piece, []
                 heading = []
@@ -200,7 +212,8 @@ def _units(elements: Iterator[dict], encoding, limit: int, table_headers: str) -
 def _parts(pieces: list[_Piece]) -> Iterator[tuple[str, _Piece]]:
     previous = None
     for piece in pieces:
-        yield ("\n" if previous is not None and previous is not piece.element else ""), piece
+        separator = "\n" if previous is not None and previous is not piece.element else ""
+        yield separator + piece.label, piece
         previous = piece.element
 
 
@@ -238,6 +251,9 @@ def _tail(pieces: list[_Piece], repeated: set[tuple], encoding, overlap: int) ->
             remaining -= 1
         if remaining <= 0:
             break
+        # A partial XML label or a value detached from it is ambiguous.
+        if piece.label and remaining < len(piece.label) + piece.end - piece.start:
+            break
         start = max(piece.start, piece.end - remaining)
         # Overlap is optional. A suffix starting inside a refund could
         # repeat a negative amount as a positive one in the next chunk.
@@ -250,7 +266,7 @@ def _tail(pieces: list[_Piece], repeated: set[tuple], encoding, overlap: int) ->
         result.append(replace(piece, role="overlap", start=start))
         if start > piece.start:
             break
-        remaining -= piece.end - start
+        remaining -= len(piece.label) + piece.end - start
     result.reverse()
     # Token boundaries can shift after slicing a BPE sequence.
     return result if len(encoding.encode_ordinary(_render(result))) <= overlap else []
@@ -261,6 +277,7 @@ def _fit(prefix: list[_Piece], piece: _Piece, encoding, limit: int) -> int:
     before = _render(prefix)
     if prefix and prefix[-1].element is not piece.element:
         before += "\n"
+    before += piece.label
     # A single large cell can be many MiB. Bound the first probe and grow it
     # only for highly compressible input, never encode the whole remaining cell.
     size = min(limit * 4, 8192) + _TOKEN_LOOKAHEAD
@@ -427,6 +444,7 @@ def iter_chunks(
     possible. Sentence mode favors punctuation when dividing long paragraphs.
     Table header context may be inferred, forced to row one or disabled.
     Consecutive worksheet rows share headers within their sheet and table.
+    XML labels are unquoted context when they fit alongside the full value.
     """
     if strategy not in ("balanced", "paragraph", "sentence"):
         raise ValueError("Choose a chunk strategy of balanced, paragraph or sentence.")

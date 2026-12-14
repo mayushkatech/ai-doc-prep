@@ -18,6 +18,23 @@
     }
   },
   "$defs": {
+    "fieldReading": {
+      "type": "object", "required": ["text"],
+      "properties": {
+        "text": {"type": "string"},
+        "suggestion": {"type": "string", "description": "Unconfirmed candidate. The transcription is unchanged."},
+        "suggestion_status": {"enum": ["review", "limit", "no_crop", "unavailable", "no_agreement", "custom_provider"]},
+        "recognition_evidence": {
+          "type": "array", "maxItems": 2, "items": {
+            "type": "object", "required": ["model", "text"],
+            "properties": {
+              "model": {"type": "string"}, "text": {"type": "string"},
+              "score": {"type": "number", "description": "Native model score, not calibrated across readers."}
+            }
+          }
+        }
+      }
+    },
     "runs": {
       "type": "array", "items": {
         "type": "object", "required": ["text"],
@@ -36,18 +53,36 @@
         "type": {"type": "string", "minLength": 1},
         "text": {"type": "string"},
         "runs": {"$ref": "#/$defs/runs"},
+        "ocr_field_checks": {
+          "description": "Coverage and ordered field readings on the first OCR element per raster. Alternate layout associations require review.",
+          "type": "array", "items": {
+            "type": "object",
+            "required": ["field", "minimum", "initial", "located", "missing", "unresolved", "layout", "readings"],
+            "properties": {
+              "field": {"type": "string"},
+              "minimum": {"type": "integer", "minimum": 0},
+              "initial": {"type": "integer", "minimum": 0},
+              "located": {"type": "integer", "minimum": 0},
+              "missing": {"type": "integer", "minimum": 0},
+              "unresolved": {"type": "integer", "minimum": 0},
+              "layout": {"enum": ["original", "alternate", "no_improvement", "unavailable"]},
+              "readings": {"type": "array", "items": {"$ref": "#/$defs/fieldReading"}}
+            }
+          }
+        },
         "ocr_review": {
           "description": "Words to verify against the source. Measured Tesseract scores below 60 trigger review. A revised reading has no measured score for its final spelling. Coordinates are PDF points or oriented image pixels, from the top left.",
           "type": "array", "items": {
             "type": "object", "required": ["text", "bbox"],
+            "allOf": [{"$ref": "#/$defs/fieldReading"}],
             "properties": {
               "text": {"type": "string"},
               "bbox": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
               "confidence": {"type": "number", "minimum": 0, "maximum": 100},
-              "reason": {"enum": ["revised_reading", "conflicting_readings"]},
+              "reason": {"enum": ["revised_reading", "conflicting_readings", "alternate_layout"]},
               "alternative": {"type": "string", "description": "Another OCR reading for comparison. The original reading and its score remain unchanged."},
               "field": {"type": "string"},
-              "field_issue": {"enum": ["missing_value", "split_value", "format_mismatch", "unknown_identifier", "checksum_failed", "checksum_unavailable"]},
+              "field_issue": {"enum": ["missing_value", "split_value", "format_mismatch", "unknown_identifier", "checksum_failed", "checksum_unavailable", "insufficient_occurrences"]},
               "row": {"type": "integer", "minimum": 0},
               "column": {"type": "integer", "minimum": 0}
             }

@@ -18,6 +18,7 @@ from http.client import HTTPConnection
 from pathlib import Path
 from threading import Thread
 from urllib.parse import urlencode
+from zipfile import ZipFile, ZipInfo
 
 FORMATS = ("txt", "csv", "tsv", "json", "jsonl", "xml", "docx")
 
@@ -70,11 +71,15 @@ def sdk_exports(sdk, name, data, label):
         raise ValueError("unexpected SDK warnings")
     if "expected_rows" in label and [e.get("rows") for e in doc["elements"]] != [label["expected_rows"]]:
         raise ValueError("unexpected SDK table rows")
+    if "expected_text" in label and [e.get("text") for e in doc["elements"]] != label["expected_text"]:
+        raise ValueError("unexpected SDK text")
     output, markdown, sample = io.BytesIO(), io.BytesIO(), []
     meta, count = sdk.write_document(name, data, output, preview_elements=sample)
     if canonical(json.loads(output.getvalue())) != canonical({k: v for k, v in doc.items() if k != "document_html"}):
         raise ValueError("SDK streaming and in-memory documents disagree")
     sdk.write_markdown(output, meta, markdown)
+    if any(fragment.encode("utf-8") not in markdown.getvalue() for fragment in label.get("expected_markdown", ())):
+        raise ValueError("unexpected SDK Markdown")
     document = digest(output.getvalue())
     summary = dict(meta, elements=sample, element_count=count)
     visible = sample
@@ -151,6 +156,18 @@ def worker():
             server.shutdown()
 
 
+def revised_terms():
+    source = io.BytesIO()
+    with ZipFile(source, "w") as doc:
+        doc.writestr(ZipInfo("word/document.xml"), """<w:document
+          xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p>
+          <w:r><w:t>Payment due within </w:t></w:r>
+          <w:del w:id="1"><w:r><w:delText>30</w:delText></w:r></w:del>
+          <w:ins w:id="2"><w:r><w:t>15</w:t></w:r></w:ins>
+          <w:r><w:t> days.</w:t></w:r></w:p></w:body></w:document>""")
+    return source.getvalue()
+
+
 def examples():
     sample = Path(__file__).resolve().parents[2] / "web/samples/payment-terms.docx"
     yield "note + 1.txt", "First & second.\n\nதமிழ் 🧾".encode(), {}
@@ -164,7 +181,19 @@ def examples():
     yield "record.json", b'{"id":"0002","n":-12.30,"a":[null,true]}', {}
     yield "lines.jsonl", b'{"a":1}\n{"b":2}\n', {}
     yield "order.xml", b'<order id="002">item<qty>2</qty> &amp; tax</order>', {}
+    yield "parts.xml", b'<order><part qty="4">Bolt</part><part qty="1">Nut</part><paid/></order>', {
+        "warnings": [], "expected_text": ["Bolt", "Nut", ""],
+        "expected_markdown": ['`/order[1]/part[1] qty="4"` Bolt', '`/order[1]/part[2] qty="1"` Nut',
+                              '`/order[1]/paid[1] (empty)`']}
+    yield "prices.csv", b'INV-01,USD 10.00\nINV-02,USD 20.00\nINV-03,"(30,50 EUR)"', {
+        "warnings": [], "expected_rows": [["INV-01", "USD 10.00"], ["INV-02", "USD 20.00"], ["INV-03", "(30,50 EUR)"]]}
+    for codec, value in (("windows-1251", "Россия"), ("shift_jis", "「日本語」"), ("gb18030", "计算机𠀀")):
+        xml = f'<?xml version="1.0" encoding="{codec}"?><item>{value}</item>'
+        yield f"{codec}.xml", xml.encode(codec), {"warnings": [], "expected_text": [value]}
     yield sample.name, sample.read_bytes(), {}
+    yield "revised-terms.docx", revised_terms(), {
+        "expected_text": ["Payment due within 30 → 15 days."],
+        "expected_markdown": ["<del>30</del> → <ins>15</ins>"]}
     yield "recover.jsonl", b'{"a":1}\nnot json\n{"b":2}\n', {
         "status": "partial", "warnings": ["Skipped invalid JSON on source line 2."]}
     yield "broken.json", b'{"a":\n}', {"error": "damaged"}

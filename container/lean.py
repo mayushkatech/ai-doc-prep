@@ -14,7 +14,7 @@ from pathlib import Path
 LOCK = Path(__file__).with_name("lean.json")
 LIB = Path("/usr/local/lib/python3.14")
 EXTENSIONS = frozenset("""
-    _bisect _blake2 _csv _decimal _elementtree _heapq _hmac _json _md5 _multibytecodec
+    _bisect _blake2 _codecs_cn _codecs_jp _csv _decimal _elementtree _heapq _hmac _json _md5 _multibytecodec
     _pickle _posixsubprocess _queue _random _sha1 _sha2 _sha3 _socket _struct
     array binascii fcntl math mmap pyexpat select unicodedata zlib
 """.split())

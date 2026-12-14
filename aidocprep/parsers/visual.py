@@ -15,6 +15,7 @@ from unicodedata import category
 from PIL import Image, ImageOps
 
 from .common import ParseError, paragraphs, table
+from .field_recognition import check_raster
 from .pdf_geometry import bounds, union
 from .recognition import REVIEW_THRESHOLD
 
@@ -511,7 +512,7 @@ def image_elements(data, report, *, skip_solid_background=False, embedded=False)
                         # Lossy animation can leave a near-white patch where a prior frame had ink.
                         near_white = sum(bg.convert("L").histogram()[250:])
                         blank |= near_white >= .995 * bg.width * bg.height
-                    if blank and not embedded:
+                    if blank and not embedded and not any(f.min_occurrences for f in report.recognition.fields):
                         report.skip(f"No OCR text on image frame {page_number}.")
                         continue
                 if report.recognition.mode == "off":
@@ -526,6 +527,7 @@ def image_elements(data, report, *, skip_solid_background=False, embedded=False)
                 if not elements and embedded and not report.recognition.custom:
                     from .photo_ocr import photo_elements
                     elements = photo_elements(bg)
+                elements = check_raster(elements, bg, report, ocr)
                 if not elements:
                     regions = None
                     if embedded and not report.recognition.custom:
@@ -705,13 +707,13 @@ def scan_blocks(bitmap, report, *, image_fallback=False, native_raster=False):
     use_image_layout = reader is not ocr or dark_band
     ruled = any(raster_grids(preview, (0, 0, *bitmap.size)))
     if not use_image_layout and not ruled:
-        items = separated_layout(bitmap, reader)
+        items = separated_layout(bitmap, reader, report.recognition.fields)
         if not items and image_fallback:
             items = list(image_page(bitmap, report, reader=reader))
     else:
         items = list(image_page(bitmap, report, reader=reader))
         if not use_image_layout and not any(item["type"] == "table" for item in items):
-            items = separated_layout(bitmap, reader) or (items if image_fallback else [])
+            items = separated_layout(bitmap, reader, report.recognition.fields) or (items if image_fallback else [])
     return items
 
 
@@ -724,6 +726,11 @@ def map_ocr_geometry(block, sx=1, sy=1, x=0, y=0):
     item = dict(block, bbox=transform(block["bbox"]))
     if "ocr_review" in block:
         item["ocr_review"] = [dict(word, bbox=transform(word["bbox"])) for word in block["ocr_review"]]
+    if "ocr_field_checks" in block:
+        item["ocr_field_checks"] = [
+            dict(check, readings=[dict(word, bbox=transform(word["bbox"])) if "bbox" in word else word
+                                  for word in check["readings"]])
+            for check in block["ocr_field_checks"]]
     if "row_bboxes" in block:
         item["row_bboxes"] = [transform(box) for box in block["row_bboxes"]]
     if "column_edges" in block:
@@ -751,9 +758,22 @@ def scan_elements(page, resolution, report):
     bitmap = rendered.original
     x, y, right, bottom = rendered.bbox
     sx, sy = (right - x) / bitmap.width, (bottom - y) / bitmap.height
-    items = report.recognition.blocks(bitmap) if report.recognition.custom else read_scan(bitmap, report)
-    for item in items:
+    items = list(report.recognition.blocks(bitmap)) if report.recognition.custom else read_scan(bitmap, report)
+    if not items and not report.recognition.custom:
+        return  # Allow the PDF layout fallback to run before counting required fields.
+    for item in check_raster(items, bitmap, report, ocr):
         yield map_ocr_geometry(item, sx, sy, x, y)
+
+
+def check_pdf_fields(items, rendered, report):
+    """The PDF layout reader returns points. Recheck only raster-backed OCR items."""
+    if not report.recognition.fields:
+        return items
+    x, y, right, bottom = rendered.bbox
+    bitmap = rendered.original
+    sx, sy = (right-x)/bitmap.width, (bottom-y)/bitmap.height
+    pixels = [map_ocr_geometry(item, 1/sx, 1/sy, -x/sx, -y/sy) for item in items]
+    return [map_ocr_geometry(item, sx, sy, x, y) for item in check_raster(pixels, bitmap, report, ocr)]
 
 
 def region_elements(rendered, bbox, cache, report, *, table_only=False):
@@ -953,6 +973,7 @@ def pdf(data, report):
                             from .ocr_language import choose_reader
                             from .pdf_ocr import scanned_page
                             scanned = scanned_page(visible_page, bitmap, tables, choose_reader(bitmap, ocr, report), report)
+                        scanned = check_pdf_fields(scanned, rendered, report)
                     if not scanned:
                         report.skip(f"No readable content on PDF page {number}.")
                         yield {"type": "page", "text": "", "page": number, "page_status": "no_readable_text"}
@@ -1029,6 +1050,10 @@ def pdf(data, report):
                                 ocr_locations.add(location)
                     except (ValueError, OSError, RuntimeError, MalformedPDFException) as exc:
                         report.skip(f"Page {number}: skipped OCR region {tuple(round(x) for x in box)}: {exc}")
+                if rendered is not None and ocr_locations and report.recognition.fields:
+                    raster = [e for e in extras if e.get("method") == "ocr"]
+                    extras = [e for e in extras if e.get("method") != "ocr"]
+                    extras.extend(check_pdf_fields(raster, rendered, report))
                 for extra in sorted(extras, key=lambda e: e["bbox"][1]):
                     pos = next((i for i, e in enumerate(items) if e.get("bbox") and e["bbox"][1] > extra["bbox"][1]), len(items))
                     items.insert(pos, extra)

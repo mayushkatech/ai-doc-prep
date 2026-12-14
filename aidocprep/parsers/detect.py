@@ -4,6 +4,7 @@ import re
 from itertools import islice, pairwise
 
 from .common import ParseError, archive, decode, delimiter, extension, is_json_record, json_lines_text
+from .markup_encoding import xml_signature
 
 ALIASES = {"jpg": "jpeg", "tif": "tiff", "htm": "html", "xhtml": "html",
            "markdown": "md", "text": "txt", "log": "txt", "docm": "docx",
@@ -70,8 +71,15 @@ def _decode_text(data: bytes, hint: str, encoding=None) -> str | None:
             return None
         return decode(data, encoding=encoding, allow_vertical_tab=hint in {"csv", "tsv"})[0]
     try:
-        return decode(data, allow_vertical_tab=hint in {"csv", "tsv"})[0]
+        return decode(data, encoding=xml_signature(data), allow_vertical_tab=hint in {"csv", "tsv"})[0]
     except (UnicodeError, ParseError) as exc:
+        # A declared multibyte charset can include bytes undefined in CP1252.
+        # Inspect the ASCII envelope only. The reader validates every byte.
+        if isinstance(exc, UnicodeError):
+            probe = data[:8192].lstrip()
+            if (probe.startswith(b"<") and not re.search(rb"[\x00-\x08\x0b\x0e-\x1f]", probe)
+                    and (probe.startswith(b"<?xml") or b"<meta" in probe.lower())):
+                return probe.decode("latin-1")
         # An undefined legacy byte or control character in one record need not
         # turn the rest of a JSON Lines stream into an unknown binary document.
         if hint == "jsonl" or data[:8192].removeprefix(b"\xef\xbb\xbf").lstrip().startswith((b"{", b"[")):
@@ -297,6 +305,8 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
     if hint != "txt" and not document_root and sample.startswith("<") and (
             hint == "md" or re.search(r"(?m)^#{1,6}\s+\S", sample)):
         return "md"
+    if re.match(r"<meta\s+[^>]*(?:charset|http-equiv)\s*=", markup, re.IGNORECASE):
+        return "html"
     if re.match(r"(?:<\?xml[^>]*>\s*)?(?:<!doctype\s+html|<(?:html|body|head|article|div|p|pre|h[1-6]|table)\b)", markup, re.IGNORECASE):
         return "html"
     if re.match(r"<(?:\?xml\b|[A-Za-z_:][\w.:-]*[\s/>])", markup):

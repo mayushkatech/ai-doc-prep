@@ -4,7 +4,7 @@ import re
 from defusedxml import ElementTree as ET
 
 from .common import ParseError, archive, table
-from .formatting import formatted, run
+from .formatting import cell_evidence, formatted, picture_run, run
 from .opc import member_path
 from .textual import html_elements
 
@@ -251,7 +251,9 @@ def opendocument(fmt, data, report):
 
         def image_report():
             # Full-profile extraction historically omitted incidental warnings for ODF pictures.
-            return report.child_report() if report.recognition.mode == "auto" else report
+            if report.recognition.mode == "auto" and not report.recognition.fields:
+                return report.child_report()
+            return report
         list_styles = {n.get(STYLE + "name"): n for part in roots for n in part.iter(T + "list-style")}
         list_ends, previous_ends = {}, {}
 
@@ -313,15 +315,17 @@ def opendocument(fmt, data, report):
                         from .visual import image_elements
                         image_cache[path] = list(image_elements(z.read(path), image_report(), embedded=True))
                     if image_cache[path]:
-                        if all(e["type"] == "image" for e in image_cache[path]):
+                        if all(e["type"] == "image" and not e.get("ocr_field_checks") for e in image_cache[path]):
                             graphic = run(description,marks,image=path,**details,
                                           **{k:v for k,v in image_cache[path][0].items()
                                              if k in ("ocr_status","image_sha256","pixel_size","unrecognized_regions")})
                             continue
-                        review = [dict(w, image=path, frame=e["page"]) for e in image_cache[path]
-                                  for w in e.get("ocr_review", [])]
-                        yield run("\n".join(e["text"] for e in image_cache[path]), marks, image=path, method="ocr",
-                                  **details, **({"ocr_review":review} if review else {}))
+                        for index, element in enumerate(image_cache[path]):
+                            if index:
+                                yield run("\n", marks)
+                            if description and not element["text"] and len(image_cache[path]) == 1:
+                                yield run(description, marks, role="image_description", **details)
+                            yield picture_run(element, marks, path, **details)
                         return
                 except (KeyError, ValueError, OSError):
                     continue
@@ -357,10 +361,8 @@ def opendocument(fmt, data, report):
         def fragment(paragraphs, meta):
             content = od_cell(paragraphs, styles, frame_text)
             runs = content.get("runs", [])
-            review = [dict(match, row=0, column=0) for value in runs for match in value.get("ocr_review", [])]
-            return table([[content["text"]]], **meta,
-                         **({"formatted_cells": [{"row": 0, "column": 0, "runs": runs}]} if runs else {}),
-                         **({"ocr_review": review} if review else {}))
+            rich = [{"row": 0, "column": 0, "runs": runs}] if runs else []
+            return table([[content["text"]]], **meta, **({"formatted_cells": rich} if rich else {}), **cell_evidence(rich))
 
         def walk(node, meta, depth=0, list_style=None):
             if fmt == "odt" and node.tag == T + "tracked-changes":
@@ -421,9 +423,6 @@ def opendocument(fmt, data, report):
                 notes = node.findall(".//" + T + "note")
                 if notes:
                     content["footnote_ids"] = [n.get(T + "id", "") for n in notes]
-                review = [w for r in content.get("runs", []) for w in r.get("ocr_review", [])]
-                if review:
-                    content["ocr_review"] = review
                 if content["text"].strip():
                     level, page_style, break_before = paragraph_properties(node)
                     if break_before == "page":
@@ -467,10 +466,7 @@ def opendocument(fmt, data, report):
                                 values.append(content["text"])
                     rows.append(values)
                 if rows:
-                    review = [dict(w, row=cell["row"], column=cell["column"]) for cell in rich
-                              for r in cell["runs"] for w in r.get("ocr_review", [])]
-                    yield table(rows, **meta, **({"formatted_cells": rich} if rich else {}),
-                                **({"ocr_review":review} if review else {}))
+                    yield table(rows, **meta, **({"formatted_cells": rich} if rich else {}), **cell_evidence(rich))
                 return
             if node.tag == D + "image":
                 href = node.get("{http://www.w3.org/1999/xlink}href", "")

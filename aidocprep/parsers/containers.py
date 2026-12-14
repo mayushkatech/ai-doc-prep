@@ -5,7 +5,8 @@ from email import policy
 from email.parser import BytesParser
 from itertools import groupby, zip_longest
 
-from .common import STANDARD_BYTES, archive, decode
+from .common import STANDARD_BYTES, archive, decode, text_encoding
+from .markup_encoding import decode_markup
 
 
 def _html_notice(elements):
@@ -96,10 +97,23 @@ def email_elements(data, report, child):
         report.skip(f"Unsupported transfer encoding for MIME part {name}: {transfer}.")
         return False
 
+    def html_charset(raw, charset, name):
+        if charset:
+            try:
+                encoding = text_encoding(charset)
+                raw.decode(encoding)  # Preserve recovery for an invalid MIME charset.
+                return encoding
+            except ValueError:
+                report.skip(f"Could not use declared charset for {name}. Tried automatic detection.")
+
     def body_text(part):
         raw = part.get_payload(decode=True) or b""
+        charset = part.get_content_charset()
+        if part.get_content_type() == "text/html":
+            encoding = html_charset(raw, charset, "the HTML email body")
+            return decode_markup(raw, "html", report, encoding=encoding)
         try:
-            return raw.decode(part.get_content_charset() or "utf-8")
+            return raw.decode(charset or "utf-8")
         except (UnicodeError, LookupError):
             report.warnings.append("Used a fallback encoding for the email body.")
             return decode(raw)[0]
@@ -206,6 +220,11 @@ def email_elements(data, report, child):
             name = part.get_filename() or str(part.get("Content-ID") or mime.replace("/", ".")).strip("<>")
             payload = part.get_payload(decode=True) or b""
             charset = part.get_content_charset()
+            if mime == "text/html" and charset and len(payload) <= STANDARD_BYTES:
+                # Preserve the original bytes for embedded declarations. The
+                # MIME charset has precedence only for this attachment.
+                yield from child(name, payload, encoding=html_charset(payload, charset, name))
+                return
             if mime.startswith("text/") and charset and len(payload) <= STANDARD_BYTES:
                 try:
                     text = payload.decode(charset)

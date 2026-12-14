@@ -8,6 +8,7 @@ from itertools import chain
 
 from .common import ParseError, StreamedRows, decode, delimiter, extension, is_json_record, json_lines_text, table
 from .formatting import formatted, run
+from .markup_encoding import decode_markup
 
 
 def html_run(node, text):
@@ -875,7 +876,10 @@ def parse_text(fmt, data, report, *, name=""):
                 continue
             yield {"type": "record", "line": number, "text": line}
         return
-    text, encoding = decode(data) if fmt == "xml" else decode(data, encoding=report.encoding, report=report)
+    if fmt in {"html", "xml"}:
+        text = decode_markup(data, fmt, report, encoding=report.encoding if fmt == "html" else None)
+    else:
+        text = decode(data, encoding=report.encoding, report=report)[0]
     if fmt == "md":
         yield from markdown_document(text)
     elif fmt == "html":
@@ -887,9 +891,9 @@ def parse_text(fmt, data, report, *, name=""):
         from defusedxml import ElementTree as ET
         from defusedxml.common import EntitiesForbidden
 
-        # Expat accepts Unicode input but cannot decode UTF-32 from bytes.
+        # Expat's byte reader cannot decode multibyte legacy codecs or UTF-32.
         try:
-            root = ET.fromstring(text if encoding == "utf-32" else data)
+            root = ET.fromstring(text)
         except EntitiesForbidden:
             # Resolve local replacements under libxml2's depth and amplification limits.
             # A resolver also blocks filesystem access through parameter entities.
@@ -899,11 +903,11 @@ def parse_text(fmt, data, report, *, name=""):
                 def resolve(self, url, public_id, context):
                     raise ParseError("unsupported", "External XML resources are disabled.", "xml")
 
-            parser = etree.XMLParser(resolve_entities="internal", load_dtd=False, no_network=True,
+            parser = etree.XMLParser(encoding="UTF-8", resolve_entities="internal", load_dtd=False, no_network=True,
                                      remove_comments=True, remove_pis=True)
             parser.resolvers.add(RejectExternalXML())
             try:
-                root = etree.fromstring(data, parser)
+                root = etree.fromstring(text.encode("utf-8"), parser)
             except etree.XMLSyntaxError as exc:
                 raise ParseError("unsupported", "Unable to read XML with restricted entity declarations.", "xml") from exc
         yield from xml_fields(root)

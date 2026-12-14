@@ -40,6 +40,18 @@ def paragraph(*runs):
 
 
 class MarkdownExport(unittest.TestCase):
+    def test_xml_paths_attributes_empty_fields_and_tails_are_visible(self):
+        data = (b'<order id="abc"><part qty="4">Bolt</part> after <paid/>'
+                b'<part qty="1" note="&lt;b&gt;code&lt;/b&gt;">Nut</part></order>')
+        markdown = export("order.xml", data)
+        dom = parsed(markdown)
+        self.assertIn('/order[1] {"id": "abc"}', dom.text)
+        self.assertIn('/order[1]/part[1] qty="4" Bolt', dom.text)
+        self.assertIn("/order[1] (tail)  after", dom.text)
+        self.assertIn("/order[1]/paid[1] (empty)", dom.text)
+        self.assertIn('/order[1]/part[2] note="<b>code</b>" qty="1" Nut', dom.text)
+        self.assertIsNone(dom.b)
+
     def test_completed_document_keeps_warnings_and_escapes_markup(self):
         md = export("payments.csv", b"2026-12-01;101,45;USD\n2026-12-02;256,50;USD")
         self.assertIn("Ambiguous CSV delimiter", md)

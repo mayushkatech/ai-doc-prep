@@ -8,6 +8,8 @@ FALSE = {"0", "false", "off", "none"}
 TOGGLES = {"b": "bold", "i": "italic", "strike": "strikethrough", "dstrike": "double_strikethrough",
            "vanish": "hidden", "smallCaps": "small_caps", "caps": "all_caps"}
 REVISIONS = {"ins": "insertion", "moveTo": "insertion", "del": "deletion", "moveFrom": "deletion"}
+REVISION_WARNING = ("Word tracked changes are included. Arrows between adjacent revisions point "
+                    "from deleted to inserted text. Check the original runs before relying on either value.")
 VML_SHAPES = {"shape", "rect", "roundrect", "oval", "line"}
 DRAWING_SHAPES = VML_SHAPES | {"drawing", "inline", "anchor", "wsp", "sp", "pic", "wgp", "grpSp", "group"}
 
@@ -27,6 +29,18 @@ def val(n, default=""):
 def revision_info(node):
     return {"type": local(node.tag), **{local(k): v for k, v in node.attrib.items()
                                         if local(k) in {"id", "author", "date"}}}
+
+
+def revision_boundary(left, right):
+    """Keep replacement values distinct while preserving both original runs verbatim."""
+    before, after = left.get("revisions"), right.get("revisions")
+    if not before or not after:
+        return None
+    first = REVISIONS[before[-1]["type"]]
+    second = REVISIONS[after[-1]["type"]]
+    if first != second:
+        return run(" → " if first == "deletion" else " ← ", role="revision_boundary")
+    return None
 
 
 @dataclass
@@ -334,6 +348,10 @@ class WordStyles:
                     runs = []
                 segments.append(item)
             else:
+                if runs and (boundary := revision_boundary(runs[-1], item)):
+                    runs.append(boundary)
+                    if REVISION_WARNING not in report.warnings:
+                        report.warnings.append(REVISION_WARNING)
                 runs.append(item)
         if segments and references and not any(r["text"].strip() for r in runs):
             if last_host is not None:

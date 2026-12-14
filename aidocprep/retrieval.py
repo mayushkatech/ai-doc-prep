@@ -1,12 +1,13 @@
 """Resolve retrieval results to exact quotations in a trusted v1 document."""
 
 import re
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from copy import deepcopy
 from dataclasses import replace
-from operator import attrgetter
+from operator import attrgetter, itemgetter
 
 from .chunks import _Piece, _digest, _owner, _render, _spans, _table_pieces
+from .parsers.xml_export import xml_label
 
 _ROLES = {"context": 0, "overlap": 1, "content": 2}
 
@@ -32,6 +33,7 @@ def _source_index(document: dict) -> dict:
 def _resolve(index: dict, spans: list, tables: dict | None) -> list[_Piece]:
     pieces = []
     previous = -1
+    previous_end = 0
     row = None
     for span in spans:
         if (not isinstance(span, dict) or not isinstance(span.get("element_id"), str)
@@ -66,8 +68,15 @@ def _resolve(index: dict, spans: list, tables: dict | None) -> list[_Piece]:
             piece = replace(row, start=start, end=end, role=span["role"])
         else:
             piece = _Piece(element, start, end, role=span["role"])
+            # Plain v1 chunks and fields too long for a label remain valid.
+            # Recompute any extra context from the trusted document. The
+            # caller verifies every separator, label and offset below.
+            separator = int(previous >= 0 and position != previous)
+            if span["chunk_start"] > previous_end + separator and (label := xml_label(element)):
+                piece = replace(piece, label=label + " ")
         pieces.append(piece)
         previous = position
+        previous_end = span["chunk_end"]
     if not any(p.role == "content" for p in pieces):
         raise ValueError("A chunk must cite at least one content span.")
     return pieces
@@ -75,6 +84,44 @@ def _resolve(index: dict, spans: list, tables: dict | None) -> list[_Piece]:
 
 def _document_digest(document):
     return _digest({k: v for k, v in document.items() if k != "document_html"})
+
+
+def _revision_runs(piece: _Piece):
+    """Map only the quoted characters to Word runs, including generated boundaries."""
+    def intersect(runs, offset, **location):
+        for index, run in enumerate(runs):
+            if offset >= piece.end:
+                break
+            end = offset + len(run["text"])
+            start, stop = max(offset, piece.start), min(end, piece.end)
+            if start < stop:
+                info = dict(start=start, end=stop, run_index=index, **location)
+                if run.get("revisions"):
+                    yield dict(info, revisions=deepcopy(run["revisions"]))
+                elif run.get("role") == "revision_boundary":
+                    yield dict(info, role="revision_boundary")
+            offset = end
+
+    element = piece.element
+    if not piece.row:
+        yield from intersect(element.get("runs", ()), 0)
+        return
+    cells = element.get("formatted_cells")
+    if not cells:
+        return
+    # Word emits sparse formatted cells in display order. Start at the
+    # cited row, and count literal characters inside each cell verbatim.
+    row = piece.row - 1
+    i = bisect_left(cells, row, key=itemgetter("row"))
+    offset = piece.row_start
+    for column, value in enumerate(element["rows"][row]):
+        if offset >= piece.end or i == len(cells) or cells[i]["row"] != row:
+            break
+        if cells[i]["column"] == column:
+            if offset + len(value) > piece.start:
+                yield from intersect(cells[i]["runs"], offset, row=row, column=column)
+            i += 1
+        offset += len(value) + len(" | ")
 
 
 class CitationResolver:
@@ -108,6 +155,9 @@ def cite_chunk(document: dict, chunk: dict, *, include_context: bool = False) ->
     chunk order. Every span is checked even when omitted from the result.
     Quotes include original JSON Lines line numbers, JSON pointers and
     nested worksheet entry numbers when recorded in the source document.
+    Word revision_runs use zero-based run and cell indexes. Their element
+    offsets are clipped to the quoted range.
+    XML paths, attributes, tags and content kinds come from the same source.
     Offsets count Unicode code points, with exclusive ends. Supply a trusted
     full document. Digests check consistency, not authorship. This operation
     requires no tokenizer and does not recompute token counts. For repeated
@@ -146,6 +196,10 @@ def _cite(chunk, include_context, source, status, index, digest, tables):
         # Resolve extra source locations only after verifying the original v1
         # spans. Persisted chunks and their digests keep the same shape.
         element = piece.element
+        if isinstance(element.get("xml_path"), str):
+            for key in ("xml_path", "xml_content", "tag", "attributes"):
+                if key in element:
+                    quote[key] = deepcopy(element[key])
         if element["type"] == "record":
             if type(element.get("line")) is int and element["line"] > 0:
                 quote["line"] = element["line"]
@@ -153,5 +207,7 @@ def _cite(chunk, include_context, source, status, index, digest, tables):
                 quote["pointer"] = element["pointer"]
         elif element["type"] == "table" and type(element.get("source_entry")) is int and element["source_entry"] > 0:
             quote["source_entry"] = element["source_entry"]
+        if revisions := list(_revision_runs(piece)):
+            quote["revision_runs"] = revisions
         quotes.append(quote)
     return quotes

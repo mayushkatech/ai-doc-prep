@@ -11,6 +11,26 @@ from itertools import islice
 from pathlib import PurePosixPath
 
 STANDARD_BYTES = 20 * 1024 * 1024
+_ENCODINGS = {
+    "ascii", "utf-8", "utf-8-sig", "utf-16", "utf-16-le", "utf-16-be",
+    "utf-32", "utf-32-le", "utf-32-be", "shift_jis", "cp932", "euc_jp",
+    "euc_kr", "gbk", "gb18030", "big5", "koi8-r", "cp437", "cp850",
+    *(f"cp{i}" for i in range(1250, 1259)),
+    *(f"iso8859-{i}" for i in range(1, 17)),
+}
+
+
+def text_encoding(name: str) -> str:
+    """Normalize aliases for supported text encodings, excluding transformation codecs."""
+    if isinstance(name, str) and name.strip():
+        try:
+            encoding = codecs.lookup(name).name
+        except (LookupError, ValueError):
+            pass
+        else:
+            if encoding in _ENCODINGS:
+                return encoding
+    raise ValueError("Unsupported text encoding. Try utf-8, windows-1252 or latin-1.")
 
 
 class ParseError(ValueError):

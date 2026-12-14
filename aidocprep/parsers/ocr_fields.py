@@ -4,6 +4,10 @@ from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass
 
+_SPACE = r"[^\S\r\n\v\f\x85\u2028\u2029]"
+_TOKEN = re.compile(r"\S+")
+_NEXT = re.compile(_SPACE + r"+(\S+)")
+
 
 def _matches(char, kind):
     if kind == "A":
@@ -30,12 +34,20 @@ class OCRField:
     pattern: str | None = None
     allowed_values: frozenset[str] | None = None
     checksum: Callable[[str], bool] | None = None
+    min_occurrences: int = 0
+    suggest: bool = False
 
     def __post_init__(self):
         if self.label is not None:
             if not isinstance(self.label, str) or not self.label.strip() or self.column is not None:
                 raise ValueError("Choose a nonempty OCR label or a column.")
             object.__setattr__(self, "label", " ".join(self.label.split()))
+            if not self.label.rstrip(":# "):
+                raise ValueError("An OCR label needs text before the separator.")
+        if type(self.min_occurrences) is not int or self.min_occurrences < 0:
+            raise ValueError("min_occurrences must be a nonnegative integer.")
+        if type(self.suggest) is not bool or (self.suggest and not self.pattern):
+            raise ValueError("suggest must be a boolean and suggestions require a pattern.")
         for value in (self.start_row, self.column if self.column is not None else 0):
             if type(value) is not int or value < 0:
                 raise ValueError("OCR column and start_row must be nonnegative integers.")
@@ -87,26 +99,40 @@ class OCRField:
 
     def values(self, text):
         """Return an identifier after each matching label, keeping a split pair visible."""
+        for start, end in self.spans(text):
+            yield text[start:end]
+
+    def spans(self, text):
+        """Locate values on one line, preserving offsets for OCR word coordinates."""
         if self.label is None:
-            yield text.strip()
+            start = len(text) - len(text.lstrip())
+            yield start, start + len(text.strip())
             return
-        label = re.escape(self.label).replace(r"\ ", r"[ \t]+")
-        prefix = re.compile(r"(?<!\w)" + label + r"(?!\w)[ \t]*[:#]?[ \t]*", re.I)
+        label = re.escape(self.label.rstrip(":# ")).replace(r"\ ", _SPACE + "+")
+        prefix = re.compile(r"(?<!\w)" + label + r"(?!\w)" + _SPACE + "*(?:[:#]" + _SPACE + "*)?", re.I)
         for match in prefix.finditer(text):
             offset = match.end()
-            if prefix.match(text, offset):
-                yield ""
+            token = _TOKEN.match(text, offset)
+            if not token or prefix.match(text, offset):
+                yield offset, offset
                 continue
-            token = re.compile(r"\S+").match(text, offset)
-            if not token:
-                yield ""
-                continue
-            value = token[0]
-            if self.pattern and len(value) < len(self.pattern):
-                following = re.compile(r"[ \t]+(\S+)").match(text, token.end())
-                if following and len(value + following[1]) == len(self.pattern):
-                    value += " " + following[1]
-            yield value
+            end = token.end()
+            if self.pattern and len(token[0]) < len(self.pattern):
+                following = _NEXT.match(text, end)
+                if (following and len(token[0] + following[1]) == len(self.pattern)
+                        and not prefix.match(text, following.start(1))):
+                    end = following.end()
+            yield offset, end
+
+    def entries(self, element):
+        """Yield the original value and optional table address."""
+        if self.column is not None:
+            for i, row in enumerate(element.get("rows", ())):
+                if i >= self.start_row:
+                    yield row[self.column].strip() if self.column < len(row) else "", i, self.column
+        elif "rows" not in element:
+            for value in self.values(element["text"]):
+                yield value, None, None
 
 
 def _cell_bounds(element, row, column):
@@ -118,7 +144,7 @@ def _cell_bounds(element, row, column):
     return box
 
 
-def review_element(element, fields):
+def review_element(element, fields, *, readings=None):
     """Apply rules after layout so a missing cell and an empty reading remain distinguishable."""
     if not fields or element.get("method") != "ocr" or not element.get("bbox"):
         return element
@@ -130,7 +156,7 @@ def review_element(element, fields):
     def inspect(field, value, row=None, col=None):
         issue = field.issue(value)
         if not issue:
-            return
+            return {"text": value}
         matches = original.get((row, col, value))
         if matches:
             mark = matches.popleft()
@@ -145,14 +171,16 @@ def review_element(element, fields):
                 mark["confidence"] = element["ocr_confidence"]
             marks.append(mark)
         mark.update(field=field.name, field_issue=issue)
+        return mark
 
-    for field in fields:
-        if field.column is not None:
-            for i, row in enumerate(element.get("rows", ())):
-                if i >= field.start_row:
-                    col = field.column
-                    inspect(field, row[col].strip() if col < len(row) else "", i, col)
-        elif "rows" not in element:
-            for value in field.values(element["text"]):
-                inspect(field, value)
+    for index, field in enumerate(fields):
+        for value, row, col in field.entries(element):
+            mark = inspect(field, value, row, col)
+            if readings is not None and (field.min_occurrences or field.suggest):
+                if row is None:
+                    precise = value == element["text"].strip() or tuple(mark.get("bbox", ())) != tuple(element["bbox"])
+                else:
+                    precise = (col + 1 < len(element.get("column_edges", ()))
+                               and row < len(element.get("row_bboxes", ())))
+                readings[index].append((mark, precise))
     return dict(element, ocr_review=marks) if marks else element

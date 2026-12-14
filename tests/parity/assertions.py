@@ -72,7 +72,16 @@ def word_checks(case, elements, reference):
     texts = [e["text"] for e in elements if e["text"]]
     types = {"Title": "heading", "ListItem": "list_item"} if reference else {}
     result = {}
-    if "texts" in g:
+    if not reference and set(g.get("marks", {}).values()) == {"deletion", "insertion"}:
+        # The source labels include only original characters. Check the
+        # generated separator separately and require an exact source replay.
+        labels = {mark: text for text, mark in g["marks"].items()}
+        runs = [r for e in elements for r in e.get("runs", [])]
+        result["ordered text"] = ["".join(r["text"] for r in runs if r.get("role") != "revision_boundary")] == g["texts"]
+        result["visible revision boundary"] = (texts == [labels["deletion"] + " → " + labels["insertion"]]
+                                                and len(runs) == 3
+                                                and runs[1] == {"role": "revision_boundary", "text": " → "})
+    elif "texts" in g:
         result["ordered text"] = texts == g["texts"]
     if reference and case.id == "DOCX-033":
         bold = [

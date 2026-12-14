@@ -22,6 +22,10 @@ Run `python -I tests/quality/field_review.py` to compare unconfigured and field-
 
 The same command times PNG and scanned PDF conversion on a page of 12 labeled references in both orders. A local set of permitted values makes invalid readings reviewable even beyond the crop budget. Inspect exact matches separately from review coverage. Another valid identifier could still be the wrong one.
 
+Run `python -I tests/quality/recognition.py` with the full local OCR models installed. Add `--wheel PATH` to import the SDK from a built wheel. The script checks 24 additional codes in four fonts on eight PNG pages and the same eight pages in scanned PDFs. It measures conversion including the first call, median, nearest-rank 95th percentile, throughput and the Python process peak working set (excluding subprocesses). Page timings exclude fixture creation. The reader starts before either model is warmed up by the isolated-crop tests.
+
+The full Windows set requires 96 located per format and at least 92 exact per format after counting unconfirmed proposals. For isolated recognition it requires 95/96 and 190/192 letter-prefixed codes, 96/96 and 192/192 numeric codes and 120/128 additional lookalikes. The crop check gives the reader the complete isolated image, even when the primary engine returns an empty string. Real pages require a reliable bounding box. Check `missing_fonts` before comparing totals. Partial font sets run coverage and regression checks without claiming the full-set thresholds. A correctly specified mask cannot demonstrate safety under a wrong mask. Suggestions never change source text. These generated cases are repeatable diagnostics and do not replace the private holdout.
+
 ## Development scorecard
 
 From the checkout root, with the test requirements installed, run these PowerShell commands.

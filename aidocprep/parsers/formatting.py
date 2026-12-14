@@ -8,16 +8,52 @@ from .worksheet_export import worksheet_rows
 TAGS = {"bold": "strong", "italic": "em", "strikethrough": "s", "double_strikethrough": "s",
         "underline": "u", "highlight": "mark", "subscript": "sub", "superscript": "sup",
         "insertion": "ins", "deletion": "del", "code": "code", "hidden": "span", "small_caps": "span", "all_caps": "span"}
+OCR_EVIDENCE = ("ocr_review", "ocr_field_checks")
 
 
 def run(text, marks=(), **extra):
     return {"text": text, **({"marks": sorted(set(marks))} if marks else {}), **extra}
 
 
+def picture_run(block, marks, image, **extra):
+    """Project a validated raster block without rechecking cached image fields."""
+    frame = block.get("page", 1)
+    method = "vector" if image.lower().endswith((".emf", ".wmf")) else "ocr"
+    evidence = {key: block[key] for key in ("bbox", "ocr_confidence", "cell_ocr_confidence",
+                                           "row_bboxes", "column_edges", "ocr_status", "pixel_size",
+                                           "image_sha256", "unrecognized_regions") if key in block}
+    for key in OCR_EVIDENCE:
+        if block.get(key):
+            evidence[key] = [dict(mark, image=image, frame=frame) for mark in block[key]]
+    return run(block["text"], marks, image=image, frame=frame, method=block.get("method", method),
+               **evidence, **extra)
+
+
+def cell_evidence(cells):
+    """Locate inline reviews in the host table without losing scanned table coordinates."""
+    result = {}
+    for cell in cells:
+        for piece in cell["runs"]:
+            for key in OCR_EVIDENCE:
+                for mark in piece.get(key, ()):
+                    evidence = dict(mark, row=cell["row"], column=cell["column"])
+                    for axis in ("row", "column"):
+                        if axis in mark:
+                            evidence["image_" + axis] = mark[axis]
+                    result.setdefault(key, []).append(evidence)
+    return result
+
+
 def formatted(runs):
     """The text field always projects the same characters as the ordered runs."""
-    return {"text": "".join(r["text"] for r in runs),
-            **({"runs": runs} if any(len(r) > 1 for r in runs) else {})}
+    content = {"text": "".join(r["text"] for r in runs)}
+    if any(len(r) > 1 for r in runs):
+        content["runs"] = runs
+        for key in OCR_EVIDENCE:
+            entries = [mark for piece in runs for mark in piece.get(key, ())]
+            if entries:
+                content[key] = entries
+    return content
 
 
 def data_attrs(fields, keys, prefix=""):

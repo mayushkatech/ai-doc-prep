@@ -169,6 +169,29 @@ class CommandLine(unittest.TestCase):
         self.assertEqual((result.returncode, result.stderr), (0, b""))
         self.assertEqual(result.stdout, expected.getvalue())
 
+    def test_structural_only_input_does_not_publish_an_empty_chunk_export(self):
+        try:
+            load_tokenizer()
+        except RuntimeError as error:
+            self.skipTest(str(error))
+        folder = self.root / "source"
+        folder.mkdir()
+        self.source = folder / "flags.xml"
+        self.source.write_bytes(b"<settings><paid/><approved/></settings>")
+        code, err = self.run_file("--format", "chunks")
+        self.assertEqual(code, 1)
+        self.assertIn("--format json or --format md", err)
+        self.assertFalse(self.destination.exists())
+        result = invoke(self.source, "--format", "chunks")
+        self.assertEqual((result.returncode, result.stdout), (1, b""))
+        batch = self.root / "batch"
+        result = command("batch", folder, "-o", batch, "--format", "chunks")
+        self.assertEqual(result.returncode, 1)
+        item, = json.loads((batch / "manifest.json").read_bytes())["files"]
+        self.assertEqual(item["status"], "failed")
+        self.assertIn("No text to chunk", item["error"])
+        self.assertFalse((batch / item["output"]).exists())
+
     def test_chunk_boundaries_and_table_controls_match_sdk(self):
         try:
             load_tokenizer()

@@ -217,6 +217,11 @@ function reviewEvidence(record, word) {
   if (word.field) labels.push("Field " + word.field);
   if (word.field_issue) labels.push(word.field_issue.replaceAll("_", " "));
   if (word.alternative) labels.push("Alternative reading “" + word.alternative + "”");
+  if (word.suggestion) labels.push("Unconfirmed suggestion “" + word.suggestion + "”");
+  else if (word.suggestion_status) labels.push("Suggestion " + word.suggestion_status.replaceAll("_", " "));
+  for (const reading of word.recognition_evidence || []) {
+    labels.push(reading.model + " “" + reading.text + "”");
+  }
   if (word.bbox) {
     labels.push("Box [" + word.bbox.join(", ") + "]" + (pdf ? " pt" : " px"));
   }

@@ -220,8 +220,10 @@ def _render(source, output, args, *, on_source=None):
                 output.write(part.encode("utf-8", "backslashreplace"))
         else:
             full = dict(meta, elements=list(saved_elements(document)))
-            write_chunks(full, output, limit=args.limit, overlap=args.overlap, tokenizer=args.tokenizer,
-                         strategy=args.strategy, table_headers=args.table_headers)
+            count = write_chunks(full, output, limit=args.limit, overlap=args.overlap, tokenizer=args.tokenizer,
+                                 strategy=args.strategy, table_headers=args.table_headers)
+            if not count:
+                raise ValueError("No text to chunk. Use --format json or --format md to inspect structural elements.")
     return meta
 
 

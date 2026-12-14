@@ -34,7 +34,7 @@
     "spans": {
       "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/span"},
       "contains": {"properties": {"role": {"const": "content"}}},
-      "description": "Read only content spans, in order per element_id, to reconstruct each source element's text. Extra newlines between elements have no span."
+      "description": "Read only content spans, in order per element_id, to reconstruct each source element's text. Separating newlines and optional XML path and attribute labels have no span."
     }
   },
   "$defs": {

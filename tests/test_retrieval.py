@@ -150,6 +150,48 @@ class RetrievalTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     resolver.cite(with_id(altered))
 
+    def test_xml_labels_are_verified_but_only_source_values_are_quoted(self):
+        data = b'<order><part qty="4">Bolt</part><part qty="1">Nut</part></order>'
+        doc = convert("order.xml", data, preview=False)
+        chunk, = self.verified(doc)
+        self.assertEqual(chunk["text"], '/order[1]/part[1] qty="4" Bolt\n/order[1]/part[2] qty="1" Nut')
+        resolver = CitationResolver(doc)
+        first, second = resolver.cite(chunk)
+        self.assertEqual((first["quote"], second["quote"]), ("Bolt", "Nut"))
+        for quote, field in zip((first, second), doc["elements"], strict=True):
+            for key in ("xml_path", "tag", "attributes", "xml_content"):
+                self.assertEqual(quote[key], field[key])
+        first["attributes"].clear()
+        self.assertEqual(resolver.cite(chunk)[0]["attributes"], {"qty": "4"})
+        forged = copy.deepcopy(chunk)
+        forged["spans"][0]["attributes"] = {"qty": "9"}
+        for changed in (forged, dict(chunk, text=chunk["text"].replace('qty="4"', 'qty="9"'))):
+            with self.assertRaises(ValueError):
+                resolver.cite(with_id(changed))
+        # Archived chunks and tight budgets carry only the original text.
+        plain, = self.verified(doc, limit=6, overlap=0)
+        self.assertEqual(plain["text"], "Bolt\nNut")
+        legacy = with_id(dict(plain, limit=512, overlap=64))
+        self.assertEqual(cite_chunk(doc, legacy)[1]["attributes"], {"qty": "1"})
+
+    def test_xml_fields_tails_and_overlap_follow_the_token_budget(self):
+        data = '<root id="a"><item n="4">Тест</item> next <ok/><item n="6">雪</item></root>'
+        doc = convert("notes.xml", data.encode(), preview=False)
+        chunk, = self.verified(doc)
+        attrs, item, tail, last = cite_chunk(doc, chunk)
+        self.assertEqual(attrs["quote"], '{"id": "a"}')
+        self.assertEqual(attrs["xml_content"], "attributes")
+        self.assertEqual((item["xml_path"], last["xml_path"]), ("/root[1]/item[1]", "/root[1]/item[2]"))
+        self.assertEqual((tail["xml_path"], tail["xml_content"], tail["quote"]), ("/root[1]", "tail", " next "))
+        self.assertNotIn("attributes", tail)
+        for limit in (4, 14, 20, 32, 40):
+            with self.subTest(limit=limit):
+                self.verified(doc, limit=limit, overlap=limit - 1)
+        empty = convert("flags.xml", b"<root><paid/><approved/></root>", preview=False)
+        stream = io.BytesIO()
+        self.assertEqual(write_chunks(empty, stream), 0)
+        self.assertEqual(stream.getvalue(), b"")
+
     def test_bulk_citations_index_the_document_and_each_table_only_once(self):
         # Guard against quadratic work without imposing timings on CI runners.
         doc = convert("orders.csv", b"Order,Count\n" + b"".join(

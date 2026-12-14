@@ -278,6 +278,16 @@ jobs:
             test_html_email_and_citations_preserve_separate_quantities
             test_psv_ragged_and_unfinished_records_keep_pipe_columns
             test_field_validation_preserves_raw_text_and_streaming
+            test_required_labels_retry_once_and_keep_source_coordinates
+            test_consensus_is_bounded_and_never_rewrites_high_confidence_text
+            test_replacement_distinguishes_values_and_preserves_both_audit_runs
+            test_partial_citations_clip_word_revisions_to_paragraphs_and_cells
+            test_review_before_projection_with_native_text_reuse_and_json_replay
+            test_meta_charset_and_http_equiv_survive_both_exports
+            test_label_separators_are_optional_and_do_not_cross_lines
+            test_currency_amounts_are_data_in_delimited_and_worksheet_rows
+            test_xml_labels_are_verified_but_only_source_values_are_quoted
+            test_structural_only_input_does_not_publish_an_empty_chunk_export
             test_high_confidence_identifier_reread_is_bounded_and_preserves_evidence
             test_table_rules_use_cell_geometry_and_do_not_duplicate_low_scores
             test_bad_checksum_input_does_not_discard_remaining_blocks
@@ -347,3 +357,6 @@ jobs:
       - name: Check identifier rules on synthetic fields and full pages
         if: runner.os == 'Windows' && matrix.profile == 'full'
         run: python -I tests/quality/field_review.py
+      - name: Check optional OCR suggestions and required field coverage
+        if: runner.os == 'Windows' && matrix.profile == 'full'
+        run: python -I tests/quality/recognition.py

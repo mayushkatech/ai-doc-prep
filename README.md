@@ -165,6 +165,10 @@ Worksheet citations distinguish the source row from the displayed table row (`di
 
 With the 1.3.0 SDK, the default `--strategy balanced` packs related elements together within the token budget. Use `paragraph` to separate body elements and `sentence` to prefer punctuation when splitting long passages. A token limit can still force a split. The default `--table-headers auto` infers repeated headers. Use `first` when row one contains the headings or `none` for headerless data. Consecutive worksheet rows can share a header within one sheet. A gap in row numbers, a different table reference or a new sheet starts a separate group. Header context is omitted when it cannot fit alongside content.
 
+Rows containing amounts such as `USD 10.00` count as data during automatic header detection. An explicit `first` still takes precedence.
+
+XML Markdown shows indexed paths, attributes and empty elements. Chunks include a label such as `/order[1]/part[1] qty="4"` when it fits with the complete value. The label is context outside the quoted span. Both citation APIs return `xml_path`, `xml_content`, `tag` and `attributes` when available, including for older plain chunks. An XML file containing only empty flags has no text to chunk. The SDK returns zero chunks. CLI chunk exports fail with guidance to choose JSON or Markdown.
+
 ```python
 from aidocprep import CitationResolver, convert, iter_chunks
 
@@ -292,6 +296,8 @@ DOCX extraction supports bold, italic, underline, single and double strikethroug
 
 DOCX runs also retain hidden text, small caps, all caps and authored drawing descriptions. Review comments carry their source IDs, authors and dates. Comment ranges mark the affected runs, including ranges that cross paragraphs or table cells. Tracked runs carry the original change type, including moves, and any revision ID, author and date recorded by Word. Explicitly designated table header rows produce HTML header cells.
 
+The text export separates adjacent deleted and inserted values. For example, `Payment due within 30 → 15 days.` shows the old and new values in source order. The arrow always points toward the insertion. It has its own run with `role="revision_boundary"`. Citations crossing a change include `revision_runs` with run indices and element offsets clipped to the quote. Formatted cells include zero-based row and column numbers. Check the revision metadata before choosing a value.
+
 For spreadsheet ingestion, use each cell's address to locate it in a sparse row. XLSX records preserve the underlying value and available number format, so a value of `0.125` with format `0.0%` can be interpreted as 12.5%. Elapsed-time cells also expose total seconds. For uncached chart data, the reader accepts single cells or one-dimensional ranges of up to 10,000 points, with limits of 50,000 points and 8,388,608 characters per workbook. It never opens external workbooks. HTML cells expose the address, formula and available cached result in separate data attributes. For OCR, the HTML carries the available bounding boxes and confidence scores, including per-cell scores where the parser supplies them. The HTML head records conversion status and warnings for consumers reading the standalone export.
 
 - **Complete** (HTTP 200) means the selected reader finished. Informational warnings can include a filename mismatch or irregular CSV row lengths.
@@ -395,7 +401,29 @@ for element in doc["elements"]:
 
 Masks use `A` for an uppercase ASCII letter, `9` for a digit and `X` for an ASCII letter or digit. Separators `-./_:` match literally. The case-insensitive label selects the following identifier in the same OCR block. Columns and rows are zero-based. The default start row skips one header. Without a label or column, the rule checks each whole OCR text block as a single identifier. Use this option for isolated crops. Rules can also use `checksum=` with a local, side-effect-free callable that accepts the original string and returns a boolean. Leading zeros are preserved.
 
-A `field_issue` can indicate a missing or split value, a format mismatch, an unknown identifier, a failed checksum or a check that could not run. The review box can span a word, provider block, row or cell depending on the available geometry. The converter keeps the recognized text for review. Rules cannot detect a label or row that OCR omitted entirely, and a valid-looking value can still be wrong. Verify important fields against the original.
+A `field_issue` can indicate a missing or split value, a format mismatch, an unknown identifier, a failed checksum or a check that could not run. The review box can span a word, provider block, row or cell depending on the available geometry. The converter keeps the recognized text for review. A valid-looking value can still be wrong. Verify important fields against the original.
+
+Labels accept optional trailing `:` or `#`, compact values such as `Ref:0021` and horizontal whitespace, including nonbreaking spaces. Word and ODT inline pictures keep the image path, frame and pixel coordinates with their review flags.
+
+When a form has a known minimum number of occurrences per scanned page or image frame, request a coverage check. Suggestions are optional and require a pattern.
+
+```python
+from pathlib import Path
+from aidocprep import OCRField, create_converter
+
+field = OCRField(label="Reference code", pattern="AA99", min_occurrences=12, suggest=True)
+reader = create_converter(ocr_fields=[field], preview=False)
+doc = reader.convert("references.png", Path("references.png").read_bytes())
+for element in doc["elements"]:
+    for check in element.get("ocr_field_checks", []):
+        print(check["field"], check["initial"], check["located"], check["missing"], check["unresolved"])
+        for reading in check["readings"]:
+            print(reading["text"], reading.get("suggestion"), reading.get("suggestion_status"))
+```
+
+The first OCR element carries coverage for rules with a minimum or suggestions. When a label falls short, the built-in reader tries one alternate line layout per raster. It reports the alternate associations separately if more values are located. Verify these against the original even when their format matches. A shortfall after retry makes the document partial. Missing values and failed rules count as unresolved even when a suggestion is available. Column and whole-block checks use their existing layout. Custom providers retain control of recognition and never trigger the built-in retries.
+
+For up to 12 invalid values with usable coordinates per raster, `suggest=True` runs two local RapidOCR recognizers from the full installation. Only constrained letter or digit positions permit lookalike substitutions such as O and 0. A suggestion must satisfy all configured checks and have at least two votes across the primary and both model readings. Inspect `recognition_evidence` for model outputs. Scores are specific to each reader. Missing models, unsuitable crops, exhausted budgets or disagreement leave the suggestion unset. Text, retrieval chunks and citations retain the original transcription. A wrong pattern can favor a wrong suggestion. Confirm every change against the image.
 
 Starting in 1.3.0, the native PDF reader follows continuous columns across paragraph gaps and can associate centered column headings with aligned rows. For scanned tables, use `row_bboxes` and `column_edges` when present to locate cells. A null cell confidence means the final text has no measured score. Review critical values against the source even when no warning appears. The [quality checks](https://github.com/mayushkatech/ai-doc-prep/blob/main/tests/quality/README.md) include a reproducible English OCR diagnostic.
 
@@ -417,7 +445,9 @@ document = reader.convert("ledger.csv", Path("ledger.csv").read_bytes())
 
 The default `auto` enables all registered parsers. `text` allows TXT, CSV, TSV, JSON and JSONL. `lean` adds XML and DOCX to that list. `tables` allows CSV, TSV, XLSX and ODS. Choose one named profile or a custom `formats` list. Profiles restrict readers at all nesting levels. Content detection and dependency requirements still apply.
 
-Use `--encoding` for strict top-level TXT, CSV, TSV, JSON, JSONL, Markdown and HTML decoding. Examples include UTF-8, UTF-16, Latin-1, Windows-1250 through 1258, Shift JIS and GB18030. For a Shift JIS pipe-separated export, use the Python SDK on the host. The lightweight HTTP workspace does not expose encoding overrides or include the Shift JIS codec. Try `aidocprep convert export.psv --profile tables --encoding shift-jis --delimiter pipe`. A decoding error fails that file. Omit this option for automatic decoding and recovery of malformed JSON Lines. For CSV and TSV the SDK accepts a comma, semicolon, tab or pipe character. The CLI also accepts `comma`, `semicolon`, `tab` or `pipe`. An explicit delimiter overrides a CSV `sep=` line. Attachments retain their own decoding rules.
+Use `--encoding` for strict top-level TXT, CSV, TSV, JSON, JSONL, Markdown and HTML decoding. Examples include UTF-8, UTF-16, Latin-1, Windows-1250 through 1258, Shift JIS and GB18030. For a Shift JIS pipe-separated export, use the Python SDK on the host. The lightweight HTTP workspace supports Shift JIS and GB18030 XML declarations. It has no manual encoding override or HTML reader. Try `aidocprep convert export.psv --profile tables --encoding shift-jis --delimiter pipe`. A decoding error fails that file. Omit this option for automatic decoding and recovery of malformed JSON Lines. For CSV and TSV the SDK accepts a comma, semicolon, tab or pipe character. The CLI also accepts `comma`, `semicolon`, `tab` or `pipe`. An explicit delimiter overrides a CSV `sep=` line. Attachments retain their own decoding rules.
+
+Automatic decoding checks XML declarations and HTML head metadata in the first 8 KiB. A byte order mark or explicit HTML codec takes precedence over conflicting metadata and triggers a partial warning. Contradictory explicit and byte order settings fail. Unsupported or conflicting declarations without an override and invalid bytes under the selected codec produce an error. MIME HTML attachments use their own encoding.
 
 ### Stable Python imports
 

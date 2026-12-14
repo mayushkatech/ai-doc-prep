@@ -20,6 +20,11 @@ class QuietHandler(app.Handler):
 
 
 class LeanParity(unittest.TestCase):
+    def test_xml_markdown_must_associate_the_right_attributes_and_values(self):
+        with self.assertRaisesRegex(ValueError, "unexpected SDK Markdown"):
+            parity.sdk_exports(aidocprep, "parts.xml", b'<order><part qty="4">Bolt</part></order>', {
+                "expected_markdown": ['`/order[1]/part[1] qty="1"` Bolt']})
+
     def test_failure_from_another_format_cannot_pass(self):
         with self.assertRaisesRegex(ValueError, "unexpected SDK failure"):
             parity.sdk_exports(aidocprep, "broken.json", b"<root>", {"error": "damaged"})

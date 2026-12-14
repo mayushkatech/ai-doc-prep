@@ -48,8 +48,9 @@ def iter_elements(name, data, report, budget=None, depth=0, *, registry=DEFAULT_
     emitted = has_ocr = uncertain = False
     fmt = None
 
-    def child(child_name, blob):
+    def child(child_name, blob, *, encoding=None):
         sub = report.child_report()
+        sub.encoding = encoding
         try:
             for record in iter_elements(child_name, blob, sub, budget, depth + 1, registry=registry, loaded=loaded):
                 yield {**record, "source_path": [child_name, *record.get("source_path", [])],
@@ -80,11 +81,13 @@ def iter_elements(name, data, report, budget=None, depth=0, *, registry=DEFAULT_
             loaded[fmt] = spec.load()
         context = ParseContext(name, fmt, report, child, depth == 0)
         stream = loaded[fmt](data, context)
+        # Built-in raster readers check fields while pixel coordinates are still available.
+        checked_raster = (fmt in IMAGES or fmt in {"pdf", "pptx", "odp"}) and spec is BUILTINS.get(fmt)
         for el in stream:
             structural = "xml_content" in el or "notebook_cell" in el or el["type"] in {"notebook", "page", "slide", "image", "connector"} or "cells" in el
-            if structural or isinstance(el.get("rows"), StreamedRows) or el["text"].strip():
+            if structural or el.get("ocr_field_checks") or isinstance(el.get("rows"), StreamedRows) or el["text"].strip():
                 emitted = True
-                if report.recognition.fields and "source_path" not in el:
+                if report.recognition.fields and not checked_raster and "source_path" not in el:
                     el = review_element(el, report.recognition.fields)
                 has_ocr |= el.get("method") == "ocr"
                 if not uncertain:

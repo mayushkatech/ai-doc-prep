@@ -9,7 +9,7 @@ from functools import cache
 from defusedxml import ElementTree as ET
 
 from .common import ParseError, archive, table
-from .formatting import formatted, run
+from .formatting import cell_evidence, formatted, picture_run, run
 from .opc import main_part, member_path, relationships
 from .word_format import FALSE, REVISIONS, TextBox, WordStyles, apply, attr, resolve_word_alternatives, revision_info
 
@@ -81,7 +81,7 @@ def simple_word_table(n, part, cell_runs):
         values.extend([""] * omitted_grid_slots(row, "After"))
         rows.append(values)
     if rows:
-        yield table(rows, part=part, spans=spans, **({"formatted_cells": rich} if rich else {}),
+        yield table(rows, part=part, spans=spans, **({"formatted_cells": rich} if rich else {}), **cell_evidence(rich),
                     **({"cell_structure": headers} if headers else {}))
 
 
@@ -92,7 +92,7 @@ def word_tables(root, part, cell_runs):
         content = formatted(runs)
         rich = [{"row": 0, "column": 0, "runs": runs}] if "runs" in content else []
         return table([[content["text"]]], part=part, table_depth=depth,
-                     source_row=ri, source_column=ci, spans=spans, formatted_cells=rich,
+                     source_row=ri, source_column=ci, spans=spans, formatted_cells=rich, **cell_evidence(rich),
                      **({"cell_structure": [{"row": 0, "column": 0, "header": True}]}
                         if header_row(row) else {}))
 
@@ -177,6 +177,8 @@ def word_nodes(parent, part, report, styles, import_part=None, revisions=(), lin
             if content["text"]:
                 yield {"type": "paragraph", "part": part, **content, **props, **references}
                 props = {}
+            elif content.get("ocr_field_checks"):
+                yield {"type": "image", "part": part, **content, **references}
 
     def cell_runs(p):
         # Preserve the full cell grid. Box paragraphs stay in their source
@@ -266,13 +268,16 @@ def word(data, report, child):
                                 report.skip(warning)
                             elif warning not in report.warnings:
                                 report.warnings.append(warning)
+                    has_text = False
                     for el in elements:
-                        if (el.get("image_format") or el.get("ocr_status") == "disabled") and not el["text"]:
+                        if (not el["text"] and not el.get("ocr_field_checks")
+                                and (el.get("image_format") or el.get("ocr_status") == "disabled")):
                             drawings.append({**el, "image": path, "part": owner})
                             continue
-                        method = "vector" if path.lower().endswith((".emf", ".wmf")) else "ocr"
-                        yield run(el["text"], marks, image=path, frame=el.get("page", 1), method=el.get("method", method),
-                                  **({"ocr_review": el["ocr_review"]} if el.get("ocr_review") else {}))
+                        if has_text:
+                            yield run("\n", marks)
+                        yield picture_run(el, marks, path)
+                        has_text = True
                 except OPTIONAL_PART_ERRORS as exc:
                     report.skip(f"Cannot read Word image {rid} in {owner}: {exc}")
             return read

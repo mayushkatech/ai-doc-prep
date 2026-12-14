@@ -13,6 +13,7 @@ from ..converter import _check_metadata, saved_elements
 
 from .formatting import TAGS, safe_link
 from .worksheet_export import worksheet_rows
+from .xml_export import xml_label
 
 _ESCAPES = str.maketrans({c: "\\" + c for c in r"\`*_~[]|!#"})
 _MARKERS = {"strikethrough": "~~", "double_strikethrough": "~~", "italic": "*", "bold": "**"}
@@ -221,7 +222,9 @@ def _block(element, levels):
     value = re.sub(r"(?m)^(\d{1,9})([.)])(?=[ \t]|$)", r"\1\\\2", value)
     value = re.sub(r"(?m)^([-+](?=[ \t-]|$)|=(?=[ \t=]|$))", r"\\\1", value)
     prefix = ""
-    if kind == "heading":
+    if label := xml_label(element):
+        prefix = _run({"text": label, "marks": ["code"]}, False) + (" " if value else "")
+    elif kind == "heading":
         prefix = "#" * min(6, max(1, element["level"])) + " "
     elif kind in {"list_item", "list_continuation"}:
         prefix = _list_prefix(element, levels)

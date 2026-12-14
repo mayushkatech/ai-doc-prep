@@ -491,7 +491,14 @@ def check(case,elements,reference):
         elif k=="note":
             if not reference:match &= e.get("footnote_ids", []) == [note_ids.get(expected["note_id"])]
         elif k=="revision":
-            match &= [[r["text"],r.get("marks",[])] for r in e.get("runs",[])]==[[expected["old"],["deletion"]],[expected["new"],["insertion"]]]
+            runs = e.get("runs", [])
+            if not reference:
+                # The frozen source text excludes generated revision separators.
+                match = (text_ == expected["old"] + " → " + expected["new"]
+                         and len(runs) == 3 and runs[1] == {"role": "revision_boundary", "text": " → "})
+                runs = runs[::2]
+                match &= "".join(r["text"] for r in runs) == expected["text"]
+            match &= [[r["text"],r.get("marks",[])] for r in runs]==[[expected["old"],["deletion"]],[expected["new"],["insertion"]]]
         elif k=="reset":
             if reference:
                 match &= meta.get("emphasized_text_contents",[])==[expected["first"]]

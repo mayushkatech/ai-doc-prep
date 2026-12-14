@@ -5,7 +5,7 @@ from statistics import median
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
-from .ocr_language import MODEL_DIR, REVIEW_THRESHOLD, SCRIPTS, LanguageReader, words
+from .ocr_language import MODEL_DIR, REVIEW_THRESHOLD, SCRIPTS, LanguageReader, _field_candidates, words
 from .pdf_ocr import line_groups, review_fields, union
 from .printed_text import verified_line
 
@@ -403,15 +403,19 @@ def close_dot_matrix(crop):
     return None
 
 
-def line_element(tokens, verified):
+def line_element(tokens, verified, fields):
     box = union(t["bbox"] for t in tokens)
     text = verified or " ".join(t["text"] for t in tokens)
+    if fields and text.split() == [t["text"] for t in tokens]:
+        readings = [(t["text"], t["bbox"], t["confidence"], ()) for t in tokens]
+        failed = _field_candidates(readings, fields)
+        tokens = [dict(t, **failed.get(t["bbox"], {})) for t in tokens]
     review = review_fields([{"text": text, "bbox": box, "word_readings": tokens}])
     return {"type": "paragraph", "text": text, "bbox": box,
             "ocr_confidence": round(median(t["confidence"] for t in tokens)), **review}
 
 
-def read_line(gray, box, reader):
+def read_line(gray, box, reader, fields):
     left, top, right, bottom = box
     height = bottom-top
     scale = min(40/height, 3600/(right-left))
@@ -454,10 +458,10 @@ def read_line(gray, box, reader):
                 tokens = [{"text":s, "bbox":(left+a-padding,top+b-padding,left+c-padding,top+d-padding),
                            "confidence":conf} for s,(a,b,c,d),conf,_ in readings]
                 verified = " ".join(t["text"] for t in tokens)
-        return line_element(tokens, verified), bool(verified)
+        return line_element(tokens, verified, fields), bool(verified)
 
 
-def separated_layout(image, reader):
+def separated_layout(image, reader, fields=()):
     gray, shaded = paper_surface(image)
     if not shaded:
         gray = ink_under_colored_outline(image,gray)
@@ -508,14 +512,14 @@ def separated_layout(image, reader):
                 verified = verified_line(gray,box,line)
                 if not verified and (min(t["confidence"] for t in line)<88 or
                                      len(line)==1 and len(line[0]["text"])<=3):
-                    reading = read_line(gray,box,reader)
+                    reading = read_line(gray,box,reader,fields)
                     if reading and (reading[1] or
                                     reading[0]["ocr_confidence"] > median(t["confidence"] for t in line)+4):
                         grouped.append(reading[0])
                         continue
                     if min(t["confidence"] for t in line)<65:
                         break
-                grouped.append(line_element(line, verified))
+                grouped.append(line_element(line, verified, fields))
             else:
                 # A weak reading normally falls through to paragraph OCR. Keep
                 # that grouping when glyph checks rescue a compact paragraph.
@@ -535,7 +539,7 @@ def separated_layout(image, reader):
     result = []
     boxes = (box for row in rows for box in row) if interiors is not None else ordered_boxes(rows)
     for box in boxes:
-        reading = read_line(gray, box, reader)
+        reading = read_line(gray, box, reader, fields)
         if not reading:
             return []
         line, verified = reading
