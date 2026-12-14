@@ -11,7 +11,7 @@ concurrency:
 env:
   IMAGE: ghcr.io/mayushkatech/aidocprep-lean
   VERSION: 1.0.2
-  MANIFEST: sha256:4a89f8b81a4bdf8e9110b989629f9ba6f2b787990310598489a39560cefda10e
+  MANIFEST: sha256:e67601dc0dc7fd9d2f86a3c57870bc1e634c1e7cb5c06692391e0c58544db882
 
 jobs:
   publish:
@@ -22,7 +22,7 @@ jobs:
       packages: write
     # Only promote the reviewed release. Never build, check out or accept an image input here.
     env:
-      ARCHIVE_SHA256: 2449a9079cdbe4cc162ec5f6cec5d95660b042f88499e085b64e77a516a910fe
+      ARCHIVE_SHA256: d88913d826e7798eb056398107fe99614fd8c8b63ecdbfea7b0caffa3170b6b0
     steps:
       - name: Verify the public archive and the pinned transfer tool
         shell: bash
