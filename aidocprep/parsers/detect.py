@@ -98,6 +98,19 @@ def _wrapped_markup(text):
     """Check for one enclosing tag without constructing a tree or resolving entities."""
     if "</" not in text:
         return False
+    if "<_" in text:
+        # HTMLParser treats XML names starting with an underscore as text.
+        # A callback-free target checks the envelope without retaining nodes.
+        from defusedxml import ElementTree as ET
+        from defusedxml.common import DefusedXmlException
+
+        try:
+            parser = ET.DefusedXMLParser(target=object(), forbid_dtd=True)
+            parser.feed(text)
+            parser.close()
+            return True
+        except (ET.ParseError, DefusedXmlException, ValueError):
+            pass
     from html.parser import HTMLParser
 
     class Wrapper(HTMLParser):
@@ -315,6 +328,11 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
         return "md"
     paragraphs = text[:8192].splitlines()
     lines = [line for line in sample.splitlines() if line.strip()]
+    # A producer-specific export may have only one record or omit trailing
+    # fields. Respect its selected separator if the first record contains it.
+    if (selected_delimiter and lines and selected_delimiter in lines[0]
+            and hint not in {"txt", "eml", "json", "xml", "html", "ipynb"}):
+        return "tsv" if selected_delimiter == "\t" else "csv"
     notes = hint == "txt" and any(not line.strip() for line in paragraphs[1:-1])
     if notes and ("\t\t" in sample or all(line.startswith("  ") and "\t" in line
                                          for line in paragraphs if line.strip())):

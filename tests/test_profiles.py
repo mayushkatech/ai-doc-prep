@@ -60,7 +60,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_markup_in_separate_cells_remains_literal(self):
         for name, sep in (("rows.csv", ","), ("rows.tsv", "\t"), ("rows.csv", "|")):
-            for tag in ("<order>", "<p>", "<status/>"):
+            for tag in ("<order>", "<p>", "<status/>", "<_order>"):
                 with self.subTest(name=name, tag=tag, separator=sep):
                     rows = [[tag, "description"], ["A100", "<b>approved</b>"]]
                     data = "\r\n".join(sep.join(row) for row in rows).encode()
@@ -71,7 +71,7 @@ class ProfileTests(unittest.TestCase):
                         self.assertEqual(doc["warnings"], [])
 
     def test_independent_html_errors_around_json_lines(self):
-        for tag in ("html", "failure"):
+        for tag in ("html", "failure", "_error"):
             for prefix in ("", "<!doctype html>"):
                 with self.subTest(tag=tag, prefix=prefix):
                     failure = f"{prefix}<{tag}>error</{tag}>"
@@ -88,7 +88,8 @@ class ProfileTests(unittest.TestCase):
     def test_wrapped_json_examples_are_not_independent_records(self):
         for fmt, data in (("html", b'<!DOCTYPE html><HTML><body><br>\n{"id":1}\n</body></html>'),
                           ("xml", b'<?xml version="1.0"?><root><root/>\n{"id":1}\n</root>'),
-                          ("xml", b'<root><root>\n{"id":1}\n</root></root>')):
+                          ("xml", b'<root><root>\n{"id":1}\n</root></root>'),
+                          ("xml", b'<_order>\n{"id":1}\n</_order>')):
             with self.subTest(data=data), self.assertRaises(ParseError) as raised:
                 create_converter(profile="text").convert("records.ndjson", data)
             self.assertEqual(raised.exception.fmt, fmt)
@@ -102,9 +103,14 @@ class ProfileTests(unittest.TestCase):
                 doc = reader.convert(name, data)
                 self.assertEqual(doc["format"], "csv")
                 self.assertEqual(doc["elements"][0]["rows"], rows)
-        single = reader.convert("row.psv", "本|3".encode("shift-jis"))
-        self.assertEqual(single["warnings"], [])
-        self.assertEqual(single["elements"][0]["rows"], rows[1:])
+        for name in ("row.psv", "row.dat", "row.report"):
+            with self.subTest(name=name):
+                single = reader.convert(name, "本|3".encode("shift-jis"))
+                self.assertEqual(single["elements"][0]["rows"], rows[1:])
+                if name == "row.psv":
+                    self.assertEqual(single["warnings"], [])
+                ragged = reader.convert(name, "物品|数量\n本|3\n紙".encode("shift-jis"))
+                self.assertEqual(ragged["elements"][0]["rows"], rows + [["紙"]])
         for fmt, data in (("pdf", b"%PDF-1.7\n\xff"), ("png", b"\x89PNG\r\n\x1a\n\x00")):
             with self.subTest(fmt=fmt), self.assertRaises(ParseError) as raised:
                 reader.convert("export.psv", data)
@@ -113,6 +119,7 @@ class ProfileTests(unittest.TestCase):
     def test_selected_separator_does_not_override_markup_wrapping_rows(self):
         reader = create_converter(profile="tables", delimiter="|")
         for expected, raw in (("xml", b"<order>|amount\nA100|20</order>"),
+                              ("xml", b"<_order>|amount\nA100|20</_order>"),
                               ("html", b"<html>|amount\nA100|20</html>")):
             with self.subTest(expected=expected), self.assertRaises(ParseError) as result:
                 reader.convert("rows.tsv", raw)
