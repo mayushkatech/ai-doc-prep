@@ -167,6 +167,11 @@ def examples():
     yield "codes.tsv", b"<available>\tqty\n<true>\t3\n<false>\t8", {"warnings": []}
     yield "tags.csv", b"<p>,message\nA001,<strong>Paid</strong>", {"warnings": []}
     yield "base.csv", b"<_order>,message\nA100,<b>paid</b>", {"warnings": []}
+    yield "contacts.psv", b"001|Doe, Jane|12.50\n002|Smith, Alex|35.00\n", {
+        "format": "csv", "warnings": ["Ambiguous CSV delimiter. Used '|'. Check the columns or set the "
+                                      "first line to 'sep=|' with the intended delimiter."]}
+    yield "ragged.csv", b"ID,Amount\n" + b"A,9\nABC\n" * 9500, {
+        "warnings": ["Rows have different cell counts. Original row lengths were retained."]}
     yield "stream.tsv", (b"ID\tAmount\tComment\r\n" + b'001\t3,50\t"one\r\ntwo & three"\r\n' * 6000
                          + b"002\t4,00\tlast\r\n"), {"warnings": []}
     yield "envelope.jsonl", b'<_order>\n{"id":1}\n</_order>', {"format": "xml"}

@@ -204,6 +204,9 @@ jobs:
           echo "$RUNNER_TEMP/oras-bin" >> "$GITHUB_PATH"
       - name: Set up the offline test tokenizer
         run: python -m aidocprep.tokenizer
+      - name: Prepare the second offline vocabulary
+        if: matrix.profile == 'full'
+        run: python -m aidocprep.tokenizer cl100k_base
       - name: Install package build tools
         if: matrix.profile == 'full'
         run: python -m pip install build
@@ -268,6 +271,15 @@ jobs:
         run: |
           set -eo pipefail
           required=(
+            test_heading_context_does_not_emit_an_uncitable_chunk
+            test_signed_currency_stays_intact_across_chunk_boundaries
+            test_missing_html_reader_preserves_plain_body_and_sibling_attachments
+            test_ragged_delimiter_probe_and_malformed_records_use_bounded_memory
+            test_psv_prefers_pipes_only_for_ambiguous_exports
+            test_crash_after_publication_recovers_incremental_progress
+            test_retry_recovers_published_progress_after_hard_exit
+            test_stress_monitor_rejects_all_missing_or_split_readings
+            test_ragged_memory_is_measured_separately
             test_release_commands_match_project_version
             test_large_csv_streams_validated_prefix_in_bounded_batches
             test_quality_monitor_reports_each_regression
@@ -298,6 +310,7 @@ jobs:
             export PYTHONPATH=tests
             export AIDOCPREP_TEST_INSTALL=1
             required+=(
+              test_signed_currency_cl100k
               test_english_photo_recognition_offline
               test_real_binary_office_and_outlook_documents
               test_mixed_language_image_and_pdf
@@ -318,9 +331,6 @@ jobs:
 
           PATH="$test_path" python -m tools.run_ci "${required[@]}"
 
-      - name: Prepare the second offline vocabulary
-        if: runner.os == 'Windows' && matrix.profile == 'full'
-        run: python -m aidocprep.tokenizer cl100k_base
       - name: Check extraction, retrieval, OCR review and CSV performance
         if: runner.os == 'Windows' && matrix.profile == 'full'
         run: python -I tests/quality/monitor.py

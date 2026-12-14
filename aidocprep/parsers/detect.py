@@ -278,7 +278,9 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
         if _wordperfect_42(data):
             return "application/vnd.wordperfect; version=4.2"
         return detect_binary(data, registry)
-    sample = text.lstrip()[:8192]
+    # Slice just the probe even when whitespace precedes a very large export.
+    first = re.search(r"\S", text)
+    sample = text[first.start():first.start() + 8192] if first else ""
     if hint in {"org", "rst"} or _angle_bracket_records(hint, sample, text, selected_delimiter):
         return hint
     # README files often start with an HTML badge before their first heading.

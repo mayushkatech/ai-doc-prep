@@ -88,6 +88,7 @@ class PackageInstallTests(unittest.TestCase):
     def check_txt(self):
         self.invoke("-c", textwrap.dedent("""
             import csv, io, sys
+            from email.message import EmailMessage
             from pathlib import Path
             before = set(sys.modules)
             import aidocprep, converter
@@ -108,6 +109,24 @@ class PackageInstallTests(unittest.TestCase):
             records = aidocprep.convert("events.jsonl", b'<_error>busy</_error>\\n{"ok":42}\\n<_error>busy</_error>')
             assert records["status"] == "partial"
             assert [(e["line"], e["text"]) for e in records["elements"]] == [(2, '{"ok":42}')]
+            for plain in (True, False):
+                mail = EmailMessage()
+                mail["Subject"] = "Report"
+                if plain:
+                    mail.set_content("Summary")
+                    mail.add_alternative("<p>Summary</p>", subtype="html")
+                else:
+                    mail.set_content("<p>Summary</p>", subtype="html")
+                mail.add_attachment("Note", filename="note.txt")
+                mail.add_attachment("ID,Qty\\n001,3", subtype="csv", filename="items.csv")
+                result = aidocprep.convert("report.eml", mail.as_bytes())
+                assert result["status"] == ("complete" if plain else "partial")
+                assert "aidocprep[full]" in result["warnings"][0]
+                body = result["elements"][1:-2]
+                assert [e["text"] for e in body] == (["Summary"] if plain else [])
+                note, table = result["elements"][-2:]
+                assert (note["source_path"], note["text"]) == (["note.txt"], "Note")
+                assert (table["source_path"], table["rows"][1]) == (["items.csv"], ["001", "3"])
             loaded = {m.partition(".")[0] for m in set(sys.modules) - before}
             assert loaded - sys.stdlib_module_names == {"aidocprep", "converter"}
             import setup_ocr, setup_tika

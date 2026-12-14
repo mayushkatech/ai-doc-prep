@@ -715,6 +715,74 @@ Action: delayed
             (3, "Final-Recipient: rfc822; second@example.org\nAction: delayed"),
         ])
 
+    def test_missing_html_reader_preserves_plain_body_and_sibling_attachments(self):
+        mail = EmailMessage()
+        mail["Subject"] = "Statement"
+        mail.set_content("Latest answer\n> previous answer")
+        mail.add_alternative("<p><b>Rich answer</b></p>", subtype="html")
+        mail.get_payload()[1].add_related("Inline note", filename="note.txt")
+        mail.add_attachment("Name,Qty\nBob,2", subtype="csv", filename="items.csv")
+        with patch.dict("sys.modules", {"bs4": None}):
+            result = convert("message.eml", mail.as_bytes())
+        self.assertEqual(result["status"], "complete")
+        self.assertEqual(len(result["warnings"]), 1)
+        self.assertIn("plain-text", result["warnings"][0])
+        _, answer, quote, inline, table = result["elements"]
+        self.assertEqual(answer["text"], "Latest answer")
+        self.assertEqual((quote["type"], quote["text"]), ("quoted_reply", "> previous answer"))
+        self.assertEqual((inline["text"], inline["source_path"]), ("Inline note", ["note.txt"]))
+        self.assertEqual((table["rows"][1], table["source_path"]), (["Bob", "2"], ["items.csv"]))
+
+    def test_skipped_html_body_preserves_nested_and_later_attachments(self):
+        for blank_plain in (False, True):
+            inner = EmailMessage()
+            if blank_plain:
+                inner.set_content("\n")
+                inner.add_alternative("<p>HTML only</p>", subtype="html")
+            else:
+                inner.set_content("<p>HTML only</p>", subtype="html")
+            inner.add_attachment("Nested", filename="part.txt")
+            mail = EmailMessage()
+            mail.set_content("Cover")
+            mail.add_attachment(inner, filename="forwarded.eml")
+            mail.add_attachment("End", filename="end.txt")
+            with self.subTest(blank_plain=blank_plain), patch.dict("sys.modules", {"bs4": None}):
+                result = convert("forward.eml", mail.as_bytes())
+                self.assertEqual(result["status"], "partial")
+                self.assertEqual([e["text"] for e in result["elements"]], ["Cover", "Nested", "End"])
+                self.assertEqual(result["elements"][1]["source_path"], ["forwarded.eml", "part.txt"])
+                self.assertIn("forwarded.eml: Skipped the HTML", result["warnings"][0])
+                self.assertIn("aidocprep[full]", result["warnings"][0])
+
+    def test_damaged_html_probe_keeps_complete_plain_alternative(self):
+        def damaged_html(text):
+            yield {"type": "heading", "text": "Incomplete header"}
+            raise ValueError("Private contents")
+
+        mail = EmailMessage()
+        mail.set_content("Complete answer")
+        mail.add_alternative("<h1>Heading</h1>", subtype="html")
+        mail.add_attachment("End", filename="end.txt")
+        with patch("aidocprep.parsers.textual.html_elements", damaged_html):
+            result = convert("message.eml", mail.as_bytes())
+        self.assertEqual(result["status"], "partial")
+        self.assertEqual([e["text"] for e in result["elements"]], ["Complete answer", "End"])
+        self.assertIn("text/html", result["warnings"][0])
+        self.assertNotIn("Private contents", str(result["warnings"]))
+
+    def test_unsupported_transfer_falls_back_to_other_email_body(self):
+        for index, expected in ((0, "Rich answer"), (1, "Plain answer")):
+            mail = EmailMessage()
+            mail.set_content("Plain answer")
+            mail.add_alternative("<p><b>Rich answer</b></p>", subtype="html")
+            mail.get_payload()[index].replace_header("Content-Transfer-Encoding", "x-historical")
+            mail.add_attachment("End", filename="end.txt")
+            with self.subTest(index=index):
+                result = convert("message.eml", mail.as_bytes())
+                self.assertEqual(result["status"], "partial")
+                self.assertEqual([e["text"] for e in result["elements"]], [expected, "End"])
+                self.assertIn("x-historical", result["warnings"][0])
+
     def test_email_alternatives_inline_images_attachment_and_quotes(self):
         mail = EmailMessage()
         mail["Subject"], mail["From"] = "Quote", "sender@example.org"

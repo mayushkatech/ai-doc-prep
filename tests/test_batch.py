@@ -441,6 +441,8 @@ class BatchConversion(unittest.TestCase):
         self.put("a.txt")
         with patch("aidocprep.batch.os.replace", side_effect=OSError("stopped before final snapshot")):
             self.assertEqual(self.invoke()[0], 1)
+        # A legacy reservation has no journal proving who wrote the output.
+        next(self.output.glob(".aidocprep-*.progress")).unlink()
         self.records(pending=1)
         destination = self.output / "a.txt.json"
         previous = destination.stat().st_ino, destination.read_bytes()

@@ -62,6 +62,11 @@ def large_csv() -> bytes:
     return b"a,b,c,d,e\n" * 100000 + b"last,record,with,five,cells\n"
 
 
+def ragged_csv() -> bytes:
+    # Uneven widths force the delimiter fallback before row streaming starts.
+    return b"ID,Amount\n" + b"A,9\nABC\n" * 150_000
+
+
 def wide_csv() -> bytes:
     # Each field exceeds the default csv.field_size_limit. Include an escaped
     # quote, an embedded record boundary and a sentinel after the wide fields.
@@ -218,7 +223,7 @@ def main() -> int:
     parser.add_argument("--runs", type=int, default=5, help="measured runs after one warm-up")
     parser.add_argument("--baseline-root", type=Path, help="also run an unmodified checkout")
     parser.add_argument("--progressive", action="store_true", help="request progressive preview on candidate")
-    parser.add_argument("--case", action="append", choices=("csv", "wide", "pdf", "xlsx"),
+    parser.add_argument("--case", action="append", choices=("csv", "ragged", "wide", "pdf", "xlsx"),
                         help="select one benchmark, repeat to select more")
     args = parser.parse_args()
     if args.runs < 1:
@@ -232,6 +237,7 @@ def main() -> int:
     report = {"python": platform.python_version(), "platform": platform.platform(),
               "progressive": args.progressive, "warmups": 1, "cases": {}}
     for case, name, make in (("csv", "data.csv", large_csv), ("wide", "wide.csv", wide_csv),
+                             ("ragged", "ragged.csv", ragged_csv),
                              ("pdf", "no-extension", large_pdf), ("xlsx", "records.xlsx", large_workbook)):
         if args.case and case not in args.case:
             continue

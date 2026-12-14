@@ -187,11 +187,20 @@ def is_json_record(line: str) -> bool:
     return True
 
 
+_LINE = re.compile(r"[^\n\r\v\f\x1c-\x1e\x85\u2028\u2029]+")
+_NONSPACE = re.compile(r"\S")
+
+
 def delimiter(text, default=None):
     try:
         return csv.Sniffer().sniff(text[:8192], delimiters=",;\t|").delimiter
     except csv.Error:
-        # Ragged rows can defeat Sniffer. Use the first nonempty line as a hint.
-        first = next((line for line in text.splitlines() if line.strip()), "")
-        choices = sorted(",;\t|", key=first.count, reverse=True)
-        return choices[0] if first.count(choices[0]) else default
+        # Ragged rows can defeat Sniffer. Find the first nonempty line
+        # lazily, keeping splitlines() boundaries and any leading empty cells.
+        for line in _LINE.finditer(text):
+            start, end = line.span()
+            if _NONSPACE.search(text, start, end):
+                counts = {sep: text.count(sep, start, end) for sep in ",;\t|"}
+                best = max(counts, key=counts.get)
+                return best if counts[best] else default
+        return default

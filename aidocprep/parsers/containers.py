@@ -36,6 +36,15 @@ def email_elements(data, report, child):
     headers = {k: str(message[k]) for k in ("From", "To", "Cc", "Date", "Subject") if message[k]}
     if headers:
         yield {"type": "message_headers", "text": "\n".join(f"{k}: {v}" for k, v in headers.items()), "headers": headers}
+
+    def supported_transfer(part):
+        transfer = (part.get("Content-Transfer-Encoding") or "").strip().lower()
+        if transfer in {"", "7bit", "8bit", "binary", "base64", "quoted-printable"}:
+            return True
+        name = part.get_filename() or part.get_content_type()
+        report.skip(f"Unsupported transfer encoding for MIME part {name}: {transfer}.")
+        return False
+
     def body_text(part):
         raw = part.get_payload(decode=True) or b""
         try:
@@ -43,6 +52,38 @@ def email_elements(data, report, child):
         except (UnicodeError, LookupError):
             report.warnings.append("Used a fallback encoding for the email body.")
             return decode(raw)[0]
+
+    def body_elements(part, *, has_plain=False):
+        mime = part.get_content_type()
+        try:
+            text = body_text(part)
+            if mime == "text/html":
+                from .textual import html_elements
+                # Finish the probe before allowing a partially rendered view
+                # to displace an intact plain alternative.
+                rich = html_elements(text)
+                yield from list(rich) if has_plain else rich
+                return
+            for quoted, lines in groupby(text.splitlines(), lambda line: line.lstrip().startswith(">")):
+                for block in re.split(r"\n[ \t]*\n", "\n".join(lines)):
+                    if block.strip():
+                        yield {"type": "quoted_reply" if quoted else "paragraph", "text": block.strip("\n")}
+        except ImportError:
+            if part is message or mime != "text/html":
+                raise
+            hint = 'Install "aidocprep[full]" to read HTML email bodies.'
+            if has_plain:
+                report.warnings.append("Used the plain-text email alternative. " + hint)
+            else:
+                report.skip("Skipped the HTML email body. " + hint)
+        except Exception as exc:
+            # Decoders and HTML parsers have different failure types. A single
+            # damaged view must not prevent traversing the remaining MIME parts.
+            if part is message or isinstance(exc, (MemoryError, SystemError)):
+                raise
+            report.skip(f"Unreadable {mime} email body ({type(exc).__name__}).")
+
+    selected = {}
 
     def content(part, excluded=frozenset()):
         mime = part.get_content_type()
@@ -92,21 +133,19 @@ def email_elements(data, report, child):
             if mime == "multipart/alternative":
                 plain = part.get_body(preferencelist=("plain",))
                 html = part.get_body(preferencelist=("html",))
-                if plain is not None and html is not None:
-                    from .textual import html_elements
-                    rich = list(html_elements(body_text(html)))
-                    use_html = rich and (not body_text(plain).strip() or
-                                         any(e.get("runs") or e["type"] != "paragraph" for e in rich))
+                if plain is not None and html is not None and plain not in excluded and html not in excluded:
+                    # Parse each view once. Exclude the body leaf only, because
+                    # its multipart/related parent may contain attachments.
+                    simple = list(body_elements(plain)) if supported_transfer(plain) else []
+                    rich = list(body_elements(html, has_plain=bool(simple))) if supported_transfer(html) else []
+                    formatted = any(e.get("runs") or e["type"] != "paragraph" for e in rich)
+                    use_html = rich and (not simple or (not html.defects and (plain.defects or formatted)))
+                    selected[html if use_html else plain] = rich if use_html else simple
                     excluded = excluded | {plain if use_html else html}
             for item in part.iter_parts():
                 yield from content(item, excluded)
             return
-        if part in excluded:
-            return
-        transfer = (part.get("Content-Transfer-Encoding") or "").strip().lower()
-        if transfer not in {"", "7bit", "8bit", "binary", "base64", "quoted-printable"}:
-            name = part.get_filename() or mime
-            report.skip(f"Unsupported transfer encoding for MIME part {name}: {transfer}.")
+        if part in excluded or not supported_transfer(part):
             return
         if part.get_filename() or part.get_content_disposition() == "attachment" or not mime.startswith("text/"):
             name = part.get_filename() or str(part.get("Content-ID") or mime.replace("/", ".")).strip("<>")
@@ -124,14 +163,10 @@ def email_elements(data, report, child):
                 except (LookupError, ValueError):
                     report.skip(f"Could not use declared charset for {name}. Tried automatic detection.")
             yield from child(name, payload)
-        elif mime == "text/html":
-            from .textual import html_elements
-            yield from html_elements(body_text(part))
+        elif part in selected:
+            yield from selected.pop(part)
         else:
-            for quoted, lines in groupby(body_text(part).splitlines(), lambda line: line.lstrip().startswith(">")):
-                for block in re.split(r"\n[ \t]*\n", "\n".join(lines)):
-                    if block.strip():
-                        yield {"type": "quoted_reply" if quoted else "paragraph", "text": block.strip("\n")}
+            yield from body_elements(part)
 
     yield from content(message)
     if any(p.defects for p in message.walk() if p not in transfer_wrappers):

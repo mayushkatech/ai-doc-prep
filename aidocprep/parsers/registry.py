@@ -46,6 +46,10 @@ def _typed(fn, data, ctx):
     return fn(ctx.format, data, ctx.report)
 
 
+def _text(fn, data, ctx):
+    return fn(ctx.format, data, ctx.report, name=ctx.name)
+
+
 def _children(fn, data, ctx):
     return fn(data, ctx.report, ctx.child)
 
@@ -75,7 +79,7 @@ BUILTINS = MappingProxyType(
         "txt": _builtin("aidocprep-text", "plain_text", "parse_plain"),
         **dict.fromkeys(
             ("md", "csv", "tsv", "json", "jsonl", "xml", "html", "rtf"),
-            _builtin("aidocprep-text", "textual", "parse_text", _typed),
+            _builtin("aidocprep-text", "textual", "parse_text", _text),
         ),
         **dict.fromkeys(
             ("org", "rst"), _builtin("pandoc", "org_rst", "outline_document", _typed)

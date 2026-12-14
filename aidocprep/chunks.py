@@ -239,7 +239,17 @@ def _tail(pieces: list[_Piece], repeated: set[tuple], encoding, overlap: int) ->
         if remaining <= 0:
             break
         start = max(piece.start, piece.end - remaining)
+        # Overlap is optional. A suffix starting inside a refund could
+        # repeat a negative amount as a positive one in the next chunk.
+        if start > piece.start:
+            price = _price_at_cut(piece, start)
+            if price:
+                start = price.end()
+                if start == piece.end:
+                    break
         result.append(replace(piece, role="overlap", start=start))
+        if start > piece.start:
+            break
         remaining -= piece.end - start
     result.reverse()
     # Token boundaries can shift after slicing a BPE sequence.
@@ -300,9 +310,22 @@ def _sentence_cut(prefix, unit, end, encoding, limit):
 
 _CURRENCY = (r"(?:[$€£₹¥₩₽₺₪₫₦₱฿₴]|(?<![a-z])(?:USD|EUR|INR|GBP|JPY|CNY|AUD|CAD|CHF|HKD|SGD|AED|"
              r"NZD|ZAR|BRL|MXN|dollars?|euros?|pounds?|rupees?|yen|yuan)(?![a-z]))")
-_AMOUNT = r"[-+−]?\d+(?:[.,'’\u00a0\u202f]\d+| \d{3}(?!\d))*"
-_MONEY = re.compile(rf"(?:{_CURRENCY}[^\S\r\n]*{_AMOUNT}|{_AMOUNT}[^\S\r\n]*{_CURRENCY})",
-                    re.IGNORECASE)
+_GAP = r"[^\S\r\n]*"
+_SIGN = rf"(?:[-+−－＋]{_GAP})?"
+_NUMBER = r"\d+(?:[.,'’\u00a0\u202f]\d+| \d{3}(?!\d))*"
+_AMOUNT = rf"(?:{_SIGN}{_NUMBER}|\({_GAP}{_NUMBER}{_GAP}\))"
+_PRICE = rf"(?:{_SIGN}{_CURRENCY}{_GAP}{_AMOUNT}|{_AMOUNT}{_GAP}{_CURRENCY})"
+_MONEY = re.compile(rf"\({_GAP}{_PRICE}{_GAP}\)|{_PRICE}", re.IGNORECASE)
+
+
+def _price_at_cut(unit, cut):
+    """Detect a split within a price, including signs and accounting parentheses."""
+    # Limit the work for a single large cell.
+    text = unit.element["text"]
+    for match in _MONEY.finditer(text, max(unit.start, cut - 96), min(unit.end, cut + 96)):
+        if match.start() < cut < match.end():
+            return match
+    return None
 
 
 def _content_cut(prefix, unit, end, encoding, limit, strategy):
@@ -311,23 +334,16 @@ def _content_cut(prefix, unit, end, encoding, limit, strategy):
         end = _sentence_cut(prefix, unit, end, encoding, limit)
     if end == unit.end:
         return end
-    text = unit.element["text"]
-    # Bound the search even for a single very large cell. A span that cannot
-    # fit alone must still make progress at the original token boundary.
-    for match in _MONEY.finditer(text, max(unit.start, end - 96), min(unit.end, end + 96)):
-        if not match.start() < end < match.end():
-            continue
-        if len(encoding.encode_ordinary(match[0])) > limit:
-            break
-        if match.start() == unit.start:
-            return unit.start if prefix else end
-        # Keep a short lead-in, e.g. the reason for a fee, with the price.
-        cut = _sentence_cut(prefix, unit, match.start(), encoding, limit)
-        if match.start() - cut > 160:
-            cut = match.start()
-        if _fit(prefix, replace(unit, end=cut), encoding, limit) == cut:
-            return cut
-    return end
+    match = _price_at_cut(unit, end)
+    if not match or len(encoding.encode_ordinary(match[0])) > limit:
+        return end
+    if match.start() == unit.start:
+        return unit.start if prefix else match.end()
+    # Keep a short lead-in, e.g. the reason for a fee, with the price.
+    cut = _sentence_cut(prefix, unit, match.start(), encoding, limit)
+    if match.start() - cut > 160:
+        cut = match.start()
+    return cut if _fit(prefix, replace(unit, end=cut), encoding, limit) == cut else end
 
 
 def _pack(elements: Iterator[dict], encoding, limit: int, overlap: int,
@@ -362,7 +378,9 @@ def _pack(elements: Iterator[dict], encoding, limit: int, overlap: int,
 
         while True:
             suffix = []
-            if pending:
+            # Deferring a price can leave only a repeated heading after a
+            # paragraph reset. It is context, with no new source to cite.
+            if any(p.role == "content" for p in pending):
                 yield pending
                 suffix = _tail(pending, repeated, encoding, overlap)
             pending = context + suffix

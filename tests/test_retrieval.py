@@ -107,16 +107,20 @@ class RetrievalTests(unittest.TestCase):
 
     def verified(self, document, **options):
         chunks = list(iter_chunks(document, **options))
+        encoder = load_tokenizer(options["tokenizer"]) if "tokenizer" in options else self.encoder
         resolver = CitationResolver(document)
         recovered = {e["id"]: "" for e in document["elements"]}
         for chunk in chunks:
             self.validator.validate(chunk)
-            self.assertEqual(chunk["token_count"], len(self.encoder.encode_ordinary(chunk["text"])))
+            self.assertEqual(chunk["token_count"], len(encoder.encode_ordinary(chunk["text"])))
             self.assertLessEqual(chunk["token_count"], options.get("limit", 512))
             quotes = cite_chunk(document, chunk, include_context=True)
             self.assertEqual(resolver.cite(chunk, include_context=True), quotes)
             self.assertEqual(len(quotes), len(chunk["spans"]))
-            self.assertEqual(cite_chunk(document, chunk), [q for q in quotes if q["role"] == "content"])
+            content = [q for q in quotes if q["role"] == "content"]
+            self.assertTrue(content)
+            self.assertEqual(resolver.cite(chunk), content)
+            self.assertEqual(cite_chunk(document, chunk), content)
             for quote in quotes:
                 self.assertEqual(quote["quote"], chunk["text"][quote["chunk_start"]:quote["chunk_end"]])
                 if quote["role"] == "content":
@@ -251,6 +255,40 @@ class RetrievalTests(unittest.TestCase):
         # An indivisible amount larger than a chunk still has to make progress.
         doc = convert("cost.txt", b"USD 42.00 plus taxes")
         self.verified(doc, limit=1, overlap=0)
+
+    def test_heading_context_does_not_emit_an_uncitable_chunk(self):
+        doc = convert("note.md", b"# Invoice\n\nFirst.\n\nUSD 12.95 is due today.")
+        for overlap in (0, 5):
+            with self.subTest(overlap=overlap):
+                chunks = self.verified(doc, strategy="paragraph", limit=6, overlap=overlap)
+                self.assertEqual(chunks[0]["text"], "Invoice\nFirst.")
+                self.assertTrue(chunks[1]["text"].startswith("USD 12.95"))
+
+    def test_signed_currency_stays_intact_across_chunk_boundaries(self):
+        self.check_signed_prices("o200k_base", self.encoder)
+
+    def test_signed_currency_cl100k(self):
+        try:
+            encoder = load_tokenizer("cl100k_base")
+        except RuntimeError as exc:
+            self.skipTest(str(exc))
+        self.check_signed_prices("cl100k_base", encoder)
+
+    def check_signed_prices(self, tokenizer, encoder):
+        for amount in ("-$12.50", "($12.50)", "−₹12.50", "-USD 12.50", "(12,50 EUR)", "CHF (12’300.00)"):
+            lead = "The refund in this month is "
+            doc = convert("refund.txt", (lead + amount + " after taxes.").encode())
+            begin, end = len(lead), len(lead) + len(amount)
+            minimum = len(encoder.encode_ordinary(amount))
+            for limit, overlap in ((8, 0), (minimum, minimum - 1), (minimum + 2, 3)):
+                with self.subTest(amount=amount, tokenizer=tokenizer, limit=limit, overlap=overlap):
+                    chunks = self.verified(doc, tokenizer=tokenizer, limit=limit, overlap=overlap)
+                    if limit >= minimum:
+                        for chunk in chunks:
+                            for span in chunk["spans"]:
+                                if span["start"] < end and span["end"] > begin:
+                                    self.assertLessEqual(span["start"], begin)
+                                    self.assertGreaterEqual(span["end"], end)
 
     def test_labelled_benchmark_is_reproducible_offline(self):
         with patch("socket.getaddrinfo", side_effect=AssertionError("unexpected network")):

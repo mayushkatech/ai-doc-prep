@@ -6,7 +6,7 @@ from collections import Counter
 from functools import cache, partial
 from itertools import chain
 
-from .common import ParseError, StreamedRows, decode, delimiter, is_json_record, json_lines_text, table
+from .common import ParseError, StreamedRows, decode, delimiter, extension, is_json_record, json_lines_text, table
 from .formatting import formatted, run
 
 
@@ -517,9 +517,24 @@ def html_elements(markup, format_hint=None, *, slide_layout=None, encoding=None,
 def padded_quoted_fields(text, separator):
     """Remove padding outside quoted fields in a whitespace-tolerant CSV dialect."""
     sep = re.escape(separator)
-    field = re.compile(r'(?P<lead>\A|'+sep+r'|\r\n|\r|\n)[ \t]*(?P<quoted>"(?:[^"]|"")*")[ \t]*(?='+sep+r'|\r|\n|\Z)')
-    # Match from field boundaries so the scanner consumes quoted multiline values together.
-    return field.sub(lambda match:match["lead"]+match["quoted"],text)
+    # Consume literal runs and doubled quotes without saving one backtracking
+    # position per character of a wide or unterminated field.
+    field = re.compile(rf'(?P<lead>\A|{sep}|\r\n|\r|\n)[ \t]*'
+                       rf'(?P<quoted>"[^"]*+(?:""[^"]*+)*+")[ \t]*(?={sep}|\r|\n|\Z)')
+    # A final damaged row can follow millions of already valid fields. Copy
+    # only when padding actually changes, without a list of all replacements.
+    output = io.StringIO()
+    start = 0
+    for match in field.finditer(text):
+        if match.end("lead") == match.start("quoted") and match.end("quoted") == match.end():
+            continue
+        output.write(text[start:match.end("lead")])
+        output.write(match["quoted"])
+        start = match.end()
+    if not start:
+        return text
+    output.write(text[start:])
+    return output.getvalue()
 
 
 class _RecordError(Exception):
@@ -668,7 +683,7 @@ def _has_decimal_column(records):
     return max(counts) >= majority
 
 
-def _csv_delimiter(text, report):
+def _csv_delimiter(text, report, *, psv=False):
     """Check competing delimiters against complete records in the sniffed sample."""
     sep = delimiter(text, ",")
     sample = text[:8192]
@@ -709,7 +724,11 @@ def _csv_delimiter(text, report):
     choices = {c: rows for c, (quotes, rows) in plausible.items() if quotes == fewest}
     if len(choices) == 1:
         return next(iter(choices))
-    if sep not in choices:
+    # .psv is a CSV alias. Use the suffix only to break ties between
+    # plausible separators, after the record and quote checks above.
+    if psv and "|" in choices:
+        sep = "|"
+    elif sep not in choices:
         sep = next(iter(choices))
     if sep == ",":
         # Sniffer prefers commas even if each one splits a monetary value.
@@ -723,7 +742,7 @@ def _csv_delimiter(text, report):
     return sep
 
 
-def parse_delimited(fmt, data, report):
+def parse_delimited(fmt, data, report, *, name=""):
     """Choose one recovery result before publishing any of its records."""
     text, encoding = decode(data, allow_vertical_tab=True, encoding=report.encoding)
     directive = re.match(r"sep=([,;\t|])(?:\r\n|\r|\n)", text, re.IGNORECASE) if fmt == "csv" else None
@@ -734,7 +753,7 @@ def parse_delimited(fmt, data, report):
         sep = sep or directive[1]
         text = text[directive.end():]
     elif not sep:
-        sep = "\t" if fmt == "tsv" else _csv_delimiter(text, report)
+        sep = "\t" if fmt == "tsv" else _csv_delimiter(text, report, psv=extension(name) == "psv")
     stream = report.stream_delimited and len(data) >= 64 * 1024
     rows, error = delimited_rows(text, sep, stream=stream)
     if error:
@@ -755,7 +774,7 @@ def parse_delimited(fmt, data, report):
     return rows, sep, encoding
 
 
-def parse_text(fmt, data, report):
+def parse_text(fmt, data, report, *, name=""):
     if fmt == "txt":
         from .plain_text import parse_plain
         yield from parse_plain(data, report)
@@ -765,7 +784,7 @@ def parse_text(fmt, data, report):
         yield from rtf_elements(data, report)
         return
     if fmt in {"csv", "tsv"}:
-        rows, sep, encoding = parse_delimited(fmt, data, report)
+        rows, sep, encoding = parse_delimited(fmt, data, report, name=name)
         if isinstance(rows, StreamedRows):
             if rows.has_content:
                 yield dict(type="table", rows=rows, delimiter=sep, encoding=encoding)

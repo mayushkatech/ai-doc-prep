@@ -8,6 +8,7 @@ import stat
 import sys
 import unicodedata
 from collections import Counter
+from contextlib import nullcontext
 from importlib.resources import files as package_files
 from pathlib import Path
 
@@ -185,6 +186,89 @@ def _checksum(files):
     return hashlib.sha256(data).hexdigest()
 
 
+def _progress_path(path, settings, identity):
+    # Each manifest replacement starts a different generation. A crash after
+    # a successful snapshot cannot apply the preceding journal a second time.
+    return path.with_name(f".aidocprep-{_checksum([settings, identity])}.progress")
+
+
+def _checkpoint(journal, item, signature, result):
+    """Persist proof of the staged file before its final name can become visible."""
+    record = [item["input"], signature[:3], result]
+    line = json.dumps([_checksum(record), record], separators=(",", ":")).encode() + b"\n"
+    if journal.write(line) != len(line):
+        raise OSError("Incomplete batch checkpoint.")
+    journal.flush()
+    os.fsync(journal.fileno())
+
+
+def _valid_staged(value):
+    return isinstance(value, list) and len(value) == 3 and all(type(v) is int for v in value)
+
+
+def _recover(path, settings, identity, files, plans):
+    """Recover only published exports from this exact manifest and conversion."""
+    progress = _progress_path(path, settings, identity)
+    if not os.path.lexists(progress):
+        return None
+    signature = _identity(progress)
+    pending = {f["input"]: f for f in files if f["status"] in ("failed", "pending")}
+    with progress.open("rb") as stream:
+        if _signature(os.fstat(stream.fileno())) != signature:
+            raise OSError("Batch journal changed while opening it.")
+        for line in stream:
+            if not line.endswith(b"\n"):
+                # Publication waits for a complete, flushed line. A torn tail
+                # cannot be evidence for claiming an existing file.
+                break
+            try:
+                checksum, record = json.loads(line)
+                name, staged, result = record
+                item = pending.pop(name)
+                keys = {"status", "warnings", "output_sha256"}
+                if settings.get("incremental"):
+                    keys.add("source_sha256")
+                if (checksum != _checksum(record) or not isinstance(result, dict)
+                        or result.keys() != keys or result["status"] not in ("complete", "partial")
+                        or not isinstance(result["warnings"], list)
+                        or not all(isinstance(v, str) for v in result["warnings"])
+                        or not all(re.fullmatch("[a-f0-9]{64}", result[k]) for k in keys if k.endswith("sha256"))
+                        or not _valid_staged(staged)):
+                    raise ValueError
+            except (ValueError, TypeError, KeyError) as exc:
+                raise ValueError("Invalid batch journal. Keep it for review and use a new output directory.") from exc
+            if name not in plans:
+                # Do not resolve paths for absent inputs. Keep both possible
+                # owners until a future plan permits checking the destination.
+                item["recovery"] = [staged, result["output_sha256"]]
+                continue
+            target = path.parent / plans[name]
+            if not os.path.lexists(target):
+                continue
+            check_directory(target.parent)
+            if _identity(target)[:3] != tuple(staged):
+                # A refresh can stop before replacing the previous export.
+                if "previous_output_sha256" in item:
+                    continue
+                raise ValueError(f"Cannot verify recovered export {target}. Use a new output directory.")
+            # Normal resume preflight verifies the recorded content checksum
+            # before reusing any output or allowing a replacement.
+            item.update(result)
+            item.pop("error", None)
+            item.pop("previous_output_sha256", None)
+    if _identity(progress) != signature:
+        raise OSError("Batch journal changed during recovery.")
+    return progress, signature
+
+
+def _retire(checkpoint):
+    if checkpoint:
+        path, signature = checkpoint
+        if _identity(path) != signature:
+            raise OSError("Batch journal changed during conversion.")
+        path.unlink()
+
+
 def _read_manifest(path, settings, plans):
     identity = _identity(path)
     data = json.loads(path.read_bytes())
@@ -219,6 +303,12 @@ def _read_manifest(path, settings, plans):
         elif "output_sha256" in item:
             raise ValueError(f"Unexpected export checksum for unfinished input {name}.")
         if incremental:
+            if "recovery" in item:
+                proof = item["recovery"]
+                if (item["status"] != "removed" or not isinstance(proof, list) or len(proof) != 2
+                        or not _valid_staged(proof[0]) or not isinstance(proof[1], str)
+                        or not re.fullmatch("[0-9a-f]{64}", proof[1])):
+                    raise ValueError(f"Invalid recovery record for {name}.")
             for key in ("source_sha256", "previous_output_sha256"):
                 if key in item and not (isinstance(item[key], str) and re.fullmatch("[0-9a-f]{64}", item[key])):
                     raise ValueError(f"Invalid incremental checksum for {name}.")
@@ -229,11 +319,12 @@ def _read_manifest(path, settings, plans):
         raise ValueError("Invalid batch manifest counts.")
     if data.get("files_sha256") != _checksum([saved, files] if incremental else files):
         raise ValueError("Batch manifest records changed or were truncated.")
-    return files, identity, saved == settings
+    recovered = _recover(path, saved, identity, files, plans)
+    return files, identity, saved == settings, recovered
 
 
 def _resume(path, settings, plans):
-    files, identity, _ = _read_manifest(path, settings, plans)
+    files, identity, _, recovered = _read_manifest(path, settings, plans)
     # Verify the entire prior batch before publishing even one retry or
     # rewriting the manifest. Preserve damaged files for the owner to review.
     reused = 0
@@ -245,6 +336,9 @@ def _resume(path, settings, plans):
     if added:
         noun = "file" if added == 1 else "files"
         print(f"Skipping {added} new {noun} outside the original batch.", file=sys.stderr)
+    if recovered:
+        identity, _ = _save(path, settings, files, identity)
+        _retire(recovered)
     return files, identity, reused
 
 
@@ -269,7 +363,7 @@ def _unchanged(source, digest):
 
 def _incremental(source, path, settings, plans):
     """Preflight previously owned outputs before reserving this run."""
-    old, identity, same_options = _read_manifest(path, settings, plans)
+    old, identity, same_options, recovered = _read_manifest(path, settings, plans)
     previous = {item["input"]: item for item in old}
     files, owned, reused = [], {}, 0
     for name in sorted(previous.keys() | plans.keys()):
@@ -279,8 +373,15 @@ def _incremental(source, path, settings, plans):
             # Retain ownership information for a possible return. Never use
             # an absent input's manifest paths to read, delete or update files.
             item = dict(input=name, output=prior["output"], status="removed", warnings=[])
+            if "recovery" in prior:
+                item["recovery"] = prior["recovery"]
         else:
             destination = path.parent / plans[name]
+            if "recovery" in prior and os.path.lexists(destination):
+                staged, candidate = prior["recovery"]
+                check_directory(destination.parent)
+                if _identity(destination)[:3] == tuple(staged):
+                    digest = candidate
             if digest and os.path.lexists(destination):
                 identity_before = _verify_export(destination, digest)
                 if (same_options and prior["status"] == "complete"
@@ -295,6 +396,8 @@ def _incremental(source, path, settings, plans):
         if digest:
             item["previous_output_sha256"] = digest
         files.append(item)
+    identity, _ = _save(path, settings, files, identity)
+    _retire(recovered)
     return files, identity, reused, owned
 
 
@@ -317,7 +420,7 @@ def _save(path, settings, files, previous):
     return identity, manifest["counts"]
 
 
-def _attempt(source, destination, args, item, owned=None):
+def _attempt(source, destination, args, item, journal, owned=None):
     ready = None
 
     def source_read(data):
@@ -334,7 +437,12 @@ def _attempt(source, destination, args, item, owned=None):
         nonlocal ready
         info = os.fstat(stream.fileno())
         digest = _output_sha256(stream, info.st_size)
-        ready = (_signature(info), dict(status=meta["status"], warnings=meta["warnings"], output_sha256=digest))
+        result = dict(status=meta["status"], warnings=meta["warnings"], output_sha256=digest)
+        if args.incremental:
+            result["source_sha256"] = item["source_sha256"]
+        signature = _signature(info)
+        _checkpoint(journal, item, signature, result)
+        ready = (signature, result)
 
     def published():
         if ready is None:
@@ -386,28 +494,40 @@ def run_batch(args):
         files, identity, reused = _resume(path, settings, plans)
     elif args.incremental and os.path.lexists(path):
         files, identity, reused, owned = _incremental(source, path, settings, plans)
-        identity, _ = _save(path, settings, files, identity)
     else:
         reused = 0
         files = [dict(input=name, output=dest, status="pending", warnings=[]) for name, dest in plans.items()]
         check_directory(output, create=True)
         identity, _ = _save(path, settings, files, None)
     attempted = 0
+    progress = _progress_path(path, settings, identity)
+    has_work = any(item["status"] in ("failed", "pending") for item in files)
+    journal = progress.open("xb") if has_work else None
+    created = os.fstat(journal.fileno()) if journal else None
     try:
-        for item in files:
-            if item["status"] in ("failed", "pending"):
-                name = item["input"]
-                attempted += 1
-                _attempt(source / name, output / plans[name], args, item, owned.get(name))
+        with journal if journal else nullcontext():
+            for item in files:
+                if item["status"] in ("failed", "pending"):
+                    name = item["input"]
+                    attempted += 1
+                    _attempt(source / name, output / plans[name], args, item, journal, owned.get(name))
     finally:
         # The initial reservation and this snapshot avoid rewriting the
         # entire file list once per conversion, even for large folders.
+        checkpoint = None
+        if created:
+            signature = _identity(progress)
+            if signature[:2] != (created.st_dev, created.st_ino):
+                raise OSError("Batch journal replaced during conversion.")
+            checkpoint = (progress, signature)
         try:
             _, counts = _save(path, settings, files, identity)
         except KeyboardInterrupt:
             if _identity(path) == identity:
                 _save(path, settings, files, identity)
+                _retire(checkpoint)
             raise
+        _retire(checkpoint)
         # Use the saved statuses so an interrupt just after publication still
         # counts the export that reached its final destination.
         written = counts["complete"] + counts["partial"] - reused
