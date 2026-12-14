@@ -32,6 +32,36 @@ def nonblank(value):
     return isinstance(value, str) and bool(value.strip())
 
 
+def matches_format(name, label, actual_format):
+    # A pre-detection error has no format. An explicit expectation still requires it.
+    if actual_format is None:
+        return "format" not in label
+    expected = label.get("format", Path(name).suffix[1:].lower())
+    return actual_format == expected or (
+        expected == "application/vnd.wordperfect" and actual_format.startswith(expected + "; version=")
+    )
+
+
+def review_words(elements, targets):
+    """Map only the labelled token indexes to their owner, cell and local offset."""
+    wanted = {target["word"] for target in targets}
+    positions = {}
+    index = 0
+    for i, el in enumerate(elements):
+        if "rows" in el:
+            cells = ((r, c, value) for r, row in enumerate(el["rows"]) for c, value in enumerate(row))
+        else:
+            cells = [(None, None, el["text"])]
+        for r, c, value in cells:
+            for offset, word in enumerate(value.split()):
+                if index in wanted:
+                    positions[index] = (i, r, c, offset, word)
+                    if len(positions) == len(wanted):
+                        return positions
+                index += 1
+    return positions
+
+
 def valid_box(box):
     return (isinstance(box, list) and len(box) == 4
             and all(type(x) is int or (type(x) is float and math.isfinite(x)) for x in box)
@@ -110,6 +140,14 @@ def validate_label(label):
                     raise ValueError("invalid review mark")
             elif not isinstance(item, str) or not re.fullmatch(r"\S+", item):
                 raise ValueError(f"expected exact tokens in {field}")
+    if targets := label.get("review"):
+        words = review_words(label["elements"], targets)
+        if len(words) != len(targets):
+            raise ValueError("choose distinct review indexes within the labelled words")
+        for target in targets:
+            element = label["elements"][words[target["word"]][0]]
+            if element.get("page", target["page"]) != target["page"]:
+                raise ValueError("review page differs from the labelled word's page")
 
 
 def load_holdout() -> tuple[dict, Path, str]:

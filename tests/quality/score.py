@@ -18,7 +18,7 @@ if __name__ == "__main__":
 
 from converter import ParseError, convert
 from quality.fixtures import MissingFont, generate
-from quality.holdout import load_holdout, match_facts, public_result
+from quality.holdout import load_holdout, match_facts, matches_format, public_result, review_words
 from setup_ocr import DIRECTORY
 
 MANIFEST = HERE / "development.json"
@@ -48,6 +48,36 @@ def owner_fields(label):
 def located(el, label):
     return (all(k in el and el[k] == label[k] for k in owner_fields(label))
             and ("bbox" not in label or near(el.get("bbox", ()), label["bbox"])))
+
+
+def check_reviews(targets, expected, actual):
+    """Each review mark can cover just one token in its own element and cell."""
+    if not targets:
+        return []
+    source = review_words(expected, targets)
+    observed = review_words(actual, targets)
+    used = set()
+    matched = [False] * len(targets)
+    for n, target in enumerate(targets):
+        index = target["word"]
+        if index not in source or index not in observed or source[index][:4] != observed[index][:4]:
+            continue
+        i, r, c, _, word = observed[index]
+        el = actual[i]
+        if el.get("page") != target["page"] or not located(el, expected[i]):
+            continue
+        # A revised reading can differ from the source, but the mark must
+        # describe the recognized word. Prefer the nearest available ink box.
+        candidates = []
+        for j, mark in enumerate(el.get("ocr_review", [])):
+            if ((i, j) not in used and (mark.get("row"), mark.get("column")) == (r, c)
+                    and mark.get("text") == word and near(mark.get("bbox", ()), target["bbox"])):
+                distance = sum(abs(a-b) for a, b in zip(mark["bbox"], target["bbox"]))
+                candidates.append((distance, j))
+        if candidates:
+            used.add((i, min(candidates)[1]))
+            matched[n] = True
+    return matched
 
 
 def compare_words(words, read, found, errors):
@@ -164,15 +194,7 @@ def score(label, document):
                 if not good:
                     errors.setdefault("cells", []).append([i, r, c])
 
-    # Critical review marks are keyed to the recognized token (including a
-    # misreading) and the ink box on the source page. Keep corrections visible.
-    marks = [(el.get("page"), mark) for el in actual for mark in el.get("ocr_review", [])]
-    review = []
-    for target in label.get("review", []):
-        index = target["word"]
-        review.append(index < len(read) and any(
-            page == target["page"] and mark["text"] == read[index]
-            and near(mark["bbox"], target["bbox"]) for page, mark in marks))
+    review = check_reviews(label.get("review"), expected, actual)
     for key, checks in (("owners", owners), ("cells", cells), ("review", review)):
         counts[key] = [sum(checks), len(checks)]
         if not all(checks) and key not in errors:
@@ -208,15 +230,15 @@ def evaluate(name, label, *, sources=None, save_sources=None):
         doc = convert(name, data, preview=False)
     except ParseError as exc:
         if label.get("error") == exc.code:
+            if not matches_format(name, label, exc.fmt):
+                return {"outcome": "failure", "status": "failed", "errors": {"format": True},
+                        "matched": {"expected_errors": [0, 1]}}
             return {"outcome": "pass", "status": "failed", "matched": {"expected_errors": [1, 1]}}
         return {"outcome": "failure", "reason": exc.code}
     if label.get("error"):
         return {"outcome": "failure", "status": doc["status"], "errors": {"expected_error": True}}
     counts, errors = score(label, doc)
-    fmt = label.get("format", Path(name).suffix[1:])
-    if doc["format"] != fmt and not (
-        fmt == "application/vnd.wordperfect" and doc["format"].startswith(fmt + "; version=")
-    ):
+    if not matches_format(name, label, doc["format"]):
         errors["format"] = doc["format"]
     result = {"outcome": "partial" if errors else "pass", "matched": counts}
     if "critical" in label:

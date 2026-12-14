@@ -3,7 +3,7 @@ import json
 import re
 from itertools import islice, pairwise
 
-from .common import ParseError, archive, decode, delimiter, extension
+from .common import ParseError, archive, decode, delimiter, extension, is_json_record, json_lines_text
 
 ALIASES = {"jpg": "jpeg", "tif": "tiff", "htm": "html", "xhtml": "html",
            "markdown": "md", "text": "txt", "log": "txt", "docm": "docx",
@@ -65,7 +65,38 @@ def _decode_text(data: bytes, hint: str) -> str | None:
     try:
         return decode(data, allow_vertical_tab=hint in {"csv", "tsv"})[0]
     except (UnicodeError, ParseError):
+        # An undefined legacy byte or control character in one record need not
+        # turn the rest of a JSON Lines stream into an unknown binary document.
+        if hint == "jsonl" or data[:8192].removeprefix(b"\xef\xbb\xbf").lstrip().startswith((b"{", b"[")):
+            try:
+                text = json_lines_text(data)
+            except UnicodeError:
+                return None
+            if (hint == "jsonl" and _has_record(text)) or _starts_json_lines(text):
+                return text
         return None
+
+
+def _has_record(text):
+    return any(is_json_record(m[0]) for m in re.finditer(r"[^\r\n]+", text) if m[0].strip())
+
+
+def _starts_json_lines(text):
+    lines = (m[0].strip() for m in re.finditer(r"[^\r\n]+", text) if m[0].strip())
+    first = list(islice(lines, 2))
+    return len(first) == 2 and all(s.startswith(("{", "[")) and is_json_record(s) for s in first)
+
+
+def _angle_bracket_records(hint, sample, text):
+    """A tag-shaped first field or an error page can precede actual records."""
+    if hint not in {"csv", "tsv", "jsonl"} or not sample.startswith("<"):
+        return False
+    if re.search(r"</[\w.:-]+\s*>$", text.rstrip()[-256:]):
+        return False  # A real document can wrap JSON or a tabular example.
+    if hint == "jsonl":
+        return _has_record(text)
+    # Require a delimiter after the first field, outside the apparent tag.
+    return bool(re.match(r"<[^>\r\n]+>[ ]*" + (r"\t" if hint == "tsv" else "[,;|]"), sample))
 
 
 def _wordperfect_42(data: bytes) -> bool:
@@ -185,7 +216,7 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
             return "application/vnd.wordperfect; version=4.2"
         return detect_binary(data, registry)
     sample = text.lstrip()[:8192]
-    if hint in {"org", "rst"}:
+    if hint in {"org", "rst"} or _angle_bracket_records(hint, sample, text):
         return hint
     # README files often start with an HTML badge before their first heading.
     markup = re.sub(r"\A(?:(?:<!--.*?-->|<\?(?!xml\b).*?\?>)\s*)+", "", sample, flags=re.IGNORECASE | re.DOTALL)
@@ -213,14 +244,8 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
     if sample.startswith(("{", "[")):
         from .json_records import invalid_constant
 
-        lines = list(islice((s.strip() for s in io.StringIO(text, newline=None) if s.strip()), 2))
-        if len(lines) == 2 and all(s.startswith(("{", "[")) for s in lines):
-            try:
-                for line in lines:
-                    json.loads(line, parse_int=str, parse_float=str, parse_constant=invalid_constant)
-                return "jsonl"
-            except (ValueError, RecursionError):
-                pass
+        if _starts_json_lines(text):
+            return "jsonl"
         if hint == "json" or re.match(r'[\[{]\s*(?:["{\[\d}\]\-]|true|false|null)', sample):
             if hint in {"txt", "csv", "tsv"}:
                 # Log timestamps and table identifiers can start like arrays.

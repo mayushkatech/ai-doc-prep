@@ -351,15 +351,36 @@ def word_controls(root, part):
                        "part": part}
 
 
+# Match protected literals and UTF-16 surrogate pairs before a single escape.
+_XSTRING = re.compile(
+    r"_x005[Ff](_x[0-9a-fA-F]{4}_)|_x([Dd][89AaBb][0-9a-fA-F]{2})__x([Dd][C-Fc-f][0-9a-fA-F]{2})_"
+    r"|_x([0-9a-fA-F]{4})_"
+)
+
+
+def _spreadsheet_text(value):
+    def character(match):
+        literal, high, low, single = match.groups()
+        if literal:
+            return literal
+        if single:
+            unit = int(single, 16)
+            return match[0] if 0xD800 <= unit <= 0xDFFF else chr(unit)
+        return chr(0x10000 + ((int(high, 16) - 0xD800) << 10) + int(low, 16) - 0xDC00)
+
+    # One pass preserves literal identifiers escaped as _x005F_xNNNN_.
+    return _XSTRING.sub(character, value or "")
+
+
 def spreadsheet_runs(string, base):
     runs = []
     for child in string:
         if tag(child) == "t":
-            runs.append(run(child.text or "", base))
+            runs.append(run(_spreadsheet_text(child.text), base))
         elif tag(child) == "r":
             marks = base.copy()
             apply(child.find("{*}rPr"), marks)
-            runs.append(run(child.findtext("{*}t") or "", marks))
+            runs.append(run(_spreadsheet_text(child.findtext("{*}t")), marks))
     return runs
 
 

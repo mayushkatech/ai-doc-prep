@@ -5,7 +5,7 @@ import re
 from functools import cache
 from itertools import chain
 
-from .common import ParseError, decode, delimiter, table
+from .common import ParseError, decode, delimiter, is_json_record, json_lines_text, table
 from .formatting import formatted, run
 
 
@@ -695,25 +695,21 @@ def parse_text(fmt, data, report):
         if rows:
             yield table(rows, delimiter=sep, encoding=encoding)
         return
+    if fmt == "jsonl":
+        for number, line in enumerate(io.StringIO(json_lines_text(data), newline=None), 1):
+            line = line.rstrip("\r\n")
+            if not line.strip():
+                continue
+            if not is_json_record(line):
+                report.skip(f"Skipped invalid JSON on source line {number}.")
+                continue
+            yield {"type": "record", "line": number, "text": line}
+        return
     text, encoding = decode(data)
     if fmt == "md":
         yield from markdown_document(text)
     elif fmt == "html":
         yield from html_elements(text, report=report)
-    elif fmt == "jsonl":
-        def invalid_constant(token):
-            raise ValueError(token)
-
-        for number, line in enumerate(io.StringIO(text, newline=None), 1):
-            line = line.rstrip("\r\n")
-            if not line.strip():
-                continue
-            try:
-                json.loads(line, parse_float=str, parse_int=str, parse_constant=invalid_constant)
-            except (ValueError, RecursionError):
-                report.skip(f"Skipped invalid JSON on source line {number}.")
-                continue
-            yield {"type": "record", "line": number, "text": line}
     elif fmt == "json":
         from .json_records import records
         yield from records(text)

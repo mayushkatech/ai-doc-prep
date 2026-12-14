@@ -60,6 +60,8 @@ The report includes input and export SHA-256 hashes, sizes, individual runs and 
 
 ## Release holdout
 
+Review marks count once at the labelled element, source path, page and cell. For an expected failure, the code and detected format must match. Supply `format` to require an explicit identification. Otherwise the filename suffix applies when the reader identified a format, and a failure before detection can match by code alone.
+
 A quality owner prepares the release set before observing conversion results. Use independently authored or permitted documents, one encoding per source, covering each advertised family. Include native, scanned and mixed PDFs, multilingual amounts and identifiers, sparse cells, review text, nested attachments and known partial and failed outcomes. Keep private input and labels outside the checkout and out of hosted jobs and artifacts.
 
 Keep the exact bytes in a directory named `sources` beside a UTF-8 `manifest.json`. A JSON object maps each filename to a label as in [development.json](development.json). Supply a unique lowercase `sha256` for each source, its `producer`, `language` and a boolean `critical`. Use `format` to override the extension. Predeclare `"ocr": true` for scans. The [validator](holdout.py) rejects duplicate and unknown fields, invalid types and malformed references before any conversion. Identify a rejected case by manifest order. Correct the original label and obtain a new seal before proceeding.

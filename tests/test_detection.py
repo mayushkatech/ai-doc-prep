@@ -229,6 +229,59 @@ class DetectionTests(unittest.TestCase):
                 self.assertEqual([(e["line"], e["text"]) for e in doc["elements"]],
                                  [(1, records[0]), (3, records[1])])
 
+    def test_json_lines_bad_bytes_do_not_recode_the_other_records(self):
+        first = '  {"name":"Café"}'
+        last = '{"amount":"€50","note":"日本"}\t'
+        for newline in (b"\n", b"\r\n", b"\r"):
+            for bad in (b"bad\xed", b'{"key":"\x81"}', b'{"key":"\xff"}', b'{"key":"\x01"}'):
+                with self.subTest(newline=newline, bad=bad):
+                    data = newline.join((first.encode(), bad, b"", last.encode()))
+                    doc = self.reader.convert("records.ndjson", data)
+                    self.assertEqual((doc["format"], doc["status"]), ("jsonl", "partial"))
+                    self.assertEqual(doc["warnings"], ["Skipped invalid JSON on source line 2."])
+                    self.assertEqual([(e["line"], e["text"]) for e in doc["elements"]], [(1, first), (4, last)])
+        # Encoding evidence can follow the damaged line, or be an explicit BOM.
+        for data in (b'{"bad":"\xff"}\n' + last.encode(), b'\xef\xbb\xbf{"bad":"\xed"}\n{}'):
+            doc = self.reader.convert("bad.jsonl", data)
+            self.assertEqual(doc["status"], "partial")
+            self.assertEqual([(e["line"], e["text"]) for e in doc["elements"]],
+                             [(2, data.split(b"\n")[1].decode())])
+        doc = self.reader.convert("upload", b'{}\n[]\ninvalid\x81\n' + last.encode())
+        self.assertEqual((doc["format"], doc["status"]), ("jsonl", "partial"))
+        self.assertEqual(doc["elements"][-1]["text"], last)
+
+    def test_json_lines_preserve_consistent_legacy_encodings(self):
+        lines = ['{"name":"Café"}', '{"value":"€50"}']
+        for codec in ("utf-8-sig", "utf-16", "utf-16-le", "utf-16-be", "utf-32", "cp1252"):
+            with self.subTest(codec=codec):
+                result = self.reader.convert("events.jsonl", "\r\n".join(lines).encode(codec))
+                self.assertEqual(result["status"], "complete")
+                self.assertEqual([e["text"] for e in result["elements"]], lines)
+
+    def test_markup_shaped_fields_and_invalid_json_lines(self):
+        for tag in ("<available>", "<p>", "<status/>"):
+            for fmt, sep in (("tsv", "\t"), ("csv", ",")):
+                rows = [[tag, "qty"], ["<true>", "3"], ["<false>", "8"]]
+                with self.subTest(tag=tag, fmt=fmt):
+                    body = "\r\n".join(sep.join(row) for row in rows).encode()
+                    doc = self.reader.convert("values." + fmt, body)
+                    self.assertEqual((doc["format"], doc["status"]), (fmt, "complete"))
+                    self.assertEqual(doc["elements"][0]["rows"], rows)
+        for prefix in ("<missing>", "<!doctype html><html><body>error</body></html>"):
+            with self.subTest(prefix=prefix):
+                data = (prefix + '\n{"id":"001"}\n{"id":"002"}').encode()
+                doc = self.reader.convert("records.jsonl", data)
+                self.assertEqual((doc["format"], doc["status"]), ("jsonl", "partial"))
+                self.assertEqual(doc["warnings"], ["Skipped invalid JSON on source line 1."])
+                self.assertEqual([e["line"] for e in doc["elements"]], [2, 3])
+
+    def test_complete_markup_still_wins_over_misleading_suffixes(self):
+        for name in ("entries.ndjson", "entries.tsv", "entries.csv"):
+            with self.subTest(name=name):
+                self.assertEqual(detect(name, b'<orders>\n{"id":1}\n</orders>'), "xml")
+                self.assertEqual(detect(name, b'<html>\n{"id":1}\n</html>'), "html")
+                self.assertEqual(detect(name, b"<root>\t1\n<value/>\t2</root>"), "xml")
+
     def test_disabled_formats_cannot_be_read_as_plain_text(self):
         reader = create_converter("txt")
         for fmt, data in (("bmp", bitmap()), ("csv", b"BM item,count\nA,1"),

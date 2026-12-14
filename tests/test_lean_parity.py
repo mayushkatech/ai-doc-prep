@@ -20,6 +20,10 @@ class QuietHandler(app.Handler):
 
 
 class LeanParity(unittest.TestCase):
+    def test_failure_from_another_format_cannot_pass(self):
+        with self.assertRaisesRegex(ValueError, "unexpected SDK failure"):
+            parity.sdk_exports(aidocprep, "broken.json", b"<root>", {"error": "damaged"})
+
     @classmethod
     def setUpClass(cls):
         cls.server = app.ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler)

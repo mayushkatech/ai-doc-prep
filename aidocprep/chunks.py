@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from itertools import groupby
@@ -83,6 +84,17 @@ def _owner(e: dict) -> tuple:
     return tuple(e.get(k) for k in ("page", "slide", "sheet", "part", "section"))
 
 
+_VALUE = re.compile(r"[\s(+$€£₹−-]*\d[\d.,:/ \u00a0-]*[%)]?\s*")
+
+
+def _likely_header(rows: list[list[str]]) -> bool:
+    """Do not repeat a date, amount or numeric ID shared in kind by consecutive rows."""
+    if len(rows) < 2:
+        return False
+    return not any(_VALUE.fullmatch(first) and _VALUE.fullmatch(second)
+                   for first, second in zip(rows[0], rows[1]))
+
+
 def _units(elements: Iterator[dict], encoding, limit: int) -> Iterator[tuple[_Piece, list[_Piece]]]:
     """Yield paragraphs and exact table row slices with repeatable context."""
     heading = []
@@ -106,7 +118,7 @@ def _units(elements: Iterator[dict], encoding, limit: int) -> Iterator[tuple[_Pi
         rows = e["rows"]
         worksheet = worksheet_rows(e)
         marked = {c["row"] for c in e.get("cell_structure", ()) if c.get("header")}
-        if not marked and len(rows) > 1:
+        if not marked and _likely_header(rows):
             marked.add(0)
         headers = []
         start = 0

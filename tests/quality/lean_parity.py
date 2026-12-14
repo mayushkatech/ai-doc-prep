@@ -50,15 +50,17 @@ def expected_excerpt(element):
 
 
 def sdk_exports(sdk, name, data, label):
+    from quality.holdout import matches_format
+
     try:
         doc = sdk.convert(name, data)
     except sdk.ParseError as exc:
-        if exc.code != label.get("error"):
+        if exc.code != label.get("error") or not matches_format(name, label, exc.fmt):
             raise ValueError("unexpected SDK failure") from None
         error = canonical([422, dict(status="failed", code=exc.code, format=exc.fmt, error=str(exc))])
         return {route: error for route in ("convert", "document", "workspace")}
-    fmt = label.get("format", Path(name).suffix[1:])
-    if "error" in label or doc["format"] != fmt or doc["status"] != label.get("status", "complete"):
+    if ("error" in label or not matches_format(name, label, doc["format"])
+            or doc["status"] != label.get("status", "complete")):
         raise ValueError("unexpected SDK status or format")
     if doc["status"] == "partial" and not doc["warnings"]:
         raise ValueError("unexplained partial")
@@ -162,6 +164,9 @@ def examples():
     yield "recover.jsonl", b'{"a":1}\nnot json\n{"b":2}\n', {
         "status": "partial", "warnings": ["Skipped invalid JSON on source line 2."]}
     yield "broken.json", b'{"a":\n}', {"error": "damaged"}
+    yield "codes.tsv", b"<available>\tqty\n<true>\t3\n<false>\t8", {"warnings": []}
+    yield "encoding.jsonl", '{"name":"Café"}\n'.encode() + b'bad\xed\n' + '{"amount":"€50"}'.encode(), {
+        "status": "partial", "warnings": ["Skipped invalid JSON on source line 2."]}
 
 
 def cases(report, holdout):
@@ -186,10 +191,19 @@ def cases(report, holdout):
             raise ValueError("no lean holdout cases")
 
 
-def compare(wheel, image, holdout):
+def compare(wheel, image, holdout, ci_image_id=None):
     from quality.compare_wheels import checked_wheel
 
-    identity = json.loads(image.read_bytes())
+    if ci_image_id:
+        if holdout:
+            raise ValueError("CI accepts synthetic cases only")
+        import tomllib
+        project = Path(__file__).resolve().parents[2] / "pyproject.toml"
+        version = tomllib.loads(project.read_text(encoding="utf-8"))["project"]["version"]
+        identity = {"tag": f"aidocprep:{version}-lean", "manifest": ci_image_id,
+                    "commit": os.environ["GITHUB_SHA"]}
+    else:
+        identity = json.loads(image.read_bytes())
     tag = re.fullmatch(r"aidocprep:(\d+\.\d+\.\d+)-lean", identity["tag"])
     manifest = identity["manifest"]
     if (not tag or not re.fullmatch("sha256:[0-9a-f]{64}", manifest)
@@ -238,11 +252,13 @@ def compare(wheel, image, holdout):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wheel", type=Path, required=True, help="wheel beside release SHA256SUMS")
-    parser.add_argument("--image", type=Path, required=True, help="image.json for the loaded lean archive")
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--image", type=Path, help="image.json for the loaded lean archive")
+    target.add_argument("--ci-image-id", help="synthetic only, image ID built from GITHUB_SHA")
     parser.add_argument("--holdout", action="store_true", help="also compare sealed shared formats without OCR")
     args = parser.parse_args()
     try:
-        report = compare(args.wheel, args.image, args.holdout)
+        report = compare(args.wheel, args.image, args.holdout, args.ci_image_id)
     except Exception as exc:
         if args.holdout:
             parser.error(f"sealed comparison aborted ({type(exc).__name__})")

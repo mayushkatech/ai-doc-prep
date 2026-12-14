@@ -200,6 +200,17 @@ class ChunkTests(unittest.TestCase):
         chunks = self.check_chunks(convert("emoji.txt", "😀😀😀".encode()), limit=1, overlap=0)
         self.assertEqual([c["text"] for c in chunks], ["😀"] * 3)
 
+    def test_headerless_transactions_are_not_repeated_as_context(self):
+        lines = [f"2026-12-0{i};10{i},45;USD" for i in range(1, 6)]
+        doc = convert("payments.csv", "\n".join(lines).encode(), preview=False)
+        chunks = self.check_chunks(doc, limit=32, overlap=0)
+        self.assertGreater(len(chunks), 1)
+        self.assertEqual(sum("101,45" in chunk["text"] for chunk in chunks), 1)
+        self.assertTrue(all(s["role"] == "content" for c in chunks for s in c["spans"]))
+        labelled = convert("ledger.csv", ("Date;Total;Unit\n" + "\n".join(lines)).encode())
+        chunks = self.check_chunks(labelled, limit=32, overlap=0)
+        self.assertTrue(all(c["text"].startswith("Date | Total | Unit") for c in chunks))
+
     def test_heading_and_table_header_context_are_budgeted(self):
         rows = [["Item", "Price"], ["ID", "USD"], *[[f"A{i}", str(i)] for i in range(24)]]
         headers = [{"row": i, "column": j, "header": True} for i in range(2) for j in range(2)]

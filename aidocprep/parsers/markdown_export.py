@@ -241,8 +241,9 @@ def _block(element, levels):
 def markdown_parts(name: str, elements: Iterable[dict], status: str, warnings: Iterable[str]) -> Iterator[str]:
     """Yield UTF-8-ready Markdown in reading order, including recovered content."""
     yield f"# {_label(name)}\n\n"
-    if status == "partial":
-        yield "> **Partial extraction**\n"
+    warnings = list(warnings)
+    if status == "partial" or warnings:
+        yield "> **Partial extraction**\n" if status == "partial" else "> **Warnings**\n"
         for warning in warnings:
             yield f"> - {_label(warning)}\n"
         yield "\n"

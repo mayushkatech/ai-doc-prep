@@ -1,5 +1,6 @@
 import csv
 import io
+import json
 import re
 import unicodedata
 import zipfile
@@ -120,6 +121,38 @@ def decode(data, *, allow_vertical_tab=False):
     if any(ord(c) < 32 and c not in allowed_controls for c in text[:8192]):
         raise ParseError("unsupported", "The file contains unrecognized binary data.")
     return text, encoding
+
+
+def json_lines_text(data: bytes) -> str:
+    """Isolate bad UTF-8 bytes until the reader can reject just their source line."""
+    if data.startswith((b"\xff\xfe", b"\xfe\xff", b"\0\0\xfe\xff")):
+        return decode(data)[0]
+    if b"\0" in data[:8192]:
+        try:
+            return decode(data)[0]  # Recognizable BOM-less UTF-16.
+        except (UnicodeError, ParseError):
+            pass  # A malformed record can also contain a stray NUL.
+    try:
+        return data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = data.decode("utf-8-sig", "surrogateescape")
+        # Keep legacy Windows exports only in the absence of UTF-8 evidence.
+        if data.startswith(b"\xef\xbb\xbf") or re.search(r"[^\x00-\x7f\udc80-\udcff]", text):
+            return text
+        return data.decode("cp1252", "surrogateescape")
+
+
+def is_json_record(line: str) -> bool:
+    from .json_records import invalid_constant
+
+    # json.loads accepts lone surrogates inside strings, including escaped bad bytes.
+    if re.search(r"[\udc80-\udcff]", line):
+        return False
+    try:
+        json.loads(line, parse_float=str, parse_int=str, parse_constant=invalid_constant)
+    except (ValueError, RecursionError):
+        return False
+    return True
 
 
 def delimiter(text, default=None):

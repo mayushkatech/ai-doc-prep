@@ -40,6 +40,15 @@ def paragraph(*runs):
 
 
 class MarkdownExport(unittest.TestCase):
+    def test_completed_document_keeps_warnings_and_escapes_markup(self):
+        md = export("payments.csv", b"2026-12-01;101,45;USD\n2026-12-02;256,50;USD")
+        self.assertIn("Ambiguous CSV delimiter", md)
+        self.assertIn("101,45", md)
+        self.assertNotIn("Partial extraction", md)
+        note = "".join(markdown_parts("note", [], "complete", iter(["<b>\n# note"])))
+        self.assertIn(r"&lt;b&gt;<br>\# note", note)
+        self.assertEqual("".join(markdown_parts("note", [], "complete", iter(()))), "# note\n\n")
+
     def test_sample_payment_terms_survive_both_projections(self):
         sample = Path(__file__).resolve().parents[1] / "web/samples/payment-terms.docx"
         document, output = io.BytesIO(), io.BytesIO()

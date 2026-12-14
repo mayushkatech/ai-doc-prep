@@ -243,3 +243,46 @@ class ReleaseHoldout(unittest.TestCase):
         code, report = self.report()
         self.assertEqual(code, 0)
         self.assertEqual(report["cases"]["case-001"]["status"], "failed")
+
+    def test_matching_error_code_still_requires_the_right_format(self):
+        self.label = {k: self.label[k] for k in ("sha256", "language", "critical", "producer")}
+        self.label.update(error="damaged", format="json")
+        self.seal()
+        for detected in ("xml", None):
+            with self.subTest(detected=detected):
+                self.convert.side_effect = ParseError("damaged", "secret", detected)
+                code, report = self.report()
+                self.assertEqual(code, 1)
+                self.assertEqual(report["cases"]["case-001"]["mismatches"], ["format"])
+        self.convert.side_effect = ParseError("damaged", "secret", "json")
+        self.assertEqual(self.report()[0], 0)
+        del self.label["format"]  # Suffix is .txt.
+        self.seal()
+        self.assertEqual(self.report()[0], 1)
+        self.convert.side_effect = ParseError("damaged", "secret", "txt")
+        self.assertEqual(self.report()[0], 0)
+        self.convert.side_effect = ParseError("damaged", "secret")
+        self.assertEqual(self.report()[0], 0)
+
+    def test_review_targets_cannot_share_marks_across_attachments(self):
+        self.label.pop("facts")
+        self.label.pop("ids")
+        self.label["amounts"] *= 2
+        entries = [{"text": "-3.25", "page": 1, "source_path": [filename]}
+                   for filename in ("first.pdf", "second.pdf")]
+        box = [100, 100, 132, 109]
+        targets = [{"word": i, "bbox": box, "page": 1} for i in range(2)]
+        self.label.update(elements=entries, review=targets)
+        self.seal()
+        mark = {"text": "-3.25", "bbox": box}
+        actual = [dict(entries[0]), dict(entries[1], ocr_review=[mark])]
+        self.convert.return_value["elements"] = actual
+        code, report = self.report()
+        self.assertEqual((code, report["critical"]["matched"]["review"]), (1, [1, 2]))
+        self.label["review"] = targets[:1]
+        self.seal()
+        self.assertEqual(self.report()[0], 1)
+        actual[0]["ocr_review"] = [mark]
+        self.assertEqual(self.report()[0], 0)
+        actual[0]["source_path"] = ["other.pdf"]
+        self.assertEqual(self.report()[1]["critical"]["matched"]["review"], [0, 1])

@@ -4,6 +4,9 @@
 
 ### Changes
 
+- Invalid JSON Lines records no longer change surrounding UTF-8 text. Named tabular files with tag-like fields and JSON Lines with an initial markup error can recover their data.
+- XLSX reader handles escaped spreadsheet text. Email text attachments respect MIME character sets. Markdown includes warnings on completed conversions. Numeric transaction rows no longer repeat as inferred chunk headers.
+- Qualification checks bind each OCR review mark to its source and compare expected error formats. CI compares SDK and lightweight Docker exports offline and preserves empty Git settings in Windows archive tests.
 - CSV warns about competing delimiters and preserves decimal-comma amounts when a consistent alternative fits. Bracketed log lines and table identifiers no longer require valid JSON.
 - The SDK validates filename and payload types before writing output. JSON syntax errors include line and column when available. Large table exports encode rows in batches.
 - Paragraphs with spaced commas in TXT notes keep their punctuation. Converting large CSV and TSV fields preserves the host application's CSV field limit.

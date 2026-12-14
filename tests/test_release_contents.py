@@ -5,12 +5,14 @@ import csv
 import hashlib
 import io
 import os
+import shutil
 import stat
 import subprocess
 import tarfile
 import tempfile
 import unittest
 import zipfile
+from unittest.mock import patch
 from email.parser import BytesHeaderParser
 from pathlib import Path
 
@@ -18,7 +20,25 @@ import release
 from test_package_install import NAME, PROJECT, ROOT, SDIST, WHEEL
 
 
+def git(*args, text=False):
+    # On Windows restoring patch.dict(os.environ) can drop empty values from
+    # the native environment while Python retains the complete mapping.
+    return subprocess.check_output(["git", *args], cwd=ROOT, text=text, env=os.environ.copy())
+
+
 class ReleaseNotesTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("git"), "Requires the checkout Git executable")
+    def test_empty_git_setting_survives_environment_restore(self):
+        index = int(os.environ.get("GIT_CONFIG_COUNT", "0"))
+        with patch.dict(os.environ, {
+            "GIT_CONFIG_COUNT": str(index + 1),
+            f"GIT_CONFIG_KEY_{index}": "aidocprep.empty",
+            f"GIT_CONFIG_VALUE_{index}": "",
+        }):
+            with patch.dict(os.environ, AIDOCPREP_EDITION="lean"):
+                pass
+            self.assertEqual(git("config", "--get", "aidocprep.empty", text=True), "\n")
+
     def test_sdk_instructions_are_release_independent(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         quick_start = readme.split("### Command line", 1)[0]
@@ -64,9 +84,8 @@ class ReleaseNotesTests(unittest.TestCase):
 class ReleaseContentsTests(unittest.TestCase):
     def test_source_download_includes_only_reviewed_files(self):
         # The release ZIP and tarball come from Git, independently of MANIFEST.in.
-        approved = subprocess.check_output([
-            "git", "ls-tree", "-r", "--name-only", "HEAD", "--", "aidocprep", "parsers",
-        ], cwd=ROOT, text=True).splitlines()
+        approved = git("ls-tree", "-r", "--name-only", "HEAD", "--", "aidocprep", "parsers",
+                       text=True).splitlines()
         schemas = {f"aidocprep/schemas/aidocprep-{kind}-v1.json" for kind in ("chunks", "document")}
         self.assertEqual({name for name in approved if not name.endswith((".py", ".java"))}, schemas)
         approved += [
@@ -88,18 +107,15 @@ class ReleaseContentsTests(unittest.TestCase):
             "web/workspace.js", "web/samples/payment-terms.docx",
             "web/schemas/aidocprep-chunks-v1.json", "web/schemas/aidocprep-document-v1.json",
         ]
-        payload = subprocess.check_output(["git", "archive", "--format=tar", "HEAD"], cwd=ROOT)
+        payload = git("archive", "--format=tar", "HEAD")
         with tarfile.open(fileobj=io.BytesIO(payload)) as archive:
             files = [entry for entry in archive if not entry.isdir()]
             self.assertTrue(all(entry.isfile() for entry in files))
             self.assertCountEqual([entry.name for entry in files], approved)
 
     def sdk_sources(self):
-        modules = subprocess.check_output(
-            ["git", "ls-files", "aidocprep/*.py", "aidocprep/parsers/*.java",
-             "aidocprep/schemas/aidocprep-*-v1.json"],
-            cwd=ROOT, text=True,
-        ).splitlines()
+        modules = git("ls-files", "aidocprep/*.py", "aidocprep/parsers/*.java",
+                      "aidocprep/schemas/aidocprep-*-v1.json", text=True).splitlines()
         return ["converter.py", "setup_ocr.py", "setup_tika.py", *modules]
 
     def check_metadata(self, data):
@@ -167,7 +183,7 @@ class ReleaseContentsTests(unittest.TestCase):
         for path in audits.glob("*/files.jsonl"):
             name = path.relative_to(ROOT).as_posix()
             # Git may check out CRLF on Windows. Verify the committed bytes on both platforms.
-            blob = subprocess.check_output(["git", "cat-file", "blob", f"HEAD:{name}"], cwd=ROOT)
+            blob = git("cat-file", "blob", f"HEAD:{name}")
             expected.append(f"{hashlib.sha256(blob).hexdigest()}  {name}")
             for filename in ("summary.json", "report.md"):
                 self.assertTrue(path.with_name(filename).is_file(), f"{name} missing {filename}")

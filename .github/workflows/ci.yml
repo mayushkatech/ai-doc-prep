@@ -77,6 +77,13 @@ jobs:
         run: |
           docker build --target lean --network=none --build-arg "AIDOCPREP_REVISION=$GITHUB_SHA" -t aidocprep:lean .
           python tools/public_image_check.py --lean aidocprep:lean
+      - name: Compare the wheel and offline HTTP exports on synthetic documents
+        run: |
+          python -m pip install build defusedxml==0.7.1
+          python -m build --wheel --outdir "$RUNNER_TEMP/sdk"
+          (cd "$RUNNER_TEMP/sdk" && sha256sum *.whl > SHA256SUMS)
+          python -I tests/quality/lean_parity.py --wheel "$RUNNER_TEMP"/sdk/*.whl \
+            --ci-image-id "$(docker image inspect --format '{{.Id}}' aidocprep:lean)"
 
   sdk-upgrade:
     name: SDK upgrade and rollback from ${{ matrix.baseline }}

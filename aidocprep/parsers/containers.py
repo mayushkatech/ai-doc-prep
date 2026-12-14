@@ -5,7 +5,7 @@ from email import policy
 from email.parser import BytesParser
 from itertools import groupby
 
-from .common import archive, decode
+from .common import STANDARD_BYTES, archive, decode
 
 
 def zip_members(data, report, child):
@@ -110,7 +110,20 @@ def email_elements(data, report, child):
             return
         if part.get_filename() or part.get_content_disposition() == "attachment" or not mime.startswith("text/"):
             name = part.get_filename() or str(part.get("Content-ID") or mime.replace("/", ".")).strip("<>")
-            yield from child(name, part.get_payload(decode=True) or b"")
+            payload = part.get_payload(decode=True) or b""
+            charset = part.get_content_charset()
+            if mime.startswith("text/") and charset and len(payload) <= STANDARD_BYTES:
+                try:
+                    text = payload.decode(charset)
+                    # An XML reader follows the declaration when reading the
+                    # normalized bytes. Keep it consistent with the encoding.
+                    if text.startswith("<?xml"):
+                        text = re.sub(r"""^(<\?xml\s[^?>]*?\sencoding\s*=\s*)["'][^"']+["']""",
+                                      r'\1"UTF-8"', text, count=1)
+                    payload = text.encode("utf-8")
+                except (LookupError, ValueError):
+                    report.skip(f"Could not use declared charset for {name}. Tried automatic detection.")
+            yield from child(name, payload)
         elif mime == "text/html":
             from .textual import html_elements
             yield from html_elements(body_text(part))

@@ -64,6 +64,30 @@ class QualityScoring(unittest.TestCase):
         self.assertEqual(counts["ids"], [1, 2])
         self.assertEqual(errors["review"], [0, 2])
 
+    def test_review_matches_are_one_to_one_even_with_overlapping_box_tolerance(self):
+        label = {"elements": [{"page": 1, "text": "1 1"}],
+                 "review": [{"page": 1, "word": 0, "bbox": [10, 10, 13, 17]},
+                            {"page": 1, "word": 1, "bbox": [15, 10, 18, 17]}]}
+        marks = [{"text": "1", "bbox": target["bbox"]} for target in label["review"]]
+        el = dict(label["elements"][0], ocr_review=marks[::-1])
+        self.assertEqual(score(label, document(el))[1], {})
+        el["ocr_review"] = marks[:1]
+        counts, errors = score(label, document(el))
+        self.assertEqual(counts["review"], [1, 2])
+        self.assertEqual(errors["review"], [1])
+
+    def test_review_needs_the_correct_cell_and_recognized_word(self):
+        box = [30, 40, 50, 60]
+        ref = {"page": 1, "rows": [["Ref", "Amount"], ["", "ID 12.00"], ["ID", "12.00"]]}
+        label = {"elements": [ref], "review": [{"word": 3, "page": 1, "bbox": box}]}
+        mark = {"text": "12.00", "bbox": box, "row": 1, "column": 1}
+        el = dict(ref, type="table", text="Ref | Amount\n | ID 12.00\nID | 12.00", ocr_review=[mark])
+        self.assertEqual(score(label, document(el))[1], {})
+        for incorrect in ({"row": 2}, {"column": 0}, {"text": "ID"}, {"row": None, "column": None}):
+            with self.subTest(incorrect=incorrect):
+                el["ocr_review"] = [dict(mark, **incorrect)]
+                self.assertEqual(score(label, document(el))[1]["review"], [0])
+
     def test_large_repeated_text_skips_unbounded_alignment(self):
         repeated = "0 " * 20000
         source = {"text": "first " + repeated + "last"}
