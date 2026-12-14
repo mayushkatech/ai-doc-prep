@@ -9,7 +9,8 @@ ALIASES = {"jpg": "jpeg", "tif": "tiff", "htm": "html", "xhtml": "html",
            "markdown": "md", "text": "txt", "log": "txt", "docm": "docx",
            "xlsm": "xlsx", "pptm": "pptx", "dotx": "docx", "xltx": "xlsx",
            "potx": "pptx", "ppsx": "pptx", "mht": "eml", "mhtml": "eml",
-           "ndjson": "jsonl", "wpd": "application/vnd.wordperfect", "wp": "application/vnd.wordperfect"}
+           "ndjson": "jsonl", "psv": "csv",
+           "wpd": "application/vnd.wordperfect", "wp": "application/vnd.wordperfect"}
 
 SIGNATURES = [(b"\x89PNG\r\n\x1a\n", "png"), (b"\xff\xd8\xff", "jpeg"),
               (b"GIF87a", "gif"), (b"GIF89a", "gif"),
@@ -62,7 +63,11 @@ def _has_pipe_table(sample: str) -> bool:
 
 
 def _decode_text(data: bytes, hint: str, encoding=None) -> str | None:
-    if encoding and hint in {"", "txt", "csv", "tsv", "json", "jsonl", "md", "html"}:
+    # A legacy text export can have a producer-specific suffix. Honor its
+    # explicit codec during detection too, after checking binary signatures.
+    if encoding and hint not in {"xml", "eml", "ipynb", "rtf", "org", "rst"}:
+        if _wordperfect_42(data):
+            return None
         return decode(data, encoding=encoding, allow_vertical_tab=hint in {"csv", "tsv"})[0]
     try:
         return decode(data, allow_vertical_tab=hint in {"csv", "tsv"})[0]
@@ -89,18 +94,55 @@ def _starts_json_lines(text):
     return len(first) == 2 and all(s.startswith(("{", "[")) and is_json_record(s) for s in first)
 
 
+def _wrapped_markup(text):
+    """Check for one enclosing tag without constructing a tree or resolving entities."""
+    if "</" not in text:
+        return False
+    from html.parser import HTMLParser
+
+    class Wrapper(HTMLParser):
+        # Track only the outer tag. HTML can contain unclosed void elements.
+        root = None
+        depth = 0
+        outside = False
+
+        def handle_starttag(self, tag, attrs):
+            if self.root is None:
+                self.root = tag
+            elif self.depth == 0:
+                self.outside = True
+            if tag == self.root:
+                self.depth += 1
+
+        def handle_endtag(self, tag):
+            if self.depth == 0:
+                self.outside = True
+            elif tag == self.root:
+                self.depth -= 1
+
+        def handle_data(self, data):
+            if not self.depth and data.strip():
+                self.outside = True
+
+    parser = Wrapper(convert_charrefs=False)
+    try:
+        parser.feed(text)
+        parser.close()
+    except AssertionError:  # Malformed declarations on older Python versions.
+        return False
+    return parser.root is not None and parser.depth == 0 and not parser.outside
+
+
 def _angle_bracket_records(hint, sample, text, selected_delimiter):
     """A tag-shaped first field or an error page can precede actual records."""
     if hint not in {"csv", "tsv", "jsonl"} or not sample.startswith("<"):
         return False
-    if re.search(r"</[\w.:-]+\s*>$", text.rstrip()[-256:]):
-        return False  # A real document can wrap JSON or a tabular example.
     if hint == "jsonl":
-        return _has_record(text)
+        return _has_record(text) and not _wrapped_markup(text)
     # Require a delimiter after the first field, outside the apparent tag.
     separators = selected_delimiter or ("\t" if hint == "tsv" else ",;\t|")
     field = re.match(r"<[^>\r\n]+> *([,;\t|])", sample)
-    return bool(field and field[1] in separators)
+    return bool(field and field[1] in separators and not _wrapped_markup(text))
 
 
 def _wordperfect_42(data: bytes) -> bool:

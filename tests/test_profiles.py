@@ -58,6 +58,58 @@ class ProfileTests(unittest.TestCase):
                 self.assertEqual(doc["format"], name[-3:])
                 self.assertEqual(doc["elements"][0]["rows"], [["<order>", "amount"], ["A100", "20"]])
 
+    def test_markup_in_separate_cells_remains_literal(self):
+        for name, sep in (("rows.csv", ","), ("rows.tsv", "\t"), ("rows.csv", "|")):
+            for tag in ("<order>", "<p>", "<status/>"):
+                with self.subTest(name=name, tag=tag, separator=sep):
+                    rows = [[tag, "description"], ["A100", "<b>approved</b>"]]
+                    data = "\r\n".join(sep.join(row) for row in rows).encode()
+                    for profile in ("auto", "tables"):
+                        reader = create_converter(profile=profile, delimiter=sep)
+                        doc = reader.convert(name, data)
+                        self.assertEqual(doc["elements"][0]["rows"], rows)
+                        self.assertEqual(doc["warnings"], [])
+
+    def test_independent_html_errors_around_json_lines(self):
+        for tag in ("html", "failure"):
+            for prefix in ("", "<!doctype html>"):
+                with self.subTest(tag=tag, prefix=prefix):
+                    failure = f"{prefix}<{tag}>error</{tag}>"
+                    data = (failure + '\n{"ok":42}\n' + failure).encode()
+                    for profile in ("auto", "text"):
+                        doc = create_converter(profile=profile).convert("errors.jsonl", data)
+                        self.assertEqual((doc["format"], doc["status"]), ("jsonl", "partial"))
+                        self.assertEqual(doc["warnings"], [
+                            "Skipped invalid JSON on source line 1.",
+                            "Skipped invalid JSON on source line 3.",
+                        ])
+                        self.assertEqual([(e["line"], e["text"]) for e in doc["elements"]], [(2, '{"ok":42}')])
+
+    def test_wrapped_json_examples_are_not_independent_records(self):
+        for fmt, data in (("html", b'<!DOCTYPE html><HTML><body><br>\n{"id":1}\n</body></html>'),
+                          ("xml", b'<?xml version="1.0"?><root><root/>\n{"id":1}\n</root>'),
+                          ("xml", b'<root><root>\n{"id":1}\n</root></root>')):
+            with self.subTest(data=data), self.assertRaises(ParseError) as raised:
+                create_converter(profile="text").convert("records.ndjson", data)
+            self.assertEqual(raised.exception.fmt, fmt)
+
+    def test_legacy_encoding_for_pipe_separated_and_unknown_exports(self):
+        rows = [["物品", "数量"], ["本", "3"]]
+        data = "\n".join("|".join(row) for row in rows).encode("shift-jis")
+        reader = create_converter(profile="tables", encoding="shift-jis", delimiter="|")
+        for name in ("export.PSV", "export.dat", "export.report"):
+            with self.subTest(name=name):
+                doc = reader.convert(name, data)
+                self.assertEqual(doc["format"], "csv")
+                self.assertEqual(doc["elements"][0]["rows"], rows)
+        single = reader.convert("row.psv", "本|3".encode("shift-jis"))
+        self.assertEqual(single["warnings"], [])
+        self.assertEqual(single["elements"][0]["rows"], rows[1:])
+        for fmt, data in (("pdf", b"%PDF-1.7\n\xff"), ("png", b"\x89PNG\r\n\x1a\n\x00")):
+            with self.subTest(fmt=fmt), self.assertRaises(ParseError) as raised:
+                reader.convert("export.psv", data)
+            self.assertEqual(raised.exception.fmt, fmt)
+
     def test_selected_separator_does_not_override_markup_wrapping_rows(self):
         reader = create_converter(profile="tables", delimiter="|")
         for expected, raw in (("xml", b"<order>|amount\nA100|20</order>"),

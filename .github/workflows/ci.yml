@@ -268,6 +268,12 @@ jobs:
         run: |
           set -eo pipefail
           required=(
+            test_bulk_citations_index_the_document_and_each_table_only_once
+            test_same_version_rebuild_and_older_manifest_refresh_once
+            test_both_readers_keep_the_original_header_and_physical_coordinates
+            test_optional_comment_does_not_split_decimal_comma_amounts
+            test_independent_html_errors_around_json_lines
+            test_legacy_encoding_for_pipe_separated_and_unknown_exports
             test_slide_order_tables_notes_and_picture_text
             test_all_images_content_sniffing_and_multiframe
             test_email_alternatives_inline_images_attachment_and_quotes

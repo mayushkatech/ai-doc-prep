@@ -165,6 +165,12 @@ def examples():
         "status": "partial", "warnings": ["Skipped invalid JSON on source line 2."]}
     yield "broken.json", b'{"a":\n}', {"error": "damaged"}
     yield "codes.tsv", b"<available>\tqty\n<true>\t3\n<false>\t8", {"warnings": []}
+    yield "tags.csv", b"<p>,message\nA001,<strong>Paid</strong>", {"warnings": []}
+    yield "fragments.jsonl", b'<html>timeout</html>\n{"ok":42}\n<html>end</html>', {
+        "status": "partial", "warnings": ["Skipped invalid JSON on source line 1.",
+                                            "Skipped invalid JSON on source line 3."]}
+    yield "ledger.csv", (b"ID;Amount;Comment\nA;3,50;hello\nB;4,50\nC;7,50;world\n"
+                         + b"D;4,00;text\n" * 20), {}
     yield "encoding.jsonl", '{"name":"Café"}\n'.encode() + b'bad\xed\n' + '{"amount":"€50"}'.encode(), {
         "status": "partial", "warnings": ["Skipped invalid JSON on source line 2."]}
 

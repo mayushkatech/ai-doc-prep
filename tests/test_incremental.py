@@ -109,6 +109,44 @@ class IncrementalBatch(unittest.TestCase):
         self.run_cli("--format", "md", "--retry-failed", incremental=False, code=1)
         self.assertEqual(self.manifest.read_bytes(), state)
 
+    def test_same_version_rebuild_and_older_manifest_refresh_once(self):
+        self.put("ledger.csv", b"<p>\tamount\nA100\t20")
+        flags = ("--delimiter", "tab")
+        self.run_cli(*flags)
+        state = json.loads(self.manifest.read_bytes())
+        self.assertRegex(state.pop("converter_sha256"), r"^[0-9a-f]{64}$")
+        # Simulate the earlier v1.1 incremental manifest without a converter fingerprint.
+        settings = {k: v for k, v in state.items() if k not in {"files", "counts", "files_sha256"}}
+        state["files_sha256"] = batch._checksum([settings, state["files"]])
+        self.manifest.write_text(json.dumps(state), encoding="utf8")
+        self.assertIn("1 written", self.run_cli(*flags))
+        self.assertIn("1 reused", self.run_cli(*flags))
+        with patch.object(batch, "_converter_digest", return_value="a" * 64):
+            self.assertIn("1 written", self.run_cli(*flags))
+            self.assertIn("1 reused", self.run_cli(*flags))
+        target = self.output / "ledger.csv.json"
+        target.write_bytes(b"user edits")
+        self.assertIn("Cannot verify", self.run_cli(*flags, code=1))
+        self.assertEqual(target.read_bytes(), b"user edits")
+
+    def test_fingerprint_includes_reader_and_java_code_only(self):
+        base = self.source / "modules"
+        base.mkdir()
+        reader = base / "example.py"
+        java = base / "Reader.java"
+        reader.write_bytes(b"version = 1\n")
+        java.write_bytes(b"class Reader {}")
+        with patch.object(batch, "package_files", return_value=base):
+            original = batch._converter_digest()
+            (base / "cache.pyc").write_bytes(b"temporary")
+            reader.write_bytes(b"version = 1\r\n")
+            self.assertEqual(batch._converter_digest(), original)
+            reader.write_bytes(b"version = 2\n")
+            changed = batch._converter_digest()
+            self.assertNotEqual(changed, original)
+            java.write_bytes(b"class Other {}")
+            self.assertNotEqual(batch._converter_digest(), changed)
+
     def test_unrelated_files_and_manifest_tampering(self):
         self.output.mkdir()
         target = self.output / "note.txt.json"

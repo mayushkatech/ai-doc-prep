@@ -1,7 +1,10 @@
 """Resolve retrieval results to exact quotations in a trusted v1 document."""
 
 import re
+from bisect import bisect_right
+from copy import deepcopy
 from dataclasses import replace
+from operator import attrgetter
 
 from .chunks import _Piece, _digest, _owner, _render, _spans, _table_pieces
 
@@ -26,7 +29,7 @@ def _source_index(document: dict) -> dict:
     return index
 
 
-def _resolve(index: dict, spans: list) -> list[_Piece]:
+def _resolve(index: dict, spans: list, tables: dict | None) -> list[_Piece]:
     pieces = []
     previous = -1
     row = None
@@ -45,11 +48,19 @@ def _resolve(index: dict, spans: list) -> list[_Piece]:
                 or (pieces and _owner(element) != _owner(pieces[0].element))):
             raise ValueError("Spans must follow reading order within a single source.")
         if element["type"] == "table":
-            if position != previous:
-                rows = _table_pieces(element)
-                row = next(rows, None)
-            while row and row.end <= start:
-                row = next(rows, None)
+            if tables is None:
+                # A one-off citation needs only the prefix through the last cited row.
+                if position != previous:
+                    rows = _table_pieces(element)
+                    row = next(rows, None)
+                while row and row.end <= start:
+                    row = next(rows, None)
+            else:
+                if position not in tables:
+                    tables[position] = tuple(_table_pieces(element))
+                entries = tables[position]
+                i = bisect_right(entries, start, key=attrgetter("end"))
+                row = entries[i] if i < len(entries) else None
             if row is None or start < row.start or end > row.end:
                 raise ValueError("Span crosses a table row boundary.")
             piece = replace(row, start=start, end=end, role=span["role"])
@@ -62,6 +73,34 @@ def _resolve(index: dict, spans: list) -> list[_Piece]:
     return pieces
 
 
+def _document_digest(document):
+    return _digest({k: v for k, v in document.items() if k != "document_html"})
+
+
+class CitationResolver:
+    """Validate repeated lookups against a snapshot of one trusted v1 document.
+
+    Build a new resolver after editing the document. The snapshot excludes the
+    HTML preview. Table row offsets are indexed on first use, independently
+    for each table. Every lookup still verifies the chunk and all its spans.
+    """
+
+    def __init__(self, document: dict):
+        if not isinstance(document, dict):
+            raise ValueError("Citations require the full v1 document.")
+        snapshot = deepcopy({k: v for k, v in document.items() if k != "document_html"})
+        self._index = _source_index(snapshot)
+        self._digest = _digest(snapshot)
+        self._source = snapshot["source"]
+        self._status = snapshot["status"]
+        self._tables = {}
+
+    def cite(self, chunk: dict, *, include_context: bool = False) -> list[dict]:
+        """Return exact quotes, optionally including repeated context and overlap."""
+        return _cite(chunk, include_context, self._source, self._status,
+                     self._index, self._digest, self._tables)
+
+
 def cite_chunk(document: dict, chunk: dict, *, include_context: bool = False) -> list[dict]:
     """Check both digests and return exact source quotes, one per content span.
 
@@ -69,29 +108,35 @@ def cite_chunk(document: dict, chunk: dict, *, include_context: bool = False) ->
     chunk order. Every span is checked even when omitted from the result.
     Offsets count Unicode code points, with exclusive ends. Supply a trusted
     full document. Digests check consistency, not authorship. This operation
-    requires no tokenizer and does not recompute token counts.
+    requires no tokenizer and does not recompute token counts. For repeated
+    lookups on the same source, use CitationResolver(document).cite(chunk).
     """
+    index = _source_index(document)
+    return _cite(chunk, include_context, document["source"], document["status"],
+                 index, _document_digest(document), None)
+
+
+def _cite(chunk, include_context, source, status, index, digest, tables):
     if type(include_context) is not bool:
         raise ValueError("include_context must be a boolean.")
-    index = _source_index(document)
     if (not isinstance(chunk, dict) or chunk.get("schema_version") != "1.0"
-            or chunk.get("source") != document["source"] or chunk.get("status") != document["status"]
+            or chunk.get("source") != source or chunk.get("status") != status
             or not isinstance(chunk.get("spans"), list) or not isinstance(chunk.get("text"), str)
             or chunk.get("tokenizer") not in ("o200k_base", "cl100k_base")
             or any(type(chunk.get(k)) is not int for k in ("limit", "token_count", "overlap"))
             or not 1 <= chunk["token_count"] <= chunk["limit"] <= 1_000_000
             or not 0 <= chunk["overlap"] < chunk["limit"]):
         raise ValueError("Expected a v1 chunk from the same source and conversion status.")
-    if chunk.get("document_sha256") != _digest({k: v for k, v in document.items() if k != "document_html"}):
+    if chunk.get("document_sha256") != digest:
         raise ValueError("The document digest does not match this chunk.")
     if chunk.get("chunk_id") != _digest({k: v for k, v in chunk.items() if k != "chunk_id"}):
         raise ValueError("The chunk ID does not match its contents.")
-    pieces = _resolve(index, chunk["spans"])
+    pieces = _resolve(index, chunk["spans"], tables)
     expected = _spans(pieces)
     if _render(pieces) != chunk["text"] or _digest({"spans": expected}) != _digest({"spans": chunk["spans"]}):
         raise ValueError("Chunk text, span offsets or locations do not match the source.")
     return [
-        {**span, "source": document["source"], "document_sha256": chunk["document_sha256"],
+        {**deepcopy(span), "source": source, "document_sha256": chunk["document_sha256"],
          "chunk_id": chunk["chunk_id"], "quote": piece.text()}
         for piece, span in zip(pieces, expected) if include_context or piece.role == "content"
     ]

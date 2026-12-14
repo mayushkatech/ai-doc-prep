@@ -5,7 +5,7 @@ import json
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
-from itertools import groupby
+from itertools import chain, groupby
 from typing import BinaryIO
 
 from .parsers.worksheet_export import worksheet_rows
@@ -84,6 +84,27 @@ def _owner(e: dict) -> tuple:
     return tuple(e.get(k) for k in ("page", "slide", "sheet", "part", "section"))
 
 
+def _sections(elements: list[dict]) -> Iterator[tuple[Iterator[dict], bool]]:
+    """Keep compact XLSX and ODS rows together until a gap or table boundary."""
+    next_row = None
+    run = 0
+
+    def key(e):
+        nonlocal next_row, run
+        if (e["type"] == "table" and "sheet" in e and len(e["rows"]) == 1
+                and re.fullmatch(r"[1-9][0-9]{0,6}", str(e.get("row", "")))):
+            row = int(e["row"])
+            if row != next_row:
+                run += 1
+            next_row = row + e.get("repeated_rows", 1)
+            return _owner(e), run, e.get("table_ref")
+        next_row = None
+        return _owner(e), None, None
+
+    for (_, worksheet_run, _), section in groupby(elements, key):
+        yield section, worksheet_run is not None
+
+
 _VALUE = re.compile(r"[\s(+$€£₹−-]*\d[\d.,:/ \u00a0-]*[%)]?\s*")
 
 
@@ -116,6 +137,26 @@ def _table_pieces(element: dict) -> Iterator[_Piece]:
         # A custom reader may project rows differently. Keep the unmatched
         # text without inventing coordinates for it.
         yield _Piece(element, start, len(text))
+
+
+def _worksheet_units(elements: Iterator[dict], encoding, limit: int,
+                     table_headers: str) -> Iterator[tuple[_Piece, list[_Piece]]]:
+    """Look ahead one row for header inference. Keep every original element and cell ID."""
+    first = next(elements)
+    second = next(elements, None)
+    repeat = table_headers == "first"
+    if table_headers == "auto" and second is not None:
+        repeat = (any(cell.get("header") for cell in first.get("cell_structure", ()))
+                  or _likely_header([first["rows"][0], second["rows"][0]]))
+    headers = []
+    for piece in _table_pieces(first):
+        yield piece, []
+        if second is not None and repeat and piece.row and _fit([], piece, encoding, limit) == piece.end:
+            headers.append(replace(piece, role="context"))
+    if second is not None:
+        for element in chain((second,), elements):
+            for piece in _table_pieces(element):
+                yield piece, headers if piece.row else []
 
 
 def _units(elements: Iterator[dict], encoding, limit: int, table_headers: str) -> Iterator[tuple[_Piece, list[_Piece]]]:
@@ -253,13 +294,14 @@ def _sentence_cut(prefix, unit, end, encoding, limit):
 
 
 def _pack(elements: Iterator[dict], encoding, limit: int, overlap: int,
-          strategy: str, table_headers: str) -> Iterator[list[_Piece]]:
+          strategy: str, table_headers: str, worksheet: bool) -> Iterator[list[_Piece]]:
     pending = []
-    for unit, context in _units(elements, encoding, limit, table_headers):
+    units = _worksheet_units if worksheet else _units
+    for unit, context in units(elements, encoding, limit, table_headers):
         if unit.element["type"] == "heading" and pending:
             yield pending
             pending = []
-        if (strategy == "paragraph" and pending and pending[-1].element is not unit.element
+        if (strategy == "paragraph" and not worksheet and pending and pending[-1].element is not unit.element
                 and pending[-1].element["type"] != "heading"):
             yield pending
             pending = list(context)
@@ -324,6 +366,7 @@ def iter_chunks(
     Paragraph mode separates body elements, keeping each table together where
     possible. Sentence mode favors punctuation when dividing long paragraphs.
     Table header context may be inferred, forced to row one or disabled.
+    Consecutive worksheet rows share headers within their sheet and table.
     """
     if strategy not in ("balanced", "paragraph", "sentence"):
         raise ValueError("Choose a chunk strategy of balanced, paragraph or sentence.")
@@ -339,8 +382,8 @@ def iter_chunks(
 
     encoding = load_tokenizer(tokenizer)
     digest = _digest({k: v for k, v in document.items() if k != "document_html"})
-    for _, elements in groupby(document["elements"], key=_owner):
-        for pieces in _pack(elements, encoding, limit, overlap, strategy, table_headers):
+    for elements, worksheet in _sections(document["elements"]):
+        for pieces in _pack(elements, encoding, limit, overlap, strategy, table_headers, worksheet):
             text = _render(pieces)
             chunk = {
                 "schema_version": "1.0", "source": document["source"], "status": document["status"],

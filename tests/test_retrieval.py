@@ -11,7 +11,7 @@ from unittest.mock import patch
 from jsonschema import Draft202012Validator
 from openpyxl import Workbook
 
-from aidocprep import cite_chunk, convert
+from aidocprep import CitationResolver, cite_chunk, convert, retrieval
 from aidocprep.chunks import iter_chunks, write_chunks
 from aidocprep.tokenizer import load_tokenizer
 from compatibility.beta_client import FROZEN, frozen_json
@@ -54,6 +54,23 @@ class CitationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             cite_chunk(self.document, self.chunk, include_context="no")
 
+    def test_resolver_owns_its_snapshot_and_checks_each_lookup(self):
+        with patch("aidocprep.tokenizer.load_tokenizer", side_effect=AssertionError):
+            resolver = CitationResolver(self.document)
+            expected = cite_chunk(self.document, self.chunk)
+            self.document["elements"][-1]["text"] = "Changed"
+            self.document["elements"][-1]["source_path"].clear()
+            resolver.cite(self.chunk)[0]["source_path"].clear()
+            self.assertEqual(resolver.cite(self.chunk), expected)
+            with self.assertRaises(ValueError):
+                CitationResolver(self.document).cite(self.chunk)
+            with self.assertRaises(ValueError):
+                resolver.cite(self.chunk, include_context=1)
+            with self.assertRaises(ValueError):
+                resolver.cite(dict(self.chunk, chunk_id="0" * 64))
+            with self.assertRaises(ValueError):
+                resolver.cite(with_id(dict(self.chunk, text="Wrong")))
+
     def test_recomputing_chunk_id_cannot_override_source_evidence(self):
         for changes in ({"source": "other.zip"}, {"status": "complete"}, {"text": "Other"},
                         {"spans": []}, {"token_count": 0}, {"tokenizer": "missing"}):
@@ -90,12 +107,14 @@ class RetrievalTests(unittest.TestCase):
 
     def verified(self, document, **options):
         chunks = list(iter_chunks(document, **options))
+        resolver = CitationResolver(document)
         recovered = {e["id"]: "" for e in document["elements"]}
         for chunk in chunks:
             self.validator.validate(chunk)
             self.assertEqual(chunk["token_count"], len(self.encoder.encode_ordinary(chunk["text"])))
             self.assertLessEqual(chunk["token_count"], options.get("limit", 512))
             quotes = cite_chunk(document, chunk, include_context=True)
+            self.assertEqual(resolver.cite(chunk, include_context=True), quotes)
             self.assertEqual(len(quotes), len(chunk["spans"]))
             self.assertEqual(cite_chunk(document, chunk), [q for q in quotes if q["role"] == "content"])
             for quote in quotes:
@@ -106,6 +125,27 @@ class RetrievalTests(unittest.TestCase):
                     recovered[key] += quote["quote"]
         self.assertEqual(recovered, {e["id"]: e["text"] for e in document["elements"]})
         return chunks
+
+    def test_bulk_citations_index_the_document_and_each_table_only_once(self):
+        # Guard against quadratic work without imposing timings on CI runners.
+        doc = convert("orders.csv", b"Order,Count\n" + b"".join(
+            f"A{i},{i}\n".encode() for i in range(256)), preview=False)
+        chunks = list(iter_chunks(doc, limit=16, overlap=0, table_headers="first"))
+        self.assertGreater(len(chunks), 50)
+        with (patch.object(retrieval, "_source_index", wraps=retrieval._source_index) as index,
+              patch.object(retrieval, "_table_pieces", wraps=retrieval._table_pieces) as rows,
+              patch.object(retrieval, "_digest", wraps=retrieval._digest) as digest):
+            resolver = CitationResolver(doc)
+            self.assertEqual(rows.call_count, 0)
+            for chunk in reversed(chunks):
+                self.assertTrue(resolver.cite(chunk))
+            self.assertEqual(index.call_count, 1)
+            self.assertEqual(rows.call_count, 1)
+            self.assertEqual(sum("elements" in call.args[0] for call in digest.call_args_list), 1)
+        forged = copy.deepcopy(chunks[-1])
+        forged["spans"][0]["row"] = 99
+        with self.assertRaises(ValueError):
+            resolver.cite(with_id(forged))
 
     def test_default_output_unchanged_and_paragraph_strategy_carries_heading(self):
         doc = convert("days.md", b"# Friday\n\nFirst.\n\nSecond.\n\n# Monday\n\nThird.")

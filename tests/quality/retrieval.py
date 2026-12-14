@@ -14,9 +14,8 @@ from zipfile import ZipFile
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from aidocprep import convert
+from aidocprep import CitationResolver, convert
 from aidocprep.chunks import iter_chunks
-from aidocprep.retrieval import cite_chunk
 
 
 @dataclass(frozen=True)
@@ -114,9 +113,10 @@ def evaluate(corpus, labels=LABELS, *, k=3, **options):
         raise ValueError("Supply at least one label and a positive integer k.")
     chunks, citations = [], []
     for document in corpus:
+        resolver = CitationResolver(document)
         for chunk in iter_chunks(document, **options):
             chunks.append(chunk)
-            citations.append(cite_chunk(document, chunk))
+            citations.append(resolver.cite(chunk))
     ranks = []
     for label, ranking in zip(labels, _rank(chunks, (item.query for item in labels))):
         rank = next((rank for rank, i in enumerate(ranking[:k], 1) if _matches(label, citations[i])), None)

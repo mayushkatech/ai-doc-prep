@@ -2,6 +2,7 @@ import csv
 import io
 import json
 import re
+from collections import Counter
 from functools import cache
 from itertools import chain
 
@@ -603,6 +604,26 @@ def markdown_document(text):
 _DECIMAL_COMMA = re.compile(r"[-+]?(?:\d+|\d{1,3}(?:[. \u00a0\u202f]\d{3})+),\d{2,3}")
 
 
+def _has_decimal_column(records):
+    """Recognize an amount column even when some records omit a trailing field."""
+    width, matching = Counter(map(len, records)).most_common(1)[0]
+    majority = max(2, len(records) // 2 + 1)
+    if width < 2 or matching < majority:
+        return False
+    # Prefer agreement with the header. A short first record can instead be
+    # the first transaction of a headerless file.
+    first = records[0]
+    if len(first) != width and not (1 < len(first) < width and any(
+            _DECIMAL_COMMA.fullmatch(cell.strip()) for cell in first)):
+        return False
+    counts = [0] * width
+    for row in records:
+        for i, cell in enumerate(row[:width]):
+            if "," in cell and _DECIMAL_COMMA.fullmatch(cell.strip()):
+                counts[i] += 1
+    return max(counts) >= majority
+
+
 def _csv_delimiter(text, report):
     """Check competing delimiters against complete records in the sniffed sample."""
     sep = delimiter(text, ",")
@@ -622,17 +643,21 @@ def _csv_delimiter(text, report):
             # Leave damaged records to the normal recovery path.
             return sep
         records = [row for row in rows if row]
-        if error or not records:
+        if not records:
             continue
         # Prefer separators that recognize CSV quoting. A semicolon inside
         # a quoted comma-separated field is not evidence for semicolon CSV.
         quotes = sum(cell.count('"') for row in records for cell in row) if raw_quotes else 0
-        if len(records[0]) < 2 or any(len(row) != len(records[0]) for row in records):
+        if error or len(records[0]) < 2 or any(len(row) != len(records[0]) for row in records):
             # The alternative can look rectangular only because it splits
             # quoted cells. Preserve the original records and ragged warning.
             if candidate == sep and quotes < raw_quotes:
                 return sep
-            continue
+            # Decimal commas can outvote the true separator in Sniffer when
+            # a trailing field is missing or a quote is truncated. Use the
+            # complete records to choose, then report damage on the full read.
+            if sep != "," or candidate == "," or not _has_decimal_column(records):
+                continue
         plausible[candidate] = quotes, records
     if not plausible:
         return sep
