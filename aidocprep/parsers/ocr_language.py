@@ -9,7 +9,7 @@ from functools import lru_cache
 
 from PIL import Image, ImageChops, ImageFilter, ImageOps
 
-from setup_ocr import DIRECTORY as MODEL_DIR
+from .runtime import DIRECTORY as MODEL_DIR
 
 from .common import ParseError
 

@@ -1,6 +1,6 @@
 """Public Python interface for local document conversion."""
 
-from converter import (
+from .converter import (
     Converter,
     ParseError,
     ParserSpec,
@@ -10,8 +10,10 @@ from converter import (
     saved_elements,
     write_document,
 )
-from parsers.markdown_export import write_markdown
+from .parsers.markdown_export import write_markdown
 from .chunks import iter_chunks, write_chunks
+
+__version__ = "1.0.2"
 
 __all__ = [
     "Converter",

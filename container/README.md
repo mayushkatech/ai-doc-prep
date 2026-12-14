@@ -1,6 +1,6 @@
 # Linux containers
 
-Use Docker with Linux x86-64 containers. The public download runs offline. For local builds, use Docker Buildx with BuildKit from the root of a v1.0.1 source archive or checkout. The historical v1.0.0 tag predates the lean target.
+Use Docker with Linux x86-64 containers. The published lightweight image is v1.0.1 and runs offline. The local build examples below target the v1.0.2 development checkout on `main`. If you use the [v1.0.1 source ZIP](https://github.com/mayushkatech/ai-doc-prep/archive/refs/tags/docker-v1.0.1.zip), follow the [matching v1.0.1 build and launch commands](https://github.com/mayushkatech/ai-doc-prep/blob/docker-v1.0.1/container/README.md). The historical v1.0.0 tag predates the lean target.
 
 | Edition | How to get it | HEIC decoding |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ Open [the local workspace](http://127.0.0.1:8766). Bind the port only to loopbac
 
 ## Default lightweight workspace
 
-The default build supports text, CSV, TSV, JSON, JSONL, XML and basic DOCX documents including the demonstration. It supports workspace preview and export. The shared interface also lists formats requiring extra dependencies. Build the additional readers below for these.
+The default build supports TXT, CSV, TSV, JSON, JSONL, XML and basic DOCX including the demonstration. To try the v1.0.2 workspace, use Docker Buildx with BuildKit from the root of the [extracted main ZIP](https://github.com/mayushkatech/ai-doc-prep/archive/refs/heads/main.zip) or your current checkout. Stop any previous workspace before reusing port 8766.
 
 ```sh
 docker build --network=none -t aidocprep:lean .
@@ -40,20 +40,22 @@ python container/lean.py verify aidocprep:lean
 docker run --rm --read-only --tmpfs /tmp -p 127.0.0.1:8766:8765 aidocprep:lean
 ```
 
+Open [the local workspace](http://127.0.0.1:8766) to see the edition, version and reader list. From v1.0.2, [GET /api/capabilities](http://127.0.0.1:8766/api/capabilities) returns the same information as JSON. The published 1.0.1 workspace has a generic upload hint, so check the seven supported formats above before choosing a file.
+
 BuildKit needs network access to fetch the pinned builder, notices and XML wheel during the first build. The network flag disables networking for build commands. The final image starts from scratch. It contains the application, browser files, a subset of CPython, selected shared libraries, defusedxml and their notices. Its [component inventory](lean.json) records the SHA-256 pins. Run verification from the same checkout used for the build, including its line endings. The verifier inspects all saved layers in memory and tests HTTP conversions inside a read-only container with external networking disabled.
 
 ## Additional readers without HEVC
 
-Extract the [Docker release source ZIP](https://github.com/mayushkatech/ai-doc-prep/archive/refs/tags/docker-v1.0.1.zip). From the extracted directory run this single build command. It installs the pinned tools and fetches the checked OCR models and Office parser during the build. No host Python, Java or pre-existing `.runtime` directory is needed.
+Extract the [main ZIP](https://github.com/mayushkatech/ai-doc-prep/archive/refs/heads/main.zip) or use the current checkout. Run this command in the project root on the host. It installs the pinned tools and fetches the checked OCR models and Office parser during the build. No host Python, Java or pre-existing `.runtime` directory is needed.
 
 ~~~sh
 docker buildx bake -f container/readers.json
 ~~~
 
-The first build needs internet access, several gigabytes of free disk space and time to compile the native readers. Once it completes, start the local image.
+The first build needs internet access, several gigabytes of free disk space and time to compile the native readers. Once it completes, stop any previous workspace on port 8766 and start the local image.
 
 ~~~sh
-docker run --rm --pull=never --read-only --tmpfs /tmp -p 127.0.0.1:8766:8765 aidocprep:readers-1.0.1
+docker run --rm --pull=never --read-only --tmpfs /tmp -p 127.0.0.1:8766:8765 aidocprep:readers-1.0.2
 ~~~
 
 This adds PDF, Office, image and OCR readers including five OCR languages. HEIC input returns a dependency error. Convert the photo to PNG or JPEG first, or use the explicit local option below. Keep these additional-reader builds, their layers and their caches local while third-party redistribution is under review.
@@ -64,12 +66,12 @@ If you have the rights to use the decoder, select the separate target. It builds
 
 ~~~sh
 docker buildx bake -f container/readers.json readers-heic
-docker run --rm --pull=never --read-only --tmpfs /tmp -p 127.0.0.1:8766:8765 aidocprep:readers-heic-1.0.1-private
+docker run --rm --pull=never --read-only --tmpfs /tmp -p 127.0.0.1:8766:8765 aidocprep:readers-heic-1.0.2-private
 ~~~
 
 ## Original full workspace for local review
 
-This optional target adds the full set of readers. Run the setup commands with `AIDOCPREP_RUNTIME` unset so that they populate `.runtime` in this checkout. They download model weights, language files and the Tika JAR to your computer. The full target also installs system packages and Python wheels during the build.
+This optional target adds the full set of readers including HEIC. Keep it private pending legal clearance. Run the setup commands with `AIDOCPREP_RUNTIME` unset so that they populate `.runtime` in this checkout. They download model weights, language files and the Tika JAR to your computer. The full target also installs system packages and Python wheels during the build.
 
 ```sh
 python -m pip install PyYAML==6.0.4
@@ -97,7 +99,7 @@ docker run --rm -v "$PWD/linux.txt:/requirements.txt:ro" python:3.14-slim-trixie
 python container/lock.py report.json > container/requirements.lock
 ```
 
-In a full Git checkout, run `python container/review.py aidocprep:check` to verify the SBOM and layers. With the 49 corpus files staged, `python tests/full_offline.py aidocprep:check` runs both naming modes in a separate read-only container without external networking.
+In a full Git checkout, run `python container/review.py aidocprep:check --output output/v102-private-check` to verify the SBOM and layers. Keep this directory separate from the v1.0.1 review package. With the 49 corpus files staged, `python tests/full_offline.py aidocprep:check` runs both naming modes in a separate read-only container without external networking.
 
 ## Distribution
 

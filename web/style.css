@@ -22,3 +22,17 @@
 .reviewed td{vertical-align:top;min-width:3rem}
 .reviewed td.affected{min-width:5rem;box-shadow:inset 0 0 0 2px #a66d16}
 .reviewed td:not(.affected){max-width:9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.mast{height:auto;min-height:72px;gap:4px 16px;flex-wrap:wrap;padding:12px 0}
+#edition{overflow-wrap:anywhere}
+#formats{margin:8px 0}
+.drop{margin-top:14px}
+.drop:focus-within{outline:3px solid #307359;outline-offset:2px}
+#selectionError:not(:empty){margin-top:12px;padding:10px 12px;font-size:.9rem;background:#fff1ea;color:#803217;border-radius:8px;overflow-wrap:anywhere}
+#status{overflow-wrap:anywhere;scroll-margin:14px}
+#readerHelp{margin:0 24px 16px;padding:10px 14px;border:1px solid #cddad6;border-radius:9px;background:#f2f7f3;font-size:.9rem;overflow-wrap:anywhere}
+#readerHelp summary{cursor:pointer;color:#245445;font-weight:600}
+#readerHelp p{margin-top:10px}
+#readerHelp pre{margin:8px 0;padding:10px;background:white;border-radius:6px}
+#readerHelp a{color:#185640;text-underline-offset:2px}
+@media(max-width:760px){.mast{min-height:58px}#readerHelp{margin-inline:18px}}

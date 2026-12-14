@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 from secrets import token_hex
 
-from setup_tika import JAR
+from .runtime import JAR
 
 from .common import table
 from .textual import html_elements

@@ -11,7 +11,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 from converter import convert, saved_elements, write_document
-from parsers.formatting import html_blocks
+from aidocprep.parsers.formatting import html_blocks
 from quality.large import large_csv, large_pdf, large_workbook
 
 
@@ -47,7 +47,7 @@ class WholeDocumentTests(unittest.TestCase):
             c.showPage()
         c.save()
         block = {"type": "paragraph", "text": "repeated figure", "bbox": (0, 0, 150, 34)}
-        with patch("parsers.visual.image_page", return_value=[block]) as recognize:
+        with patch("aidocprep.parsers.visual.image_page", return_value=[block]) as recognize:
             doc = convert("figures.pdf", buf.getvalue(), preview=False)
         recognize.assert_called_once()
         self.assertEqual([e["page"] for e in doc["elements"] if e["text"] == "repeated figure"], [1, 2, 3])

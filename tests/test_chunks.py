@@ -18,7 +18,7 @@ from openpyxl import Workbook
 from aidocprep import convert, write_document
 from aidocprep.chunks import iter_chunks, write_chunks
 from aidocprep.tokenizer import _cache_path, load_tokenizer
-from parsers.common import table
+from aidocprep.parsers.common import table
 
 SCHEMA = Path(__file__).resolve().parents[1] / "web/schemas/aidocprep-chunks-v1.json"
 

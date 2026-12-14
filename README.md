@@ -4,20 +4,9 @@ AIDocPrep converts PDFs, Office files, emails and scans into ordered JSON, HTML,
 
 ## Quick start
 
-AIDocPrep 1.0.1 targets **Python 3.14 on Windows and Ubuntu Linux**. Package metadata allows Python 3.12 and newer. See the [compatibility policy and upgrade guide](#compatibility-and-upgrades) for tested platforms and stable interfaces. The [Git checkout](https://github.com/mayushkatech/ai-doc-prep) includes the SDK, workspace, Word sample and tests. The Python wheel and source distribution contain the SDK, command line and setup helpers. The workspace runs from the checkout or a [local container](https://github.com/mayushkatech/ai-doc-prep/blob/main/container/README.md).
+Start in an empty directory to try the Python SDK and command line from [PyPI](https://pypi.org/project/aidocprep/). The published version is **1.0.1**. The [Git checkout](https://github.com/mayushkatech/ai-doc-prep) contains **1.0.2 in development**. To try the browser without installing Python, skip to the [lightweight Docker workspace](#lightweight-docker-workspace).
 
-The [v1.0.1 release](https://github.com/mayushkatech/ai-doc-prep/releases/tag/v1.0.1) includes the SDK wheel and source distribution. Choose the GitHub source ZIP or tarball to run the workspace with the Word demo. These downloads exclude the test corpus and contributor tooling. For the updated test data, use a shallow checkout of the current `main` branch.
-
-The lightweight Docker image runs on Linux amd64 and supports text, CSV, TSV, JSON, JSONL, XML and basic DOCX.
-
-```sh
-docker pull ghcr.io/mayushkatech/aidocprep-lean:1.0.1
-docker run --rm --pull=never --read-only --tmpfs /tmp -p 127.0.0.1:8766:8765 ghcr.io/mayushkatech/aidocprep-lean:1.0.1
-```
-
-Open [the workspace](http://127.0.0.1:8766) on your computer. Keep it on loopback because it has no authentication. You can also [download the same image as a Docker archive](https://github.com/mayushkatech/ai-doc-prep/releases/tag/docker-v1.0.1). For OCR, PDF, Office documents and additional readers without HEVC, run `docker buildx bake -f container/readers.json` from the source tree. HEIC decoding is a separate local opt-in. See the [container guide](https://github.com/mayushkatech/ai-doc-prep/blob/main/container/README.md) for digests and build options.
-
-Start in the root of the extracted source tree, a checkout of this version, or the directory containing your SDK archive. Create and activate a virtual environment once for the setup you choose.
+The tested targets are Python 3.14 on Windows and Ubuntu Linux. The package accepts Python 3.12 and newer. See [compatibility and upgrades](#compatibility-and-upgrades) for details. Create and activate a virtual environment once.
 
 **Windows PowerShell** with the Python launcher
 
@@ -37,15 +26,13 @@ source .venv/bin/activate
 
 ### Python SDK
 
-Choose **one** install command. TXT conversion uses only the standard library. For a local installation, download the wheel and SHA256SUMS from the [GitHub release](https://github.com/mayushkatech/ai-doc-prep/releases/tag/v1.0.1) and check the file before installing it.
+Install the SDK in your environment. Converting text needs only the standard library.
 
-| Profile | From PyPI | From a checkout | From a local wheel |
-| --- | --- | --- | --- |
-| Minimal, including TXT | `python -m pip install "aidocprep==1.0.1"` | `python -m pip install .` | `python -m pip install ./aidocprep-1.0.1-py3-none-any.whl` |
-| Native PDF text and tables | `python -m pip install "aidocprep[pdf]==1.0.1"` | `python -m pip install ".[pdf]"` | `python -m pip install "./aidocprep-1.0.1-py3-none-any.whl[pdf]"` |
-| Full Python readers | `python -m pip install "aidocprep[full]==1.0.1"` | `python -m pip install ".[full]"` | `python -m pip install "./aidocprep-1.0.1-py3-none-any.whl[full]"` |
+```sh
+python -m pip install aidocprep
+```
 
-For a source distribution, substitute `aidocprep-1.0.1.tar.gz` for the wheel filename. To try the SDK, run `python` and paste this example. It prints `complete e1 First paragraph.`
+Run `python` and paste this example. It prints `complete e1 First paragraph.`
 
 ```python
 from aidocprep import create_converter
@@ -56,11 +43,35 @@ first = doc["elements"][0]
 print(doc["status"], first["id"], first["text"])
 ```
 
+Type `exit()` to return to the shell. If you save the example with 1.0.1, use a name such as `quickstart.py` in a folder without a local `converter.py` or `parsers` package. The 1.0.2 checkout fixes these import conflicts. You can now [try the CLI](#command-line) or add optional readers.
+
+#### Installation options
+
+Choose one column. PyPI works in any folder. Run checkout commands from the repository root. For a local wheel, download it and `SHA256SUMS` from the [v1.0.1 release](https://github.com/mayushkatech/ai-doc-prep/releases/tag/v1.0.1), verify the checksum and run the command in the download directory.
+
+| Profile | From PyPI | From a checkout | From a local wheel |
+| --- | --- | --- | --- |
+| Minimal, including TXT | `python -m pip install aidocprep` | `python -m pip install .` | `python -m pip install ./aidocprep-1.0.1-py3-none-any.whl` |
+| Native PDF text and tables | `python -m pip install "aidocprep[pdf]"` | `python -m pip install ".[pdf]"` | `python -m pip install "./aidocprep-1.0.1-py3-none-any.whl[pdf]"` |
+| Full Python readers | `python -m pip install "aidocprep[full]"` | `python -m pip install ".[full]"` | `python -m pip install "./aidocprep-1.0.1-py3-none-any.whl[full]"` |
+| Retrieval chunks | `python -m pip install "aidocprep[chunks]"` | `python -m pip install ".[chunks]"` | `python -m pip install "./aidocprep-1.0.1-py3-none-any.whl[chunks]"` |
+
+To pin a published version, use a requirement such as `"aidocprep[full,chunks]==1.0.1"`. For a source distribution, substitute `aidocprep-1.0.1.tar.gz` for the wheel filename. Both SDK archives include the command line and setup helpers. The browser and Word sample require a checkout, the GitHub source ZIP or tarball, or a container. GitHub source downloads exclude the test corpus and contributor tooling. For those, use a shallow checkout of `main`.
+
 For native PDFs, use `create_converter("pdf", ocr="off")`. The full profile adds Office, image and other readers. Scans and legacy files can also need [external tools](#ocr-and-legacy-documents).
 
 ### Command line
 
-The SDK install provides `aidocprep`. Use `python -m aidocprep` to select the interpreter explicitly. Install the full readers for Word, spreadsheets and scans. From a checkout with those readers installed, try these examples with new output paths.
+The SDK install provides `aidocprep`. Use `python -m aidocprep` to select the interpreter explicitly. From an empty working directory with the SDK installed, create a text file and print it as Markdown.
+
+```sh
+python -c "with open('note.txt', 'xb') as f: f.write(b'Delivery is due on Tuesday.')"
+python -m aidocprep convert note.txt --format md
+```
+
+Expect a `# note.txt` heading and the delivery sentence. The first command only creates a new file. To repeat the conversion, run just the second command.
+
+**Checkout only** — For the Word demo, install the full readers and run these commands from the repository root with new output paths.
 
 ```sh
 aidocprep convert web/samples/payment-terms.docx --format md
@@ -84,7 +95,11 @@ aidocprep batch input-folder --output export-folder --format md
 aidocprep batch input-folder --output export-folder --format md --retry-failed
 ```
 
-Keep `manifest.json` with the outputs. A retry verifies the recorded SHA-256 digest of every prior complete or partial export. If a file has been changed or removed, restore the original or choose a new output directory. Fix the reported issue, then retry with the same folders and conversion options. Completed and partial files stay in place. Retry only covers failures and pending entries in the manifest. New inputs are ignored. Use a new output tree for changed documents. Ctrl+C saves progress. A forced shutdown can leave a temporary file or a completed output recorded as pending. Inspect these files before retrying. An existing destination is always preserved and reported as a conflict. Batch preflight rejects overlapping trees and case-insensitive output collisions.
+Keep `manifest.json` with the outputs. Fix the failure and rerun with `--retry-failed`, the same folders and the same conversion options. Only failed and pending entries are retried. Starting in 1.0.2, the stderr summary lists how many files this run attempted, how many exports it wrote (including partial exports) and how many it reused from the manifest.
+
+A retry verifies the SHA-256 digest of every previous complete or partial **export**. It does not compare the current source bytes. If an export changed or vanished, restore the original or choose a new output directory. **For edited or new documents, including repaired partial inputs, start a fresh batch in a new output directory without `--retry-failed`.**
+
+Ctrl+C saves progress. A forced shutdown can leave a temporary file or a completed output recorded as pending. Inspect these files before retrying. An existing destination is always preserved and reported as a conflict. Batch preflight rejects overlapping trees and case-insensitive output collisions.
 
 ### Markdown and retrieval chunks
 
@@ -99,13 +114,32 @@ with TemporaryFile() as document, open("note.md", "xb") as output:
     write_markdown(document, meta, output)
 ```
 
-For retrieval, install the optional chunks extra and explicitly stage a vocabulary while online. Choose a persistent local directory for `TIKTOKEN_CACHE_DIR` and set it in both the setup and conversion environments. Without an override, tiktoken uses its temporary cache, which the OS can clear. Missing or corrupt data stops chunk creation. Conversion never fetches a replacement.
+#### Create retrieval chunks from text
+
+Start in a writable directory with a virtual environment. Set a persistent vocabulary cache before setup and again in any new shell used for conversion. Choose the command for your shell.
+
+**PowerShell**
+
+```powershell
+$env:TIKTOKEN_CACHE_DIR = Join-Path $HOME ".cache/aidocprep/tiktoken"
+```
+
+**Bash**
+
+```bash
+export TIKTOKEN_CACHE_DIR="$HOME/.cache/aidocprep/tiktoken"
+```
+
+Run the first two commands online. The last two create a new input and write one UTF-8 JSON line to `passage.jsonl`. These work without a checkout or Word readers.
 
 ```sh
-python -m pip install ".[full,chunks]"
+python -m pip install "aidocprep[chunks]"
 python -m aidocprep.tokenizer o200k_base
-aidocprep convert web/samples/payment-terms.docx --format chunks --limit 512 --overlap 64 -o terms.jsonl
+python -c "with open('passage.txt', 'xb') as f: f.write(b'Delivery is due on Tuesday.')"
+python -m aidocprep convert passage.txt --format chunks --limit 512 --overlap 64 -o passage.jsonl
 ```
+
+For a local wheel or checkout, replace the first command with the matching [installation option](#installation-options). Missing or corrupt cache data stops chunk creation. Conversion never downloads a replacement. Without a cache override, tiktoken uses temporary storage that the OS can clear.
 
 For the alternative vocabulary, run `python -m aidocprep.tokenizer cl100k_base` and pass `--tokenizer cl100k_base`. The limit is 1 to 1,000,000 tokens. Overlap must be an integer from zero to one less than the limit. Specify both when choosing a limit of 64 or less.
 
@@ -117,11 +151,26 @@ for chunk in iter_chunks(doc, limit=512, overlap=64):
     print(chunk["text"], chunk["spans"])
 ```
 
-`write_chunks(doc, binary_output, **options)` writes UTF-8 JSON Lines and returns the number of chunks. Pass the complete v1 document. The [chunk schema](web/schemas/aidocprep-chunks-v1.json) describes one line. The document digest covers compact, sorted-key UTF-8 JSON without `document_html`. Each line includes its own digest, tokenizer, count, extraction status and source spans. To reconstruct text, take spans with role `content` in order, slice `chunk["text"][span["chunk_start"]:span["chunk_end"]]` and concatenate by `element_id`. The result matches the original element text. All offsets are zero-based Unicode code points with exclusive ends. Ignore repeated context and overlap during reconstruction.
+`write_chunks(doc, binary_output, **options)` writes UTF-8 JSON Lines and returns the number of chunks. Pass the complete v1 document. The [chunk schema](https://raw.githubusercontent.com/mayushkatech/ai-doc-prep/v1.0.1/web/schemas/aidocprep-chunks-v1.json) describes one line. The document digest covers compact, sorted-key UTF-8 JSON without `document_html`. Each line includes its own digest, tokenizer, count, extraction status and source spans. To reconstruct text, take spans with role `content` in order, slice `chunk["text"][span["chunk_start"]:span["chunk_end"]]` and concatenate by `element_id`. The result matches the original element text. All offsets are zero-based Unicode code points with exclusive ends. Ignore repeated context and overlap during reconstruction.
 
 Headings and table headers consume the same budget as body text. Overlap is a maximum. Nested elements stay separate because different attachments can have identical paths. Empty elements produce no text spans. Worksheet citations distinguish the source row from the displayed table row (`display_row`). Unverified cell addresses are omitted. Keep the source JSON for empty elements and warnings. Chunking currently loads the complete document in memory.
 
+### Lightweight Docker workspace
+
+The public image runs on Linux amd64 and supports TXT, CSV, TSV, JSON, JSONL, XML and basic DOCX. Start the workspace from any directory.
+
+```sh
+docker pull ghcr.io/mayushkatech/aidocprep-lean:1.0.1
+docker run --rm --pull=never --read-only --tmpfs /tmp -p 127.0.0.1:8766:8765 ghcr.io/mayushkatech/aidocprep-lean:1.0.1
+```
+
+Open [the workspace](http://127.0.0.1:8766) on your computer or [try the API](#api) from another terminal. Keep it on loopback because it has no authentication. You can also [download the same image as a Docker archive](https://github.com/mayushkatech/ai-doc-prep/releases/tag/docker-v1.0.1).
+
+For OCR, PDF, spreadsheets and additional readers without HEVC, run `docker buildx bake -f container/readers.json` from the extracted source or checkout. HEIC decoding is a separate local opt-in. Use the [Docker 1.0.1 guide](https://github.com/mayushkatech/ai-doc-prep/blob/docker-v1.0.1/container/README.md) with the released source or the [current container guide](https://github.com/mayushkatech/ai-doc-prep/blob/main/container/README.md) with `main`. The local tags include the source version.
+
 ### Browser workspace
+
+Select one file at a time. In the 1.0.2 workspace the page lists the edition and available readers before upload. Dropping multiple files clears the selection and previous downloads without submitting any of those files. Use [batch conversion](#command-line) for a folder. On the published 1.0.1 image a multiple-file drop selects only the first file.
 
 From the Git checkout, install the full Python dependencies and start the local server. The Word sample works without Java or OCR.
 
@@ -185,10 +234,27 @@ OCR elements can carry an `ocr_review` array. Each entry identifies a word in th
 
 ## API
 
-POST raw bytes as `application/octet-stream` to `/api/document`. A URL-encoded filename can resolve ambiguous text formats. This returns the same JSON as **Download AI-ready JSON**. The machine-readable [v1 schema](https://github.com/mayushkatech/ai-doc-prep/blob/main/web/schemas/aidocprep-document-v1.json) is served at `/schemas/aidocprep-document-v1.json`.
+In the 1.0.2 workspace, `GET /api/capabilities` returns the application `version`, the active `edition` and a `formats` array of display labels. The lightweight Docker build reports `lean` and seven readers. Local Python reports a conservative list based on installed dependencies. Use the list for guidance and let the converter detect the content, including any nested documents. Earlier workspaces can return 404 for this route.
+
+POST raw bytes as `application/octet-stream` to `/api/document`. A URL-encoded filename can resolve ambiguous text formats. With the lightweight Docker workspace running, send a text sample from a second PowerShell window. In Bash, use `curl` in place of `curl.exe`. For `python app.py --port 8765` from a checkout, change the URL port from `8766` to `8765`.
 
 ```powershell
-curl.exe --fail-with-body -H "Content-Type: application/octet-stream" --data-binary "@report.pdf" "http://127.0.0.1:8765/api/document?name=report.pdf" -o report.json
+curl.exe --fail-with-body -H "Content-Type: application/octet-stream" --data-binary "Delivery is due on Tuesday." "http://127.0.0.1:8766/api/document?name=note.txt"
+```
+
+Expect `"status":"complete"` and one paragraph. For a local file, replace the sample sentence with `"@note.txt"`. Check `status` and `warnings` even after HTTP 200. Partial results can omit content, such as a PDF inside a ZIP on the lightweight image.
+
+The response has the same format as **Download AI-ready JSON**. The [document schema](https://raw.githubusercontent.com/mayushkatech/ai-doc-prep/v1.0.1/web/schemas/aidocprep-document-v1.json) and [chunk schema](https://raw.githubusercontent.com/mayushkatech/ai-doc-prep/v1.0.1/web/schemas/aidocprep-chunks-v1.json) are also served under `/schemas/` by the workspace.
+
+**Offline schemas in the 1.0.2 development SDK** — Both JSON files ship with the SDK starting in 1.0.2. With 1.0.1, use the links above.
+
+```python
+import json
+from importlib.resources import files
+
+schemas = files("aidocprep") / "schemas"
+document_schema = json.loads((schemas / "aidocprep-document-v1.json").read_bytes())
+chunk_schema = json.loads((schemas / "aidocprep-chunks-v1.json").read_bytes())
 ```
 
 By default, `POST /api/workspace` returns a multipart response with exactly three parts. The bounded `preview` comes first, followed by the full JSON `document` and the full `html` export.
@@ -279,7 +345,7 @@ The [installation guide](#quick-start) separates the dependency-free SDK from PD
 
 ### Stable Python imports
 
-Import from `aidocprep`. Existing direct imports of the original converter functions and types from `converter` remain supported.
+Import from `aidocprep`. In 1.0.2 the SDK loads its own modules even when your application contains `converter.py` or a `parsers` package. Existing direct imports of the original converter functions and types from `converter` remain supported wherever that name resolves to the SDK's compatibility module.
 
 | Interface | Contract |
 | --- | --- |
@@ -319,24 +385,27 @@ GET `/schemas/aidocprep-chunks-v1.json` for the separate chunk schema. Each line
 
 For EPUB, use `part` for the chapter path and `spine_index` for its one-based reading position. An outer attachment path remains in `source_path`. Notebook `notebook_cell` and `output_index` are one-based. Use `part` to distinguish cell source from saved output. TXT paragraphs can contain multiple lines. Use `splitlines()` on their text if you need logical lines. Terminal newline preservation is unspecified.
 
-### Upgrading from 1.0.0
+### Upgrading from 1.0.0 or 1.0.1
 
-Keep the existing environment and OCR files for rollback. Install 1.0.1 in a new environment with the same extras. For English photo OCR, run `python -m setup_ocr` with the full extras installed and a new `AIDOCPREP_RUNTIME` directory. Keep the model together with its matching alphabet. Existing v1 documents and chunks require no migration. To roll back, switch back to the old environment and runtime directory.
+Keep the existing environment and OCR files for rollback. To try 1.0.2, install from the current checkout in a new environment with the same extras. When upgrading from 1.0.0 with English photo OCR, run `python -m setup_ocr` with the full extras installed and a new `AIDOCPREP_RUNTIME` directory. Keep the model together with its matching alphabet. The 1.0.1 OCR files can be reused. Existing v1 documents, chunks and batch manifests require no migration. To roll back, switch back to the old environment and runtime directory.
 
 ### Upgrade from 0.3.0 and roll back
 
-1. Preserve the old environment, wheel, source files, batch outputs and manifest. Make a fresh environment for 1.0.1. Install the same extras and configure the same local resources. For an existing minimal environment use `python -m pip install --upgrade ./aidocprep-1.0.1-py3-none-any.whl`.
+1. Preserve the old environment, wheel, source files, batch outputs and manifest. Make a fresh environment for 1.0.2. Install from the checkout with the same extras and configure the same local resources.
 2. Update the workspace checkout and reload the browser together. No changes to the v1 client or saved JSON are required. In the Git checkout, compare the [complete document](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.1/tests/compatibility/v0.3.0/complete.json), [partial document](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.1/tests/compatibility/v0.3.0/partial.json), [partial chunks](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.1/tests/compatibility/v0.3.0/partial.chunks.jsonl) and [failed response](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.1/tests/compatibility/v0.3.0/failed.json).
 3. To roll back, restore the earlier environment and checkout or reinstall the retained 0.3.0 wheel and its dependencies. Use the saved outputs. Avoid mixing new batch work into an older output directory.
 
-From the 1.0.1 checkout, choose the command for your previous version to test upgrade and rollback in a disposable environment. Adjust the paths to the downloaded wheels.
+### Rehearse an upgrade
+
+In a full Git checkout of the 1.0.2 candidate, build a wheel with `python -m pip install build` and `python -m build --wheel`. Choose the command for your previous version to test upgrade and rollback in a disposable environment. Adjust the paths to the downloaded baseline wheels.
 
 ```sh
-python tests/compatibility/rehearse_upgrade.py ../aidocprep-1.0.0-py3-none-any.whl ./dist/aidocprep-1.0.1-py3-none-any.whl
-python tests/compatibility/rehearse_upgrade.py ../aidocprep-0.3.0-py3-none-any.whl ./dist/aidocprep-1.0.1-py3-none-any.whl
+python tests/compatibility/rehearse_upgrade.py ../aidocprep-1.0.1-py3-none-any.whl ./dist/aidocprep-1.0.2-py3-none-any.whl
+python tests/compatibility/rehearse_upgrade.py ../aidocprep-1.0.0-py3-none-any.whl ./dist/aidocprep-1.0.2-py3-none-any.whl
+python tests/compatibility/rehearse_upgrade.py ../aidocprep-0.3.0-py3-none-any.whl ./dist/aidocprep-1.0.2-py3-none-any.whl
 ```
 
-Use `--pillow-wheel PATH` with a matching local Pillow wheel for the installed OCR provider probe. The checkout's [compatibility tests](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.1/tests/compatibility/README.md) also exercise both versioned schemas and the optional tokenizer.
+Use `--pillow-wheel PATH` with a matching local Pillow wheel for the installed OCR provider probe. The checkout's [compatibility tests](https://github.com/mayushkatech/ai-doc-prep/blob/main/tests/compatibility/README.md) also exercise both versioned schemas and the optional tokenizer.
 
 ## Contributing and support
 

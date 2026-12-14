@@ -13,8 +13,8 @@ from pptx.util import Inches
 from test_formats import office_bytes, package
 
 from converter import convert
-from parsers.common import table
-from parsers.formatting import document_html
+from aidocprep.parsers.common import table
+from aidocprep.parsers.formatting import document_html
 from setup_tika import JAR
 
 
@@ -248,7 +248,7 @@ class SourceFormatting(unittest.TestCase):
         self.assertEqual(html.td.text, "old current")
 
     def test_legacy_slide_keeps_cell_formatting_and_note_ownership(self):
-        from parsers.textual import html_elements
+        from aidocprep.parsers.textual import html_elements
         markup = """<div class="slide"><div class="slide-content">
             <p>Summary</p><p>Summary</p>
             <table><tr><td>West</td><td><b>East</b></td></tr></table></div>
@@ -266,7 +266,7 @@ class SourceFormatting(unittest.TestCase):
                          [["West", "East"]])
 
     def test_legacy_notes_distinguish_authored_asterisk_from_slide_number(self):
-        from parsers.textual import html_elements
+        from aidocprep.parsers.textual import html_elements
         markup = '<div class="slide"><div class="notes-content"><p>*</p><p>Source</p><p>*</p></div></div>'
         lines = [{"text": "*", "numberField": False}, {"text": "Source", "numberField": False},
                  {"text": "*", "numberField": True}]

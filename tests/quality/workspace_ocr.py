@@ -10,7 +10,7 @@ from playwright.sync_api import expect, sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import app
-from parsers.common import table
+from aidocprep.parsers.common import table
 
 
 def synthetic_elements(name, data, report, **kwargs):
@@ -154,7 +154,7 @@ def check_review(page):
 
 if __name__ == "__main__":
     with app.ThreadingHTTPServer(("127.0.0.1", 0), app.Handler) as server, \
-            patch("converter.iter_elements", synthetic_elements), sync_playwright() as pw:
+            patch("aidocprep.converter.iter_elements", synthetic_elements), sync_playwright() as pw:
         thread = threading.Thread(target=server.serve_forever)
         thread.start()
         try:

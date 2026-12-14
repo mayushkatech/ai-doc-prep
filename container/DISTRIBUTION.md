@@ -2,6 +2,8 @@
 
 ## Lean target
 
+The v1.0.2 development build has its own local checks. The public download and registry pins below apply to v1.0.1. Keep v1.0.2 full and additional-reader builds, layers and caches private pending legal clearance.
+
 Only the Linux amd64 lean image is approved for public Docker distribution in v1.0.1. The dedicated `ghcr.io/mayushkatech/aidocprep-lean:1.0.1` package preserves the manifest from the [release archive](https://github.com/mayushkatech/ai-doc-prep/releases/tag/docker-v1.0.1). That release includes SHA-256 checksums, license notices, a CycloneDX SBOM and the image identity. The public source tree contains [local build instructions](README.md#additional-readers-without-hevc) for extra readers. Keep both local reader variants private, including the version without HEVC. The original full image and its review records remain on hold.
 
 Build the [default target](README.md#default-lightweight-workspace) from a reviewed checkout. Keep the project MIT notice, the OpenAI tiktoken attribution in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and all files in `/licenses`. The image embeds the original Word demonstration. The builder has no layer in the final image. Only selected files from its prepared directory enter the scratch stage. Do not publish a build cache, the assembly stage or an unverified image.
@@ -21,7 +23,7 @@ Before distributing a lean image run `python container/lean.py verify aidocprep:
 
 **Private review only.** The MIT grant covers project-owned code. Third-party components retain their own terms. Keep images, layers, caches, original input archives and the source collection private. The v1.0.0 Git tag and earlier history remain unchanged.
 
-Maintainers can run the [private release rehearsal](https://github.com/mayushkatech/ai-doc-prep/blob/main/tools/FULL_RELEASE.md) from a complete Git checkout. It verifies a separate proposed source archive, native provenance, rebuild evidence, the selected platform digest and signed asset hashes. It exercises local OCI transfers without registry access. The release hold rejects publication before contacting the registry. Checkout-only tools are omitted from Git source downloads.
+Maintainers can replay the [v1.0.1 private release rehearsal](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.1/tools/FULL_RELEASE.md) from a complete Git checkout of v1.0.1 using the original pinned build and review records. Preserve those inputs when testing newer versions. The rehearsal verifies a separate proposed source archive, native provenance, rebuild evidence, the selected platform digest and signed asset hashes. It exercises local OCI transfers without registry access. The release hold rejects publication before contacting the registry. Checkout-only tools are omitted from Git source downloads.
 
 ### What the image includes
 

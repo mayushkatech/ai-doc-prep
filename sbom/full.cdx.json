@@ -7,16 +7,20 @@
     "component": {
       "type": "container",
       "name": "aidocprep-full",
-      "version": "1.0.1"
+      "version": "1.0.2"
     },
     "properties": [
       {
         "name": "aidocprep:.dockerignore",
-        "value": "e5ed8ea7e519912891b2eb5cd6044287ea240120e017d3792c0a6013f8702817"
+        "value": "0d6c8f4fe2abc4ba0a2f5954ba6f80665689e477a1c1668deb8f5368939aa426"
       },
       {
         "name": "aidocprep:Dockerfile",
-        "value": "5ce8dfb24b69a48db73a4a3f8eec547601778d5f3d7e699e09f80fdbf352105e"
+        "value": "486098799c256f62e212c971b384926caff8c9ad36b72657d9393c68494fa6a5"
+      },
+      {
+        "name": "aidocprep:aidocprep/parsers/runtime.py",
+        "value": "6a398a03f70875eebe33bef9aacfe8837803aab85a6c4b3927c1510c906530ea"
       },
       {
         "name": "aidocprep:container/full.py",
@@ -80,11 +84,11 @@
       },
       {
         "name": "aidocprep:setup_ocr.py",
-        "value": "44572445b50e397b69bcc2a5de095b14d546c6825298d3407dae505b3c93f31f"
+        "value": "1149622c8302828d8714edc30a151f46137148383c504e8f5c8de7114dee5ef0"
       },
       {
         "name": "aidocprep:setup_tika.py",
-        "value": "ea6d9f76ebebb2575505539928505514a1ed9023ba3713d99c4bca674515f9a7"
+        "value": "66145d6b1009d77293d924e19454cb667e16bb468f588ca6673dcd043a2fdb5e"
       },
       {
         "name": "aidocprep:tools/external-licenses.json",
@@ -96,7 +100,7 @@
     {
       "type": "application",
       "name": "AIDocPrep",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "licenses": [
         {
           "license": {

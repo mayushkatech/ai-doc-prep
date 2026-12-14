@@ -1,7 +1,9 @@
 import http.client
 import json
+import os
 import threading
 import unittest
+import zipfile
 from email import policy
 from email.parser import BytesParser
 from http.server import ThreadingHTTPServer
@@ -12,6 +14,7 @@ from unittest.mock import patch
 from bs4 import BeautifulSoup
 from jsonschema import Draft202012Validator
 
+from aidocprep import __version__
 from app import Handler, write_document
 
 
@@ -41,6 +44,56 @@ class ConversionAPI(unittest.TestCase):
             return res.status, json.loads(res.read())
         finally:
             connection.close()
+
+    def capabilities(self, profile):
+        with patch.dict(os.environ, AIDOCPREP_EDITION=profile):
+            connection = http.client.HTTPConnection(*self.server.server_address, timeout=20)
+            self.addCleanup(connection.close)
+            connection.request("GET", "/api/capabilities")
+            response = connection.getresponse()
+            self.assertEqual(response.status, 200)
+            self.assertEqual(response.getheader("Cache-Control"), "no-store")
+            data = json.load(response)
+            self.assertEqual(set(data), {"version", "edition", "formats"})
+            self.assertEqual(data["version"], __version__)
+            return data
+
+    def test_container_reader_profiles_and_minimal_python(self):
+        lean = self.capabilities("lean")
+        self.assertEqual(lean["edition"], "lean")
+        self.assertEqual(lean["formats"], ["TXT", "CSV", "TSV", "JSON", "JSONL", "XML", "basic DOCX"])
+        for profile in ("readers", "readers-heic", "full"):
+            data = self.capabilities(profile)
+            self.assertEqual(data["edition"], profile)
+            self.assertIn("PDF", data["formats"])
+            self.assertIn("XLSX", data["formats"])
+            self.assertEqual("HEIC" in data["formats"], profile != "readers")
+        with patch("aidocprep._readers.find_spec", return_value=None):
+            data = self.capabilities("unknown")
+            self.assertEqual(data["edition"], "python")
+            self.assertIn("TXT", data["formats"])
+            self.assertNotIn("native PDF", data["formats"])
+            self.assertNotIn("XML", data["formats"])
+
+    def test_missing_reader_recovery_matches_the_runtime_and_survives_in_exports(self):
+        with patch("aidocprep.parsers.registry.import_module", side_effect=ModuleNotFoundError(name="PIL")):
+            for profile, expected in (("lean", "docker buildx bake"), ("python", "aidocprep[pdf]")):
+                with patch.dict(os.environ, AIDOCPREP_EDITION=profile):
+                    code, result = self.post("report.pdf", b"%PDF-1.7\n")
+                    self.assertEqual((code, result["code"]), (422, "dependency"))
+                    self.assertIn(expected, result["error"])
+        archive = BytesIO()
+        with zipfile.ZipFile(archive, "w") as files:
+            files.writestr("note.txt", "Keep this")
+            files.writestr("missing.pdf", b"%PDF-1.7\n")
+        with patch.dict(os.environ, AIDOCPREP_EDITION="lean"), patch.dict("sys.modules", {"pdfplumber": None}):
+            code, doc = self.post("two.zip", archive.getvalue())
+        self.assertEqual((code, doc["status"]), (200, "partial"))
+        self.assertEqual(doc["elements"][0]["text"], "Keep this")
+        self.assertIn("missing.pdf (dependency)", doc["warnings"][0])
+        self.assertIn("docker buildx bake", doc["warnings"][0])
+        self.assertIn("docker buildx bake", doc["document_html"])
+        self.assertNotIn("aidocprep[", json.dumps(doc))
 
     def test_chunk_schema_is_served_separately_from_the_v1_document(self):
         for name in ("aidocprep-document-v1.json", "aidocprep-chunks-v1.json"):
@@ -167,7 +220,7 @@ class ConversionAPI(unittest.TestCase):
         image.putpixel((1, 1), 0)
         image.save(source, format="PNG")
         block = {"type": "paragraph", "text": "OCR 0015", "bbox": (1, 1, 20, 20)}
-        with patch("parsers.visual.read_scan", return_value=[block]) as read:
+        with patch("aidocprep.parsers.visual.read_scan", return_value=[block]) as read:
             files = self.workspace("scan.png", source.getvalue(), markdown=True)
             read.assert_called_once()
         for part in files.values():

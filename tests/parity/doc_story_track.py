@@ -123,7 +123,7 @@ def build(key):
 
 
 def verify(data, group, body, side):
-    from parsers.legacy_word import read_stories
+    from aidocprep.parsers.legacy_word import read_stories
     with TemporaryDirectory() as folder:
         path = Path(folder)/"source.doc"
         path.write_bytes(data)

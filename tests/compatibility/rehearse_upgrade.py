@@ -23,6 +23,7 @@ CHECKOUT = SUPPORT.parents[1]
 BASELINES = {
     "0.3.0": "5d1edc7d32e2db581860aa9f5926ed053680aab331662635163b03491537c390",
     "1.0.0": "77fefb33c871c80eb7be743b41062e3c77198bc5ca3c4fb9762bd503b49af7d8",
+    "1.0.1": "405690814c1b0ab835182c756e16b82817d46dee59787ace9eb3ecab338cf942",
 }
 PYTHON_BIN = "Scripts/python.exe" if os.name == "nt" else "bin/python"
 CLI_BIN = "aidocprep.exe" if os.name == "nt" else "aidocprep"
@@ -142,7 +143,8 @@ def inspect_http(work, client_python, baseline_version):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("baseline_wheel", type=Path, help="Reviewed aidocprep 0.3.0 or 1.0.0 wheel.")
+    reviewed = ", ".join(BASELINES)
+    parser.add_argument("baseline_wheel", type=Path, help=f"Reviewed aidocprep wheel ({reviewed}).")
     parser.add_argument("candidate_wheel", type=Path, help="Wheel built from this checkout.")
     parser.add_argument("--pillow-wheel", type=Path, help="Local Pillow wheel to exercise the OCR provider.")
     args = parser.parse_args()
@@ -159,7 +161,7 @@ def main():
                 parser.error("Baseline SHA-256 differs from the reviewed wheel.")
             break
     else:
-        parser.error("Expected a reviewed 0.3.0 or 1.0.0 baseline wheel.")
+        parser.error(f"Expected a reviewed baseline wheel ({reviewed}).")
     with (CHECKOUT / "pyproject.toml").open("rb") as project:
         candidate_version = tomllib.load(project)["project"]["version"]
     if candidate.name != f"aidocprep-{candidate_version}-py3-none-any.whl":

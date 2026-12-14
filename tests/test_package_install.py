@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 import aidocprep
 import converter
-from parsers.runtime import runtime_directory
+from aidocprep.parsers.runtime import runtime_directory
 from setup_tika import JAR
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,12 +26,13 @@ SDIST = DIST / f"{NAME}.tar.gz"
 
 class SDKTests(unittest.TestCase):
     def test_existing_converter_api(self):
+        self.assertEqual(aidocprep.__version__, PROJECT["version"])
         for name in ("Converter", "ParseError", "ParserSpec", "convert", "create_converter",
                      "document_html", "saved_elements", "write_document"):
             self.assertIs(getattr(aidocprep, name), getattr(converter, name))
 
     def test_checkout_runtime_and_override(self):
-        with patch("parsers.runtime.os", environ={}) as runtime_os:
+        with patch("aidocprep.parsers.runtime.os", environ={}) as runtime_os:
             self.assertEqual(runtime_directory(), ROOT / ".runtime")
             runtime_os.environ["AIDOCPREP_RUNTIME"] = "other runtime"
             self.assertEqual(runtime_directory(), Path("other runtime").resolve())
@@ -53,7 +54,8 @@ class SDKTests(unittest.TestCase):
 class PackageInstallTests(unittest.TestCase):
     def test_wheel_sources_and_notices(self):
         sources = ["converter.py", "setup_ocr.py", "setup_tika.py"]
-        for pattern in ("aidocprep/*.py", "parsers/*.py", "parsers/*.java"):
+        for pattern in ("aidocprep/*.py", "aidocprep/parsers/*.py", "aidocprep/parsers/*.java",
+                        "aidocprep/schemas/aidocprep-*-v1.json"):
             sources.extend(p.relative_to(ROOT).as_posix() for p in ROOT.glob(pattern))
         with zipfile.ZipFile(WHEEL) as archive:
             for name in sources:
@@ -98,13 +100,45 @@ class PackageInstallTests(unittest.TestCase):
             reader.write_document("note.txt", b"hello", out)
             assert list(aidocprep.saved_elements(out)) == doc["elements"]
             loaded = {m.partition(".")[0] for m in set(sys.modules) - before}
-            assert loaded - sys.stdlib_module_names == {"aidocprep", "converter", "parsers"}
+            assert loaded - sys.stdlib_module_names == {"aidocprep", "converter"}
             import setup_ocr, setup_tika
             runtime = Path.home() / ".aidocprep" / "runtime"
             assert setup_tika.JAR.parent == runtime
             assert setup_ocr.DIRECTORY == runtime / "tessdata"
             assert setup_ocr.PHOTO_MODEL.parent == runtime / "photo-ocr"
         """))
+        # Unlike -I, a normal script puts the application directory first.
+        # A real converter.py script would recursively import itself with 1.0.1.
+        src = textwrap.dedent("""
+            from importlib.resources import files
+            from pathlib import Path
+            import json, sys
+            import aidocprep
+            assert Path(aidocprep.__file__).is_relative_to(sys.prefix)
+            doc = aidocprep.convert("note.txt", b"hello", preview=False)
+            assert doc["status"] == "complete" and doc["elements"][0]["text"] == "hello"
+            for kind in ("document", "chunks"):
+                path = files("aidocprep") / "schemas" / f"aidocprep-{kind}-v1.json"
+                assert json.loads(path.read_bytes())["type"] == "object"
+            assert not {"converter", "parsers"} & sys.modules.keys()
+        """)
+        env = os.environ.copy()
+        env.pop("PYTHONPATH", None)
+        env.pop("PYTHONSAFEPATH", None)
+        env["PYTHONNOUSERSITE"] = "1"
+        for script in ("converter.py", "main.py"):
+            with self.subTest(application=script):
+                project = self.work / Path(script).stem
+                project.mkdir()
+                if script == "main.py":
+                    (project / "parsers").mkdir()
+                    (project / "parsers/__init__.py").write_text("raise AssertionError('local parsers imported')")
+                (project / script).write_text(src, encoding="utf8")
+                subprocess.run([self.python, script], env=env, cwd=project, check=True, timeout=30)
+                (project / "note.txt").write_bytes(b"hello")
+                output = subprocess.check_output([self.python, "-m", "aidocprep", "convert", "note.txt",
+                                                  "--format", "md"], env=env, cwd=project, timeout=30)
+                self.assertIn(b"hello", output)
 
     def test_wheel_txt(self):
         self.install(WHEEL)
@@ -129,7 +163,7 @@ class PackageInstallTests(unittest.TestCase):
             reader = create_converter("pdf", ocr="off")
             doc = reader.convert("note.pdf", sys.stdin.buffer.read())
             assert doc["status"] == "complete" and doc["elements"][0]["text"] == "native"
-            assert "parsers.pdf_ocr" not in sys.modules
+            assert "aidocprep.parsers.pdf_ocr" not in sys.modules
             assert all(find_spec(m) is None for m in ("zxingcpp", "rapidocr", "onnxruntime", "openpyxl"))
         """), data=native)
 
@@ -170,8 +204,8 @@ class PackageInstallTests(unittest.TestCase):
             import os, sys
             from pathlib import Path
             from aidocprep import convert
-            from parsers.ocr_language import MODEL_DIR
-            from parsers.photo_ocr import PHOTO_MODEL
+            from aidocprep.parsers.ocr_language import MODEL_DIR
+            from aidocprep.parsers.photo_ocr import PHOTO_MODEL
             runtime = Path(os.environ["AIDOCPREP_RUNTIME"])
             assert MODEL_DIR == runtime / "tessdata"
             assert PHOTO_MODEL.parent == runtime / "photo-ocr"

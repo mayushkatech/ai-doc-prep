@@ -25,11 +25,12 @@ requirements and local tokenizer cache.
 python -m unittest discover -s tests -p test_compatibility.py -v
 ```
 
-Use the [published 1.0.0 wheel](https://github.com/mayushkatech/ai-doc-prep/releases/download/v1.0.0/aidocprep-1.0.0-py3-none-any.whl)
-or the reviewed 0.3.0 wheel as the baseline. The rehearsal checks the baseline
-version and SHA-256 before installation. The CI job uses 1.0.0. Pass a
-platform-matching local Pillow wheel to exercise the installed OCR provider
-in every stage.
+CI exercises the published [1.0.0 wheel](https://github.com/mayushkatech/ai-doc-prep/releases/download/v1.0.0/aidocprep-1.0.0-py3-none-any.whl)
+and [1.0.1 wheel](https://github.com/mayushkatech/ai-doc-prep/releases/download/v1.0.1/aidocprep-1.0.1-py3-none-any.whl)
+in separate jobs. To reproduce both, run the command below once per baseline.
+The reviewed 0.3.0 wheel also works for local checks. The rehearsal verifies
+the baseline version and SHA-256 before installation. Pass a platform-matching
+local Pillow wheel to exercise the installed OCR provider in every stage.
 
 ```sh
 python tests/compatibility/rehearse_upgrade.py BASELINE_WHEEL CANDIDATE_WHEEL --pillow-wheel PILLOW_WHEEL

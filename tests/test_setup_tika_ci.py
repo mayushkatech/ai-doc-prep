@@ -73,7 +73,7 @@ class TikaCiTests(unittest.TestCase):
             self.assertEqual(jar.read_bytes(), b"existing")
 
     def test_retried_download_still_checks_original_archive_digest(self):
-        with tempfile.TemporaryDirectory() as tmp, patch("parsers.runtime.runtime_directory", return_value=Path(tmp)):
+        with tempfile.TemporaryDirectory() as tmp, patch("aidocprep.parsers.runtime.runtime_directory", return_value=Path(tmp)):
             with patch("urllib.request.urlopen", side_effect=[http_error(429), BytesIO(b"changed")]) as fetch:
                 with self.assertRaisesRegex(SystemExit, "SHA-256"):
                     tika.main()

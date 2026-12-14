@@ -10,7 +10,7 @@ from unittest.mock import patch
 from PIL import Image, ImageDraw, ImageFont
 
 import setup_ocr
-from parsers import photo_ocr
+from aidocprep.parsers import photo_ocr
 
 
 class PhotoOCRTests(unittest.TestCase):

@@ -31,6 +31,41 @@ function node(tag, text, style) {
   return element;
 }
 
+async function showReaders() {
+  const labels = {
+    lean: "Lightweight Docker",
+    readers: "Local Docker readers",
+    "readers-heic": "Local Docker readers with HEIC",
+    full: "Full Docker",
+    python: "Local Python"
+  };
+  try {
+    const response = await fetch("/api/capabilities");
+    if (!response.ok) throw new Error();
+    const {edition, formats, version} = await response.json();
+    if (!Object.hasOwn(labels, edition) || !Array.isArray(formats) || !formats.length ||
+        !/^\d+\.\d+\.\d+$/.test(version)) throw new Error();
+    byId("edition").textContent = labels[edition] + " · v" + version;
+    byId("formats").textContent = "Available readers · " + formats.join(", ");
+    byId("limits").textContent = edition === "lean"
+      ? "Up to 20 MiB for these formats. Format is detected automatically."
+      : "Up to 20 MiB per file. Where supported, PDF, XLSX and images can be up to 256 MiB.";
+    if (edition === "lean") {
+      byId("readerVersion").textContent = version;
+      byId("readerHelp").hidden = false;
+    }
+  } catch {
+    // Older servers can still convert files. Avoid claiming any particular readers.
+    byId("formats").textContent = "Reader list unavailable. Check your installation for supported formats.";
+  }
+}
+
+function showReaderHelp() {
+  const help = byId("readerHelp");
+  help.open = true;
+  if (!help.hidden) byId("status").scrollIntoView({block: "nearest"});
+}
+
 function refreshControls() {
   byId("convert").disabled = !selected || busy;
   const ready = !busy && documentFile && htmlFile && markdownFile;
@@ -395,18 +430,25 @@ function clearResult() {
   documentFile = htmlFile = markdownFile = previewHtml = null;
 }
 
-function select(file) {
-  if (!file) return;
+function selectFiles(files) {
+  const count = files.length;
+  if (!count) return;
   version++;
   activeRequest?.abort();
   activeRequest = null;
-  selected = file;
+  selected = count === 1 ? files[0] : null;
   busy = false;
   clearResult();
-  byId("filename").textContent = file.name;
+  const input = byId("file");
+  if (!selected || files !== input.files) input.value = "";
+  byId("filename").textContent = selected ? selected.name : "No file selected";
+  byId("selectionError").textContent = selected ? ""
+    : count + " files received. None selected. Choose one file or use the CLI to convert a folder with aidocprep batch INPUT_DIR -o OUTPUT_DIR.";
+  byId("readerHelp").open = false;
   byId("status").textContent = "";
   refreshControls();
   render();
+  if (!selected) byId("selectionError").scrollIntoView({block: "nearest"});
 }
 
 // Read only the length-delimited first part. The original response remains
@@ -476,6 +518,7 @@ function showStatus() {
   if (!documentFile) labels.push("Preview · Preparing downloads…");
   const count = elementCount + (elementCount === 1 ? " element" : " elements");
   byId("status").textContent = [labels.join(" · "), count, ...result.warnings].join("\n");
+  if (documentFile && result.warnings.some(warning => /\bdependency\b/i.test(warning))) showReaderHelp();
 }
 
 function exportPart(files, name, type) {
@@ -491,6 +534,7 @@ async function convert() {
   if (!selected || busy) return;
   const current = ++version;
   const controller = new AbortController();
+  let missingReader = false;
   activeRequest = controller;
   busy = true;
   clearResult();
@@ -507,6 +551,8 @@ async function convert() {
     if (!res.ok) {
       if (res.status === 404) throw new Error("This server is running an older AIDocPrep parser. Open the updated AIDocPrep server to convert this file.");
       const error = await res.json();
+      missingReader = error.code === "dependency" ||
+        (error.code === "no_content" && /\bdependency\b/i.test(error.error));
       throw new Error([error.format?.toUpperCase(), error.code, error.error || "Conversion failed."].filter(Boolean).join(" · "));
     }
     const early = await earlyPreview(res);
@@ -539,19 +585,20 @@ async function convert() {
       clearResult();
       byId("status").textContent = error instanceof TypeError
         ? "Transfer interrupted. Convert the document again to retry." : error.message;
+      if (missingReader) showReaderHelp();
     }
   } finally {
     if (current === version) { activeRequest = null; busy = false; refreshControls(); render(); }
   }
 }
 
-byId("file").onchange = event => select(event.target.files[0]);
+byId("file").onchange = event => selectFiles(event.target.files);
 byId("drop").ondragover = event => { event.preventDefault(); byId("drop").classList.add("over"); };
 byId("drop").ondragleave = () => byId("drop").classList.remove("over");
 byId("drop").ondrop = event => {
   event.preventDefault();
   byId("drop").classList.remove("over");
-  select(event.dataTransfer.files[0]);
+  selectFiles(event.dataTransfer.files);
 };
 byId("convert").onclick = convert;
 byId("sample").onclick = async () => {
@@ -561,7 +608,7 @@ byId("sample").onclick = async () => {
     if (!response.ok) throw new Error("The sample could not be loaded.");
     const data = await response.blob();
     if (version !== current) return;
-    select(new File([data], "payment-terms.docx"));
+    selectFiles([new File([data], "payment-terms.docx")]);
     view = "document";
     await convert();
   } catch (error) {
@@ -591,4 +638,5 @@ function download(file, extension) {
 byId("download").onclick = () => download(documentFile, ".json");
 byId("downloadHtml").onclick = () => download(htmlFile, ".html");
 byId("downloadMarkdown").onclick = () => download(markdownFile, ".md");
+showReaders();
 render();

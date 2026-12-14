@@ -44,8 +44,8 @@ class OCRPolicyTests(unittest.TestCase):
             c.drawImage(ImageReader(scan()), 25, 170, width=330, height=65)
 
         archive = package({"mixed.pdf": pdf_bytes(draw), "picture.pptx": slide_with(image_bytes("PNG"))})
-        with patch("parsers.visual.ocr", side_effect=AssertionError("unexpected Tesseract")), \
-             patch("parsers.photo_ocr.photo_elements", side_effect=AssertionError("unexpected photo reader")):
+        with patch("aidocprep.parsers.visual.ocr", side_effect=AssertionError("unexpected Tesseract")), \
+             patch("aidocprep.parsers.photo_ocr.photo_elements", side_effect=AssertionError("unexpected photo reader")):
             result = reader.convert("nested.zip", archive)
         factory.assert_called_once_with()
         self.assertEqual(result["status"], "complete", result["warnings"])
@@ -124,7 +124,7 @@ class OCRPolicyTests(unittest.TestCase):
         data = pdf_bytes(draw)
         custom = create_converter("pdf", ocr=provider("visible vector")).convert("crop.pdf", data)
         self.assertEqual(custom["elements"][0]["text"], "visible vector")
-        with patch("parsers.visual.image_page", return_value=[
+        with patch("aidocprep.parsers.visual.image_page", return_value=[
             {"type": "paragraph", "text": "auto vector", "bbox": (10, 10, 45, 20)}
         ]):
             auto = create_converter("pdf").convert("crop.pdf", data)

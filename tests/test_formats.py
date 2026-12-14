@@ -342,7 +342,7 @@ class OfficeFormats(unittest.TestCase):
         placeholder = next(p for p in slide.placeholders if p.placeholder_format.type == PP_PLACEHOLDER.PICTURE)
         data = image_bytes("PNG")
         picture = placeholder.insert_picture(io.BytesIO(data))
-        with patch("parsers.visual.image_elements", return_value=[{"type":"paragraph", "text":"Caption"}]) as read:
+        with patch("aidocprep.parsers.visual.image_elements", return_value=[{"type":"paragraph", "text":"Caption"}]) as read:
             result = convert("presentation.pptx", office_bytes(deck))
         self.assertEqual(result["status"], "complete")
         self.assertEqual([(e["text"],e["slide"],e["shape"]) for e in result["elements"]],
@@ -410,7 +410,7 @@ class OfficeFormats(unittest.TestCase):
         second = deck.slides.add_slide(deck.slide_layouts[6])
         second.shapes.add_table(1, 1, 0, 0, Inches(3), Inches(2)).table.cell(0, 0).text = "Cell"
         second.shapes.add_picture(io.BytesIO(image_bytes("PNG")), 0, 0)
-        with patch("parsers.visual.read_scan", return_value=[{"type": "paragraph", "text": "Picture text"}]):
+        with patch("aidocprep.parsers.visual.read_scan", return_value=[{"type": "paragraph", "text": "Picture text"}]):
             r = convert("deck", office_bytes(deck))
         self.assertEqual([e["slide"] for e in r["elements"]], [1, 1, 2, 2])
         self.assertEqual(r["elements"][1]["type"], "speaker_notes")
@@ -450,14 +450,14 @@ class VisualFormats(unittest.TestCase):
         def read(image, report, **kwargs):
             return [{"type": "paragraph", "text": str(image.getpixel((0, 0)))}]
 
-        with patch("parsers.visual.read_scan", side_effect=read):
+        with patch("aidocprep.parsers.visual.read_scan", side_effect=read):
             response = convert("animation.png", data)
         self.assertEqual([(e["page"], e["text"]) for e in response["elements"]],
                          [(1, "(0, 128, 0)"), (2, "(0, 0, 255)")])
 
     def test_bmp_with_nonzero_reserved_fields_is_detected_without_a_filename(self):
         data = image_bytes("BMP")
-        with patch("parsers.visual.read_scan", return_value=[{"type": "paragraph", "text": "Read me"}]):
+        with patch("aidocprep.parsers.visual.read_scan", return_value=[{"type": "paragraph", "text": "Read me"}]):
             document = convert("upload", data[:6] + b"TEST" + data[10:])
         self.assertEqual(document["format"], "bmp")
 
@@ -472,7 +472,7 @@ class VisualFormats(unittest.TestCase):
             seen.extend(image.getpixel((column, 0)) for column in range(image.width))
             return [{"type": "paragraph", "text": "Recorded mark"}]
 
-        with patch("parsers.visual.read_scan", side_effect=recognize):
+        with patch("aidocprep.parsers.visual.read_scan", side_effect=recognize):
             result = convert("overlay.bmp", header + dib + masks + samples)
         self.assertEqual(result["elements"][0]["text"], "Recorded mark")
         self.assertEqual(seen, [(255, 255, 255), (0, 0, 0)])
@@ -555,7 +555,7 @@ class VisualFormats(unittest.TestCase):
             value = str(image.getpixel((0, 0))[0])
             return [{"type": "paragraph", "text": value}]
 
-        with patch("parsers.visual.read_scan", side_effect=recognize):
+        with patch("aidocprep.parsers.visual.read_scan", side_effect=recognize):
             result = convert("scans.tiff", output.getvalue())
         self.assertEqual(result["format"], "tiff")
         self.assertEqual([(page["page"], page["text"]) for page in result["elements"]],
@@ -563,12 +563,12 @@ class VisualFormats(unittest.TestCase):
 
     def test_all_images_content_sniffing_and_multiframe(self):
         for fmt in ["PNG", "JPEG", "GIF", "BMP", "WEBP", "TIFF"]:
-            with self.subTest(fmt=fmt), patch("parsers.visual.read_scan", return_value=[{"type": "paragraph", "text": "Read me"}]):
+            with self.subTest(fmt=fmt), patch("aidocprep.parsers.visual.read_scan", return_value=[{"type": "paragraph", "text": "Read me"}]):
                 r = convert("wrong.doc", image_bytes(fmt))
                 self.assertEqual(r["format"], fmt.lower())
                 self.assertEqual(r["elements"][0]["page"], 1)
                 self.assertEqual(body(r), "Read me")
-        with patch("parsers.visual.read_scan", side_effect=[[{"type": "paragraph", "text": "One"}], []]):
+        with patch("aidocprep.parsers.visual.read_scan", side_effect=[[{"type": "paragraph", "text": "One"}], []]):
             r = convert("scan", image_bytes("TIFF", save_all=True, append_images=[scan("SECOND")]))
         self.assertEqual(body(r), "One")
         self.assertEqual(r["status"], "partial")
@@ -591,7 +591,7 @@ class VisualFormats(unittest.TestCase):
             c.drawString(20, 450, "Keep me")
             c.showPage()
             c.showPage()
-        with patch("parsers.visual.ocr", return_value=""):
+        with patch("aidocprep.parsers.visual.ocr", return_value=""):
             doc = convert("doc", pdf_bytes(draw))
             self.assertEqual(doc["status"], "complete")
             self.assertEqual(doc["elements"][-1], {"id":"e2", "type":"page", "text":"", "page":2, "page_status":"blank"})
@@ -611,7 +611,7 @@ class VisualFormats(unittest.TestCase):
                 hidden.setTextRenderMode(3)
                 hidden.textOut(text)
                 canvas.drawText(hidden)
-        with patch("parsers.visual.ocr", return_value=""):
+        with patch("aidocprep.parsers.visual.ocr", return_value=""):
             result = convert("archive.pdf", pdf_bytes(draw))
         self.assertEqual([e["text"] for e in result["elements"]], ["Visible receipt", "Copied invoice"])
 
@@ -723,7 +723,7 @@ Action: delayed
         mail.get_payload()[1].add_related(image_bytes("PNG"), maintype="image", subtype="png", cid="<fig>")
         mail.add_attachment(b"Name,Qty\nBob,2", maintype="application", subtype="octet-stream", filename="items.csv")
         mail.add_attachment(b"MZ\x00", maintype="application", subtype="octet-stream", filename="unknown.exe")
-        with patch("parsers.visual.read_scan", return_value=[{"type": "paragraph", "text": "Picture"}]):
+        with patch("aidocprep.parsers.visual.read_scan", return_value=[{"type": "paragraph", "text": "Picture"}]):
             r = convert("message.bin", mail.as_bytes())
         self.assertEqual(r["format"], "eml")
         self.assertEqual(r["status"], "partial")
@@ -776,7 +776,7 @@ Action: delayed
 
 class PublicationFormats(unittest.TestCase):
     def test_wordperfect_joins_only_fragments_of_the_same_native_run(self):
-        from parsers.wordperfect import restore_split_paragraphs
+        from aidocprep.parsers.wordperfect import restore_split_paragraphs
 
         prefix = b"\xffWPC" + pack("<I", 16) + bytes(8)
         first, last = "R" * 4096, "tail"

@@ -237,7 +237,7 @@ def make_deck(key, units, alternate=False):
         exporter = libreoffice_export if alternate and fmt == "PPT" else desktop_export
         data = exporter(data, "pptx", fmt.lower())
     if fmt == "PPTX" and g == 6:
-        from parsers.graph import graph_table
+        from aidocprep.parsers.graph import graph_table
         reopened = Presentation(BytesIO(data))
         observed = [graph_table(shape.ole_format.blob)["rows"] for slide in reopened.slides for shape in slide.shapes
                     if shape.shape_type == MSO_SHAPE_TYPE.EMBEDDED_OLE_OBJECT
@@ -261,7 +261,7 @@ def build(key):
 def binary_object_deck(key, units, alternate):
     from markup_track_ppt import b64, encode
 
-    from parsers.graph import ppt_media
+    from aidocprep.parsers.graph import ppt_media
     recipe, expected, matrices, previews = [], [], [], []
     deck = Presentation() if alternate else None
     with_preview = int(key[-3:]) >= 65

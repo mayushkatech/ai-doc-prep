@@ -13,10 +13,10 @@ from bs4 import BeautifulSoup
 from quality.large import large_workbook
 
 from aidocprep import saved_elements, write_document, write_markdown
-from parsers.common import table
-from parsers.formatting import formatted, inline_html, run
-from parsers.markdown_export import markdown_parts
-from parsers.textual import markdown_renderer
+from aidocprep.parsers.common import table
+from aidocprep.parsers.formatting import formatted, inline_html, run
+from aidocprep.parsers.markdown_export import markdown_parts
+from aidocprep.parsers.textual import markdown_renderer
 from setup_tika import JAR
 
 

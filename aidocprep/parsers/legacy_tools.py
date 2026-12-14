@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Lock
 
-from setup_tika import JAR
+from .runtime import JAR
 
 _compile_lock = Lock()
 

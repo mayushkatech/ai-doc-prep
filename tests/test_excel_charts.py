@@ -22,7 +22,7 @@ from pptx.util import Inches
 from test_formats import office_bytes, package
 
 from converter import convert, write_document
-from parsers.office import worksheet_nodes
+from aidocprep.parsers.office import worksheet_nodes
 
 ROWS = [["Month", "Revenue"], ["January", 100], ["February", 200]]
 EXPECTED = [["Category", "Revenue"], ["January", "100"], ["February", "200"]]
@@ -323,7 +323,7 @@ class ExcelCharts(unittest.TestCase):
             data.append(row)
         insert_chart(view, data, "E7")
         insert_chart(view, data, "H15")
-        with patch("parsers.office.worksheet_nodes", wraps=worksheet_nodes) as read:
+        with patch("aidocprep.parsers.office.worksheet_nodes", wraps=worksheet_nodes) as read:
             stream = io.BytesIO()
             write_document("forward.xlsx", office_bytes(book), stream)
         doc = json.loads(stream.getvalue())
@@ -381,7 +381,7 @@ class ExcelCharts(unittest.TestCase):
         self.assertEqual(series(doc)[0]["rows"], [["Category", "Value"], *EXPECTED[1:]])
 
     def test_aggregate_budget_includes_each_axis_and_keeps_other_data(self):
-        with patch("parsers.excel_charts.MAX_POINTS", 3):
+        with patch("aidocprep.parsers.excel_charts.MAX_POINTS", 3):
             doc = convert("limited.xlsx", uncached())
         self.assertEqual(doc["status"], "partial")
         self.assertTrue(any("workbook chart point limit" in w for w in doc["warnings"]))
@@ -394,7 +394,7 @@ class ExcelCharts(unittest.TestCase):
         parts[path] = parts[path].replace(b"<v>100</v>", b"<v>888</v>")
         plain = Workbook()
         plain.active["A1"] = "Simple"
-        with patch("parsers.office.workbook_chart_data", side_effect=AssertionError):
+        with patch("aidocprep.parsers.office.workbook_chart_data", side_effect=AssertionError):
             ordinary = convert("plain.xlsx", office_bytes(plain))
             doc = convert("cached.xlsx", package(parts))
         self.assertEqual(ordinary["status"], "complete")
@@ -421,7 +421,7 @@ class ExcelCharts(unittest.TestCase):
         slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, 0, 0, Inches(4), Inches(3), source)
         original = office_bytes(deck)
         stripped = edit_chart(original, remove_caches=True, part="ppt/charts/chart1.xml")
-        with patch("parsers.office.workbook_chart_data", side_effect=AssertionError):
+        with patch("aidocprep.parsers.office.workbook_chart_data", side_effect=AssertionError):
             self.assertEqual(series(convert("cached.pptx", original))[0]["rows"], EXPECTED)
             missing = convert("missing.pptx", stripped)
         self.assertEqual(missing["status"], "partial")

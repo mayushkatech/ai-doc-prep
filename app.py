@@ -20,9 +20,11 @@ if __name__ == "__main__" and sys.prefix == sys.base_prefix:
     if local_python.is_file():
         raise SystemExit(subprocess.call([str(local_python), __file__, *sys.argv[1:]]))
 
-from converter import MAX_BYTES, ParseError, convert, saved_elements, write_document
-from parsers.formatting import document_html, html_parts
-from parsers.markdown_export import write_markdown
+from aidocprep import __version__
+from aidocprep._readers import available_formats, edition
+from aidocprep.converter import MAX_BYTES, ParseError, convert, saved_elements, write_document
+from aidocprep.parsers.formatting import document_html, html_parts
+from aidocprep.parsers.markdown_export import write_markdown
 
 STATIC = Path(__file__).parent / "web"
 SLOTS = BoundedSemaphore(2)
@@ -139,6 +141,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
+        if path == "/api/capabilities":
+            profile = edition()
+            return self.as_json(200, {"version": __version__, "edition": profile,
+                                      "formats": available_formats(profile)})
         if path == "/schemas/folio-document-v1.json":
             path = "/schemas/aidocprep-document-v1.json"
         if path not in {"/", "/style.css", "/workspace.js", "/samples/payment-terms.docx",

@@ -8,10 +8,9 @@ import tempfile
 from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
 
-from converter import MAX_BYTES
-from parsers.formatting import html_parts
-
 from . import ParseError, create_converter, saved_elements, write_chunks, write_markdown
+from .converter import MAX_BYTES
+from .parsers.formatting import html_parts
 from .tokenizer import _ENCODINGS
 
 SUFFIXES = {"json": ".json", "html": ".html", "md": ".md", "chunks": ".jsonl"}
@@ -36,7 +35,9 @@ def _arguments(argv):
     batch = commands.add_parser("batch", help="Convert a directory tree.", allow_abbrev=False)
     batch.add_argument("input", type=Path, metavar="INPUT_DIR")
     batch.add_argument("-o", "--output", required=True, metavar="OUTPUT_DIR")
-    batch.add_argument("--retry-failed", action="store_true", help="Retry failed or interrupted files.")
+    batch.add_argument("--retry-failed", action="store_true",
+                       help="Retry only failed and pending files. Completed and partial exports "
+                            "are reused even if inputs changed.")
     _options(batch)
     args = parser.parse_args(argv)
     if args.command == "batch" and args.output == "-":

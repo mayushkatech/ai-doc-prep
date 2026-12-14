@@ -10,12 +10,12 @@ from reportlab.lib.utils import ImageReader
 from test_formats import pdf_bytes
 
 from converter import convert
-from parsers.common import ParseError, Report
-from parsers.ocr_language import choose_reader, language_data, merge_readings, recheck_identifiers, words
-from parsers.pdf_ocr import RasterGrid, grid_element, review_fields
-from parsers.printed_text import verified_line
-from parsers.scan_layout import separated_layout
-from parsers.visual import image_page
+from aidocprep.parsers.common import ParseError, Report
+from aidocprep.parsers.ocr_language import choose_reader, language_data, merge_readings, recheck_identifiers, words
+from aidocprep.parsers.pdf_ocr import RasterGrid, grid_element, review_fields
+from aidocprep.parsers.printed_text import verified_line
+from aidocprep.parsers.scan_layout import separated_layout
+from aidocprep.parsers.visual import image_page
 
 
 def multilingual_fonts():
@@ -41,16 +41,16 @@ class MultilingualOCR(unittest.TestCase):
         box = (10, 20, 170, 80)
         token = ("AC-/7402", box, 55, (1, 1))
         good = [("AC-7402", box, 91, (1, 1))]
-        with patch("parsers.ocr_language.words", return_value=good) as reader:
+        with patch("aidocprep.parsers.ocr_language.words", return_value=good) as reader:
             changed, revisions = recheck_identifiers(image, None, [token], set())
             self.assertEqual(reader.call_count, 2)
             self.assertEqual(changed, [("AC-7402", *token[1:])])
             self.assertEqual(revisions, {box})
         for second in ([], good * 2, [("AC/7402", box, 94, ())], [("AC-7402", box, 57, ())],
                        [("AC-7407", box, 99, ())], ParseError("ocr_failed", "Reread failed")):
-            with patch("parsers.ocr_language.words", side_effect=[good, second]):
+            with patch("aidocprep.parsers.ocr_language.words", side_effect=[good, second]):
                 self.assertEqual(recheck_identifiers(image, None, [token], set()), ([token], set()))
-        with patch("parsers.ocr_language.words", side_effect=AssertionError):
+        with patch("aidocprep.parsers.ocr_language.words", side_effect=AssertionError):
             for ignored in (("-13.21", box, 20, ()), ("AC-/7402", box, 97, ())):
                 self.assertEqual(recheck_identifiers(image, None, [ignored], set()), ([ignored], set()))
             self.assertEqual(recheck_identifiers(image, None, [token], {box}), ([token], set()))
@@ -64,8 +64,8 @@ class MultilingualOCR(unittest.TestCase):
         for x in range(10, 150, 20):
             ImageDraw.Draw(image).rectangle((x, 20, x + 12, 79), fill=0)
         readings = [("AC-/7402", rect, 55, (1, 1))]
-        with patch("parsers.ocr_language.layout_words", return_value=(readings, set())), \
-                patch("parsers.ocr_language.words", return_value=[("AC-7402", rect, 98, ())]):
+        with patch("aidocprep.parsers.ocr_language.layout_words", return_value=(readings, set())), \
+                patch("aidocprep.parsers.ocr_language.words", return_value=[("AC-7402", rect, 98, ())]):
             block, = image_page(image, Report(), reader=lambda *_: "")
         self.assertEqual(block["text"], "AC-7402")
         self.assertEqual(block["ocr_review"], [dict(text="AC-7402", bbox=rect, reason="revised_reading")])
@@ -99,8 +99,8 @@ class MultilingualOCR(unittest.TestCase):
             draw.line((10, y, 210, y), 0)
         tokens = [("Ref", (20, 15, 73, 44), 60, ()), ("Value", (112, 15, 155, 44), 59, ()),
                   ("REF-001", (20, 73, 77, 101), 89, ()), ("-0.51", (100, 70, 120, 100), 95, ())]
-        with patch("parsers.ocr_language.layout_words", return_value=(tokens, {tokens[3][1]})), \
-                patch("parsers.visual.without_zero_width_colons", return_value=(tokens, {tokens[2][1]})):
+        with patch("aidocprep.parsers.ocr_language.layout_words", return_value=(tokens, {tokens[3][1]})), \
+                patch("aidocprep.parsers.visual.without_zero_width_colons", return_value=(tokens, {tokens[2][1]})):
             result, = image_page(image, Report(), reader=lambda *_: "")
         self.assertEqual(result["rows"], [["Ref", "Value"], ["REF-001", "-0.51"]])
         self.assertEqual(result["ocr_review"], [
@@ -151,7 +151,7 @@ class MultilingualOCR(unittest.TestCase):
 
     def test_missing_models_are_reported(self):
         report = Report()
-        with patch("parsers.ocr_language.language_data", return_value=((), ())):
+        with patch("aidocprep.parsers.ocr_language.language_data", return_value=((), ())):
             reader = lambda *_: ""
             self.assertIs(choose_reader(Image.new("L",(40,30)), reader, report), reader)
         self.assertIn("setup_ocr.py", report.warnings[0])
@@ -166,7 +166,7 @@ class MultilingualOCR(unittest.TestCase):
                 c.showPage()
         block = {"type":"paragraph", "text":"clear faint", "bbox":(0,0,90,24), "ocr_confidence":85,
                  "ocr_review":[{"text":"faint","bbox":(50,1,90,23),"confidence":38}]}
-        with patch("parsers.visual.image_page", return_value=[block]):
+        with patch("aidocprep.parsers.visual.image_page", return_value=[block]):
             doc = convert("mixed.pdf",pdf_bytes(draw),preview=False)
         marked = [e for e in doc["elements"] if e.get("ocr_review")]
         self.assertEqual([e["page"] for e in marked], [1,2])
@@ -226,7 +226,7 @@ class PrintedNumbers(unittest.TestCase):
         top = self.printed_line(image, 10, "Dispatch", "BOX-001I5", "BOX-00115")
         middle = self.printed_line(image, 74, "Total", "-105.00", "10500")
         bottom = self.printed_line(image, 138, "Dispatch", "BOX-001I5", "BOX-00115")
-        with patch("parsers.scan_layout.words", return_value=top + middle + bottom):
+        with patch("aidocprep.parsers.scan_layout.words", return_value=top + middle + bottom):
             paragraph, = separated_layout(image, None)
         self.assertEqual(paragraph["text"], "Dispatch BOX-001I5 Total -105.00 Dispatch BOX-001I5")
         self.assertEqual(paragraph["ocr_review"], [
@@ -240,24 +240,24 @@ class PhotographicPrintTests(unittest.TestCase):
     def test_receipt_initial_reread_requires_visible_ink_and_retains_punctuation(self):
         from unittest.mock import patch
 
-        from parsers.receipt_initials import _WORD, _reread
+        from aidocprep.parsers.receipt_initials import _WORD, _reread
 
         text = "ubur Polos + Telur"
         first = _WORD.match(text)
         crop = Image.new("L", (120, 24), 255)
-        with patch("parsers.receipt_initials._read_line", side_effect=[
+        with patch("aidocprep.parsers.receipt_initials._read_line", side_effect=[
                 ["Bubur", "Polos", "Telur"], ["Bubur", "Polos", "Telur"], ["Ubur", "Polos", "Telur"]]):
             self.assertEqual(_reread(text, first, crop, 8, {"polos", "telur"}, None), "Bubur Polos + Telur")
-        with patch("parsers.receipt_initials._read_line", return_value=["Bubur", "Polos", "Telur"]):
+        with patch("aidocprep.parsers.receipt_initials._read_line", return_value=["Bubur", "Polos", "Telur"]):
             self.assertEqual(_reread(text, first, crop, 8, {"polos", "telur"}, None), text)
-        with patch("parsers.receipt_initials._read_line", side_effect=[
+        with patch("aidocprep.parsers.receipt_initials._read_line", side_effect=[
                 ["Bubur", "Polos", "Telur"], ["Bubur", "Palas", "Telur"]]):
             self.assertEqual(_reread(text, first, crop, 8, {"polos", "telur"}, None), text)
 
     def test_midline_marker_and_decimal_point(self):
         from PIL import Image, ImageDraw
 
-        from parsers.photo_detail import separate_number_marker
+        from aidocprep.parsers.photo_detail import separate_number_marker
 
         quad = [(0,0), (78,0), (78,39), (0,39)]
         for y, expected in [(17, ". 125"), (28, ".125")]:
@@ -274,7 +274,7 @@ class PhotographicPrintTests(unittest.TestCase):
 
         import numpy as np
 
-        from parsers.receipt_ocr import refine_receipt
+        from aidocprep.parsers.receipt_ocr import refine_receipt
 
         texts = ("12,000", "23,000", "Change:60,000", "Time:12:30", "Order:1024")
         quad = np.array([[10, 10], [80, 10], [80, 40], [10, 40]])
@@ -291,16 +291,16 @@ class PhotographicPrintTests(unittest.TestCase):
 
         import numpy as np
 
-        from parsers.receipt_ocr import _ITEM, _item_text
+        from aidocprep.parsers.receipt_ocr import _ITEM, _item_text
 
         text = "2 NANGO DRINK"
         quad = np.zeros((4, 2))
         crop = np.zeros((32, 200), dtype=np.uint8)
         readings = ("2 MANGO DRINK", "2 MANGO DRINK", "7 MANGO DRINK", "2 NANGO DRINK")
         tied = ("2 MANGO DRINK", "2 MANGO DRINK", "2 VANGO DRINK", "2 VANGO DRINK", "7 MANGO DRINK")
-        with patch("parsers.receipt_ocr._crop", return_value=crop):
+        with patch("aidocprep.parsers.receipt_ocr._crop", return_value=crop):
             for views, expected in ((readings, "2 MANGO DRINK"), (tied, text)):
-                with self.subTest(readings=views), patch("parsers.receipt_ocr._tesseract", side_effect=views):
+                with self.subTest(readings=views), patch("aidocprep.parsers.receipt_ocr._tesseract", side_effect=views):
                     self.assertEqual(_item_text(text, _ITEM.match(text), [crop] * 4, quad, None), expected)
 
     def test_unit_price_repair_requires_matching_arithmetic_and_visual_evidence(self):
@@ -308,7 +308,7 @@ class PhotographicPrintTests(unittest.TestCase):
 
         import numpy as np
 
-        from parsers.receipt_prices import discounted_unit_prices
+        from aidocprep.parsers.receipt_prices import discounted_unit_prices
 
         rows = [("1X", "3000"), ("RICE CAKE", "8,000"), ("DISC ITEM", "-40.000%"), ("AMOUNT", "-3,200")]
         variants = (
@@ -329,5 +329,5 @@ class PhotographicPrintTests(unittest.TestCase):
                     for left, text in zip((10, 130), pair, strict=True):
                         quad = np.array([[left, top], [left+45, top], [left+45, top+21], [left, top+21]])
                         lines.append((text, quad, .99))
-                with patch("parsers.receipt_prices._matches_visible_digit", return_value=visible):
+                with patch("aidocprep.parsers.receipt_prices._matches_visible_digit", return_value=visible):
                     self.assertEqual(discounted_unit_prices(None, lines), expected)

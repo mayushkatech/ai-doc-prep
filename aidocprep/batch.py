@@ -186,12 +186,16 @@ def _resume(path, settings, plans):
         raise ValueError("Batch manifest records changed or were truncated.")
     # Verify the entire prior batch before publishing even one retry or
     # rewriting the manifest. Preserve damaged files for the owner to review.
+    reused = 0
     for item in files:
         if item["status"] in ("complete", "partial"):
             _verify_export(path.parent / item["output"], item["output_sha256"])
-    if len(plans) > len(files):
-        print(f"Skipping {len(plans) - len(files)} new files outside the original batch.", file=sys.stderr)
-    return files, identity
+            reused += 1
+    added = len(plans) - len(files)
+    if added:
+        noun = "file" if added == 1 else "files"
+        print(f"Skipping {added} new {noun} outside the original batch.", file=sys.stderr)
+    return files, identity, reused
 
 
 def _save(path, settings, files, previous):
@@ -262,15 +266,18 @@ def run_batch(args):
     plans = _plan(source, output, SUFFIXES[args.format])
     path = output / _MANIFEST
     if args.retry_failed:
-        files, identity = _resume(path, settings, plans)
+        files, identity, reused = _resume(path, settings, plans)
     else:
+        reused = 0
         files = [dict(input=name, output=dest, status="pending", warnings=[]) for name, dest in plans.items()]
         check_directory(output, create=True)
         identity, _ = _save(path, settings, files, None)
+    attempted = 0
     try:
         for item in files:
             if item["status"] in ("failed", "pending"):
                 name = item["input"]
+                attempted += 1
                 _attempt(source / name, output / plans[name], args, item)
     finally:
         # The initial reservation and this snapshot avoid rewriting the
@@ -281,7 +288,17 @@ def run_batch(args):
             if _identity(path) == identity:
                 _save(path, settings, files, identity)
             raise
-        print(", ".join(f"{count} {key}" for key, count in counts.items()), file=sys.stderr)
+        # Use the saved statuses so an interrupt just after publication still
+        # counts the export that reached its final destination.
+        written = counts["complete"] + counts["partial"] - reused
+        print(f"This run     {attempted} attempted, {written} written, {reused} reused", file=sys.stderr)
+        totals = ", ".join(f"{count} {key}" for key, count in counts.items())
+        print(f"Batch total  {totals}", file=sys.stderr)
+        if reused:
+            print("Retry keeps complete and partial exports even if inputs changed.", file=sys.stderr)
+        if reused or len(plans) > len(files):
+            print("To refresh reused exports or include new files, run without --retry-failed "
+                  "in a new output directory.", file=sys.stderr)
     if counts["failed"] or counts["pending"]:
         return 1
     return 3 if counts["partial"] else 0

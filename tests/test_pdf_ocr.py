@@ -8,7 +8,7 @@ from reportlab.lib.utils import ImageReader
 from test_formats import pdf_bytes
 
 from converter import convert
-from parsers.pdf_ocr import (
+from aidocprep.parsers.pdf_ocr import (
     grid_element,
     raster_grids,
     reread_identifier,
@@ -16,8 +16,8 @@ from parsers.pdf_ocr import (
     resolve_glyphs,
     valid_gstin,
 )
-from parsers.scan_layout import field_interiors, ordered_boxes, unrotate
-from parsers.visual import enhance_faint_lines, native_line_covers
+from aidocprep.parsers.scan_layout import field_interiors, ordered_boxes, unrotate
+from aidocprep.parsers.visual import enhance_faint_lines, native_line_covers
 
 
 def jpeg(image):

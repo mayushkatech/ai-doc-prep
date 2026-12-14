@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.0.2
+
+### Changes
+
+- Batch summaries distinguish attempted files, new writes and reused exports. A retry explains how to refresh edited documents.
+- The workspace rejects multiple files together, clears old exports and reports how many files were dropped.
+- The SDK resolves readers and conversion code inside `aidocprep`. An application can now use its own `converter.py` or `parsers` package.
+- The workspace shows the active edition, version and readers. Lightweight Docker users get local build instructions when a document or attachment needs extra readers.
+- The PyPI quick start works with a text file created in an empty directory. Both Python distributions include the v1 document and chunk schemas for offline validation.
+
+### Migration
+
+Public imports from `aidocprep` and the original `converter` module still work. Applications using the private `parsers` package should switch to the public SDK. Existing documents, chunks and batch manifests need no changes. Use a new output directory to regenerate previously complete or partial documents. Update the workspace server and web files together.
+
+### Known limitations
+
+Retry verifies existing exports without checking for edits to the original inputs. The browser converts one file at a time. Use the CLI for folders. The full Docker image remains private pending legal clearance. HEIC decoding requires an explicit local build.
+
 ## v1.0.1
 
 ### Changes

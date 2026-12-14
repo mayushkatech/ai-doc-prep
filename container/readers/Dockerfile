@@ -1,7 +1,7 @@
 # Only for local builds via container/readers.json. The lean download is separate.
 FROM packages AS resources
 COPY setup_ocr.py setup_tika.py ./
-COPY parsers/runtime.py ./parsers/
+COPY aidocprep/parsers/runtime.py ./aidocprep/parsers/
 COPY container/tika/ /tika/
 # Use pre-verified downloads when available. Never copy the upstream JAR to a runtime layer.
 RUN --mount=type=bind,target=/checkout --mount=type=cache,target=/cache \
@@ -24,7 +24,6 @@ COPY licenses/models/NOTICE.md /licenses/models/NOTICE.md
 COPY licenses/native/NOTICE.txt /licenses/native/NOTICE.txt
 COPY --from=vision /opencv/opencv/LICENSE /licenses/native/OpenCV-LICENSE
 COPY setup_ocr.py setup_tika.py ./
-COPY parsers/ ./parsers/
 COPY aidocprep/ ./aidocprep/
 COPY web/ ./web/
 COPY LICENSE THIRD_PARTY_NOTICES.md app.py converter.py ./
@@ -35,12 +34,14 @@ EXPOSE 8765
 CMD ["python", "app.py", "--container"]
 
 FROM common AS readers
+ENV AIDOCPREP_EDITION=readers
 RUN --network=none --mount=type=bind,source=container,target=/review \
     --mount=from=recipe,target=/recipe python /recipe/inventory.py
 USER 10001:10001
 
 # Only the explicit opt-in target can access the private decoder stage.
 FROM common AS readers-heic
+ENV AIDOCPREP_EDITION=readers-heic
 COPY --from=decoder /out/ /
 RUN --network=none --mount=type=bind,source=container,target=/review \
     ldconfig && python /usr/share/doc/aidocprep-heif/verify.py \

@@ -8,20 +8,22 @@
   <script defer src="/workspace.js"></script>
 </head>
 <body>
-  <header><div class="shell mast"><span class="brand"><span class="mark" aria-hidden="true">≡</span> AIDocPrep</span><span class="local">Local workspace</span></div></header>
+  <header><div class="shell mast"><span class="brand"><span class="mark" aria-hidden="true">≡</span> AIDocPrep</span><span class="local" id="edition">Local workspace</span></div></header>
   <main class="shell">
     <h1>Document workspace</h1>
     <p class="intro">Convert a file into one AI-ready document with its text, structure and formatting.</p>
     <div class="layout">
       <section class="panel source">
         <h2>Source document</h2>
+        <p class="hint" id="formats">Checking available readers…</p>
         <label id="drop" class="drop">
-          <input id="file" type="file">
+          <input id="file" type="file" aria-describedby="formats limits">
           <span class="paper" aria-hidden="true">+</span>
           <strong>Choose a document</strong>
-          <span>or drop it here</span>
+          <span>or drop one file here</span>
         </label>
-        <p class="hint">Format is detected automatically. PDFs, XLSX workbooks and images can be up to 256 MiB. Other files can be up to 20 MiB.</p>
+        <p id="selectionError" role="alert"></p>
+        <p class="hint" id="limits">Format is detected automatically.</p>
         <div class="selected"><span>Selected file</span><strong id="filename">No file selected</strong></div>
         <button class="primary" id="convert" disabled>Convert document</button>
         <button class="sample" id="sample">Try a Word sample</button>
@@ -37,6 +39,14 @@
         </div>
         <div class="views" aria-label="Output view"><button aria-pressed="true" data-view="document">Document</button><button aria-pressed="false" data-view="elements">Elements</button><button aria-pressed="false" data-view="json">JSON</button></div>
         <p id="status" role="status"></p>
+        <details id="readerHelp" hidden>
+          <summary>Build local Docker readers for PDF, OCR and more</summary>
+          <p>On your computer, extract the <a href="https://github.com/mayushkatech/ai-doc-prep/archive/refs/heads/main.zip" rel="noreferrer">source ZIP</a>. In the extracted project folder, run</p>
+          <pre>docker buildx bake -f container/readers.json</pre>
+          <p>Stop the lightweight container before reusing port 8766. Start the local readers with</p>
+          <pre>docker run --rm --pull=never --read-only --tmpfs /tmp -p 127.0.0.1:8766:8765 aidocprep:readers-<span id="readerVersion"></span></pre>
+          <p>Open <a href="http://127.0.0.1:8766/" rel="noreferrer">the new workspace</a> and retry. This build excludes HEIC. See the <a href="https://github.com/mayushkatech/ai-doc-prep/blob/main/container/README.md#additional-readers-without-hevc" target="_blank" rel="noreferrer">Docker setup guide</a> for requirements and optional HEIC support.</p>
+        </details>
         <div id="review" role="group" aria-label="OCR review" hidden>
           <div><strong>OCR review</strong> <span id="reviewCount" role="status"></span></div>
           <button id="reviewStart" aria-controls="results">Review in Elements</button>

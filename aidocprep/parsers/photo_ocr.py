@@ -6,7 +6,7 @@ from threading import Lock
 
 from PIL import ImageFilter
 
-from setup_ocr import PHOTO_KEYS, PHOTO_KEYS_SHA, PHOTO_MODEL, PHOTO_SHA, verified
+from .runtime import PHOTO_KEYS, PHOTO_KEYS_SHA, PHOTO_MODEL, PHOTO_SHA, verified
 
 from .confirm_ink import confirm_faint_letters
 from .pdf_ocr import line_groups

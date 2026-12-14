@@ -33,7 +33,7 @@ class CompatibilityTests(unittest.TestCase):
             candidate = Path(temp) / "candidate.whl"
             candidate.touch()
             for version, message in (("0.3.0", "Baseline SHA-256"), ("1.0.0", "Baseline SHA-256"),
-                                     ("0.9.9", "Expected a reviewed")):
+                                     ("1.0.1", "Baseline SHA-256"), ("0.9.9", "Expected a reviewed")):
                 with self.subTest(version=version):
                     baseline = Path(temp) / f"aidocprep-{version}-py3-none-any.whl"
                     baseline.write_bytes(b"unreviewed")

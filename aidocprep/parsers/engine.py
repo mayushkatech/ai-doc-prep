@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 
+from .._readers import docker_hint
 from .common import STANDARD_BYTES, ParseError, Report, extension
 from .detect import ALIASES, LARGE_FORMAT_MESSAGE, detect
 from .registry import BUILTINS, IMAGES, ParseContext, Registry
@@ -70,15 +71,18 @@ def iter_elements(name, data, report, budget=None, depth=0, *, registry=DEFAULT_
                         v is not None and v < 60 for row in el.get("cell_ocr_confidence", []) for v in row)
                 yield el
     except ParseError as exc:
+        hint = docker_hint(exc.fmt or fmt) if exc.code == "dependency" else None
         if not emitted:
+            if hint:
+                raise ParseError(exc.code, hint, exc.fmt or fmt) from exc
             exc.fmt = exc.fmt or fmt
             raise
-        report.skip(str(exc))
+        report.skip(hint or str(exc))
     except ModuleNotFoundError as exc:
         profile = "aidocprep[full] (requirements.txt in a checkout)"
         if fmt == "pdf":
             profile = f"aidocprep[pdf] (requirements-pdf.txt) for native PDF, or {profile} for full support"
-        reason = f"Missing dependency {exc.name!r}. Install {profile}."
+        reason = docker_hint(fmt) or f"Missing dependency {exc.name!r}. Install {profile}."
         if not emitted:
             raise ParseError("dependency", reason, fmt) from exc
         report.skip(reason)

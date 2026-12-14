@@ -28,7 +28,7 @@ VERSION = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf8"))["p
 
 
 def inputs():
-    files = ["Dockerfile", ".dockerignore", "setup_ocr.py", "setup_tika.py",
+    files = ["Dockerfile", ".dockerignore", "setup_ocr.py", "setup_tika.py", "aidocprep/parsers/runtime.py",
              "licenses/models/NOTICE.md", "licenses/native/NOTICE.txt", "tools/external-licenses.json"]
     for pattern in ("*.lock", "full.py", "heif/*.json", "heif/*.py", "tika/*.json", "tika/*.py",
                     "zxing/*.py", "zxing/*.json", "zxing/*.lock"):
@@ -69,7 +69,7 @@ def expected_files():
     expected = {APP + ".runtime/" + k: v for k, v in runtime_files().items()}
     expected[ENSUREPIP] = PIP_SHA
     for pattern in ("app.py", "converter.py", "LICENSE", "THIRD_PARTY_NOTICES.md",
-                    "aidocprep/*.py", "parsers/*.py", "parsers/*.java", "setup_ocr.py", "setup_tika.py",
+                    "aidocprep/*.py", "aidocprep/parsers/*.py", "aidocprep/parsers/*.java", "setup_ocr.py", "setup_tika.py",
                     "container/requirements.lock", "web/index.html", "web/style.css", "web/workspace.js",
                     "web/schemas/aidocprep-*.json", "web/samples/payment-terms.docx"):
         for path in ROOT.glob(pattern):

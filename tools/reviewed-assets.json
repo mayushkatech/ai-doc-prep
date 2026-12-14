@@ -4,6 +4,11 @@
     "sha256": "e46e186cf0a5c88dc0ef222e1d0085297092857e15186b05518f16b6d2235075",
     "text": true
   },
+  "aidocprep/parsers/runtime.py": {
+    "review": "Shared paths for Tika and OCR and the original PaddlePaddle model and dictionary checksums.",
+    "sha256": "6a398a03f70875eebe33bef9aacfe8837803aab85a6c4b3927c1510c906530ea",
+    "text": true
+  },
   "aidocprep/tokenizer.py": {
     "review": "MIT, tiktoken 0.14.0 patterns and checksums, see THIRD_PARTY_NOTICES.md",
     "sha256": "9b1bcb8a9ee03f2894130f14e36a69ce8ff7dbed05e50e7811a069f87a280f69",
@@ -31,17 +36,17 @@
   },
   "sbom/full.cdx.json": {
     "review": "Private candidate only. Compare build inputs, versions and notice evidence against the locally verified image.",
-    "sha256": "67c03b6c082793085b1ee6bf6eb5ba0af76935302381356d8ad186167c52b072",
+    "sha256": "54ead040edd0762720299bc5483e58a266ba81bc8b1772b201716784e2e0afd8",
     "text": true
   },
   "setup_ocr.py": {
     "review": "Pinned Tesseract and official PaddlePaddle weights. Verify dictionary input, output and model notices.",
-    "sha256": "44572445b50e397b69bcc2a5de095b14d546c6825298d3407dae505b3c93f31f",
+    "sha256": "1149622c8302828d8714edc30a151f46137148383c504e8f5c8de7114dee5ef0",
     "text": true
   },
   "setup_tika.py": {
     "review": "Only download instructions. Review bundled software before changing the pinned JAR.",
-    "sha256": "ea6d9f76ebebb2575505539928505514a1ed9023ba3713d99c4bca674515f9a7",
+    "sha256": "66145d6b1009d77293d924e19454cb667e16bb468f588ca6673dcd043a2fdb5e",
     "text": true
   },
   "tests/audits/2026-12-07-docker-100x100-round2/report.md": {

@@ -72,7 +72,7 @@ class PublicImageCheck(unittest.TestCase):
             check.scan_layer(io.BufferedReader(io.BytesIO(hidden)), digest(hidden), {}, [], {})
 
     def test_application_hashes_and_digest_are_checked_with_both_compressions(self):
-        name = "opt/aidocprep/parsers/visual.py"
+        name = "opt/aidocprep/aidocprep/parsers/visual.py"
         text = b"# Optional HEIC support uses libheif"
         raw = layer(name, text)
         for data in (gzip.compress(raw), raw):

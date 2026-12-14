@@ -3,8 +3,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from parsers.graph import slide_supplements
-from parsers.textual import html_elements
+from aidocprep.parsers.graph import slide_supplements
+from aidocprep.parsers.textual import html_elements
 
 
 class LegacySlideTests(unittest.TestCase):

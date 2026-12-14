@@ -28,7 +28,7 @@ from importlib.util import find_spec
 from converter import create_converter
 reader = create_converter(['pdf'], ocr='off')
 doc = reader.convert('fixture', sys.stdin.buffer.read())
-assert 'parsers.pdf_ocr' not in sys.modules
+assert 'aidocprep.parsers.pdf_ocr' not in sys.modules
 assert not {'zxingcpp','rapidocr','onnxruntime','openpyxl','pptx'} & sys.modules.keys()
 if os.environ.get('AIDOCPREP_PDF_TEST_PYTHON'):
     assert all(find_spec(m) is None for m in ('zxingcpp','rapidocr','onnxruntime','openpyxl','pptx'))

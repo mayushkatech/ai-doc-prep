@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from parsers.formatting import html_parts
+from aidocprep.parsers.formatting import html_parts
 
 PARITY = str(Path(__file__).with_name("parity"))
 with patch.object(sys, "path", [PARITY, *sys.path]):

@@ -7,7 +7,7 @@ from unittest.mock import patch
 from PIL import Image
 
 from converter import ParseError, create_converter
-from parsers.detect import detect
+from aidocprep.parsers.detect import detect
 
 
 def package(**files):
@@ -36,10 +36,10 @@ class DetectionTests(unittest.TestCase):
         for prefix in (settings, bytes.fromhex("c00549094ac0"), bytes.fromhex("cb0a01f601cb")):
             self.assertEqual(detect("unknown", prefix + body), "application/vnd.wordperfect; version=4.2")
         self.assertEqual(detect("note.wpd", b"Ordinary text"), "txt")
-        with patch("parsers.detect.detect_binary", return_value="other"):
+        with patch("aidocprep.parsers.detect.detect_binary", return_value="other"):
             for data in (settings + body.replace(b"\x9c", b""), body, b"\xc2\x01\xcb" + body):
                 self.assertNotEqual(detect("receipt.wpd", data), "application/vnd.wordperfect; version=4.2")
-        with patch("parsers.legacy.shutil.which", return_value=None), self.assertRaises(ParseError) as raised:
+        with patch("aidocprep.parsers.legacy.shutil.which", return_value=None), self.assertRaises(ParseError) as raised:
             self.reader.convert("unknown", settings + body)
         self.assertEqual(raised.exception.code, "dependency")
         with self.assertRaises(ParseError) as raised:

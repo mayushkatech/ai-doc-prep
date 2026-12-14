@@ -58,7 +58,8 @@ class ReleaseContentsTests(unittest.TestCase):
         approved = subprocess.check_output([
             "git", "ls-tree", "-r", "--name-only", "HEAD", "--", "aidocprep", "parsers",
         ], cwd=ROOT, text=True).splitlines()
-        self.assertTrue(all(name.endswith((".py", ".java")) for name in approved))
+        schemas = {f"aidocprep/schemas/aidocprep-{kind}-v1.json" for kind in ("chunks", "document")}
+        self.assertEqual({name for name in approved if not name.endswith((".py", ".java"))}, schemas)
         approved += [
             ".dockerignore", ".gitattributes", ".gitignore", "CHANGELOG.md", "Dockerfile",
             "LICENSE", "MANIFEST.in", "README.md", "SECURITY.md", "THIRD_PARTY_NOTICES.md",
@@ -86,7 +87,8 @@ class ReleaseContentsTests(unittest.TestCase):
 
     def sdk_sources(self):
         modules = subprocess.check_output(
-            ["git", "ls-files", "aidocprep/*.py", "parsers/*.py", "parsers/*.java"],
+            ["git", "ls-files", "aidocprep/*.py", "aidocprep/parsers/*.java",
+             "aidocprep/schemas/aidocprep-*-v1.json"],
             cwd=ROOT, text=True,
         ).splitlines()
         return ["converter.py", "setup_ocr.py", "setup_tika.py", *modules]
@@ -108,7 +110,8 @@ class ReleaseContentsTests(unittest.TestCase):
         manifest = sources + [f"aidocprep.egg-info/{name}" for name in egg_info]
         files = manifest + ["PKG-INFO", "setup.cfg"]
         with tarfile.open(SDIST) as archive:
-            expected = [NAME, f"{NAME}/aidocprep", f"{NAME}/aidocprep.egg-info", f"{NAME}/parsers"]
+            expected = [NAME, f"{NAME}/aidocprep", f"{NAME}/aidocprep.egg-info",
+                        f"{NAME}/aidocprep/parsers", f"{NAME}/aidocprep/schemas"]
             expected += [f"{NAME}/{name}" for name in files]
             self.assertCountEqual(archive.getnames(), expected)
             for member in archive:

@@ -39,6 +39,13 @@ node --check web/workspace.js
 
 Read the skip reasons. For live tests, follow [OCR and legacy setup](README.md#ocr-and-legacy-documents) and check `tesseract --list-langs` for `eng`, plus `java -version` and `javac -version`. Multilingual rendering needs Pillow with RAQM and either Nirmala UI or Noto Sans Tamil and Devanagari. If needed, set `AIDOCPREP_TEST_FONTS` to the folder containing `NotoSansTamil-Regular.ttf` and `NotoSansDevanagari-Regular.ttf`. WordPerfect 4.2 tests require `wpd2text`.
 
+For workspace changes, the optional browser checks use Python Playwright and an installed copy of Chrome. They start temporary loopback servers and exercise upload selection, reader guidance and OCR review.
+
+```sh
+python tests/quality/workspace_upload.py
+python tests/quality/workspace_ocr.py
+```
+
 ## A small first contribution
 
 Add a second case to `TextFormats` in [test_formats.py](tests/test_formats.py) to cover a blank line between paragraphs after a BM prefix. This example checks both text and element order.
@@ -85,9 +92,9 @@ The cache is under `.runtime/corpus/files/` in the checkout. Review the source t
 
 ## Prepare the lightweight Docker release
 
-From a clean checkout on `main`, run `python tools/lean_release.py build output/lean-release` with Docker Buildx and a Linux amd64 engine. The tool uses the committed source archive, exports the lean target and loads the local tag `aidocprep:1.0.1-lean` for offline checks. It rejects other tags, extra blobs and unexpected files. It does not publish. Reserve that local tag for the candidate.
+From a clean checkout on `main`, run `python tools/lean_release.py build output/lean-release-1.0.2` with Docker Buildx and a Linux amd64 engine. The tool uses the committed source archive, exports the lean target and loads the local tag `aidocprep:1.0.2-lean` for offline checks. It rejects other tags, extra blobs and unexpected files. It does not publish. Reserve that local tag for the candidate.
 
-After release authorization, use a Docker-specific tag, keep the SDK's latest release separate and upload only the six files in that output directory. Download them without credentials to a fresh directory, then run `python tools/lean_release.py verify output/lean-download --sha256 ORIGINAL_ARCHIVE_SHA256` at that same commit, using the trusted local archive hash. For additional readers use `python tools/public_image_check.py aidocprep:readers-1.0.1` and `python tests/test_public_heic.py --readers aidocprep:readers-1.0.1`. Keep those builds local.
+After release authorization, use a Docker-specific tag, keep the SDK's latest release separate and upload only the six files in that output directory. Download them without credentials to a fresh directory, then run `python tools/lean_release.py verify output/lean-download-1.0.2 --sha256 ORIGINAL_ARCHIVE_SHA256` at that same commit, using the trusted local archive hash. For [additional readers](container/README.md#additional-readers-without-hevc) use `python tools/public_image_check.py aidocprep:readers-1.0.2` and `python tests/test_public_heic.py --readers aidocprep:readers-1.0.2`. Keep those builds local.
 
 To publish the verified lightweight archive to GitHub Container Registry, run [Publish verified lightweight Docker image](https://github.com/mayushkatech/ai-doc-prep/actions/workflows/publish-lean.yml) manually on `main`. It copies the pinned manifest to the dedicated `aidocprep-lean` package and verifies a pull. For a new release, review the version, archive checksum and manifest digest together before updating the workflow. Keep the full image, local readers and build caches out of this package. Visibility applies to the entire package.
 
@@ -95,7 +102,9 @@ On first publication, check the complete version list before making the lightwei
 
 ## Rehearse the full image privately
 
-See the [full image procedure](tools/FULL_RELEASE.md) for the source selection, offline replacement checks, native signatures and local OCI rehearsal. Keep the image and generated evidence private pending legal clearance. CI checks the hold and tests the transfer with synthetic files.
+For the current build, follow the [local review instructions](container/README.md#original-full-workspace-for-local-review). Keep the image and generated evidence private pending legal clearance. CI checks the hold and tests the transfer with synthetic files.
+
+The [v1.0.1 full image procedure](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.1/tools/FULL_RELEASE.md) covers source selection, offline replacement checks, native signatures and local OCI rehearsal for the pinned v1.0.1 review. Replay it only with the matching checkout and original inputs. Keep that evidence separate from the new build.
 
 ## Rehearse an SDK release
 
@@ -108,10 +117,12 @@ python -m pip install build -r requirements-test.txt
 python -m aidocprep.tokenizer
 python -m pip check
 python setup_tika.py
-python release.py 1.0.1
+python release.py 1.0.2
 ```
 
-The command builds in a fresh directory, checks both archives against the expected sources, metadata and notices, verifies the [eight public audit ledgers](tests/audits/README.md) and runs the isolated installation tests. It leaves `dist/` untouched. A successful run creates `output/aidocprep-1.0.1-<full-commit-SHA>/` with the wheel, source distribution, license, notices, `RELEASE_NOTES.md` and `SHA256SUMS`. The notes identify the tested commit and platform. Move the previous candidate to a safe location before repeating a run at the same commit.
+The command builds in a fresh directory, checks both archives against the expected sources, metadata and notices, verifies the [eight public audit ledgers](tests/audits/README.md) and runs the isolated installation tests. It leaves `dist/` untouched. A successful run creates `output/aidocprep-1.0.2-<full-commit-SHA>/` with the wheel, source distribution, license, notices, `RELEASE_NOTES.md` and `SHA256SUMS`. The notes identify the tested commit and platform. Move the previous candidate to a safe location before repeating a run at the same commit.
+
+Run the [upgrade and rollback checks](tests/compatibility/README.md) with the wheel in the candidate directory. Test both published baselines, 1.0.0 and 1.0.1, in separate runs.
 
 From the candidate directory, run `sha256sum -c SHA256SUMS` on Ubuntu. In PowerShell use the following to check every listed file.
 

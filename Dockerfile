@@ -70,6 +70,7 @@ RUN --mount=type=cache,target=/tmp/.cache/pip \
     -r container/requirements.lock && rm -r /usr/local/lib/python3.14/site-packages/onnxruntime/datasets
 
 FROM packages AS full
+ENV AIDOCPREP_EDITION=full
 RUN --network=none --mount=from=vision,source=/wheels,target=/wheels \
     python -m pip install --no-cache-dir --no-index --no-deps /wheels/*.whl
 RUN --network=none --mount=from=zxing,source=/wheels,target=/wheels \
@@ -86,10 +87,9 @@ COPY licenses/models/NOTICE.md /licenses/models/NOTICE.md
 COPY licenses/native/NOTICE.txt /licenses/native/NOTICE.txt
 COPY --from=vision /opencv/opencv/LICENSE /licenses/native/OpenCV-LICENSE
 COPY setup_ocr.py setup_tika.py ./
-COPY parsers/ ./parsers/
+COPY aidocprep/ ./aidocprep/
 RUN --network=none python setup_ocr.py
 
-COPY aidocprep/ ./aidocprep/
 COPY web/ ./web/
 COPY LICENSE THIRD_PARTY_NOTICES.md app.py converter.py ./
 RUN --network=none --mount=type=bind,source=container,target=/review python /review/full.py
@@ -110,12 +110,13 @@ COPY container/lean.py container/lean.json ./
 RUN --network=none python -B lean.py assemble
 WORKDIR /rootfs/opt/aidocprep
 COPY aidocprep/*.py ./aidocprep/
-COPY parsers/*.py ./parsers/
+COPY aidocprep/parsers/*.py ./aidocprep/parsers/
 COPY web/ ./web/
 COPY LICENSE THIRD_PARTY_NOTICES.md app.py converter.py ./
 
 FROM scratch AS lean
 COPY --from=assemble /rootfs/ /
+ENV AIDOCPREP_EDITION=lean
 ENV PATH=/usr/local/bin PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONUTF8=1 HOME=/tmp
 WORKDIR /opt/aidocprep
 USER 10001:10001

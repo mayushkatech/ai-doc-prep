@@ -2,9 +2,9 @@
 import hashlib
 from urllib.request import urlopen
 
-from parsers.runtime import runtime_directory
+from aidocprep.parsers.runtime import JAR_NAME, runtime_directory
 
-JAR = runtime_directory() / "tika-app-3.4.0.jar"
+JAR = runtime_directory() / JAR_NAME
 DIGEST = "c59db2203a85f3019f863ae2ece714d786d35f1c2e5852f9f0f7bf8382345857"
 
 if __name__ == "__main__":

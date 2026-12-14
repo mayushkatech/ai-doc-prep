@@ -24,7 +24,7 @@ def native(key, group, probe, marker, alternate=False):
     from office_track_word import W
     from pilot import word_element
 
-    from parsers.legacy_word import read_stories
+    from aidocprep.parsers.legacy_word import read_stories
 
     document = Document()
     body, side, excluded = [], [], []

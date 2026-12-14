@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from setup_tika import JAR
+from .runtime import JAR
 
 from .common import ParseError, paragraphs
 

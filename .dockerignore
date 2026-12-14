@@ -23,8 +23,8 @@
 !setup_ocr.py
 !setup_tika.py
 !aidocprep/*.py
-!parsers/*.py
-!parsers/*.java
+!aidocprep/parsers/*.py
+!aidocprep/parsers/*.java
 !web/index.html
 !web/style.css
 !web/workspace.js

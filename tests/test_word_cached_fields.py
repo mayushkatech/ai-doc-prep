@@ -1,7 +1,7 @@
 """Regression for binary Word links wrapping cached page fields."""
 import unittest
 
-from parsers.legacy_word import attach_stories
+from aidocprep.parsers.legacy_word import attach_stories
 
 
 class WordCachedFieldTests(unittest.TestCase):

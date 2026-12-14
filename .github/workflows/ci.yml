@@ -33,9 +33,15 @@ jobs:
           python tools/public_image_check.py --lean aidocprep:lean
 
   sdk-upgrade:
-    name: SDK upgrade and rollback
+    name: SDK upgrade and rollback from ${{ matrix.baseline }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        baseline: ["1.0.0", "1.0.1"]
+    env:
+      BASELINE: ${{ matrix.baseline }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,9 +54,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir "$RUNNER_TEMP/upgrade"
-          wheel=aidocprep-1.0.0-py3-none-any.whl
+          wheel="aidocprep-$BASELINE-py3-none-any.whl"
           curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 -o "$RUNNER_TEMP/upgrade/$wheel" \
-            "https://github.com/mayushkatech/ai-doc-prep/releases/download/v1.0.0/$wheel"
+            "https://github.com/mayushkatech/ai-doc-prep/releases/download/v$BASELINE/$wheel"
           grep '^pillow==' container/requirements.lock > "$RUNNER_TEMP/upgrade/pillow.txt"
           python -m pip download --only-binary=:all: --no-deps --require-hashes \
             -r "$RUNNER_TEMP/upgrade/pillow.txt" -d "$RUNNER_TEMP/upgrade"
@@ -60,7 +66,7 @@ jobs:
         shell: bash
         run: |
           python tests/compatibility/rehearse_upgrade.py \
-            "$RUNNER_TEMP/upgrade/aidocprep-1.0.0-py3-none-any.whl" dist/aidocprep-*.whl \
+            "$RUNNER_TEMP/upgrade/aidocprep-$BASELINE-py3-none-any.whl" dist/aidocprep-*.whl \
             --pillow-wheel "$RUNNER_TEMP/upgrade"/pillow-*.whl
 
   full-image:
@@ -88,8 +94,8 @@ jobs:
       - name: Verify the local readers build without an HEVC decoder
         run: |
           docker buildx bake -f container/readers.json
-          python tools/public_image_check.py aidocprep:readers-1.0.1
-          python tests/test_public_heic.py --readers aidocprep:readers-1.0.1
+          python tools/public_image_check.py aidocprep:readers-1.0.2
+          python tests/test_public_heic.py --readers aidocprep:readers-1.0.2
 
   test:
     name: ${{ matrix.os }} / ${{ matrix.profile }}

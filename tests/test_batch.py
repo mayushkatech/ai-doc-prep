@@ -69,6 +69,7 @@ class BatchConversion(unittest.TestCase):
         flags = ["--format", "md", "--ocr", "off"]
         code, err = self.invoke(*flags)
         self.assertEqual(code, 1)
+        self.assertIn("5 attempted, 3 written, 0 reused", err)
         self.assertIn("2 failed", err)
         self.assertEqual(prior.read_bytes(), b"unrelated")
         entries = self.records(complete=2, partial=1, failed=2)
@@ -87,13 +88,52 @@ class BatchConversion(unittest.TestCase):
         prior.rename(self.output / "backup")
         self.put("added.txt")
         with patch("aidocprep.batch.convert_one", wraps=cli.convert_one) as convert:
-            self.assertEqual(self.invoke(*flags, "--retry-failed")[0], 3)
+            code, err = self.invoke(*flags, "--retry-failed")
+        self.assertEqual(code, 3)
+        self.assertIn("2 attempted, 2 written, 3 reused", err)
+        self.assertIn("4 complete, 1 partial", err)
+        self.assertIn("Skipping 1 new", err)
         self.assertEqual([c.args[0].name for c in convert.call_args_list], ["locked.xlsx", "prior.txt"])
         self.records(complete=4, partial=1)
         self.assertFalse((self.output / "added.txt.md").exists())
         for file, state in successful.items():
             self.assertEqual((file.stat().st_ino, file.read_bytes()), state)
         self.assertEqual((self.output / "backup").read_bytes(), b"unrelated")
+
+    def test_retry_reports_no_work_and_explains_reuse_after_source_edit(self):
+        self.put("order.txt", b"Order v1")
+        code, err = self.invoke()
+        self.assertEqual(code, 0)
+        self.assertIn("1 attempted, 1 written, 0 reused", err)
+        prior = self.manifest.read_bytes()
+        for content in (b"Order v1", b"Order v2"):
+            with self.subTest(content=content):
+                self.put("order.txt", content)
+                code, err = self.invoke("--retry-failed")
+                self.assertEqual(code, 0)
+                self.assertIn("0 attempted, 0 written, 1 reused", err)
+                self.assertIn("1 complete", err)
+                self.assertIn("even if inputs changed", err)
+                self.assertIn("without --retry-failed", err)
+                self.assertIn("new output directory", err)
+                self.assertEqual(self.manifest.read_bytes(), prior)
+                self.assertIn(b"Order v1", (self.output / "order.txt.json").read_bytes())
+        revised = self.root / "revised"
+        self.assertEqual(self.invoke(destination=revised)[0], 0)
+        self.assertIn(b"Order v2", (revised / "order.txt.json").read_bytes())
+
+    def test_retry_counts_repaired_partial_input_as_reused(self):
+        self.put("partial.csv", b'id,x\n1,"unfinished')
+        self.assertEqual(self.invoke()[0], 3)
+        self.put("partial.csv", b"id,x\n1,fixed")
+        code, err = self.invoke("--retry-failed")
+        self.assertEqual(code, 3)
+        self.assertIn("0 attempted, 0 written, 1 reused", err)
+        self.assertIn("0 complete, 1 partial", err)
+        self.assertIn("complete and partial", err)
+        self.assertIn("new output directory", err)
+        self.records(partial=1)
+        self.assertEqual(self.invoke(destination=self.root / "revised")[0], 0)
 
     def test_interrupt_and_retry_preserve_prior_exports(self):
         for name in ("a.txt", "b.txt", "c.txt"):
@@ -107,13 +147,17 @@ class BatchConversion(unittest.TestCase):
             return original(source, stream, args)
 
         with patch("aidocprep.cli._render", side_effect=interrupt):
-            self.assertEqual(self.invoke()[0], 1)
+            code, err = self.invoke()
+        self.assertEqual(code, 1)
+        self.assertIn("2 attempted, 1 written, 0 reused", err)
         records = self.records(complete=1, failed=1, pending=1)
         self.assertEqual(records["b.txt"]["status"], "failed")
         self.assertFalse((self.output / "b.txt.json").exists())
         prior = self.output / "a.txt.json"
         previous = prior.stat().st_ino
-        self.assertEqual(self.invoke("--retry-failed")[0], 0)
+        code, err = self.invoke("--retry-failed")
+        self.assertEqual(code, 0)
+        self.assertIn("2 attempted, 2 written, 1 reused", err)
         self.records(complete=3)
         self.assertEqual(prior.stat().st_ino, previous)
         self.assertEqual(len(list(self.output.glob("*.txt.json"))), 3)
@@ -269,7 +313,9 @@ class BatchConversion(unittest.TestCase):
                 raise KeyboardInterrupt()
 
         with patch("aidocprep.cli._publish", side_effect=interrupt):
-            self.assertEqual(self.invoke()[0], 1)
+            code, err = self.invoke()
+        self.assertEqual(code, 1)
+        self.assertIn("1 attempted, 1 written, 0 reused", err)
         self.records(complete=1, pending=1)
         self.assertEqual(self.invoke("--retry-failed")[0], 0)
         self.records(complete=2)

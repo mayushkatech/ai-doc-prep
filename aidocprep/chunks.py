@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 from itertools import groupby
 from typing import BinaryIO
 
-from parsers.worksheet_export import worksheet_rows
+from .parsers.worksheet_export import worksheet_rows
 
 # Longest vocabulary entry, in bytes, in the supported offline encodings.
 _TOKEN_LOOKAHEAD = 128

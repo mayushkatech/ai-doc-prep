@@ -123,7 +123,7 @@ def audit(index, baseline, *, workspace):
         if any(snapshot != current for snapshot in snapshots[1:]):
             problems.append(("integration", "mixed candidate revisions"))
         product = {name: sha for name, sha in current.items() if name in {"app.py", "converter.py", "requirements.txt"}
-                   or name.startswith(("parsers/", "web/schemas/"))}
+                   or name.startswith(("parsers/", "aidocprep/", "web/schemas/"))}
         changed = [name for name, sha in product.items()
                    if not (workspace / name).is_file() or digest(workspace / name) != sha]
         if changed:

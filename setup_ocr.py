@@ -4,16 +4,13 @@ import tempfile
 from pathlib import Path
 from urllib.request import urlopen
 
-from parsers.runtime import runtime_directory
+from aidocprep.parsers.runtime import (
+    DIRECTORY, PHOTO_KEYS, PHOTO_KEYS_SHA, PHOTO_MODEL, PHOTO_SHA, verified,
+)
 
-DIRECTORY = runtime_directory() / "tessdata"
-PHOTO_MODEL = DIRECTORY.parent / "photo-ocr" / "en_PP-OCRv5_rec_mobile.onnx"
-PHOTO_KEYS = PHOTO_MODEL.with_suffix(".txt")
 PHOTO_REVISION = "3fafbc3b5dcf93dd72add9f48368be8a3a2cd33b"
 PHOTO_URL = f"https://huggingface.co/PaddlePaddle/en_PP-OCRv5_mobile_rec_onnx/resolve/{PHOTO_REVISION}"
-PHOTO_SHA = "b5f833dfc5d0eb71da397b4efa06ebeee9b431b690a47d6af40d77d8eabc557f"
 PHOTO_CONFIG_SHA = "27e91d0582f40168aa218303c76e184bc78fa7a5d105aad0cfbad8458b441067"
-PHOTO_KEYS_SHA = "e025a66d31f327ba0c232e03f407ae8d105e1e709e7ccb3f408aa778c24e70d6"
 MODELS = {
     "eng": ("fast", "87416418657359cb625c412a48b6e1d6d41c29bd", "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"),
     "tam": ("best", "e12c65a915945e4c28e237a9b52bc4a8f39a0cec", "4b9ce85987f629dd31eaf87443a1646452a43cdf91fcf05e017382ad595dcb9e"),
@@ -21,13 +18,6 @@ MODELS = {
     "ara": ("best", "e12c65a915945e4c28e237a9b52bc4a8f39a0cec", "ab9d157d8e38ca00e7e39c7d5363a5239e053f5b0dbdb3167dde9d8124335896"),
     "ind": ("best", "e12c65a915945e4c28e237a9b52bc4a8f39a0cec", "1f6596041ffb4cd5094e5f98764db43cfde04edb8f02b988f90ebc1353ac73b8"),
 }
-
-
-def verified(path, digest):
-    if not path.is_file():
-        return False
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest() == digest
 
 
 def _install(target, url, digest, *, config_digest=None):

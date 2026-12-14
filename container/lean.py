@@ -137,7 +137,19 @@ def smoke_test():
             client.request("GET", "/")
             response = client.getresponse()
             check(response.status == 200 and b"AIDocPrep" in response.read(), "Workspace failed")
+            client.request("GET", "/api/capabilities")
+            response = client.getresponse()
+            profile = json.load(response)
+            check(response.status == 200 and profile["edition"] == "lean"
+                  and profile["formats"] == ["TXT", "CSV", "TSV", "JSON", "JSONL", "XML", "basic DOCX"],
+                  "Lightweight workspace advertised unexpected readers")
             headers = {"Content-Type": "application/octet-stream"}
+            client.request("POST", "/api/document?name=report.pdf", b"%PDF-1.7\n", headers)
+            response = client.getresponse()
+            error = json.load(response)
+            check(response.status == 422 and error["code"] == "dependency"
+                  and "docker buildx bake -f container/readers.json" in error["error"]
+                  and "aidocprep[" not in error["error"], "Missing Docker recovery for PDF")
             client.request("POST", "/api/workspace?name=sample.docx&progressive=1&include_markdown=1",
                            cases["docx"][0], headers)
             response = client.getresponse()
@@ -175,7 +187,7 @@ def verify(tag):
         expected[item["notice"].lstrip("/")] = item["notice_sha256"]
     root = LOCK.resolve().parents[1]
     for pattern in ("app.py", "converter.py", "LICENSE", "THIRD_PARTY_NOTICES.md", "aidocprep/*.py",
-                    "parsers/*.py", "web/index.html", "web/style.css", "web/workspace.js",
+                    "aidocprep/parsers/*.py", "web/index.html", "web/style.css", "web/workspace.js",
                     "web/schemas/aidocprep-*.json", "web/samples/payment-terms.docx"):
         for path in root.glob(pattern):
             expected["opt/aidocprep/" + path.relative_to(root).as_posix()] = digest(path)
