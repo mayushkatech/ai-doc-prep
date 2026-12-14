@@ -11,7 +11,7 @@ import sys
 import tempfile
 from contextlib import nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from itertools import chain
+from itertools import chain, islice
 from pathlib import Path
 from threading import BoundedSemaphore
 from urllib.parse import parse_qs, urlsplit
@@ -26,7 +26,7 @@ from aidocprep import __version__
 from aidocprep._readers import available_formats, edition
 from aidocprep.converter import MAX_BYTES, ParseError, convert, saved_elements, write_document
 from aidocprep.parsers.formatting import document_html, html_parts
-from aidocprep.parsers.markdown_export import write_markdown
+from aidocprep.parsers.markdown_export import write_markdown, write_markdown_elements
 
 STATIC = Path(__file__).parent / "web"
 SLOTS = BoundedSemaphore(2)
@@ -39,12 +39,13 @@ def preview_excerpt(element):
 
     if element["type"] == "table":
         rows = element["rows"]
-        shown = [[shorten(cell, 160) for cell in row[:10]] for row in rows[:10]]
+        first = list(islice(rows, 10))
+        shown = [[shorten(cell, 160) for cell in row[:10]] for row in first]
         unit = "row" if len(rows) == 1 else "rows"
         note = f"Showing {len(shown):,} of {len(rows):,} {unit}."
-        if any(len(row) > 10 for row in rows[:10]):
+        if any(len(row) > 10 for row in first):
             note += " Showing up to 10 columns."
-        if any(len(cell) > 160 for row in rows[:10] for cell in row[:10]):
+        if any(len(cell) > 160 for row in first for cell in row[:10]):
             note += " Long cell values are shortened."
         return {"id": element["id"], "type": "table", "rows": shown,
                 "row_count": len(rows), "note": note}
@@ -94,11 +95,12 @@ class Handler(BaseHTTPRequestHandler):
             tempfile.TemporaryFile() as html,
             (tempfile.TemporaryFile() if include_markdown else nullcontext()) as markdown,
         ):
-            sample = []
-            meta, count = write_document(name, payload, doc, preview_elements=sample)
+            sample, tables = [], []
+            meta, count = write_document(name, payload, doc, preview_elements=sample, _render_tables=tables)
             args = (meta["status"], meta["warnings"])
             doc_size = doc.tell()
-            elements = saved_elements(doc)
+            # Replaying a single giant JSON line would materialize all its rows.
+            elements = iter(tables) if tables else saved_elements(doc)
             summary = dict(meta, elements=sample, element_count=count)
             preview = sample
             if count and not sample:
@@ -122,7 +124,10 @@ class Handler(BaseHTTPRequestHandler):
                 for part in html_parts(meta["source"], elements, *args):
                     html.write(part.encode("utf-8", "backslashreplace"))
                 if markdown is not None:
-                    write_markdown(doc, meta, markdown)
+                    if tables:
+                        write_markdown_elements(tables, meta, markdown)
+                    else:
+                        write_markdown(doc, meta, markdown)
 
             first_header = part_header("preview", "application/json", len(summary_data) if progressive else None)
             exports = [(part_header("document", "application/json"), doc),

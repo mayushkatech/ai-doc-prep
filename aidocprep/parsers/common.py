@@ -4,7 +4,9 @@ import json
 import re
 import unicodedata
 import zipfile
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
+from itertools import islice
 from pathlib import PurePosixPath
 
 STANDARD_BYTES = 20 * 1024 * 1024
@@ -34,6 +36,7 @@ class Report:
     restrict_legacy: bool = False
     encoding: str | None = None
     delimiter: str | None = None
+    stream_delimited: bool = field(default=False, repr=False, compare=False)
 
     def child_report(self):
         return Report(recognition=self.recognition, restrict_legacy=self.restrict_legacy)
@@ -84,6 +87,22 @@ def paragraphs(text, markdown=False):
             yield {"type": "list_item", "text": item[1]}
         elif line:
             pending.append(line)
+
+
+@dataclass(frozen=True)
+class StreamedRows:
+    """Replay the validated prefix of a delimited source for each export."""
+
+    read: Callable[[], Iterator[list[str]]]
+    count: int
+    ragged: bool
+    has_content: bool
+
+    def __len__(self):
+        return self.count
+
+    def __iter__(self):
+        return islice(self.read(), self.count)
 
 
 def table(rows, **meta):

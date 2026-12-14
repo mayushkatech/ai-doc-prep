@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from .._readers import docker_hint
-from .common import STANDARD_BYTES, ParseError, Report, extension
+from .common import STANDARD_BYTES, ParseError, Report, StreamedRows, extension
 from .detect import ALIASES, LARGE_FORMAT_MESSAGE, detect
 from .recognition import REVIEW_THRESHOLD
 from .registry import BUILTINS, IMAGES, ParseContext, Registry
@@ -40,6 +40,9 @@ def iter_elements(name, data, report, budget=None, depth=0, *, registry=DEFAULT_
     if depth > 4 or budget.files >= 100 or (depth and budget.bytes + len(data) > 80 * 1024 * 1024):
         raise ParseError("limit", "Nested document depth, file count or byte limit reached.")
     budget.files += 1
+    # Capture this file's traversal number before entering any further children.
+    # Distinct ZIP members and email attachments can share the same name and data.
+    source_entry = budget.files
     budget.bytes += len(data)
     emitted = has_ocr = uncertain = False
     fmt = None
@@ -78,12 +81,14 @@ def iter_elements(name, data, report, budget=None, depth=0, *, registry=DEFAULT_
         stream = loaded[fmt](data, context)
         for el in stream:
             structural = "xml_content" in el or "notebook_cell" in el or el["type"] in {"notebook", "page", "slide", "image", "connector"} or "cells" in el
-            if structural or el["text"].strip():
+            if structural or isinstance(el.get("rows"), StreamedRows) or el["text"].strip():
                 emitted = True
                 has_ocr |= el.get("method") == "ocr"
                 if not uncertain:
                     uncertain = bool(el.get("ocr_review")) or el.get("ocr_confidence", 100) < REVIEW_THRESHOLD or any(
                         v is not None and v < REVIEW_THRESHOLD for row in el.get("cell_ocr_confidence", []) for v in row)
+                if depth and fmt in {"xlsx", "ods"} and el["type"] == "table" and "sheet" in el:
+                    el = {**el, "source_entry": source_entry}
                 yield el
     except ParseError as exc:
         hint = docker_hint(exc.fmt or fmt) if exc.code == "dependency" else None

@@ -126,6 +126,26 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(recovered, {e["id"]: e["text"] for e in document["elements"]})
         return chunks
 
+    def test_citations_expose_source_lines_and_json_pointers(self):
+        for name, data, field, expected in (
+            ("log.ndjson", b'{"id":1}\nbroken\n{"id":3}', "line", [1, 3]),
+            ("data.json", b'{"a/b":1,"x~y":2}', "pointer", ["/a~1b", "/x~0y"]),
+            ("array.json", b'["a","b"]', "pointer", ["/0", "/1"]),
+            ("root.json", b'{}', "pointer", [""]),
+        ):
+            with self.subTest(source=name):
+                doc = convert(name, data, preview=False)
+                chunk, = self.verified(doc)
+                self.assertTrue(all(field not in span for span in chunk["spans"]))
+                self.assertEqual([quote[field] for quote in cite_chunk(doc, chunk)], expected)
+                resolver = CitationResolver(doc)
+                doc["elements"][0].pop(field)
+                self.assertEqual([quote[field] for quote in resolver.cite(chunk)], expected)
+                altered = copy.deepcopy(chunk)
+                altered["spans"][0][field] = expected[-1]
+                with self.assertRaises(ValueError):
+                    resolver.cite(with_id(altered))
+
     def test_bulk_citations_index_the_document_and_each_table_only_once(self):
         # Guard against quadratic work without imposing timings on CI runners.
         doc = convert("orders.csv", b"Order,Count\n" + b"".join(
@@ -219,6 +239,19 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(result["hit_at_k"], 1 / 3)
         self.assertEqual(result["mrr_at_k"], 1 / 6)
 
+    def test_currency_and_amount_travel_together_at_token_boundaries(self):
+        for amount in ("12.50 euros", "₹1,250.75", "USD12.00", "1 530,45 EUR", "CHF 4’245.00", "-25.09 USD"):
+            doc = convert("cost.txt", ("First term. The new amount is " + amount + " per user.").encode())
+            minimum = len(self.encoder.encode_ordinary(amount))
+            for strategy in ("balanced", "sentence", "paragraph"):
+                for limit in (minimum, minimum + 3):
+                    with self.subTest(amount=amount, strategy=strategy, limit=limit):
+                        chunks = self.verified(doc, strategy=strategy, limit=limit, overlap=limit - 1)
+                        self.assertTrue(any(amount in q["quote"] for c in chunks for q in cite_chunk(doc, c)))
+        # An indivisible amount larger than a chunk still has to make progress.
+        doc = convert("cost.txt", b"USD 42.00 plus taxes")
+        self.verified(doc, limit=1, overlap=0)
+
     def test_labelled_benchmark_is_reproducible_offline(self):
         with patch("socket.getaddrinfo", side_effect=AssertionError("unexpected network")):
             report = benchmark(k=3)
@@ -227,6 +260,5 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(set(results), {"balanced", "sentence", "paragraph"})
         for result in results.values():
             self.assertEqual(result["queries"], len(LABELS))
-            self.assertGreaterEqual(result["hits"], len(LABELS) - 1)
+            self.assertEqual(result["hits"], len(LABELS))
             self.assertGreater(result["tokens"], 0)
-        self.assertEqual(results["sentence"]["hits"], len(LABELS))

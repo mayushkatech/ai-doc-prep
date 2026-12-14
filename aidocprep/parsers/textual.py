@@ -3,10 +3,10 @@ import io
 import json
 import re
 from collections import Counter
-from functools import cache
+from functools import cache, partial
 from itertools import chain
 
-from .common import ParseError, decode, delimiter, is_json_record, json_lines_text, table
+from .common import ParseError, StreamedRows, decode, delimiter, is_json_record, json_lines_text, table
 from .formatting import formatted, run
 
 
@@ -522,9 +522,14 @@ def padded_quoted_fields(text, separator):
     return field.sub(lambda match:match["lead"]+match["quoted"],text)
 
 
+class _RecordError(Exception):
+    def __init__(self, line, error):
+        self.line = line
+        self.error = error
+
+
 def _wide_rows(text, separator):
     """Read strict, double-quoted fields without changing the host's CSV limit."""
-    rows = []
     boundary = re.compile(rf"[{re.escape(separator)}\r\n]")
     quotes = re.compile(r'"+')
 
@@ -532,7 +537,7 @@ def _wide_rows(text, separator):
         line = text.count("\n", 0, offset) + text.count("\r", 0, offset) - text.count("\r\n", 0, offset)
         if offset < len(text) or not text.endswith(("\r", "\n")):
             line += 1
-        return rows, (line, csv.Error(message))
+        return _RecordError(line, csv.Error(message))
 
     start = 0
     while start < len(text):
@@ -545,9 +550,9 @@ def _wide_rows(text, separator):
                         end = match.end()
                         break
                 else:
-                    return error(len(text), "unexpected end of data")
+                    raise error(len(text), "unexpected end of data")
                 if end < len(text) and not boundary.match(text, end):
-                    return error(end, f"'{separator}' expected after '\"'")
+                    raise error(end, f"'{separator}' expected after '\"'")
                 row.append(text[start + 1:end - 1].replace('""', '"'))
             else:
                 match = boundary.search(text, start)
@@ -558,25 +563,64 @@ def _wide_rows(text, separator):
             if not text.startswith(separator, end):
                 break
             start = end + 1
-        rows.append(row)
+        yield row
         start = end + (2 if text.startswith("\r\n", end) else 1)
-    return rows, None
 
 
-def delimited_rows(text, separator):
-    reader = csv.reader(io.StringIO(text, newline=""), delimiter=separator, strict=True)
-    rows = []
+def _physical_lines(text):
+    """Feed complete physical lines without a full-input StringIO copy."""
+    start = 0
+    breaks = re.compile(r"\r\n?|\n")
+    while start < len(text):
+        match = breaks.search(text, start + 16384)
+        end = match.end() if match else len(text)
+        # Keep a single oversized line out of StringIO's wide-character buffer.
+        if end - start > 65536:
+            previous = start
+            for boundary in breaks.finditer(text, start, end):
+                yield text[previous:boundary.end()]
+                previous = boundary.end()
+            if previous < end:
+                yield text[previous:end]
+        else:
+            yield from io.StringIO(text[start:end], newline="")
+        start = end
+
+
+def _csv_rows(text, separator):
+    reader = csv.reader(_physical_lines(text), delimiter=separator, strict=True)
     try:
-        rows.extend(reader)
+        yield from reader
     except csv.Error as exc:
-        if not str(exc).startswith("field larger than field limit"):
-            return rows, (reader.line_num, exc)
-        # The whole source already fits the delimited upload limit. Release the
-        # failed attempt before replaying it, even for a large field near EOF.
-        del reader, rows
-    else:
-        return rows, None
-    return _wide_rows(text, separator)
+        raise _RecordError(reader.line_num, exc) from exc
+
+
+def delimited_rows(text, separator, *, stream=False):
+    for reader in (_csv_rows, _wide_rows):
+        read = partial(reader, text, separator)
+        rows = []
+        count, width, ragged, content = 0, None, False, False
+        error = None
+        try:
+            if stream:
+                # The v1 table projects rows with newlines and cells with " | ".
+                # Only blank single-cell rows can produce an empty projection.
+                for row in read():
+                    count += 1
+                    if width is None:
+                        width = len(row)
+                    ragged |= len(row) != width
+                    if not content:
+                        content = len(row) > 1 or bool(row and row[0].strip())
+            else:
+                rows.extend(read())
+        except _RecordError as exc:
+            if reader is _csv_rows and str(exc.error).startswith("field larger than field limit"):
+                continue
+            error = (exc.line, exc.error)
+        if stream:
+            rows = StreamedRows(read, count, ragged, content)
+        return rows, error
 
 
 @cache
@@ -680,7 +724,7 @@ def _csv_delimiter(text, report):
 
 
 def parse_delimited(fmt, data, report):
-    """Release decoded input and any recovery buffers before projecting the table."""
+    """Choose one recovery result before publishing any of its records."""
     text, encoding = decode(data, allow_vertical_tab=True, encoding=report.encoding)
     directive = re.match(r"sep=([,;\t|])(?:\r\n|\r|\n)", text, re.IGNORECASE) if fmt == "csv" else None
     sep = report.delimiter
@@ -691,11 +735,12 @@ def parse_delimited(fmt, data, report):
         text = text[directive.end():]
     elif not sep:
         sep = "\t" if fmt == "tsv" else _csv_delimiter(text, report)
-    rows, error = delimited_rows(text, sep)
+    stream = report.stream_delimited and len(data) >= 64 * 1024
+    rows, error = delimited_rows(text, sep, stream=stream)
     if error:
         corrected = padded_quoted_fields(text, sep)
         if corrected != text:
-            recovered, recovery_error = delimited_rows(corrected, sep)
+            recovered, recovery_error = delimited_rows(corrected, sep, stream=stream)
             if recovery_error is None or len(recovered) >= len(rows):
                 rows, error = recovered, recovery_error
     if error:
@@ -704,7 +749,8 @@ def parse_delimited(fmt, data, report):
         if not rows:
             raise ParseError("damaged", f"Delimited text is malformed at line {line}: {exc}") from exc
         report.skip(f"Stopped at malformed record ending on line {line}: {exc}.")
-    if len({len(r) for r in rows}) > 1:
+    ragged = rows.ragged if isinstance(rows, StreamedRows) else len({len(r) for r in rows}) > 1
+    if ragged:
         report.warnings.append("Rows have different cell counts. Original row lengths were retained.")
     return rows, sep, encoding
 
@@ -720,7 +766,10 @@ def parse_text(fmt, data, report):
         return
     if fmt in {"csv", "tsv"}:
         rows, sep, encoding = parse_delimited(fmt, data, report)
-        if rows:
+        if isinstance(rows, StreamedRows):
+            if rows.has_content:
+                yield dict(type="table", rows=rows, delimiter=sep, encoding=encoding)
+        elif rows:
             yield table(rows, delimiter=sep, encoding=encoding)
         return
     if fmt == "jsonl":

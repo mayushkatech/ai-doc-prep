@@ -13,6 +13,7 @@ from pathlib import Path
 from . import ParseError, __version__, capabilities, create_converter, saved_elements, write_chunks, write_markdown
 from .converter import DELIMITERS, MAX_BYTES, PROFILES, text_encoding
 from .parsers.formatting import html_parts
+from .parsers.markdown_export import write_markdown_elements
 from .tokenizer import _ENCODINGS
 
 SUFFIXES = {"json": ".json", "html": ".html", "md": ".md", "chunks": ".jsonl"}
@@ -205,12 +206,17 @@ def _render(source, output, args, *, on_source=None):
         meta, _ = reader.write_document(source.name, data, output)
         return meta
     with tempfile.TemporaryFile() as document:
-        meta, _ = reader.write_document(source.name, data, document)
+        tables = []
+        meta, _ = reader.write_document(source.name, data, document, _render_tables=tables)
         del data
         if args.format == "md":
-            write_markdown(document, meta, output)
+            if tables:
+                write_markdown_elements(tables, meta, output)
+            else:
+                write_markdown(document, meta, output)
         elif args.format == "html":
-            for part in html_parts(meta["source"], saved_elements(document), meta["status"], meta["warnings"]):
+            elements = tables or saved_elements(document)
+            for part in html_parts(meta["source"], elements, meta["status"], meta["warnings"]):
                 output.write(part.encode("utf-8", "backslashreplace"))
         else:
             full = dict(meta, elements=list(saved_elements(document)))

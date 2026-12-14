@@ -303,6 +303,11 @@ def write_markdown(document: BinaryIO, meta: dict, output: BinaryIO) -> None:
     """Replay a binary write_document spool and its metadata into a binary destination."""
     _check_metadata(meta)
     elements = saved_elements(document, expected_meta=meta)
+    write_markdown_elements(elements, meta, output)
+
+
+def write_markdown_elements(elements, meta: dict, output: BinaryIO) -> None:
+    """Render validated elements, including a replayable delimited table."""
     for part in markdown_parts(meta["source"], elements, meta["status"], meta["warnings"]):
         data = part.encode("utf-8", "backslashreplace")
         if output.write(data) != len(data):

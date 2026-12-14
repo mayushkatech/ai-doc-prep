@@ -28,6 +28,15 @@ def git(*args, text=False):
 
 
 class ReleaseNotesTests(unittest.TestCase):
+    def test_release_commands_match_project_version(self):
+        guide = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
+        version = PROJECT["version"]
+        for prefix in ("python release.py ", "output/aidocprep-", "output/lean-release-",
+                       "output/lean-download-", "aidocprep:readers-", "aidocprep:"):
+            with self.subTest(prefix=prefix):
+                versions = re.findall(re.escape(prefix) + r"(\d+\.\d+\.\d+)", guide)
+                self.assertEqual(set(versions), {version})
+
     @unittest.skipUnless(shutil.which("git"), "Requires the checkout Git executable")
     def test_empty_git_setting_survives_environment_restore(self):
         index = int(os.environ.get("GIT_CONFIG_COUNT", "0"))

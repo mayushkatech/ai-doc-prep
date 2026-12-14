@@ -5,7 +5,7 @@ import json
 from collections.abc import Iterable, Iterator, Mapping
 from typing import BinaryIO
 
-from .parsers.common import ParseError, Report
+from .parsers.common import ParseError, Report, StreamedRows, table
 from .parsers.engine import DEFAULT_REGISTRY, MAX_BYTES, iter_elements
 from .parsers.formatting import document_html
 from .parsers.recognition import OCRMode, Recognition
@@ -165,13 +165,45 @@ def _source_name(name: str, data: bytes) -> str:
     return name.replace("\\", "/").rsplit("/", 1)[-1]
 
 
-def _write_json(output: BinaryIO, value, *, strip_array=False) -> None:
+def _write_json(output: BinaryIO, value, *, strip_outer=False) -> None:
     encoded = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
     # Keep UTF-8 conversion bounded even for a single multi-MiB element.
-    stop = len(encoded) - int(strip_array)
-    for start in range(int(strip_array), stop, _JSON_WRITE_CHARS):
+    stop = len(encoded) - int(strip_outer)
+    for start in range(int(strip_outer), stop, _JSON_WRITE_CHARS):
         chunk = encoded[start:min(stop, start + _JSON_WRITE_CHARS)]
         _write_bytes(output, chunk.encode("utf-8", "backslashreplace"))
+
+
+def _row_batches(rows: StreamedRows):
+    batch, size = [], 0
+    for row in rows:
+        batch.append(row)
+        size += sum(map(len, row)) + 3 * len(row) + 1
+        if len(batch) >= 2048 or size >= _JSON_WRITE_CHARS:
+            yield batch
+            batch, size = [], 0
+    if batch:
+        yield batch
+
+
+def _write_delimited(output: BinaryIO, element: dict) -> None:
+    """Preserve the single v1 table and exact JSON order without expanding all rows."""
+    rows = element["rows"]
+    _write_bytes(output, b'{"type":"table","text":"')
+    for index, batch in enumerate(_row_batches(rows)):
+        if index:
+            _write_bytes(output, b"\\n")
+        _write_json(output, "\n".join(" | ".join(row) for row in batch), strip_outer=True)
+    _write_bytes(output, b'","rows":[')
+    for index, batch in enumerate(_row_batches(rows)):
+        if index:
+            _write_bytes(output, b",")
+        _write_json(output, batch, strip_outer=True)
+    _write_bytes(output, b"]")
+    for key in ("delimiter", "encoding", "id"):
+        _write_bytes(output, f',"{key}":'.encode("ascii"))
+        _write_json(output, element[key])
+    _write_bytes(output, b"}")
 
 
 def _write_element(output: BinaryIO, element: dict) -> None:
@@ -194,7 +226,7 @@ def _write_element(output: BinaryIO, element: dict) -> None:
         for start in range(0, len(rows), batch):
             if start:
                 _write_bytes(output, b",")
-            _write_json(output, rows[start:start + batch], strip_array=True)
+            _write_json(output, rows[start:start + batch], strip_outer=True)
         _write_bytes(output, b"]")
     _write_bytes(output, b"}")
 
@@ -241,10 +273,12 @@ class Converter:
         output: BinaryIO,
         *,
         preview_elements: list[dict] | None = None,
+        _render_tables: list[dict] | None = None,
     ) -> tuple[dict, int]:
         """Write one JSON object to a binary file as each source element becomes available."""
         name = _source_name(name, data)
         report = self._report()
+        report.stream_delimited = True
         _write_bytes(output, _DOCUMENT_START)
         count = 0
         for count, el in enumerate(
@@ -252,12 +286,20 @@ class Converter:
         ):
             if count > 1:
                 _write_bytes(output, b",\n")
-            _write_element(output, el)
+            streamed = isinstance(el.get("rows"), StreamedRows)
+            if streamed:
+                _write_delimited(output, el)
+                if _render_tables is not None:
+                    _render_tables.append(el)
+            else:
+                _write_element(output, el)
             if (
                 preview_elements is not None
                 and count <= 120
                 and output.tell() <= 256 * 1024
             ):
+                if streamed:
+                    el = table(list(el["rows"]), delimiter=el["delimiter"], encoding=el["encoding"], id=el["id"])
                 preview_elements.append(el)
         _write_bytes(output, b"\n],")
         meta = metadata(name, report)
@@ -301,7 +343,8 @@ def write_document(
     output: BinaryIO,
     *,
     preview_elements: list[dict] | None = None,
+    _render_tables: list[dict] | None = None,
 ) -> tuple[dict, int]:
     return _default.write_document(
-        name, data, output, preview_elements=preview_elements
+        name, data, output, preview_elements=preview_elements, _render_tables=_render_tables
     )

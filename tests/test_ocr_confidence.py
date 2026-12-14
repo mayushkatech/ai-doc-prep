@@ -8,6 +8,14 @@ def reading(text, score):
 
 
 class ConfidenceDiagnosticTests(unittest.TestCase):
+    def test_second_reading_flags_an_error_without_altering_raw_accuracy(self):
+        token = reading("A0I1", 83.2)
+        report = evaluate([("A011", [token], {token[1]}), ("book", [reading("book", 86)], set())])
+        self.assertEqual((report["exact"], report["score_bins"][-1]["count"]), (1, 2))
+        self.assertEqual(report["single_word_review"],
+                         dict(threshold=60, flagged=1, errors=1, flagged_errors=1,
+                              unflagged_errors=0, precision=1, recall=1))
+
     def test_review_metrics_exclude_missing_and_split_words(self):
         result = evaluate([
             ("A", [reading("A", 59.9)]),

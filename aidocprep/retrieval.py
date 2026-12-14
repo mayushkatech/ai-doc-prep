@@ -106,6 +106,8 @@ def cite_chunk(document: dict, chunk: dict, *, include_context: bool = False) ->
 
     With include_context=True, also return repeated context and overlap in
     chunk order. Every span is checked even when omitted from the result.
+    Quotes include original JSON Lines line numbers, JSON pointers and
+    nested worksheet entry numbers when recorded in the source document.
     Offsets count Unicode code points, with exclusive ends. Supply a trusted
     full document. Digests check consistency, not authorship. This operation
     requires no tokenizer and does not recompute token counts. For repeated
@@ -135,8 +137,21 @@ def _cite(chunk, include_context, source, status, index, digest, tables):
     expected = _spans(pieces)
     if _render(pieces) != chunk["text"] or _digest({"spans": expected}) != _digest({"spans": chunk["spans"]}):
         raise ValueError("Chunk text, span offsets or locations do not match the source.")
-    return [
-        {**deepcopy(span), "source": source, "document_sha256": chunk["document_sha256"],
-         "chunk_id": chunk["chunk_id"], "quote": piece.text()}
-        for piece, span in zip(pieces, expected) if include_context or piece.role == "content"
-    ]
+    quotes = []
+    for piece, span in zip(pieces, expected):
+        if not include_context and piece.role != "content":
+            continue
+        quote = {**deepcopy(span), "source": source, "document_sha256": chunk["document_sha256"],
+                 "chunk_id": chunk["chunk_id"], "quote": piece.text()}
+        # Resolve extra source locations only after verifying the original v1
+        # spans. Persisted chunks and their digests keep the same shape.
+        element = piece.element
+        if element["type"] == "record":
+            if type(element.get("line")) is int and element["line"] > 0:
+                quote["line"] = element["line"]
+            if isinstance(element.get("pointer"), str):
+                quote["pointer"] = element["pointer"]
+        elif element["type"] == "table" and type(element.get("source_entry")) is int and element["source_entry"] > 0:
+            quote["source_entry"] = element["source_entry"]
+        quotes.append(quote)
+    return quotes

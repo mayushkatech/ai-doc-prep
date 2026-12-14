@@ -157,7 +157,9 @@ for chunk in iter_chunks(doc, limit=512, overlap=64):
 
 `write_chunks(doc, binary_output, **options)` writes UTF-8 JSON Lines and returns the number of chunks. Pass the complete v1 document. The [chunk schema](https://raw.githubusercontent.com/mayushkatech/ai-doc-prep/v1.0.1/web/schemas/aidocprep-chunks-v1.json) describes one line. The document digest covers compact, sorted-key UTF-8 JSON without `document_html`. Each line includes its own digest, tokenizer, count, extraction status and source spans. To reconstruct text, take spans with role `content` in order, slice `chunk["text"][span["chunk_start"]:span["chunk_end"]]` and concatenate by `element_id`. The result matches the original element text. All offsets are zero-based Unicode code points with exclusive ends. Ignore repeated context and overlap during reconstruction.
 
-Headings and table headers consume the same budget as body text. Overlap is a maximum. Nested elements stay separate because different attachments can have identical paths. Empty elements produce no text spans. Worksheet citations distinguish the source row from the displayed table row (`display_row`). Unverified cell addresses are omitted. Keep the source JSON for empty elements and warnings. Chunking currently loads the complete document in memory.
+Headings and table headers consume the same budget as body text. Overlap is a maximum. When a split would separate a price from a recognized currency symbol, code or name, the chunker tries to keep the pair together. A very small budget can still split a price. Empty elements produce no text spans. Keep the source JSON for empty elements and warnings. Chunking loads the complete document in memory.
+
+Worksheet citations distinguish the source row from the displayed table row (`display_row`). Unverified cell addresses are omitted. Consecutive XLSX and ODS rows can share headers inside a ZIP or email. A `source_entry` number distinguishes worksheets from separate attachments even when names match. It records traversal order within one conversion and can change after edits. Older nested elements without this number stay separate.
 
 ### Chunk boundaries and source citations
 
@@ -175,6 +177,8 @@ for chunk in chunks:
 ```
 
 Keep the trusted full document alongside your search index. For a single result use `cite_chunk(doc, chunk)`. For multiple results, create one `CitationResolver(doc)` per document. It snapshots the data without the HTML preview and indexes each table on first use. Recreate it after editing the source. Both APIs verify the document and chunk hashes, text, span locations and source offsets. A mismatch raises `ValueError`. Set `include_context=True` to include repeated headings, table headers and overlap. Verification needs no tokenizer. It checks consistency and cannot establish authorship. See the [offline retrieval benchmark](https://github.com/mayushkatech/ai-doc-prep/blob/main/tests/quality/README.md#retrieval).
+
+Both citation APIs return the original JSON Lines `line` number or JSON `pointer` when present on the source record. Use `line` to locate records after a skipped line. An empty pointer identifies the root JSON value. These fields come from the trusted document and do not change the saved v1 chunk format.
 
 ### Lightweight Docker workspace
 
@@ -296,7 +300,9 @@ For spreadsheet ingestion, use each cell's address to locate it in a sparse row.
 
 AIDocPrep processes every PDF page and every populated worksheet row in source order. A PDF page with no extracted text has a page element identifying it as blank, unreadable, or lacking readable text. The canonical API writes records incrementally to a temporary file and returns one JSON document when conversion finishes.
 
-The workspace preview includes up to 120 whole elements from the first 256 KiB of JSON. If the first element exceeds that limit, the browser shows a separate excerpt. For tables, the excerpt shows up to 10 rows and 10 columns plus the total row count. The JSON tab previews at most 50,000 bytes and stops before an incomplete UTF-8 character. All workspace downloads include the full conversion. The workspace writes HTML row by row, but a CSV still occupies memory as one table.
+The workspace preview includes up to 120 whole elements from the first 256 KiB of JSON. If the first element exceeds that limit, the browser shows a separate excerpt. For tables, the excerpt shows up to 10 rows and 10 columns plus the total row count. The JSON tab previews at most 50,000 bytes and stops before an incomplete UTF-8 character. All workspace downloads include the full conversion.
+
+For large standalone CSV and TSV files, use `write_document`, the workspace or CLI JSON, HTML and Markdown exports. They process rows in batches while preserving the single v1 table. They can make multiple passes and still need memory for the input, decoded text and largest record. Calling `convert`, reading that table with `saved_elements`, converting nested files or creating retrieval chunks can still load the entire table.
 
 Standalone PDFs, XLSX workbooks and raster images can be up to 256 MiB. Other inputs and nested files can be up to 20 MiB each. Standalone XLSX worksheet XML is read row by row with a 1 GiB expanded package limit and an 80 MiB budget for other parts. Other ZIP packages have an 80 MiB expanded limit. All packages allow at most 3,000 entries. Nested processing has a four-level nesting limit, a 100-file budget and an 80 MiB aggregate input budget. Image readers process up to 100 frames. Up to two local conversions run concurrently. This service is intended for single-user use on loopback.
 
@@ -366,6 +372,8 @@ Patch releases fix defects. Minor releases may add optional capabilities. Reader
 The [installation guide](#quick-start) separates the dependency-free SDK from PDF, full and chunk features. A wheel upgrade does not install the browser workspace, Java, OCR programs, language data or tokenizer vocabularies.
 
 ### Reading order and OCR review
+
+The built-in OCR reader checks up to eight ambiguous identifiers per image for inconsistent printed widths of repeated digits and can reread up to two words in isolation. A `conflicting_readings` entry can indicate a shape mismatch or competing readings of letters and digits such as O and 0. This check preserves the first reading and its score. Two readings can agree on the same incorrect identifier.
 
 Starting in 1.3.0, the native PDF reader follows continuous columns across paragraph gaps and can associate centered column headings with aligned rows. For scanned tables, use `row_bboxes` and `column_edges` when present to locate cells. A null cell confidence means the final text has no measured score. Review critical values against the source even when no warning appears. The [quality checks](https://github.com/mayushkatech/ai-doc-prep/blob/main/tests/quality/README.md) include a reproducible English OCR diagnostic.
 

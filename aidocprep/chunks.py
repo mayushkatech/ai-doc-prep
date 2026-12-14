@@ -77,11 +77,16 @@ class _Piece:
 
 
 def _owner(e: dict) -> tuple:
-    # v1 paths contain names, not archive entry numbers. Even two adjacent,
-    # identical paths can denote different attachments.
+    location = tuple(e.get(k) for k in ("page", "slide", "sheet", "part", "section"))
     if e.get("source_path") or "attachment" in e or str(e.get("part", "")).startswith("/"):
+        # Old documents lack entry numbers. Paths alone cannot distinguish
+        # adjacent members of an archive with the same filename.
+        entry = e.get("source_entry")
+        if (type(entry) is int and entry > 0 and e.get("source_path")
+                and e.get("source_format") in {"xlsx", "ods"} and e["type"] == "table" and "sheet" in e):
+            return location + (entry, tuple(e["source_path"]), e["source_format"], e.get("attachment"))
         return (e["id"],)
-    return tuple(e.get(k) for k in ("page", "slide", "sheet", "part", "section"))
+    return location
 
 
 def _sections(elements: list[dict]) -> Iterator[tuple[Iterator[dict], bool]]:
@@ -293,6 +298,38 @@ def _sentence_cut(prefix, unit, end, encoding, limit):
     return cut if _fit(prefix, replace(unit, end=cut), encoding, limit) == cut else end
 
 
+_CURRENCY = (r"(?:[$€£₹¥₩₽₺₪₫₦₱฿₴]|(?<![a-z])(?:USD|EUR|INR|GBP|JPY|CNY|AUD|CAD|CHF|HKD|SGD|AED|"
+             r"NZD|ZAR|BRL|MXN|dollars?|euros?|pounds?|rupees?|yen|yuan)(?![a-z]))")
+_AMOUNT = r"[-+−]?\d+(?:[.,'’\u00a0\u202f]\d+| \d{3}(?!\d))*"
+_MONEY = re.compile(rf"(?:{_CURRENCY}[^\S\r\n]*{_AMOUNT}|{_AMOUNT}[^\S\r\n]*{_CURRENCY})",
+                    re.IGNORECASE)
+
+
+def _content_cut(prefix, unit, end, encoding, limit, strategy):
+    """Avoid separating an amount and its currency at the token boundary."""
+    if strategy == "sentence":
+        end = _sentence_cut(prefix, unit, end, encoding, limit)
+    if end == unit.end:
+        return end
+    text = unit.element["text"]
+    # Bound the search even for a single very large cell. A span that cannot
+    # fit alone must still make progress at the original token boundary.
+    for match in _MONEY.finditer(text, max(unit.start, end - 96), min(unit.end, end + 96)):
+        if not match.start() < end < match.end():
+            continue
+        if len(encoding.encode_ordinary(match[0])) > limit:
+            break
+        if match.start() == unit.start:
+            return unit.start if prefix else end
+        # Keep a short lead-in, e.g. the reason for a fee, with the price.
+        cut = _sentence_cut(prefix, unit, match.start(), encoding, limit)
+        if match.start() - cut > 160:
+            cut = match.start()
+        if _fit(prefix, replace(unit, end=cut), encoding, limit) == cut:
+            return cut
+    return end
+
+
 def _pack(elements: Iterator[dict], encoding, limit: int, overlap: int,
           strategy: str, table_headers: str, worksheet: bool) -> Iterator[list[_Piece]]:
     pending = []
@@ -318,10 +355,10 @@ def _pack(elements: Iterator[dict], encoding, limit: int, overlap: int,
         if pending and end > unit.start and all(
             p.role != "content" or (p.element["id"], p.row) in repeated for p in pending
         ):
-            if strategy == "sentence":
-                end = _sentence_cut(pending, unit, end, encoding, limit)
-            pending.append(replace(unit, end=end))
-            unit = replace(unit, start=end)
+            end = _content_cut(pending, unit, end, encoding, limit, strategy)
+            if end > unit.start:
+                pending.append(replace(unit, end=end))
+                unit = replace(unit, start=end)
 
         while True:
             suffix = []
@@ -344,8 +381,12 @@ def _pack(elements: Iterator[dict], encoding, limit: int, overlap: int,
                     f"Token limit {limit} cannot fit a Unicode character in "
                     f"{unit.element['id']} at offset {unit.start}. Increase the token limit."
                 )
-            if strategy == "sentence":
-                end = _sentence_cut(pending, unit, end, encoding, limit)
+            end = _content_cut(pending, unit, end, encoding, limit, strategy)
+            if end == unit.start:
+                # Optional context or overlap displaced an otherwise whole price.
+                pending = []
+                end = _fit([], unit, encoding, limit)
+                end = _content_cut([], unit, end, encoding, limit, strategy)
             pending.append(replace(unit, end=end))
             if end == unit.end:
                 break
@@ -363,6 +404,7 @@ def iter_chunks(
     Concatenate content spans in order per element to recover its exact text.
     Overlap is an upper bound. Heading and header context is budgeted separately
     from overlap, inside the same limit. Empty structural elements have no text.
+    Splits favor intact monetary values when they fit in the budget.
     Paragraph mode separates body elements, keeping each table together where
     possible. Sentence mode favors punctuation when dividing long paragraphs.
     Table header context may be inferred, forced to row one or disabled.

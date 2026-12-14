@@ -92,11 +92,11 @@ The cache is under `.runtime/corpus/files/` in the checkout. Review the source t
 
 ## Prepare the lightweight Docker release
 
-From a clean checkout on `main`, run `python tools/lean_release.py build output/lean-release-1.0.2` with Docker Buildx and a Linux amd64 engine. The tool uses the committed source archive, exports the lean target and loads the local tag `aidocprep:1.0.2-lean` for offline checks. It rejects other tags, extra blobs and unexpected files. It does not publish. Reserve that local tag for the candidate.
+From a clean checkout on `main`, run `python tools/lean_release.py build output/lean-release-1.3.0` with Docker Buildx and a Linux amd64 engine. The tool uses the committed source archive, exports the lean target and loads the local tag `aidocprep:1.3.0-lean` for offline checks. It rejects other tags, extra blobs and unexpected files. It does not publish. Reserve that local tag for the candidate.
 
-Record the archive SHA-256 independently. Run `python tools/lean_release.py verify output/lean-release-1.0.2 --sha256 ORIGINAL_ARCHIVE_SHA256` at the build commit. In a separate change, update `VERSION`, `MANIFEST` and `ARCHIVE_SHA256` in `.github/workflows/publish-lean.yml` together. Run `python tools/lean_release.py check-pins output/lean-release-1.0.2` to compare the workflow, archive and image report offline. Repeat the build and refresh all three values if the candidate changes.
+Record the archive SHA-256 independently. Run `python tools/lean_release.py verify output/lean-release-1.3.0 --sha256 ORIGINAL_ARCHIVE_SHA256` at the build commit. In a separate change, update `VERSION`, `MANIFEST` and `ARCHIVE_SHA256` in `.github/workflows/publish-lean.yml` together. Run `python tools/lean_release.py check-pins output/lean-release-1.3.0` to compare the workflow, archive and image report offline. Repeat the build and refresh all three values if the candidate changes.
 
-After release authorization, point the Docker-specific tag at the build commit recorded in `image.json`, keep the SDK's latest release separate and upload only the six files in that output directory. Download them without credentials to a fresh directory, then run `python tools/lean_release.py verify output/lean-download-1.0.2 --sha256 ORIGINAL_ARCHIVE_SHA256` at that same build commit, using the trusted local archive hash. For [additional readers](container/README.md#additional-readers-without-hevc) use `python tools/public_image_check.py aidocprep:readers-1.0.2` and `python tests/test_public_heic.py --readers aidocprep:readers-1.0.2`. Keep those builds local.
+After release authorization, point the Docker-specific tag at the build commit recorded in `image.json`, keep the SDK's latest release separate and upload only the six files in that output directory. Download them without credentials to a fresh directory, then run `python tools/lean_release.py verify output/lean-download-1.3.0 --sha256 ORIGINAL_ARCHIVE_SHA256` at that same build commit, using the trusted local archive hash. For [additional readers](container/README.md#additional-readers-without-hevc) use `python tools/public_image_check.py aidocprep:readers-1.3.0` and `python tests/test_public_heic.py --readers aidocprep:readers-1.3.0`. Keep those builds local.
 
 To publish the verified lightweight archive to GitHub Container Registry, run [Publish verified lightweight Docker image](https://github.com/mayushkatech/ai-doc-prep/actions/workflows/publish-lean.yml) manually on `main`. It copies the pinned manifest to the dedicated `aidocprep-lean` package and verifies a pull. For a new release, review the version, archive checksum and manifest digest together before updating the workflow. Keep the full image, local readers and build caches out of this package. Visibility applies to the entire package.
 
@@ -119,10 +119,10 @@ python -m pip install build -r requirements-test.txt
 python -m aidocprep.tokenizer
 python -m pip check
 python setup_tika.py
-python release.py 1.0.2
+python release.py 1.3.0
 ```
 
-The command builds in a fresh directory, checks both archives against the expected sources, metadata and notices, verifies the [eight public audit ledgers](tests/audits/README.md) and runs the isolated installation tests. It leaves `dist/` untouched. A successful run creates `output/aidocprep-1.0.2-<full-commit-SHA>/` with the wheel, source distribution, license, notices, `RELEASE_NOTES.md` and `SHA256SUMS`. The notes identify the tested commit and platform. Move the previous candidate to a safe location before repeating a run at the same commit.
+The command builds in a fresh directory, checks both archives against the expected sources, metadata and notices, verifies the [eight public audit ledgers](tests/audits/README.md) and runs the isolated installation tests. It leaves `dist/` untouched. A successful run creates `output/aidocprep-1.3.0-<full-commit-SHA>/` with the wheel, source distribution, license, notices, `RELEASE_NOTES.md` and `SHA256SUMS`. The notes identify the tested commit and platform. Move the previous candidate to a safe location before repeating a run at the same commit.
 
 Run the [upgrade and rollback checks](tests/compatibility/README.md) with the wheel in the candidate directory. Test both published baselines, 1.0.0 and 1.0.1, in separate runs.
 

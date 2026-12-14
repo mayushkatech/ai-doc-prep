@@ -1,7 +1,9 @@
 """Repeated context across the compact row elements emitted by XLSX and ODS."""
 
 import io
+import json
 import unittest
+from email.message import EmailMessage
 from xml.sax.saxutils import escape
 from zipfile import ZipFile
 
@@ -11,7 +13,7 @@ from aidocprep import CitationResolver, cite_chunk, convert, iter_chunks
 from aidocprep.tokenizer import load_tokenizer
 
 
-def xlsx(sheets):
+def xlsx_bytes(sheets):
     stream = io.BytesIO()
     book = Workbook()
     book.remove(book.active)
@@ -21,10 +23,14 @@ def xlsx(sheets):
             sheet.append(row)
     book.save(stream)
     book.close()
-    return convert("ledger.xlsx", stream.getvalue(), preview=False)
+    return stream.getvalue()
 
 
-def ods(rows, *, repeat_second=1):
+def xlsx(sheets):
+    return convert("ledger.xlsx", xlsx_bytes(sheets), preview=False)
+
+
+def ods_bytes(rows, *, repeat_second=1):
     stream = io.BytesIO()
     body = []
     for index, row in enumerate(rows):
@@ -43,7 +49,11 @@ def ods(rows, *, repeat_second=1):
     with ZipFile(stream, "w") as archive:
         archive.writestr("mimetype", "application/vnd.oasis.opendocument.spreadsheet")
         archive.writestr("content.xml", xml)
-    return convert("ledger.ods", stream.getvalue(), preview=False)
+    return stream.getvalue()
+
+
+def ods(rows, *, repeat_second=1):
+    return convert("ledger.ods", ods_bytes(rows, repeat_second=repeat_second), preview=False)
 
 
 class WorksheetHeaders(unittest.TestCase):
@@ -102,6 +112,57 @@ class WorksheetHeaders(unittest.TestCase):
         marked = self.verified(doc, table_headers="auto")
         self.assertEqual(marked[1]["spans"][0]["cells"], ["A1", "B1"])
         self.assertEqual(marked[1]["spans"][0]["role"], "context")
+
+    def test_nested_worksheets_keep_headers_with_duplicate_paths(self):
+        rows = [["Product", "Amount"], *[[f"Item{i}", str(10 * i)] for i in range(1, 7)]]
+
+        def package(offset):
+            # The second workbook starts on the very next physical row. A
+            # shared path, sheet name and contiguous row numbers are ambiguous.
+            buf = io.BytesIO()
+            with ZipFile(buf, "w") as nested:
+                nested.writestr("ledger.xlsx", xlsx_bytes({"Ledger": [[]] * offset + rows}))
+            return buf.getvalue()
+
+        stream = io.BytesIO()
+        with ZipFile(stream, "w") as archive:
+            archive.writestr("bundle.zip", package(0))
+            with self.assertWarns(UserWarning):
+                archive.writestr("bundle.zip", package(len(rows)))
+        email = EmailMessage()
+        attachment = ods_bytes(rows)
+        for _ in range(2):
+            email.add_attachment(attachment, maintype="application", subtype="octet-stream",
+                                 filename="ledger.ods")
+        for name, data, path in (("export.zip", stream.getvalue(), ["bundle.zip", "ledger.xlsx"]),
+                                 ("export.eml", email.as_bytes(), ["ledger.ods"])):
+            with self.subTest(source=name):
+                doc = convert(name, data, preview=False)
+                restored = json.loads(json.dumps(doc))
+                self.assertEqual(len(restored["elements"]), 2 * len(rows))
+                by_entry = {}
+                for element in restored["elements"]:
+                    self.assertEqual(element["source_path"], path)
+                    by_entry.setdefault(element["source_entry"], []).append(element["id"])
+                self.assertEqual([len(ids) for ids in by_entry.values()], [len(rows)] * 2)
+                for mode in ("first", "auto"):
+                    repeated = set()
+                    for chunk in self.verified(restored, table_headers=mode):
+                        quotes = cite_chunk(restored, chunk, include_context=True)
+                        header = quotes[0]
+                        entry = header["source_entry"]
+                        self.assertEqual({quote["source_entry"] for quote in quotes}, {entry})
+                        self.assertEqual(header["element_id"], by_entry[entry][0])
+                        self.assertEqual(header["quote"], "Product | Amount")
+                        if header["role"] == "context":
+                            repeated.add(entry)
+                    self.assertEqual(repeated, set(by_entry))
+
+                # Prior v1 exports lack member IDs. Keep their original
+                # element boundaries even when identical paths are adjacent.
+                for element in restored["elements"]:
+                    del element["source_entry"]
+                self.assertEqual(len(self.verified(restored, limit=512)), 2 * len(rows))
 
     def test_row_gap_and_sheet_change_reset_context_and_overlap(self):
         values = [[f"Item{i}", str(i)] for i in range(6)]

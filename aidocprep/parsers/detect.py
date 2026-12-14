@@ -100,16 +100,19 @@ def _wrapped_markup(text):
         return False
     if "<_" in text:
         # HTMLParser treats XML names starting with an underscore as text.
-        # A callback-free target checks the envelope without retaining nodes.
-        from defusedxml import ElementTree as ET
-        from defusedxml.common import DefusedXmlException
+        # The base CSV/JSONL install has no XML extra. Check the envelope
+        # with the standard library, without building a tree or reading a DTD.
+        from xml.parsers import expat
+
+        def reject_doctype(*args):
+            raise ValueError("Document type declarations are outside this probe.")
 
         try:
-            parser = ET.DefusedXMLParser(target=object(), forbid_dtd=True)
-            parser.feed(text)
-            parser.close()
+            probe = expat.ParserCreate()
+            probe.StartDoctypeDeclHandler = reject_doctype
+            probe.Parse(text, True)
             return True
-        except (ET.ParseError, DefusedXmlException, ValueError):
+        except (expat.ExpatError, ValueError):
             pass
     from html.parser import HTMLParser
 

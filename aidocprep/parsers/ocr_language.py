@@ -163,14 +163,93 @@ def layout_words(image, reader):
     return primary, {primary[i][1] for i in conflicts}
 
 
-def recheck_identifiers(image, reader, tokens, conflicts):
-    """Recheck suspect doubled separators in large, clearly separated printed IDs."""
+_LOOKALIKES = str.maketrans("OoIil", "00111")
+
+
+def _digit_conflict(first, second):
+    """Require actual digit/letter disagreement, not just case or punctuation."""
+    if not second.isascii() or not second.isalnum() or abs(len(first) - len(second)) > 1:
+        return False
+    left, right = (word.translate(_LOOKALIKES).casefold() for word in (first, second))
+    substitutions = sum(a.isdigit() != b.isdigit() and x == y
+                        for a, b, x, y in zip(first, second, left, right))
+    # One merged pair of narrow strokes can change the length. In that case,
+    # require two separate digit/letter disagreements at matching positions.
+    if left == right:
+        return substitutions >= 1
+    return (len(first) != len(second) and substitutions >= 2
+            and sum(x != y for x, y in zip(left, right)) <= 1)
+
+
+def _inconsistent_digits(crop, text):
+    """Check whether two copies of a digit have distinctly different printed widths."""
     from .printed_text import profile_runs
 
-    revised = set()
+    # Require one segment per character at both contrast levels. Connected
+    # letters, noise and uncertain boundaries cannot support this comparison.
+    suspects = {digit for digit in "01" if text.count(digit) >= 2}
+    for threshold in (105, 145):
+        ink = crop.point(lambda value: 255 if value < threshold else 0)
+        widths = [end - start for start, end in profile_runs(ink.getprojection()[0])]
+        if len(widths) != len(text):
+            return False
+        for digit in tuple(suspects):
+            sizes = [width for width, char in zip(widths, text) if char == digit]
+            if max(sizes) - min(sizes) < 4 or min(sizes) > .8 * max(sizes):
+                suspects.remove(digit)
+        if not suspects:
+            return False
+    return True
+
+
+def identifier_conflicts(image, reader, tokens, known=()):
+    """Check up to eight crops and reread at most two. Preserve the original reading."""
+    conflicts = set()
+    attempts = crops = 0
+    for text, box, confidence, _ in tokens:
+        if crops >= 8:
+            break
+        if box in known or confidence < REVIEW_THRESHOLD:
+            continue
+        if not (2 <= len(text) <= 12 and text.isascii() and text.isalnum()):
+            continue
+        # An ID can look entirely alphabetic if every zero was read as O.
+        if sum(c in "OoIil01" for c in text) < max(2, len(text) / 2):
+            continue
+        a, b, c, d = box
+        if not (10 <= d - b <= 320 and 4 <= c - a <= 2400):
+            continue
+        crops += 1
+        crop = image.crop(box).convert("L")
+        # Two OCR passes can agree on a wrong digit at high confidence.
+        if (text.count("0") >= 2 or text.count("1") >= 2) and _inconsistent_digits(crop, text):
+            conflicts.add(box)
+            continue
+        if attempts >= 2 or confidence >= 90:
+            continue
+        attempts += 1
+        # A white margin separates the word from the edge of the crop. Use
+        # single-word segmentation instead of the original line/page layout.
+        padded = ImageOps.expand(crop, border=round(.6 * crop.height), fill=255)
+        try:
+            alternate = list(words(padded, reader, 8))
+        except ParseError:
+            break  # Optional verification must not discard a usable page.
+        if (len(alternate) == 1 and alternate[0][2] >= 50
+                and _digit_conflict(text, alternate[0][0])):
+            conflicts.add(box)
+    return conflicts
+
+
+def recheck_identifiers(image, reader, tokens, conflicts):
+    """Record competing readings and fix only independently verified doubled separators."""
+    from .printed_text import profile_runs
+
     result = list(tokens)
+    conflicts.update(identifier_conflicts(image, reader, result, conflicts))
+    revised = set()
     attempts = 0
-    for index, (text, box, confidence, group) in enumerate(tokens):
+    for index, (text, box, confidence, group) in enumerate(result):
         if attempts >= 4:
             break
         if confidence >= REVIEW_THRESHOLD or box in conflicts:

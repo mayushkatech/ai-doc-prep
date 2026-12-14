@@ -268,6 +268,13 @@ jobs:
         run: |
           set -eo pipefail
           required=(
+            test_release_commands_match_project_version
+            test_large_csv_streams_validated_prefix_in_bounded_batches
+            test_quality_monitor_reports_each_regression
+            test_ambiguous_identifier_marks_conflict_without_rewriting_text_or_score
+            test_currency_and_amount_travel_together_at_token_boundaries
+            test_citations_expose_source_lines_and_json_pointers
+            test_nested_worksheets_keep_headers_with_duplicate_paths
             test_bulk_citations_index_the_document_and_each_table_only_once
             test_same_version_rebuild_and_older_manifest_refresh_once
             test_both_readers_keep_the_original_header_and_physical_coordinates
@@ -310,3 +317,10 @@ jobs:
           fi
 
           PATH="$test_path" python -m tools.run_ci "${required[@]}"
+
+      - name: Prepare the second offline vocabulary
+        if: runner.os == 'Windows' && matrix.profile == 'full'
+        run: python -m aidocprep.tokenizer cl100k_base
+      - name: Check extraction, retrieval, OCR review and CSV performance
+        if: runner.os == 'Windows' && matrix.profile == 'full'
+        run: python -I tests/quality/monitor.py

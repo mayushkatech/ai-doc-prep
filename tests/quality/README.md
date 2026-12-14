@@ -1,10 +1,20 @@
 # Extraction quality
 
+## Automated checks
+
+Windows full CI runs `python -I tests/quality/monitor.py` after preparing both offline tokenizers and English Tesseract. The JSON report covers five hash-checked development files (HTML, CSV, DOCX, XLSX and native PDF), all three retrieval strategies with both tokenizers, the English OCR diagnostic and progressive workspace CSV exports. It reads only synthetic examples.
+
+All five files and every labelled top-three query must pass. The 30 OCR crops must produce at least 27 exact readings, no missing or split words, and no missed errors or false review flags. These limits apply to this small diagnostic on the pinned Windows build. Keep the full development and independent evaluations separate.
+
+The performance check compares 10,000 and 100,001 rows. It warms each case once and takes the median of three fresh workspace processes. It fails if peak working memory grows by more than 12 MiB or the larger case takes over eight seconds. Review the timings and memory figures in the CI log before changing these limits.
+
 ## Retrieval
 
 Run `python tests/quality/retrieval.py --k 3` with the chunks extra and a prepared local `o200k_base` vocabulary. The offline BM25 benchmark compares balanced, paragraph and sentence packing on 11 synthetic queries. It requires the expected answer at the labelled source span. Hit rate counts queries with a correct citation in the first k results. Mean reciprocal rank gives each query the reciprocal of the first correct rank, or zero for a miss. Compare token and chunk counts alongside both measures. Repeat with your own separately labelled questions and documents before choosing a deployment strategy.
 
 ## OCR confidence
+
+Add `--stress` to the OCR diagnostic to compare threshold-only review and rechecks on the same readings of 105 deliberately ambiguous identifier crops and 105 ordinary-word crops. The Windows CI monitor checks for additional detected ID errors when the threshold misses any, with no increase in false alarms in either group. Inspect the remaining misses. Identical readings can still be wrong, particularly for O, 0, I, l and 1.
 
 Run `python tests/quality/ocr_confidence.py` with the full dependencies and English Tesseract data. The diagnostic renders 30 synthetic label crops at three quality levels. It reports exact readings, missing and split labels, and review precision and recall for single words. Inspect `unflagged_errors` even when precision is high. A score is an engine estimate. Keep independent real-world checks for amounts, identifiers, languages and scanned tables.
 

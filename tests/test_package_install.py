@@ -103,6 +103,11 @@ class PackageInstallTests(unittest.TestCase):
             out = io.BytesIO()
             reader.write_document("note.txt", b"hello", out)
             assert list(aidocprep.saved_elements(out)) == doc["elements"]
+            rows = aidocprep.convert("rows.csv", b"<_order>,message\\nA100,<b>paid</b>")
+            assert rows["elements"][0]["rows"] == [["<_order>", "message"], ["A100", "<b>paid</b>"]]
+            records = aidocprep.convert("events.jsonl", b'<_error>busy</_error>\\n{"ok":42}\\n<_error>busy</_error>')
+            assert records["status"] == "partial"
+            assert [(e["line"], e["text"]) for e in records["elements"]] == [(2, '{"ok":42}')]
             loaded = {m.partition(".")[0] for m in set(sys.modules) - before}
             assert loaded - sys.stdlib_module_names == {"aidocprep", "converter"}
             import setup_ocr, setup_tika

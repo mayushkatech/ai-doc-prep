@@ -12,7 +12,9 @@ from test_formats import pdf_bytes
 
 from converter import convert
 from aidocprep.parsers.common import ParseError, Report
-from aidocprep.parsers.ocr_language import choose_reader, language_data, merge_readings, recheck_identifiers, words
+from aidocprep.parsers.ocr_language import (
+    choose_reader, identifier_conflicts, language_data, merge_readings, recheck_identifiers, words,
+)
 from aidocprep.parsers.pdf_ocr import RasterGrid, grid_element, review_fields
 from aidocprep.parsers.printed_text import verified_line
 from aidocprep.parsers.scan_layout import separated_layout
@@ -34,6 +36,59 @@ def multilingual_fonts():
 
 
 class MultilingualOCR(unittest.TestCase):
+    def test_repeated_digit_shapes_need_unambiguous_ink(self):
+        box = (0, 0, 100, 30)
+        tokens = [("1010", box, 96.0, ())]
+        for widths, expected in (((3, 19, 10, 16), {box}), ((9, 16, 10, 16), set()),
+                                 ((9, 16, 10), set()), ((9, 16, 10, 16, 6), set())):
+            with self.subTest(widths=widths):
+                image = Image.new("L", (100, 30), 255)
+                draw = ImageDraw.Draw(image)
+                for x, width in zip(range(0, 100, 20), widths):
+                    draw.rectangle((x, 3, x + width - 1, 26), fill=0)
+                self.assertEqual(identifier_conflicts(image, None, tokens), expected)
+
+    def test_ambiguous_identifier_marks_conflict_without_rewriting_text_or_score(self):
+        image = Image.new("L", (120, 70), 255)
+        box = (16, 21, 81, 45)
+        for guess, alternate in (("oon", "0011"), ("A0l7", "A017"), ("10I3", "1OI3")):
+            primary = [(guess, box, 81.559731, ("1", "1"))]
+            other = [(alternate, (14, 14, 79, 38), 58, ("1", "1"))]
+            with self.subTest(guess=guess), \
+                    patch("aidocprep.parsers.ocr_language.layout_words", return_value=(primary, set())), \
+                    patch("aidocprep.parsers.ocr_language.words", return_value=other) as read:
+                block, = image_page(image, Report(), reader=lambda *_: "")
+                self.assertEqual(read.call_args.args[-1], 8)
+                self.assertEqual(block["text"], guess)
+                self.assertEqual(block["ocr_review"], [
+                    dict(text=guess, bbox=box, reason="conflicting_readings", confidence=81.559731),
+                ])
+
+    def test_identifier_review_needs_a_credible_letter_digit_disagreement(self):
+        image = Image.new("L", (120, 70), 255)
+        box = (16, 21, 81, 45)
+        token = ("book", box, 84, ())
+        for other in ([], [token, token], [("BOOK", box, 90, ())], [("b00k", box, 20, ())],
+                      [("look", box, 85, ())], [("9012", box, 88, ())], [("book.", box, 90, ())]):
+            with self.subTest(other=other), patch("aidocprep.parsers.ocr_language.words", return_value=other):
+                self.assertEqual(identifier_conflicts(image, None, [token]), set())
+        with patch("aidocprep.parsers.ocr_language.words", side_effect=ParseError("limit", "Timeout")) as read:
+            self.assertEqual(identifier_conflicts(image, None, [token, token]), set())
+            read.assert_called_once()
+
+    def test_identifier_review_limits_extra_ocr_calls(self):
+        image = Image.new("L", (120, 70), 255)
+        box = (8, 0, 100, 18)
+        ignored = [("total", box, 80, ()), ("O1I1", box, 95, ()), ("IO11", box, 34, ()),
+                   ("12.00", box, 75, ()), ("IO11", box, 85, ())]
+        with patch("aidocprep.parsers.ocr_language.words", return_value=[]) as read:
+            self.assertEqual(identifier_conflicts(image, None, ignored[:-1]), set())
+            self.assertEqual(identifier_conflicts(image, None, ignored, {box}), set())
+            read.assert_not_called()
+            tokens = [("IO11", (8, top, 100, top+18), 85, ()) for top in (0, 20, 40)]
+            self.assertEqual(identifier_conflicts(image, None, tokens), set())
+            self.assertEqual(read.call_count, 2)
+
     def test_recheck_identifier_needs_ink_and_two_consistent_readings(self):
         image = Image.new("L", (240, 100), 255)
         draw = ImageDraw.Draw(image)

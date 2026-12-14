@@ -166,6 +166,9 @@ def examples():
     yield "broken.json", b'{"a":\n}', {"error": "damaged"}
     yield "codes.tsv", b"<available>\tqty\n<true>\t3\n<false>\t8", {"warnings": []}
     yield "tags.csv", b"<p>,message\nA001,<strong>Paid</strong>", {"warnings": []}
+    yield "base.csv", b"<_order>,message\nA100,<b>paid</b>", {"warnings": []}
+    yield "stream.tsv", (b"ID\tAmount\tComment\r\n" + b'001\t3,50\t"one\r\ntwo & three"\r\n' * 6000
+                         + b"002\t4,00\tlast\r\n"), {"warnings": []}
     yield "envelope.jsonl", b'<_order>\n{"id":1}\n</_order>', {"format": "xml"}
     yield "fragments.jsonl", b'<html>timeout</html>\n{"ok":42}\n<html>end</html>', {
         "status": "partial", "warnings": ["Skipped invalid JSON on source line 1.",
