@@ -13,8 +13,9 @@ from .converter import (
 from .parsers.markdown_export import write_markdown
 from ._readers import capabilities
 from .chunks import iter_chunks, write_chunks
+from .retrieval import cite_chunk
 
-__version__ = "1.2.0"
+__version__ = "1.3.0"
 
 __all__ = [
     "Converter",
@@ -29,4 +30,5 @@ __all__ = [
     "write_markdown",
     "iter_chunks",
     "write_chunks",
+    "cite_chunk",
 ]

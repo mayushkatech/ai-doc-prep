@@ -1,0 +1,192 @@
+"""Offline retrieval and source-citation contracts."""
+
+import copy
+import hashlib
+import io
+import json
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from jsonschema import Draft202012Validator
+from openpyxl import Workbook
+
+from aidocprep import cite_chunk, convert
+from aidocprep.chunks import iter_chunks, write_chunks
+from aidocprep.tokenizer import load_tokenizer
+from compatibility.beta_client import FROZEN, frozen_json
+from quality.retrieval import LABELS, Label, benchmark, evaluate
+
+
+def with_id(chunk):
+    payload = {k: v for k, v in chunk.items() if k != "chunk_id"}
+    serialized = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    return dict(payload, chunk_id=hashlib.sha256(serialized.encode()).hexdigest())
+
+
+class CitationTests(unittest.TestCase):
+    def setUp(self):
+        self.document = frozen_json("partial.json")
+        self.chunk = json.loads((FROZEN / "partial.chunks.jsonl").read_bytes().splitlines()[-1])
+
+    def test_archived_chunks_and_partial_conversions_need_no_tokenizer(self):
+        with patch("aidocprep.tokenizer.load_tokenizer", side_effect=AssertionError):
+            quote, = cite_chunk(self.document, self.chunk)
+        self.assertEqual(quote["quote"], "Invoice A001 — ₹42")
+        self.assertEqual(quote["source"], "bundle.zip")
+        self.assertEqual(quote["source_path"], ["nested.zip", "invoice.txt"])
+        self.assertEqual(quote["document_sha256"], self.chunk["document_sha256"])
+        self.assertEqual(quote["chunk_id"], self.chunk["chunk_id"])
+        quote["source_path"].clear()
+        self.assertEqual(self.chunk["spans"][0]["source_path"], ["nested.zip", "invoice.txt"])
+        self.assertEqual(self.document["elements"][-1]["source_path"], ["nested.zip", "invoice.txt"])
+
+    def test_needs_full_document_and_valid_digests(self):
+        for document in [None, {}, dict(self.document, excerpt=True), dict(self.document, element_count=2),
+                         dict(self.document, warnings=[]), dict(self.document, schema_version="2.0"),
+                         dict(self.document, elements=self.document["elements"] * 2)]:
+            with self.subTest(document=document), self.assertRaises(ValueError):
+                cite_chunk(document, self.chunk)
+        for chunk in [None, {}, dict(self.chunk, chunk_id="0" * 64), dict(self.chunk, limit=30),
+                      with_id(dict(self.chunk, document_sha256="0" * 64))]:
+            with self.subTest(chunk=chunk), self.assertRaises(ValueError):
+                cite_chunk(self.document, chunk)
+        with self.assertRaises(ValueError):
+            cite_chunk(self.document, self.chunk, include_context="no")
+
+    def test_recomputing_chunk_id_cannot_override_source_evidence(self):
+        for changes in ({"source": "other.zip"}, {"status": "complete"}, {"text": "Other"},
+                        {"spans": []}, {"token_count": 0}, {"tokenizer": "missing"}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                cite_chunk(self.document, with_id({**self.chunk, **changes}))
+        for changes in ({"start": -1}, {"start": False}, {"chunk_end": 12}, {"end": 99},
+                        {"element_id": "e999"}, {"role": "context"}, {"page": 1},
+                        {"source_path": ["invoice.txt"]}, {"source_format": "xlsx"}):
+            modified = copy.deepcopy(self.chunk)
+            modified["spans"][0].update(changes)
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                cite_chunk(self.document, with_id(modified))
+
+    def test_invalid_options_fail_before_loading_tokenizer(self):
+        with patch("aidocprep.tokenizer.load_tokenizer", side_effect=AssertionError):
+            for key in ("strategy", "table_headers"):
+                for value in ("off", None, True, []):
+                    with self.subTest(key=key, value=value), self.assertRaisesRegex(ValueError, key):
+                        list(iter_chunks(self.document, **{key: value}))
+        for k in (-1, 0, False, 1.5):
+            with self.assertRaises(ValueError):
+                evaluate([], k=k)
+
+
+class RetrievalTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        try:
+            cls.encoder = load_tokenizer()
+        except RuntimeError as error:
+            raise unittest.SkipTest(str(error)) from error
+        schema = Path(__file__).resolve().parents[1] / "web/schemas/aidocprep-chunks-v1.json"
+        cls.validator = Draft202012Validator(json.loads(schema.read_bytes()))
+
+    def verified(self, document, **options):
+        chunks = list(iter_chunks(document, **options))
+        recovered = {e["id"]: "" for e in document["elements"]}
+        for chunk in chunks:
+            self.validator.validate(chunk)
+            self.assertEqual(chunk["token_count"], len(self.encoder.encode_ordinary(chunk["text"])))
+            self.assertLessEqual(chunk["token_count"], options.get("limit", 512))
+            quotes = cite_chunk(document, chunk, include_context=True)
+            self.assertEqual(len(quotes), len(chunk["spans"]))
+            self.assertEqual(cite_chunk(document, chunk), [q for q in quotes if q["role"] == "content"])
+            for quote in quotes:
+                self.assertEqual(quote["quote"], chunk["text"][quote["chunk_start"]:quote["chunk_end"]])
+                if quote["role"] == "content":
+                    key = quote["element_id"]
+                    self.assertEqual(quote["start"], len(recovered[key]))
+                    recovered[key] += quote["quote"]
+        self.assertEqual(recovered, {e["id"]: e["text"] for e in document["elements"]})
+        return chunks
+
+    def test_default_output_unchanged_and_paragraph_strategy_carries_heading(self):
+        doc = convert("days.md", b"# Friday\n\nFirst.\n\nSecond.\n\n# Monday\n\nThird.")
+        default = self.verified(doc)
+        self.assertEqual(default, list(iter_chunks(doc, strategy="balanced", table_headers="auto")))
+        self.assertEqual(len(default), 2)
+        chunks = self.verified(doc, strategy="paragraph")
+        self.assertEqual([c["text"] for c in chunks], ["Friday\nFirst.", "Friday\nSecond.", "Monday\nThird."])
+        self.assertEqual([span["role"] for span in chunks[1]["spans"]], ["context", "content"])
+        self.assertEqual([q["quote"] for q in cite_chunk(doc, chunks[1])], ["Second."])
+        damaged = copy.deepcopy(chunks[1])
+        damaged["spans"][0]["chunk_start"] = 1
+        with self.assertRaises(ValueError):
+            cite_chunk(doc, with_id(damaged))
+
+    def test_sentence_boundaries_and_long_unicode_fallback(self):
+        for first in ("Dispatch cost is 12.50 euros. ", "Ready? ", "“Complete!” ", "第一项。", "समाप्त। ", "اين؟ "):
+            with self.subTest(first=first):
+                doc = convert("guide.txt", (first + "Wait for the next step " * 3 + "🪐" * 6).encode())
+                limit = len(self.encoder.encode_ordinary(first)) + 2
+                chunks = self.verified(doc, strategy="sentence", limit=limit, overlap=1)
+                self.assertEqual(chunks[0]["text"], first)
+                self.assertTrue(any(s["role"] == "overlap" for c in chunks for s in c["spans"]))
+
+    def test_header_controls_and_overlaps_are_distinct(self):
+        for row in (b"1,2", b"Key,Value"):
+            doc = convert("values.csv", row + b"\n3,4\n5,6\n7,8\n9,10\n11,12")
+            for mode in ("auto", "first", "none"):
+                with self.subTest(first=row, mode=mode):
+                    chunks = self.verified(doc, limit=14, overlap=0, table_headers=mode)
+                    self.assertGreater(len(chunks), 1)
+                    headers = [s["row"] for c in chunks for s in c["spans"] if s["role"] == "context"]
+                    expected = mode == "first" or (mode == "auto" and row == b"Key,Value")
+                    self.assertEqual(headers, [1] * (len(chunks) - 1) if expected else [])
+
+    def test_sparse_sheet_addresses_validated_across_row_fragments(self):
+        workbook = Workbook()
+        workbook.active["C7"] = "long notes " * 50
+        workbook.active["H7"] = "end"
+        stream = io.BytesIO()
+        workbook.save(stream)
+        workbook.close()
+        doc = convert("stock.xlsx", stream.getvalue(), preview=False)
+        chunks = self.verified(doc, limit=11, overlap=2, strategy="sentence")
+        self.assertGreater(len(chunks), 3)
+        self.assertEqual(cite_chunk(doc, chunks[0])[0]["cells"], ["C7"])
+        wrong = copy.deepcopy(chunks[0])
+        wrong["spans"][0]["cells"] = ["A1"]
+        with self.assertRaises(ValueError):
+            cite_chunk(doc, with_id(wrong))
+
+    def test_jsonl_parity_for_mixed_content_and_small_budgets(self):
+        doc = convert("sample.md", b"# Guide\n\nBrief.\n\n" + b"Many words. " * 7
+                      + b"\n\nA|B\n---|---\n1|2\n3|4\n5|6\n\nDone.")
+        for strategy in ("balanced", "paragraph", "sentence"):
+            for limit in (2, 9, 20):
+                options = dict(strategy=strategy, limit=limit, overlap=limit // 2, table_headers="first")
+                with self.subTest(**options):
+                    expected = self.verified(doc, **options)
+                    stream = io.BytesIO()
+                    self.assertEqual(write_chunks(doc, stream, **options), len(expected))
+                    self.assertEqual([json.loads(line) for line in stream.getvalue().splitlines()], expected)
+
+    def test_retrieval_metrics_count_misses_and_require_exact_location(self):
+        documents = [convert(name, b"Common term") for name in ("one.txt", "two.txt")]
+        labels = [Label("common", "two.txt", "e1", "term"), Label("absent", "one.txt", "e1", "term"),
+                  Label("common", "one.txt", "e1", "term", "other.txt")]
+        self.assertEqual(evaluate(documents, labels, k=1)["hits"], 0)
+        result = evaluate(documents, labels, k=2)
+        self.assertEqual([r["rank"] for r in result["ranks"]], [2, None, None])
+        self.assertEqual(result["hit_at_k"], 1 / 3)
+        self.assertEqual(result["mrr_at_k"], 1 / 6)
+
+    def test_labelled_benchmark_is_reproducible_offline(self):
+        with patch("socket.getaddrinfo", side_effect=AssertionError("unexpected network")):
+            report = benchmark(k=3)
+            self.assertEqual(report, benchmark(k=3))
+        results = report["strategies"]
+        self.assertEqual(set(results), {"balanced", "sentence", "paragraph"})
+        for result in results.values():
+            self.assertEqual(result["queries"], len(LABELS))
+            self.assertGreaterEqual(result["hits"], len(LABELS) - 1)
+            self.assertGreater(result["tokens"], 0)
+        self.assertEqual(results["sentence"]["hits"], len(LABELS))

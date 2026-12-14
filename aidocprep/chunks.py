@@ -95,7 +95,30 @@ def _likely_header(rows: list[list[str]]) -> bool:
                    for first, second in zip(rows[0], rows[1]))
 
 
-def _units(elements: Iterator[dict], encoding, limit: int) -> Iterator[tuple[_Piece, list[_Piece]]]:
+def _table_pieces(element: dict) -> Iterator[_Piece]:
+    """Map each projected row back to its original offsets and worksheet cells."""
+    rows = element["rows"]
+    text = element["text"]
+    worksheet = worksheet_rows(element)
+    start = 0
+    for i, row in enumerate(rows, 1):
+        # Embedded line breaks and literal pipes are valid cell values.
+        rendered = " | ".join(row)
+        end = start + len(rendered)
+        if not text.startswith(rendered, start) or (i < len(rows) and text[end:end + 1] != "\n"):
+            break
+        end += int(i < len(rows))
+        if end > start:
+            physical, addresses = worksheet.get(i, (None, None))
+            yield _Piece(element, start, end, i, start, sheet_row=physical, addresses=addresses)
+        start = end
+    if start < len(text):
+        # A custom reader may project rows differently. Keep the unmatched
+        # text without inventing coordinates for it.
+        yield _Piece(element, start, len(text))
+
+
+def _units(elements: Iterator[dict], encoding, limit: int, table_headers: str) -> Iterator[tuple[_Piece, list[_Piece]]]:
     """Yield paragraphs and exact table row slices with repeatable context."""
     heading = []
     for e in elements:
@@ -113,33 +136,19 @@ def _units(elements: Iterator[dict], encoding, limit: int) -> Iterator[tuple[_Pi
                 yield piece, heading
             continue
 
-        # Embedded line breaks and literal pipes are valid cell values. Use
-        # the reader's projection, never split the element text on delimiters.
-        rows = e["rows"]
-        worksheet = worksheet_rows(e)
-        marked = {c["row"] for c in e.get("cell_structure", ()) if c.get("header")}
-        if not marked and _likely_header(rows):
-            marked.add(0)
+        if table_headers == "auto":
+            marked = {c["row"] for c in e.get("cell_structure", ()) if c.get("header")}
+            if not marked and _likely_header(e["rows"]):
+                marked.add(0)
+        else:
+            marked = {0} if table_headers == "first" else set()
         headers = []
-        start = 0
-        for i, row in enumerate(rows):
-            rendered = " | ".join(row)
-            end = start + len(rendered)
-            if not text.startswith(rendered, start) or (i + 1 < len(rows) and text[end:end + 1] != "\n"):
-                # Custom readers can supply a different projection. Retain
-                # unmatched text without inventing coordinates for it.
-                break
-            end += int(i + 1 < len(rows))
-            physical, addresses = worksheet.get(i + 1, (None, None))
-            piece = _Piece(e, start, end, i + 1, start, sheet_row=physical, addresses=addresses)
-            if end > start:
-                yield piece, heading + headers
-                if (i == len(headers) and i in marked
-                        and _fit(heading + headers, piece, encoding, limit) == end):
-                    headers.append(replace(piece, role="context"))
-            start = end
-        if start < len(text):
-            yield _Piece(e, start, len(text)), heading
+        for piece in _table_pieces(e):
+            yield piece, heading + headers if piece.row else heading
+            i = piece.row - 1
+            if (i == len(headers) and i in marked
+                    and _fit(heading + headers, piece, encoding, limit) == piece.end):
+                headers.append(replace(piece, role="context"))
 
 
 def _parts(pieces: list[_Piece]) -> Iterator[tuple[str, _Piece]]:
@@ -223,12 +232,39 @@ def _fit(prefix: list[_Piece], piece: _Piece, encoding, limit: int) -> int:
         size *= 2
 
 
-def _pack(elements: Iterator[dict], encoding, limit: int, overlap: int) -> Iterator[list[_Piece]]:
+_SENTENCE = re.compile(r"""(?:[.!?؟]["'”’)\]]*(?=\s)|[。！？।॥]["'”’)\]」』]*)""")
+
+
+def _sentence_cut(prefix, unit, end, encoding, limit):
+    """Prefer complete sentences within the token-safe probe of an oversized paragraph."""
+    if unit.element["type"] != "paragraph" or end == unit.end:
+        return end
+    text = unit.element["text"]
+    cut = unit.start
+    for match in _SENTENCE.finditer(text, unit.start, end + 1):
+        if match.end() <= end:
+            cut = match.end()
+    if cut == unit.start:
+        return end
+    while cut < end and text[cut].isspace():
+        cut += 1
+    # A shorter string can tokenize differently at the final word.
+    return cut if _fit(prefix, replace(unit, end=cut), encoding, limit) == cut else end
+
+
+def _pack(elements: Iterator[dict], encoding, limit: int, overlap: int,
+          strategy: str, table_headers: str) -> Iterator[list[_Piece]]:
     pending = []
-    for unit, context in _units(elements, encoding, limit):
+    for unit, context in _units(elements, encoding, limit, table_headers):
         if unit.element["type"] == "heading" and pending:
             yield pending
             pending = []
+        if (strategy == "paragraph" and pending and pending[-1].element is not unit.element
+                and pending[-1].element["type"] != "heading"):
+            yield pending
+            pending = list(context)
+            if pending and _fit(pending, unit, encoding, limit) == unit.start:
+                pending = []
         end = _fit(pending, unit, encoding, limit)
         if end == unit.end:
             pending.append(unit)
@@ -240,6 +276,8 @@ def _pack(elements: Iterator[dict], encoding, limit: int, overlap: int) -> Itera
         if pending and end > unit.start and all(
             p.role != "content" or (p.element["id"], p.row) in repeated for p in pending
         ):
+            if strategy == "sentence":
+                end = _sentence_cut(pending, unit, end, encoding, limit)
             pending.append(replace(unit, end=end))
             unit = replace(unit, start=end)
 
@@ -264,6 +302,8 @@ def _pack(elements: Iterator[dict], encoding, limit: int, overlap: int) -> Itera
                     f"Token limit {limit} cannot fit a Unicode character in "
                     f"{unit.element['id']} at offset {unit.start}. Increase the token limit."
                 )
+            if strategy == "sentence":
+                end = _sentence_cut(pending, unit, end, encoding, limit)
             pending.append(replace(unit, end=end))
             if end == unit.end:
                 break
@@ -273,14 +313,22 @@ def _pack(elements: Iterator[dict], encoding, limit: int, overlap: int) -> Itera
 
 
 def iter_chunks(
-    document: dict, *, limit: int = 512, overlap: int = 64, tokenizer: str = "o200k_base"
+    document: dict, *, limit: int = 512, overlap: int = 64, tokenizer: str = "o200k_base",
+    strategy: str = "balanced", table_headers: str = "auto",
 ) -> Iterator[dict]:
     """Yield v1 chunks. Source and chunk offsets are half-open Python string indices.
 
     Concatenate content spans in order per element to recover its exact text.
     Overlap is an upper bound. Heading and header context is budgeted separately
     from overlap, inside the same limit. Empty structural elements have no text.
+    Paragraph mode separates body elements, keeping each table together where
+    possible. Sentence mode favors punctuation when dividing long paragraphs.
+    Table header context may be inferred, forced to row one or disabled.
     """
+    if strategy not in ("balanced", "paragraph", "sentence"):
+        raise ValueError("Choose a chunk strategy of balanced, paragraph or sentence.")
+    if table_headers not in ("auto", "first", "none"):
+        raise ValueError("Choose table_headers of auto, first or none.")
     if type(limit) is not int or not 1 <= limit <= 1_000_000:
         raise ValueError("Token limit must be an integer from 1 to 1000000.")
     if type(overlap) is not int or not 0 <= overlap < limit:
@@ -292,7 +340,7 @@ def iter_chunks(
     encoding = load_tokenizer(tokenizer)
     digest = _digest({k: v for k, v in document.items() if k != "document_html"})
     for _, elements in groupby(document["elements"], key=_owner):
-        for pieces in _pack(elements, encoding, limit, overlap):
+        for pieces in _pack(elements, encoding, limit, overlap, strategy, table_headers):
             text = _render(pieces)
             chunk = {
                 "schema_version": "1.0", "source": document["source"], "status": document["status"],

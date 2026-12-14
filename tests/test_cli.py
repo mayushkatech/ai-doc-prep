@@ -169,8 +169,26 @@ class CommandLine(unittest.TestCase):
         self.assertEqual((result.returncode, result.stderr), (0, b""))
         self.assertEqual(result.stdout, expected.getvalue())
 
+    def test_chunk_boundaries_and_table_controls_match_sdk(self):
+        try:
+            load_tokenizer()
+        except RuntimeError as error:
+            self.skipTest(str(error))
+        self.source.write_bytes(b"Part one. Part two. Part three.\n\nNext paragraph.")
+        document, expected = io.BytesIO(), io.BytesIO()
+        meta, _ = write_document(self.source.name, self.source.read_bytes(), document)
+        write_chunks(dict(meta, elements=list(saved_elements(document))), expected,
+                     limit=5, overlap=0, strategy="sentence", table_headers="none")
+        result = invoke(self.source, "--format", "chunks", "--strategy", "sentence",
+                        "--table-headers", "none", "--limit", 5, "--overlap", 0)
+        self.assertEqual((result.returncode, result.stderr), (0, b""))
+        self.assertEqual(result.stdout, expected.getvalue())
+
     def test_invalid_flags_fail_before_any_write(self):
         for args in (("--format", "pdf"), ("--ocr", "yes"), ("--limit", "5"),
+                     ("--strategy", "sentence"), ("--table-headers", "first"),
+                     ("--format", "chunks", "--strategy", "invalid"),
+                     ("--format", "chunks", "--table-headers", "last"),
                      ("--format", "chunks", "--tokenizer", "bad"),
                      ("--format", "chunks", "--limit", "1000001"),
                      ("--format", "chunks", "--overlap", "512")):

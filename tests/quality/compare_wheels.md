@@ -9,12 +9,12 @@ $env:AIDOCPREP_HOLDOUT = "C:\private\qualification"
 $env:AIDOCPREP_HOLDOUT_SHA256 = "<independently recorded manifest digest>"
 $env:AIDOCPREP_RUNTIME = (Resolve-Path .runtime).Path
 $before = "C:\review\baseline\aidocprep-1.0.1-py3-none-any.whl"
-$after = "C:\review\candidate\aidocprep-1.0.2-py3-none-any.whl"
+$after = "C:\review\candidate\aidocprep-1.3.0-py3-none-any.whl"
 python -I tests/quality/compare_wheels.py --baseline $before --candidate $after
 $LASTEXITCODE
 ```
 
-The runner checks each checksum and version, installs the two SDKs offline in separate temporary directories and verifies the loaded module locations. Both child processes use the same interpreter, dependencies, test code and runtime. The report records hashes of both wheels, the scoring scripts and the manifest. The default versions are 1.0.1 and 1.0.2. Set `--baseline-version` and `--candidate-version` for another pair.
+The runner checks each checksum and version, installs the two SDKs offline in separate temporary directories and verifies the loaded module locations. Both child processes use the same interpreter, dependencies, test code and runtime. The report records hashes of both wheels, the scoring scripts and the manifest. The default versions are 1.0.1 and the checkout version from `pyproject.toml`. Set `--baseline-version` and `--candidate-version` for another pair.
 
 A mismatch in the runtime, manifest or case identities stops the comparison. Exit 1 flags missed critical expectations, any unrun or skipped case, unexpected candidate failures, regressions or discrepancies needing review. Regressions include losing a pass, a new mismatch category, more dropped words or fewer matched values on a partial case. Check both sets of scores for changes within a category. Even if exit is zero, inspect expected partial extractions and failed conversions against the originals. A matched expectation for a planned recovery still has conversion status `partial`.
 

@@ -159,6 +159,22 @@ for chunk in iter_chunks(doc, limit=512, overlap=64):
 
 Headings and table headers consume the same budget as body text. Overlap is a maximum. Nested elements stay separate because different attachments can have identical paths. Empty elements produce no text spans. Worksheet citations distinguish the source row from the displayed table row (`display_row`). Unverified cell addresses are omitted. Keep the source JSON for empty elements and warnings. Chunking currently loads the complete document in memory.
 
+### Chunk boundaries and source citations
+
+With the 1.3.0 SDK, `--strategy balanced` keeps the original packing behavior. Use `paragraph` to separate body elements and `sentence` to prefer punctuation when splitting long passages. A token limit can still force a split. The default `--table-headers auto` infers repeated headers. Use `first` when row one contains the headings or `none` for headerless data.
+
+```python
+from aidocprep import cite_chunk, convert, iter_chunks
+
+doc = convert("note.txt", b"Delivery is due on Tuesday. Bring the receipt.")
+chunks = iter_chunks(doc, strategy="sentence", table_headers="none", limit=8, overlap=0)
+for chunk in chunks:
+    for citation in cite_chunk(doc, chunk):
+        print(citation["source"], citation["element_id"], citation["quote"])
+```
+
+Keep the trusted full document alongside your search index. `cite_chunk` verifies the document and chunk hashes, text, span locations and source offsets. A mismatch raises `ValueError`. Set `include_context=True` to include repeated headings, table headers and overlap. Verification needs no tokenizer. It checks consistency and cannot establish authorship. See the [offline retrieval benchmark](tests/quality/README.md#retrieval).
+
 ### Lightweight Docker workspace
 
 The public image runs on Linux amd64 and supports TXT, CSV, TSV, JSON, JSONL, XML and basic DOCX. Start the workspace from any directory.
@@ -384,6 +400,7 @@ Import from `aidocprep`. Starting in 1.0.2, the SDK loads its own modules even w
 | `write_document(name, data, output)` and `Converter.write_document` | Write one complete document to a binary stream and return metadata and element count. A short write raises `OSError`. Discard unfinished output after an exception. |
 | `saved_elements`, `document_html`, `write_markdown` | Replay an SDK spool or render ordered content. Replay checks sequential IDs and required element fields. Read `saved_elements` to exhaustion to check the trailer. Pass `expected_meta=meta` to compare metadata from `write_document`. Markdown checks this automatically. Incomplete spools and mismatches raise `ValueError`. Discard unfinished exports after errors. |
 | `iter_chunks`, `write_chunks` | Consume the full document and produce chunk dictionaries or UTF-8 JSON Lines with source references. |
+| `cite_chunk(document, chunk, *, include_context=False)` | Validate a chunk against the complete source document and return the exact quotes with their locations. |
 | `ParseError` | Inspect `code` and optional format information in `fmt`. Local file errors may raise `OSError`. Invalid arguments and missing tokenizer data can also fail before conversion. |
 
 For [custom readers](#adding-or-replacing-a-reader), keep using `ParserSpec(label, loader)`, detector pairs and the documented reader arguments. Readers yield elements and can use `context.child` and `context.report.skip`. The converter assigns IDs. For [custom OCR](#choosing-ocr), provide a factory returning a callable that accepts a Pillow image and yields text with pixel boxes and optional confidence. The factory is lazy and shared within a conversion. Internal registry types, parser modules and browser DOM selectors are implementation details.
@@ -394,7 +411,7 @@ The console command and `python -m aidocprep` accept the same arguments. Startin
 
 - `convert INPUT [-o OUTPUT]` writes to stdout by default. Use `-` for stdout or provide a new file path.
 - `batch INPUT_DIR -o OUTPUT_DIR [--retry-failed | --incremental]` writes a separate output tree with a versioned manifest. Keep the input tree, output tree, settings and previously successful files unchanged for retries. Preserve the manifest with the files.
-- Both accept `--output` for `-o`, `--format json|html|md|chunks` (default JSON) and `--ocr auto|off` (default auto). Chunk options are `--limit`, `--overlap` and `--tokenizer`. Defaults are 512, 64 and `o200k_base`. The alternative vocabulary is `cl100k_base`. Keep overlap below the limit, for example `--limit 32 --overlap 0`.
+- Both accept `--output` for `-o`, `--format json|html|md|chunks` (default JSON), `--ocr auto|off` (default auto), `--profile`, `--encoding` and `--delimiter`. Chunk options are `--limit`, `--overlap`, `--tokenizer`, `--strategy` and `--table-headers`. Defaults are 512, 64, `o200k_base`, `balanced` and `auto`. The alternative vocabulary is `cl100k_base`. Keep overlap below the limit, for example `--limit 32 --overlap 0`.
 - Exit 0 means complete, 1 means failure, 2 means invalid usage and 3 means partial recovery. In batches, failure takes precedence over partial recovery. Diagnostics go to stderr. Message wording can change.
 
 ### Local HTTP and saved data

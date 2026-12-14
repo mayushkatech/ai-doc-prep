@@ -1,5 +1,9 @@
 # Extraction quality
 
+## Retrieval
+
+Run `python tests/quality/retrieval.py --k 3` with the chunks extra and a prepared local `o200k_base` vocabulary. The offline BM25 benchmark compares balanced, paragraph and sentence packing on 11 synthetic queries. It requires the expected answer at the labelled source span. Hit rate counts queries with a correct citation in the first k results. Mean reciprocal rank gives each query the reciprocal of the first correct rank, or zero for a miss. Compare token and chunk counts alongside both measures. Repeat with your own separately labelled questions and documents before choosing a deployment strategy.
+
 ## OCR confidence
 
 Run `python tests/quality/ocr_confidence.py` with the full dependencies and English Tesseract data. The diagnostic renders 30 synthetic label crops at three quality levels. It reports exact readings, missing and split labels, and review precision and recall for single words. Inspect `unflagged_errors` even when precision is high. A score is an engine estimate. Keep independent real-world checks for amounts, identifiers, languages and scanned tables.

@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.3.0
+
+### Changes
+
+- Choose balanced, paragraph or sentence packing and control repeated table headers. Use `cite_chunk` to validate source spans and recover exact quotations.
+- Measure citation retrieval with an offline BM25 benchmark on labelled synthetic questions.
+
+### Migration
+
+Existing v1 documents, chunks and default packing remain supported. Rebuild an index when changing chunk settings. Keep the full source JSON with your index for citation verification.
+
+### Known limitations
+
+Sentence boundaries are heuristic. Source consistency checks require a trusted document. Synthetic results do not establish performance on unseen real-world documents. The full Docker image remains private pending legal clearance.
+
 ## v1.2.0
 
 ### Changes

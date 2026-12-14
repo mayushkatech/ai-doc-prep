@@ -1,0 +1,97 @@
+"""Resolve retrieval results to exact quotations in a trusted v1 document."""
+
+import re
+from dataclasses import replace
+
+from .chunks import _Piece, _digest, _owner, _render, _spans, _table_pieces
+
+_ROLES = {"context": 0, "overlap": 1, "content": 2}
+
+
+def _source_index(document: dict) -> dict:
+    if (not isinstance(document, dict) or document.get("schema_version") != "1.0"
+            or "element_count" in document or "excerpt" in document
+            or document.get("status") not in ("complete", "partial")
+            or not isinstance(document.get("elements"), list) or not document["elements"]
+            or not isinstance(document.get("warnings"), list)
+            or any(not isinstance(document.get(k), str) for k in ("source", "format", "parser"))):
+        raise ValueError("Citations require the full v1 document.")
+    index = {}
+    for position, element in enumerate(document["elements"]):
+        if (not isinstance(element, dict) or not isinstance(element.get("text"), str)
+                or not isinstance(element.get("type"), str) or not isinstance(element.get("id"), str)
+                or not re.fullmatch(r"e[1-9][0-9]*", element["id"]) or element["id"] in index):
+            raise ValueError("Expected document elements with text and unique v1 IDs.")
+        index[element["id"]] = position, element
+    return index
+
+
+def _resolve(index: dict, spans: list) -> list[_Piece]:
+    pieces = []
+    previous = -1
+    row = None
+    for span in spans:
+        if (not isinstance(span, dict) or not isinstance(span.get("element_id"), str)
+                or span["element_id"] not in index
+                or span.get("role") not in ("context", "overlap", "content")
+                or any(type(span.get(k)) is not int for k in ("start", "end", "chunk_start", "chunk_end"))):
+            raise ValueError("Invalid chunk span.")
+        position, element = index[span["element_id"]]
+        start, end = span["start"], span["end"]
+        if not 0 <= start < end <= len(element["text"]):
+            raise ValueError("Span offsets fall outside the source element.")
+        if (position < previous or (position == previous and start < pieces[-1].end)
+                or (pieces and _ROLES[span["role"]] < _ROLES[pieces[-1].role])
+                or (pieces and _owner(element) != _owner(pieces[0].element))):
+            raise ValueError("Spans must follow reading order within a single source.")
+        if element["type"] == "table":
+            if position != previous:
+                rows = _table_pieces(element)
+                row = next(rows, None)
+            while row and row.end <= start:
+                row = next(rows, None)
+            if row is None or start < row.start or end > row.end:
+                raise ValueError("Span crosses a table row boundary.")
+            piece = replace(row, start=start, end=end, role=span["role"])
+        else:
+            piece = _Piece(element, start, end, role=span["role"])
+        pieces.append(piece)
+        previous = position
+    if not any(p.role == "content" for p in pieces):
+        raise ValueError("A chunk must cite at least one content span.")
+    return pieces
+
+
+def cite_chunk(document: dict, chunk: dict, *, include_context: bool = False) -> list[dict]:
+    """Check both digests and return exact source quotes, one per content span.
+
+    With include_context=True, also return repeated context and overlap in
+    chunk order. Every span is checked even when omitted from the result.
+    Offsets count Unicode code points, with exclusive ends. Supply a trusted
+    full document. Digests check consistency, not authorship. This operation
+    requires no tokenizer and does not recompute token counts.
+    """
+    if type(include_context) is not bool:
+        raise ValueError("include_context must be a boolean.")
+    index = _source_index(document)
+    if (not isinstance(chunk, dict) or chunk.get("schema_version") != "1.0"
+            or chunk.get("source") != document["source"] or chunk.get("status") != document["status"]
+            or not isinstance(chunk.get("spans"), list) or not isinstance(chunk.get("text"), str)
+            or chunk.get("tokenizer") not in ("o200k_base", "cl100k_base")
+            or any(type(chunk.get(k)) is not int for k in ("limit", "token_count", "overlap"))
+            or not 1 <= chunk["token_count"] <= chunk["limit"] <= 1_000_000
+            or not 0 <= chunk["overlap"] < chunk["limit"]):
+        raise ValueError("Expected a v1 chunk from the same source and conversion status.")
+    if chunk.get("document_sha256") != _digest({k: v for k, v in document.items() if k != "document_html"}):
+        raise ValueError("The document digest does not match this chunk.")
+    if chunk.get("chunk_id") != _digest({k: v for k, v in chunk.items() if k != "chunk_id"}):
+        raise ValueError("The chunk ID does not match its contents.")
+    pieces = _resolve(index, chunk["spans"])
+    expected = _spans(pieces)
+    if _render(pieces) != chunk["text"] or _digest({"spans": expected}) != _digest({"spans": chunk["spans"]}):
+        raise ValueError("Chunk text, span offsets or locations do not match the source.")
+    return [
+        {**span, "source": document["source"], "document_sha256": chunk["document_sha256"],
+         "chunk_id": chunk["chunk_id"], "quote": piece.text()}
+        for piece, span in zip(pieces, expected) if include_context or piece.role == "content"
+    ]

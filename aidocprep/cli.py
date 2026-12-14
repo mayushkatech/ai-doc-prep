@@ -43,6 +43,10 @@ def _options(command):
     chunks.add_argument("--limit", type=int, help="Maximum tokens per chunk (default 512).")
     chunks.add_argument("--overlap", type=int, help="Maximum repeated tokens, less than --limit (default 64).")
     chunks.add_argument("--tokenizer", choices=_ENCODINGS, help="Local vocabulary (default o200k_base).")
+    chunks.add_argument("--strategy", choices=("balanced", "paragraph", "sentence"),
+                        help="Chunk boundary preference (default balanced).")
+    chunks.add_argument("--table-headers", choices=("auto", "first", "none"),
+                        help="Repeat inferred headers, the first row or no headers (default auto).")
 
 
 def _arguments(argv):
@@ -95,8 +99,11 @@ def _arguments(argv):
         if not 0 <= args.overlap < args.limit:
             parser.error(f"Use --overlap between 0 and {args.limit - 1} for --limit {args.limit}.")
         args.tokenizer = args.tokenizer or "o200k_base"
-    elif any(value is not None for value in (args.limit, args.overlap, args.tokenizer)):
-        parser.error("--limit, --overlap and --tokenizer require --format chunks.")
+    elif any(value is not None for value in
+             (args.limit, args.overlap, args.tokenizer, args.strategy, args.table_headers)):
+        parser.error("--limit, --overlap, --tokenizer, --strategy and --table-headers require --format chunks.")
+    args.strategy = args.strategy or "balanced"
+    args.table_headers = args.table_headers or "auto"
     return args
 
 
@@ -207,7 +214,8 @@ def _render(source, output, args, *, on_source=None):
                 output.write(part.encode("utf-8", "backslashreplace"))
         else:
             full = dict(meta, elements=list(saved_elements(document)))
-            write_chunks(full, output, limit=args.limit, overlap=args.overlap, tokenizer=args.tokenizer)
+            write_chunks(full, output, limit=args.limit, overlap=args.overlap, tokenizer=args.tokenizer,
+                         strategy=args.strategy, table_headers=args.table_headers)
     return meta
 
 

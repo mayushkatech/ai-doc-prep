@@ -16,14 +16,14 @@
         "recipe": "container/readers"
       },
       "target": "readers",
-      "tags": ["aidocprep:readers-1.2.0"],
+      "tags": ["aidocprep:readers-1.3.0"],
       "output": ["type=docker"]
     },
     "readers-heic": {
       "inherits": ["readers"],
       "contexts": {"decoder": "target:decoder"},
       "target": "readers-heic",
-      "tags": ["aidocprep:readers-heic-1.2.0-private"]
+      "tags": ["aidocprep:readers-heic-1.3.0-private"]
     }
   }
 }
