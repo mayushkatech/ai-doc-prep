@@ -36,7 +36,7 @@
   },
   "sbom/full.cdx.json": {
     "review": "Private candidate only. Compare build inputs, versions and notice evidence against the locally verified image.",
-    "sha256": "01dd3fa0602b7c1812f6c836c408a0c0ceeb4d5875cb7ae1dff88ef9747999d1",
+    "sha256": "1e4ffd961c882f147babfb0cdfcd4a58e9faee5f8424f869a81353a09fa406ad",
     "text": true
   },
   "setup_ocr.py": {
