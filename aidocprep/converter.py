@@ -52,25 +52,49 @@ def metadata(name: str, report: Report) -> dict:
     }
 
 
+_DOCUMENT_START = b'{"elements":[\n'
+_METADATA_FIELDS = {"schema_version", "source", "format", "parser", "status", "warnings"}
+
+
 def saved_elements(output: BinaryIO) -> Iterator[dict]:
-    """Read back elements from write_document's single-line-per-element encoding."""
+    """Replay write_document output. Exhaust the iterator to validate the trailer."""
     output.seek(0)
-    output.readline()
+    if output.readline().replace(b"\r\n", b"\n") != _DOCUMENT_START:
+        raise ValueError("Invalid or missing document header.")
     # On Windows TemporaryFile's iterator retains the last line across yields.
-    while line := output.readline().decode("utf-8"):
-        if line.startswith("]"):
-            return
-        # Drop the serialized copy before the consumer starts rendering a table.
-        if line.endswith((",\n", ",\r\n", ",")):
+    more = True
+    while more:
+        line = output.readline().decode("utf-8")
+        if not line.endswith("\n"):
+            raise ValueError("Incomplete document element.")
+        more = line.endswith((",\n", ",\r\n"))
+        if more:
             line = line.rstrip("\r\n")[:-1]
         element = json.loads(line)
+        if not isinstance(element, dict):
+            raise ValueError("Expected a document element object.")
+        # Drop the serialized copy before the consumer starts rendering a table.
         del line
         yield element
         del element
 
+    trailer = output.readline().decode("utf-8")
+    if not trailer.startswith("],"):
+        raise ValueError("Invalid or missing document trailer.")
+    meta = json.loads("{" + trailer[2:])
+    if not _METADATA_FIELDS.issubset(meta) or "elements" in meta:
+        raise ValueError("Invalid document metadata.")
+    if output.read(1) != b"":
+        raise ValueError("Unexpected data after document trailer.")
+
 
 _USE_DEFAULT = object()
 _JSON_WRITE_CHARS = 64 * 1024
+
+
+def _write_bytes(output: BinaryIO, data: bytes) -> None:
+    if output.write(data) != len(data):
+        raise OSError("Incomplete write of document output.")
 
 
 def _write_element(output: BinaryIO, element: dict) -> None:
@@ -78,7 +102,7 @@ def _write_element(output: BinaryIO, element: dict) -> None:
     # Keep UTF-8 conversion bounded even for a single multi-MiB element.
     for start in range(0, len(encoded), _JSON_WRITE_CHARS):
         chunk = encoded[start:start + _JSON_WRITE_CHARS]
-        output.write(chunk.encode("utf-8", "backslashreplace"))
+        _write_bytes(output, chunk.encode("utf-8", "backslashreplace"))
 
 
 class Converter:
@@ -120,13 +144,13 @@ class Converter:
         """Write one JSON object to a binary file as each source element becomes available."""
         name = name.replace("\\", "/").rsplit("/", 1)[-1]
         report = self._report()
-        output.write(b'{"elements":[\n')
+        _write_bytes(output, _DOCUMENT_START)
         count = 0
         for count, el in enumerate(
             ordered_elements(name, data, report, self.registry), 1
         ):
             if count > 1:
-                output.write(b",\n")
+                _write_bytes(output, b",\n")
             _write_element(output, el)
             if (
                 preview_elements is not None
@@ -134,10 +158,10 @@ class Converter:
                 and output.tell() <= 256 * 1024
             ):
                 preview_elements.append(el)
-        output.write(b"\n],")
+        _write_bytes(output, b"\n],")
         meta = metadata(name, report)
         header = json.dumps(meta, ensure_ascii=False, separators=(",", ":"))
-        output.write(header[1:].encode("utf-8", "backslashreplace"))
+        _write_bytes(output, header[1:].encode("utf-8", "backslashreplace"))
         return meta, count
 
 

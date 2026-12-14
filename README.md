@@ -4,7 +4,7 @@ AIDocPrep converts PDFs, Office files, emails and scans into ordered JSON, HTML,
 
 ## Quick start
 
-Start in an empty directory to try the Python SDK and command line from [PyPI](https://pypi.org/project/aidocprep/). The published version is **1.0.1**. The [Git checkout](https://github.com/mayushkatech/ai-doc-prep) contains **1.0.2 in development**. To try the browser without installing Python, skip to the [lightweight Docker workspace](#lightweight-docker-workspace).
+Start in an empty directory to try the Python SDK and command line from [PyPI](https://pypi.org/project/aidocprep/). If you want to test changes from the [Git checkout](https://github.com/mayushkatech/ai-doc-prep), use the [checkout installation commands](#installation-options). To try the browser without installing Python, skip to the [lightweight Docker workspace](#lightweight-docker-workspace).
 
 The tested targets are Python 3.14 on Windows and Ubuntu Linux. The package accepts Python 3.12 and newer. See [compatibility and upgrades](#compatibility-and-upgrades) for details. Create and activate a virtual environment once.
 
@@ -43,20 +43,20 @@ first = doc["elements"][0]
 print(doc["status"], first["id"], first["text"])
 ```
 
-Type `exit()` to return to the shell. If you save the example with 1.0.1, use a name such as `quickstart.py` in a folder without a local `converter.py` or `parsers` package. The 1.0.2 checkout fixes these import conflicts. You can now [try the CLI](#command-line) or add optional readers.
+Type `exit()` to return to the shell. Run `python -m pip show aidocprep` to check the installed version and location. You can now [try the CLI](#command-line) or add optional readers.
 
 #### Installation options
 
-Choose one column. PyPI works in any folder. Run checkout commands from the repository root. For a local wheel, download it and `SHA256SUMS` from the [v1.0.1 release](https://github.com/mayushkatech/ai-doc-prep/releases/tag/v1.0.1), verify the checksum and run the command in the download directory.
+Choose one column. PyPI works in any folder. Run checkout commands from the repository root. For a local wheel, download it and `SHA256SUMS` from the same [SDK release](https://github.com/mayushkatech/ai-doc-prep/releases). Verify the checksum, replace `VERSION` with the version number in the filename and run the command in the download directory.
 
 | Profile | From PyPI | From a checkout | From a local wheel |
 | --- | --- | --- | --- |
-| Minimal, including TXT | `python -m pip install aidocprep` | `python -m pip install .` | `python -m pip install ./aidocprep-1.0.1-py3-none-any.whl` |
-| Native PDF text and tables | `python -m pip install "aidocprep[pdf]"` | `python -m pip install ".[pdf]"` | `python -m pip install "./aidocprep-1.0.1-py3-none-any.whl[pdf]"` |
-| Full Python readers | `python -m pip install "aidocprep[full]"` | `python -m pip install ".[full]"` | `python -m pip install "./aidocprep-1.0.1-py3-none-any.whl[full]"` |
-| Retrieval chunks | `python -m pip install "aidocprep[chunks]"` | `python -m pip install ".[chunks]"` | `python -m pip install "./aidocprep-1.0.1-py3-none-any.whl[chunks]"` |
+| Minimal, including TXT | `python -m pip install aidocprep` | `python -m pip install .` | `python -m pip install ./aidocprep-VERSION-py3-none-any.whl` |
+| Native PDF text and tables | `python -m pip install "aidocprep[pdf]"` | `python -m pip install ".[pdf]"` | `python -m pip install "./aidocprep-VERSION-py3-none-any.whl[pdf]"` |
+| Full Python readers | `python -m pip install "aidocprep[full]"` | `python -m pip install ".[full]"` | `python -m pip install "./aidocprep-VERSION-py3-none-any.whl[full]"` |
+| Retrieval chunks | `python -m pip install "aidocprep[chunks]"` | `python -m pip install ".[chunks]"` | `python -m pip install "./aidocprep-VERSION-py3-none-any.whl[chunks]"` |
 
-To pin a published version, use a requirement such as `"aidocprep[full,chunks]==1.0.1"`. For a source distribution, substitute `aidocprep-1.0.1.tar.gz` for the wheel filename. Both SDK archives include the command line and setup helpers. The browser and Word sample require a checkout, the GitHub source ZIP or tarball, or a container. GitHub source downloads exclude the test corpus and contributor tooling. For those, use a shallow checkout of `main`.
+To pin a PyPI release, replace `VERSION` in `"aidocprep[full,chunks]==VERSION"` with its version number. For a source distribution, substitute `aidocprep-VERSION.tar.gz` for the wheel filename. Both SDK archives include the command line and setup helpers. The browser and Word sample require a checkout, the GitHub source ZIP or tarball, or a container. GitHub source downloads exclude the test corpus and contributor tooling. For those, use a shallow checkout of `main`.
 
 For native PDFs, use `create_converter("pdf", ocr="off")`. The full profile adds Office, image and other readers. Scans and legacy files can also need [external tools](#ocr-and-legacy-documents).
 
@@ -246,7 +246,7 @@ Expect `"status":"complete"` and one paragraph. For a local file, replace the sa
 
 The response has the same format as **Download AI-ready JSON**. The [document schema](https://raw.githubusercontent.com/mayushkatech/ai-doc-prep/v1.0.1/web/schemas/aidocprep-document-v1.json) and [chunk schema](https://raw.githubusercontent.com/mayushkatech/ai-doc-prep/v1.0.1/web/schemas/aidocprep-chunks-v1.json) are also served under `/schemas/` by the workspace.
 
-**Offline schemas in the 1.0.2 development SDK** — Both JSON files ship with the SDK starting in 1.0.2. With 1.0.1, use the links above.
+**Offline schemas** — Both JSON files ship with the SDK starting in 1.0.2. With 1.0.1, use the links above.
 
 ```python
 import json
@@ -345,14 +345,14 @@ The [installation guide](#quick-start) separates the dependency-free SDK from PD
 
 ### Stable Python imports
 
-Import from `aidocprep`. In 1.0.2 the SDK loads its own modules even when your application contains `converter.py` or a `parsers` package. Existing direct imports of the original converter functions and types from `converter` remain supported wherever that name resolves to the SDK's compatibility module.
+Import from `aidocprep`. Starting in 1.0.2, the SDK loads its own modules even when your application contains `converter.py` or a `parsers` package. With earlier releases, run examples in a folder without those names. Existing direct imports of the original converter functions and types from `converter` remain supported wherever that name resolves to the SDK's compatibility module.
 
 | Interface | Contract |
 | --- | --- |
 | `create_converter(formats, *, parsers, detectors, ocr, preview)` | All arguments are optional. The default enables built-in readers, automatic local OCR and HTML. Returns a `Converter`. |
 | `convert(name, data, *, preview=True)` and `Converter.convert` | Accept filename and bytes. Return a document dictionary. The instance method inherits its preview setting unless overridden. Use `preview=False` for the canonical schema. |
-| `write_document(name, data, output)` and `Converter.write_document` | Write one complete document to a binary stream and return metadata and element count. Discard unfinished output after an exception. |
-| `saved_elements`, `document_html`, `write_markdown` | Replay an SDK spool or render ordered content. Retain the original JSON for metadata and audit. |
+| `write_document(name, data, output)` and `Converter.write_document` | Write one complete document to a binary stream and return metadata and element count. A short write raises `OSError`. Discard unfinished output after an exception. |
+| `saved_elements`, `document_html`, `write_markdown` | Replay an SDK spool or render ordered content. Read `saved_elements` to exhaustion to check the trailer. An incomplete spool raises `ValueError`. Discard unfinished exports and retain the original JSON for metadata and audit. |
 | `iter_chunks`, `write_chunks` | Consume the full document and produce chunk dictionaries or UTF-8 JSON Lines with source references. |
 | `ParseError` | Inspect `code` and optional format information in `fmt`. Local file errors may raise `OSError`. Invalid arguments and missing tokenizer data can also fail before conversion. |
 
@@ -387,22 +387,22 @@ For EPUB, use `part` for the chapter path and `spine_index` for its one-based re
 
 ### Upgrading from 1.0.0 or 1.0.1
 
-Keep the existing environment and OCR files for rollback. To try 1.0.2, install from the current checkout in a new environment with the same extras. When upgrading from 1.0.0 with English photo OCR, run `python -m setup_ocr` with the full extras installed and a new `AIDOCPREP_RUNTIME` directory. Keep the model together with its matching alphabet. The 1.0.1 OCR files can be reused. Existing v1 documents, chunks and batch manifests require no migration. To roll back, switch back to the old environment and runtime directory.
+Keep the existing environment and OCR files for rollback. [Install the new SDK](#installation-options) in a fresh environment with the same extras. When upgrading from 1.0.0 with English photo OCR, run `python -m setup_ocr` with the full extras installed and a new `AIDOCPREP_RUNTIME` directory. Keep the model together with its matching alphabet. The 1.0.1 OCR files can be reused. Existing v1 documents, chunks and batch manifests require no migration. To roll back, switch back to the old environment and runtime directory.
 
 ### Upgrade from 0.3.0 and roll back
 
-1. Preserve the old environment, wheel, source files, batch outputs and manifest. Make a fresh environment for 1.0.2. Install from the checkout with the same extras and configure the same local resources.
+1. Preserve the old environment, wheel, source files, batch outputs and manifest. [Install the new SDK](#installation-options) in a fresh environment with the same extras and configure the same local resources.
 2. Update the workspace checkout and reload the browser together. No changes to the v1 client or saved JSON are required. In the Git checkout, compare the [complete document](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.1/tests/compatibility/v0.3.0/complete.json), [partial document](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.1/tests/compatibility/v0.3.0/partial.json), [partial chunks](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.1/tests/compatibility/v0.3.0/partial.chunks.jsonl) and [failed response](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.1/tests/compatibility/v0.3.0/failed.json).
 3. To roll back, restore the earlier environment and checkout or reinstall the retained 0.3.0 wheel and its dependencies. Use the saved outputs. Avoid mixing new batch work into an older output directory.
 
 ### Rehearse an upgrade
 
-In a full Git checkout of the 1.0.2 candidate, build a wheel with `python -m pip install build` and `python -m build --wheel`. Choose the command for your previous version to test upgrade and rollback in a disposable environment. Adjust the paths to the downloaded baseline wheels.
+In a full Git checkout, build a wheel with `python -m pip install build` and `python -m build --wheel`. Choose the command for your previous version to test upgrade and rollback in a disposable environment. Replace `VERSION` with the version number of the wheel in `dist/` and adjust the paths to the downloaded baseline wheels.
 
 ```sh
-python tests/compatibility/rehearse_upgrade.py ../aidocprep-1.0.1-py3-none-any.whl ./dist/aidocprep-1.0.2-py3-none-any.whl
-python tests/compatibility/rehearse_upgrade.py ../aidocprep-1.0.0-py3-none-any.whl ./dist/aidocprep-1.0.2-py3-none-any.whl
-python tests/compatibility/rehearse_upgrade.py ../aidocprep-0.3.0-py3-none-any.whl ./dist/aidocprep-1.0.2-py3-none-any.whl
+python tests/compatibility/rehearse_upgrade.py ../aidocprep-1.0.1-py3-none-any.whl ./dist/aidocprep-VERSION-py3-none-any.whl
+python tests/compatibility/rehearse_upgrade.py ../aidocprep-1.0.0-py3-none-any.whl ./dist/aidocprep-VERSION-py3-none-any.whl
+python tests/compatibility/rehearse_upgrade.py ../aidocprep-0.3.0-py3-none-any.whl ./dist/aidocprep-VERSION-py3-none-any.whl
 ```
 
 Use `--pillow-wheel PATH` with a matching local Pillow wheel for the installed OCR provider probe. The checkout's [compatibility tests](https://github.com/mayushkatech/ai-doc-prep/blob/main/tests/compatibility/README.md) also exercise both versioned schemas and the optional tokenizer.

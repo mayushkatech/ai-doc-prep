@@ -56,6 +56,31 @@ class LeanRelease(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "labels"):
                 release.read_archive(self.archive(root), "other")
 
+    def test_manual_workflow_must_match_actual_archive_and_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            archive = self.archive(root)
+            identity = release.read_archive(archive, "revision")
+            report = dict(identity, archive=archive.name, sha256=release.digest(archive.read_bytes()))
+            path = root / "image.json"
+            path.write_text(json.dumps(report), encoding="utf-8")
+            workflow = (
+                "on: workflow_dispatch\n"
+                "  IMAGE: ghcr.io/mayushkatech/aidocprep-lean\n"
+                f"  VERSION: {release.VERSION}\n"
+                f"  MANIFEST: {report['manifest']}\n"
+                f"      ARCHIVE_SHA256: {report['sha256']}\n"
+            )
+            release.check_pins(root, workflow)
+            for value in ("workflow_dispatch", "aidocprep-lean", release.VERSION, report["manifest"], report["sha256"]):
+                with self.subTest(value=value), self.assertRaises(ValueError):
+                    release.check_pins(root, workflow.replace(value, "stale"))
+            with self.assertRaisesRegex(ValueError, "VERSION"):
+                release.check_pins(root, workflow + f"  VERSION: {release.VERSION}\n")
+            path.write_text(json.dumps(dict(report, manifest="stale")), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "report"):
+                release.check_pins(root, workflow)
+
     def test_decoder_only_in_explicit_local_target(self):
         config = json.loads((release.ROOT / "container/readers.json").read_bytes())
         self.assertEqual(config["group"]["default"]["targets"], ["readers"])

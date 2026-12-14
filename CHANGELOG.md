@@ -4,6 +4,7 @@
 
 ### Changes
 
+- JSON streaming raises `OSError` on incomplete writes. Reading a truncated stream to the end now raises `ValueError` in both `saved_elements` and Markdown export.
 - Batch summaries distinguish attempted files, new writes and reused exports. A retry explains how to refresh edited documents.
 - The workspace rejects multiple files together, clears old exports and reports how many files were dropped.
 - The SDK resolves readers and conversion code inside `aidocprep`. An application can now use its own `converter.py` or `parsers` package.

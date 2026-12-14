@@ -109,14 +109,37 @@ def verify(root: Path, archive: Path, commit: str) -> dict:
             "platform": "linux/amd64", "runtime": checks["runtime"]}
 
 
+def check_pins(output: Path, workflow: str) -> None:
+    """Compare the manual workflow with a verified local bundle without loading or pushing it."""
+    def check(key: str, expected: str) -> None:
+        values = re.findall(rf"^ *{key}: *(.*)$", workflow, re.MULTILINE)
+        require(values == [expected], f"Check {key} in publish-lean.yml")
+
+    check("on", "workflow_dispatch")
+    check("IMAGE", "ghcr.io/mayushkatech/aidocprep-lean")
+    check("VERSION", VERSION)
+    archive = output / ARCHIVE
+    sha256 = digest(archive.read_bytes())
+    check("ARCHIVE_SHA256", sha256)
+    report = json.loads((output / "image.json").read_bytes())
+    identity = read_archive(archive, report["commit"])
+    check("MANIFEST", identity["manifest"])
+    expected = {**identity, "archive": ARCHIVE, "sha256": sha256}
+    require(all(report.get(k) == v for k, v in expected.items()), "Image report differs from archive")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["build", "verify"])
+    parser.add_argument("action", choices=["build", "verify", "check-pins"])
     parser.add_argument("directory", type=Path)
     parser.add_argument("--sha256", help="Trusted archive SHA-256, required before loading a download")
     args = parser.parse_args()
-    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     output = args.directory.resolve()
+    if args.action == "check-pins":
+        check_pins(output, (ROOT / ".github/workflows/publish-lean.yml").read_text(encoding="utf-8"))
+        print(f"Workflow pins match {output / ARCHIVE}")
+        return
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     if args.action == "build":
         require(not output.exists(), "Choose a new destination")
         run([sys.executable, "tools/license_check.py"], ROOT)

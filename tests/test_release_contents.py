@@ -19,6 +19,15 @@ from test_package_install import NAME, PROJECT, ROOT, SDIST, WHEEL
 
 
 class ReleaseNotesTests(unittest.TestCase):
+    def test_sdk_instructions_are_release_independent(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        quick_start = readme.split("### Command line", 1)[0]
+        self.assertNotRegex(quick_start, r"\b\d+\.\d+\.\d+\b")
+        self.assertNotRegex(readme, r"(?i)\d+\.\d+\.\d+ (?:in development|development SDK|candidate)")
+        examples = quick_start.replace("VERSION", PROJECT["version"])
+        self.assertIn(WHEEL.name, examples)
+        self.assertIn(SDIST.name, examples)
+
     def test_version_and_notes(self):
         self.assertEqual(PROJECT["name"], "aidocprep")
         self.assertEqual(PROJECT["license-files"], list(release.NOTICES))
@@ -98,7 +107,8 @@ class ReleaseContentsTests(unittest.TestCase):
         self.assertEqual(metadata.get_all("Name"), ["aidocprep"])
         self.assertEqual(metadata.get_all("Version"), [PROJECT["version"]])
         self.assertCountEqual(metadata.get_all("License-File"), release.NOTICES)
-        description = metadata.get_payload().splitlines()
+        description = metadata.get_payload(decode=True).decode("utf-8").splitlines()
+        self.assertEqual(description, (ROOT / "README.md").read_text(encoding="utf-8").splitlines())
         for heading in ("## Compatibility and upgrades", "### Stable Python imports",
                         "### Command-line guarantees", "### Local HTTP and saved data",
                         "### Upgrade from 0.3.0 and roll back"):
