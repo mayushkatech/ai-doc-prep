@@ -1,0 +1,67 @@
+name: Publish verified lightweight Docker image
+
+on: workflow_dispatch
+
+permissions: {}
+
+concurrency:
+  group: publish-aidocprep-lean
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'mayushkatech/ai-doc-prep' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    # Only promote the reviewed release. Never build, check out or accept an image input here.
+    env:
+      IMAGE: ghcr.io/mayushkatech/aidocprep-lean
+      VERSION: 1.0.1
+      MANIFEST: sha256:cb7b176f9b636572837a8612e50d204ff6400b452da4f7d40c16e529e51a04ab
+      ARCHIVE_SHA256: 6d5b920f834881af03dee92d3eecaf868a02f9a150e04ca4b4e896f36f20d73c
+    steps:
+      - name: Verify the public archive and the pinned transfer tool
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 -o lean.tar.gz \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/docker-v$VERSION/aidocprep-$VERSION-lean-linux-amd64.tar.gz"
+          echo "$ARCHIVE_SHA256  lean.tar.gz" | sha256sum --check --strict
+          gzip -dc lean.tar.gz > lean.tar
+
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 -o oras.tar.gz \
+            https://github.com/oras-project/oras/releases/download/v1.4.0/oras_1.4.0_linux_amd64.tar.gz
+          echo 'd8e1dce2fd8ce996f1d901845b688eb0cf505a6082897606f053825bb47935d1  oras.tar.gz' | sha256sum --check --strict
+          tar -xzf oras.tar.gz oras
+          test "$(./oras resolve --oci-layout "lean.tar:$VERSION-lean")" = "$MANIFEST"
+
+      - name: Copy the pinned manifest to the lean package and pull it back
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          export DOCKER_CONFIG
+          DOCKER_CONFIG=$(mktemp -d)
+          trap 'rm -f "$DOCKER_CONFIG/config.json"' EXIT
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          unset GH_TOKEN
+          ref="$IMAGE:$VERSION"
+          config="$DOCKER_CONFIG/config.json"
+          if existing=$(./oras resolve --registry-config "$config" "$ref" 2>/dev/null); then
+            test "$existing" = "$MANIFEST" || { echo "Refusing to replace $ref"; exit 1; }
+          else
+            ./oras cp --to-registry-config "$config" --from-oci-layout "lean.tar@$MANIFEST" "$ref"
+          fi
+          test "$(./oras resolve --registry-config "$config" "$ref")" = "$MANIFEST"
+          docker pull --platform linux/amd64 "$ref"
+          docker image inspect "$ref" | jq -e --arg digest "$IMAGE@$MANIFEST" '
+            length == 1 and (.[0] |
+              (.RepoDigests | index($digest) != null) and
+              .Os == "linux" and .Architecture == "amd64" and
+              .Config.User == "10001:10001" and (.RootFS.Layers | length == 2))'
+          echo "Verified $ref at $MANIFEST" >> "$GITHUB_STEP_SUMMARY"

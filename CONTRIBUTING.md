@@ -89,6 +89,10 @@ From a clean checkout on `main`, run `python tools/lean_release.py build output/
 
 After release authorization, use a Docker-specific tag, keep the SDK's latest release separate and upload only the six files in that output directory. Download them without credentials to a fresh directory, then run `python tools/lean_release.py verify output/lean-download --sha256 ORIGINAL_ARCHIVE_SHA256` at that same commit, using the trusted local archive hash. For additional readers use `python tools/public_image_check.py aidocprep:readers-1.0.1` and `python tests/test_public_heic.py --readers aidocprep:readers-1.0.1`. Keep those builds local.
 
+To publish the verified lightweight archive to GitHub Container Registry, run [Publish verified lightweight Docker image](https://github.com/mayushkatech/ai-doc-prep/actions/workflows/publish-lean.yml) manually on `main`. It copies the pinned manifest to the dedicated `aidocprep-lean` package and verifies a pull. For a new release, review the version, archive checksum and manifest digest together before updating the workflow. Keep the full image, local readers and build caches out of this package. Visibility applies to the entire package.
+
+On first publication, check the complete version list before making the lightweight package public in GitHub's package settings. Verify a signed-out pull of the versioned tag and compare its digest with `image.json` from the Docker release.
+
 ## Rehearse the full image privately
 
 See the [full image procedure](tools/FULL_RELEASE.md) for the source selection, offline replacement checks, native signatures and local OCI rehearsal. Keep the image and generated evidence private pending legal clearance. CI checks the hold and tests the transfer with synthetic files.

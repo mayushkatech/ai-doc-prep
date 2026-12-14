@@ -4,11 +4,22 @@ Use Docker with Linux x86-64 containers. The public download runs offline. For l
 
 | Edition | How to get it | HEIC decoding |
 | --- | --- | --- |
-| Lightweight workspace | Download the archive or build the default target | Absent |
+| Lightweight workspace | Pull from GHCR, download the archive or build the default target | Absent |
 | Additional readers with PDF, OCR and Office | Build locally with Docker Bake | Absent |
 | Additional readers with HEIC | Explicit local build only | Enabled |
 
 ## Download the v1.0.1 lightweight image
+
+Pull the Linux amd64 image from GitHub Container Registry and start it locally.
+
+~~~sh
+docker pull ghcr.io/mayushkatech/aidocprep-lean:1.0.1
+docker run --rm --pull=never --read-only --tmpfs /tmp -p 127.0.0.1:8766:8765 ghcr.io/mayushkatech/aidocprep-lean:1.0.1
+~~~
+
+Open [the local workspace](http://127.0.0.1:8766). Keep the port on loopback because the workspace has no authentication. For a digest-pinned deployment, use `ghcr.io/mayushkatech/aidocprep-lean@sha256:cb7b176f9b636572837a8612e50d204ff6400b452da4f7d40c16e529e51a04ab` in both commands. Compare the pull digest with the `manifest` field in [image.json](https://github.com/mayushkatech/ai-doc-prep/releases/download/docker-v1.0.1/image.json). The compressed archive has its own checksum.
+
+### Load the same image from a file
 
 Download [the Linux amd64 Docker archive](https://github.com/mayushkatech/ai-doc-prep/releases/download/docker-v1.0.1/aidocprep-1.0.1-lean-linux-amd64.tar.gz) and [SHA256SUMS](https://github.com/mayushkatech/ai-doc-prep/releases/download/docker-v1.0.1/SHA256SUMS). Compare the archive's hash with the matching row before loading. Use `Get-FileHash .\aidocprep-1.0.1-lean-linux-amd64.tar.gz` in PowerShell or `sha256sum aidocprep-1.0.1-lean-linux-amd64.tar.gz` on Linux.
 
