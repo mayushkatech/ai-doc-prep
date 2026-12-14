@@ -1,3 +1,4 @@
+import codecs
 import csv
 import io
 import json
@@ -119,10 +120,29 @@ def table(rows, **meta):
     return {"type": "table", "text": text, "rows": rows, **meta}
 
 
-def decode(data, *, allow_vertical_tab=False, encoding=None):
+_UTF8_CHARACTER = re.compile(r"[^\x00-\x7f\udc80-\udcff]")
+
+
+def _has_utf8_character(data):
+    # Keep a valid multibyte sequence across block boundaries, even when
+    # the malformed byte comes first. Avoid a second full string for a CSV.
+    size = 64 * 1024
+    blocks = (data[i:i + size] for i in range(0, len(data), size))
+    return any(_UTF8_CHARACTER.search(block)
+               for block in codecs.iterdecode(blocks, "utf-8", "surrogateescape"))
+
+
+def decode(data, *, allow_vertical_tab=False, encoding=None, report=None):
+    if encoding is None and data.startswith(codecs.BOM_UTF8):
+        encoding = "utf-8"
     if encoding is not None:
         try:
-            text = data.decode(encoding).removeprefix("\ufeff")
+            # Keep offsets relative to the whole file, including its marker.
+            codec = "utf-8" if encoding == "utf-8-sig" else encoding
+            text = data.decode(codec).removeprefix("\ufeff")
+        except UnicodeDecodeError as exc:
+            raise ParseError("damaged", f"Cannot decode input as {encoding} at byte offset {exc.start} "
+                             "(zero-based). Repair the file or check the selected encoding.") from exc
         except UnicodeError as exc:
             raise ParseError("damaged", f"Cannot decode input as {encoding}. Check the selected encoding.") from exc
         _check_controls(text, allow_vertical_tab)
@@ -142,9 +162,13 @@ def decode(data, *, allow_vertical_tab=False, encoding=None):
                     return decoded, encoding
         raise ParseError("unsupported", "This binary format has no registered document reader.")
     try:
-        text, encoding = data.decode("utf-8-sig"), "utf-8"
-    except UnicodeDecodeError:
+        text, encoding = data.decode("utf-8"), "utf-8"
+    except UnicodeDecodeError as exc:
         text, encoding = data.decode("cp1252"), "windows-1252"
+        if report is not None and _has_utf8_character(data):
+            report.skip(f"Mixed encoding signals. Invalid UTF-8 at byte offset {exc.start} (zero-based). "
+                        "Used Windows-1252. Some text may be incorrect. Verify the source encoding "
+                        "and select it explicitly or export the file as UTF-8.")
     _check_controls(text, allow_vertical_tab)
     return text, encoding
 
@@ -169,7 +193,7 @@ def json_lines_text(data: bytes) -> str:
     except UnicodeDecodeError:
         text = data.decode("utf-8-sig", "surrogateescape")
         # Keep legacy Windows exports only in the absence of UTF-8 evidence.
-        if data.startswith(b"\xef\xbb\xbf") or re.search(r"[^\x00-\x7f\udc80-\udcff]", text):
+        if data.startswith(codecs.BOM_UTF8) or _UTF8_CHARACTER.search(text):
             return text
         return data.decode("cp1252", "surrogateescape")
 

@@ -214,6 +214,9 @@ function reviewEvidence(record, word) {
     labels.push("Row " + word.row + ", column " + word.column + " (zero-based)");
   }
   if (word.confidence != null) labels.push("Confidence " + word.confidence + "/100");
+  if (word.field) labels.push("Field " + word.field);
+  if (word.field_issue) labels.push(word.field_issue.replaceAll("_", " "));
+  if (word.alternative) labels.push("Alternative reading “" + word.alternative + "”");
   if (word.bbox) {
     labels.push("Box [" + word.bbox.join(", ") + "]" + (pdf ? " pt" : " px"));
   }
@@ -412,7 +415,7 @@ function appendEntries(output, records) {
       if (word) target = markWord(paragraph, activeReview);
     }
     if (word && (!target || target.tagName === "TD")) {
-      const mark = node("mark", word.text);
+      const mark = node("mark", word.text || "Missing value");
       evidence.append(" · Flagged reading ", mark);
       target ||= mark;
     }

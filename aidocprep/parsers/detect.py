@@ -71,7 +71,7 @@ def _decode_text(data: bytes, hint: str, encoding=None) -> str | None:
         return decode(data, encoding=encoding, allow_vertical_tab=hint in {"csv", "tsv"})[0]
     try:
         return decode(data, allow_vertical_tab=hint in {"csv", "tsv"})[0]
-    except (UnicodeError, ParseError):
+    except (UnicodeError, ParseError) as exc:
         # An undefined legacy byte or control character in one record need not
         # turn the rest of a JSON Lines stream into an unknown binary document.
         if hint == "jsonl" or data[:8192].removeprefix(b"\xef\xbb\xbf").lstrip().startswith((b"{", b"[")):
@@ -81,6 +81,11 @@ def _decode_text(data: bytes, hint: str, encoding=None) -> str | None:
                 return None
             if (hint == "jsonl" and _has_record(text)) or _starts_json_lines(text):
                 return text
+        # An explicit text marker rules out a binary-format fallback.
+        if isinstance(exc, ParseError) and exc.code == "damaged":
+            if hint in {"txt", "csv", "tsv", "json", "jsonl", "md", "html", "xml"}:
+                exc.fmt = hint
+            raise
         return None
 
 
@@ -312,8 +317,8 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
         if _starts_json_lines(text):
             return "jsonl"
         if hint == "json" or re.match(r'[\[{]\s*(?:["{\[\d}\]\-]|true|false|null)', sample):
-            if hint in {"txt", "csv", "tsv"}:
-                # Log timestamps and table identifiers can start like arrays.
+            if hint in {"txt", "csv", "tsv", "md"}:
+                # Log timestamps, table IDs and Markdown links can start like arrays.
                 # Only override these suffixes for a whole JSON value.
                 try:
                     json.loads(text, parse_int=str, parse_float=str, parse_constant=invalid_constant)

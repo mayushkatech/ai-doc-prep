@@ -271,6 +271,16 @@ jobs:
         run: |
           set -eo pipefail
           required=(
+            test_malformed_utf8_bom_is_never_redecoded
+            test_numeric_markdown_links_do_not_force_json
+            test_placeholder_email_uses_unstyled_html_and_keeps_attachments
+            test_added_html_reader_refreshes_cached_email_once
+            test_html_email_and_citations_preserve_separate_quantities
+            test_psv_ragged_and_unfinished_records_keep_pipe_columns
+            test_field_validation_preserves_raw_text_and_streaming
+            test_high_confidence_identifier_reread_is_bounded_and_preserves_evidence
+            test_table_rules_use_cell_geometry_and_do_not_duplicate_low_scores
+            test_bad_checksum_input_does_not_discard_remaining_blocks
             test_heading_context_does_not_emit_an_uncitable_chunk
             test_signed_currency_stays_intact_across_chunk_boundaries
             test_missing_html_reader_preserves_plain_body_and_sibling_attachments
@@ -334,3 +344,6 @@ jobs:
       - name: Check extraction, retrieval, OCR review and CSV performance
         if: runner.os == 'Windows' && matrix.profile == 'full'
         run: python -I tests/quality/monitor.py
+      - name: Check identifier rules on synthetic fields and full pages
+        if: runner.os == 'Windows' && matrix.profile == 'full'
+        run: python -I tests/quality/field_review.py

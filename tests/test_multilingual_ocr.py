@@ -46,7 +46,8 @@ class MultilingualOCR(unittest.TestCase):
                 draw = ImageDraw.Draw(image)
                 for x, width in zip(range(0, 100, 20), widths):
                     draw.rectangle((x, 3, x + width - 1, 26), fill=0)
-                self.assertEqual(identifier_conflicts(image, None, tokens), expected)
+                with patch("aidocprep.parsers.ocr_language.words", return_value=[]):
+                    self.assertEqual(identifier_conflicts(image, None, tokens), expected)
 
     def test_ambiguous_identifier_marks_conflict_without_rewriting_text_or_score(self):
         image = Image.new("L", (120, 70), 255)
@@ -61,7 +62,8 @@ class MultilingualOCR(unittest.TestCase):
                 self.assertEqual(read.call_args.args[-1], 8)
                 self.assertEqual(block["text"], guess)
                 self.assertEqual(block["ocr_review"], [
-                    dict(text=guess, bbox=box, reason="conflicting_readings", confidence=81.559731),
+                    dict(text=guess, bbox=box, reason="conflicting_readings", confidence=81.559731,
+                         alternative=alternate),
                 ])
 
     def test_identifier_review_needs_a_credible_letter_digit_disagreement(self):

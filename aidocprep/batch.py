@@ -111,6 +111,33 @@ def _converter_digest() -> str:
     return digest.hexdigest()
 
 
+def _reader_digest() -> str:
+    """Detect changed optional readers without loading them or recording host paths."""
+    from importlib.metadata import PackageNotFoundError, version
+
+    from ._readers import _spec, _tools
+
+    # An EML or ZIP can contain any supported format. Check the inventory
+    # once per batch, including modules installed without version metadata.
+    packages = {
+        "bs4": ("beautifulsoup4",), "markdown_it": ("markdown-it-py",), "pptx": ("python-pptx",),
+        "PIL": ("Pillow",), "zxingcpp": ("zxing-cpp",), "pdfminer": ("pdfminer.six",),
+        "pypandoc": ("pypandoc-binary", "pypandoc"), "cv2": ("opencv-python", "opencv-python-headless"),
+    }
+    versions = {}
+    for module in (*packages, "html5lib", "defusedxml", "openpyxl", "lxml", "pdfplumber",
+                   "pypdf", "pypdfium2", "striprtf", "nbformat", "jsonschema", "olefile",
+                   "xlrd", "tifffile", "numpy", "rapidocr", "onnxruntime", "pillow_heif", "tiktoken"):
+        if _spec(module) is not None:
+            versions[module] = {}
+            for package in packages.get(module, (module,)):
+                try:
+                    versions[module][package] = version(package)
+                except PackageNotFoundError:
+                    pass
+    return _checksum([versions, _tools()])
+
+
 def _settings(source, output, args):
     roots = json.dumps([str(source), str(output)]).encode()
     settings = {"schema_version": "1.0", "roots_sha256": hashlib.sha256(roots).hexdigest(),
@@ -124,7 +151,7 @@ def _settings(source, output, args):
             settings[key] = value
     if args.incremental:
         settings.update(schema_version="1.1", incremental=True, sdk_version=__version__,
-                        converter_sha256=_converter_digest())
+                        converter_sha256=_converter_digest(), readers_sha256=_reader_digest())
     return settings
 
 

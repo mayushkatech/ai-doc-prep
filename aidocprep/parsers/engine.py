@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from .._readers import docker_hint
 from .common import STANDARD_BYTES, ParseError, Report, StreamedRows, extension
 from .detect import ALIASES, LARGE_FORMAT_MESSAGE, detect
+from .ocr_fields import review_element
 from .recognition import REVIEW_THRESHOLD
 from .registry import BUILTINS, IMAGES, ParseContext, Registry
 
@@ -83,6 +84,8 @@ def iter_elements(name, data, report, budget=None, depth=0, *, registry=DEFAULT_
             structural = "xml_content" in el or "notebook_cell" in el or el["type"] in {"notebook", "page", "slide", "image", "connector"} or "cells" in el
             if structural or isinstance(el.get("rows"), StreamedRows) or el["text"].strip():
                 emitted = True
+                if report.recognition.fields and "source_path" not in el:
+                    el = review_element(el, report.recognition.fields)
                 has_ocr |= el.get("method") == "ocr"
                 if not uncertain:
                     uncertain = bool(el.get("ocr_review")) or el.get("ocr_confidence", 100) < REVIEW_THRESHOLD or any(

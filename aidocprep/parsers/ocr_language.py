@@ -163,7 +163,7 @@ def layout_words(image, reader):
     return primary, {primary[i][1] for i in conflicts}
 
 
-_LOOKALIKES = str.maketrans("OoIil", "00111")
+_LOOKALIKES = str.maketrans("OoIilBS", "0011185")
 
 
 def _digit_conflict(first, second):
@@ -202,57 +202,113 @@ def _inconsistent_digits(crop, text):
     return True
 
 
-def identifier_conflicts(image, reader, tokens, known=()):
-    """Check up to eight crops and reread at most two. Preserve the original reading."""
+def _field_candidates(tokens, fields):
+    """Prioritize a failed labeled value even when it follows eight other codes."""
+    failed = {}
+    for field in fields:
+        if field.column is not None:
+            continue  # Columns are validated once table geometry is available.
+        if field.label is None:
+            if len(tokens) == 1 and (issue := field.issue(tokens[0][0])):
+                failed[tokens[0][1]] = dict(field=field.name, field_issue=issue)
+            continue
+        names = field.label.casefold().rstrip(":#").split()
+        for i in range(len(names), len(tokens)):
+            if not names or any(tokens[i-j][0].casefold().rstrip(":#") != name
+                                for j, name in enumerate(reversed(names), 1)):
+                continue
+            if tokens[i][0] in (":", "#"):
+                i += 1
+                if i >= len(tokens):
+                    continue
+            text, box, _, _ = tokens[i]
+            before = tokens[i-1][1]
+            if before[3] <= box[1] or box[3] <= before[1] or text.casefold().rstrip(":#") == names[0]:
+                continue
+            if field.pattern and len(text) < len(field.pattern) and i+1 < len(tokens):
+                following, bounds, *_ = tokens[i+1]
+                if bounds[1] < box[3] and box[1] < bounds[3] and len(text+following) == len(field.pattern):
+                    continue  # Review both fragments together after layout.
+            if issue := field.issue(text):
+                failed[box] = dict(field=field.name, field_issue=issue)
+    return failed
+
+
+def identifier_conflicts(image, reader, tokens, known=(), *, fields=(), details=None):
+    """Check at most eight crops and make at most two OCR calls. Keep the input text."""
     conflicts = set()
+    failed = _field_candidates(tokens, fields)
+    if details is not None:
+        details.update(failed)
+    if failed:
+        tokens = sorted(tokens, key=lambda t: t[1] not in failed)
     attempts = crops = 0
     for text, box, confidence, _ in tokens:
         if crops >= 8:
             break
-        if box in known or confidence < REVIEW_THRESHOLD:
-            continue
-        if not (2 <= len(text) <= 12 and text.isascii() and text.isalnum()):
-            continue
-        # An ID can look entirely alphabetic if every zero was read as O.
-        if sum(c in "OoIil01" for c in text) < max(2, len(text) / 2):
-            continue
+        priority = box in failed
+        if not priority:
+            if box in known or confidence < REVIEW_THRESHOLD:
+                continue
+            if not (2 <= len(text) <= 12 and text.isascii() and text.isalnum()):
+                continue
+            if sum(c in "OoIil01" for c in text) < max(2, len(text) / 2) and not (
+                text.isupper() and any(c.isdigit() for c in text) and any(c in "B8S5" for c in text)
+            ):
+                continue
         a, b, c, d = box
         if not (10 <= d - b <= 320 and 4 <= c - a <= 2400):
             continue
         crops += 1
         crop = image.crop(box).convert("L")
-        # Two OCR passes can agree on a wrong digit at high confidence.
         if (text.count("0") >= 2 or text.count("1") >= 2) and _inconsistent_digits(crop, text):
             conflicts.add(box)
+            if not priority:
+                continue
+        # High scores still hide O/0 and I/1 substitutions. For a string
+        # of digits, change contrast as well as the segmentation mode.
+        binary = text.isascii() and text.isdigit()
+        if attempts >= 2 or (confidence >= 90 and not (priority or binary)):
             continue
-        if attempts >= 2 or confidence >= 90:
-            continue
-        attempts += 1
-        # A white margin separates the word from the edge of the crop. Use
-        # single-word segmentation instead of the original line/page layout.
         padded = ImageOps.expand(crop, border=round(.6 * crop.height), fill=255)
-        try:
-            alternate = list(words(padded, reader, 8))
-        except ParseError:
-            break  # Optional verification must not discard a usable page.
-        if (len(alternate) == 1 and alternate[0][2] >= 50
-                and _digit_conflict(text, alternate[0][0])):
-            conflicts.add(box)
+        modes = (7, 8) if binary else (8,)
+        if priority or confidence >= 90:
+            modes = (7,)
+        for mode in modes:
+            if attempts >= 2:
+                break
+            attempts += 1
+            probe = padded
+            if mode == 7:
+                probe = padded.resize((2*padded.width, 2*padded.height), Image.Resampling.LANCZOS)
+                probe = probe.point(lambda value: 255 if value >= 140 else 0)
+            try:
+                alternate = list(words(probe, reader, mode))
+            except ParseError:
+                return conflicts  # A failed optional check cannot invalidate the page.
+            if len(alternate) != 1 or alternate[0][2] < 50:
+                continue
+            candidate = alternate[0][0]
+            if (priority and text != candidate) or _digit_conflict(text, candidate):
+                conflicts.add(box)
+                if details is not None:
+                    details.setdefault(box, {})["alternative"] = candidate
+                break
     return conflicts
 
 
-def recheck_identifiers(image, reader, tokens, conflicts):
+def recheck_identifiers(image, reader, tokens, conflicts, *, fields=(), details=None):
     """Record competing readings and fix only independently verified doubled separators."""
     from .printed_text import profile_runs
 
     result = list(tokens)
-    conflicts.update(identifier_conflicts(image, reader, result, conflicts))
+    conflicts.update(identifier_conflicts(image, reader, result, conflicts, fields=fields, details=details))
     revised = set()
     attempts = 0
     for index, (text, box, confidence, group) in enumerate(result):
         if attempts >= 4:
             break
-        if confidence >= REVIEW_THRESHOLD or box in conflicts:
+        if confidence >= REVIEW_THRESHOLD or box in conflicts or (details and box in details):
             continue
         parts = re.fullmatch(r"([A-Za-z]{2,32})([-_/:]{2})([0-9]{2,32})", text)
         if not parts:

@@ -3,9 +3,60 @@ import re
 import zipfile
 from email import policy
 from email.parser import BytesParser
-from itertools import groupby
+from itertools import groupby, zip_longest
 
 from .common import STANDARD_BYTES, archive, decode
+
+
+def _html_notice(elements):
+    """Recognize a short instruction to open the HTML version, never a whole thread."""
+    if len(elements) != 1 or elements[0]["type"] != "paragraph":
+        return False
+    text = elements[0]["text"]
+    if len(text) > 240:
+        return False
+    return bool(re.fullmatch(
+        r"(?:please )?(?:(?:view|read|open|display|see) (?:this (?:e-?mail|message) )?"
+        r"(?:in|using|with) (?:an? |your )?html(?:[- ](?:capable|enabled|compatible))?"
+        r"(?: (?:e-?mail |mail )?(?:client|reader|viewer|browser))?"
+        r"|this (?:e-?mail|message) (?:is|was sent) in html(?: format)?(?: only)?)[.!]?",
+        " ".join(text.casefold().split()),
+    ))
+
+
+def _prefer_html(simple, rich, report):
+    """Choose one usable representation and surface disagreements without exposing the body."""
+    if _html_notice(rich):
+        return False
+    formatted = any(e.get("runs") or e["type"] != "paragraph" for e in rich)
+
+    def words(elements):
+        for element in elements:
+            for match in re.finditer(r"\S+", element["text"]):
+                yield match[0]
+
+    # Compare without materializing every word of both bodies. Preserve a
+    # longer version if one view ends early, and prefer plain quoted replies
+    # over a different unformatted HTML view.
+    for plain_word, html_word in zip_longest(words(simple), words(rich)):
+        if plain_word != html_word:
+            if plain_word is None or html_word is None:
+                use_html = plain_word is None
+            else:
+                # A generic one-paragraph HTML view can accompany a longer
+                # plain message. Keep the detailed view when neither has markup.
+                plain_size = sum(len(e["text"].strip()) for e in simple)
+                html_size = sum(len(e["text"].strip()) for e in rich)
+                use_html = formatted or (html_size >= plain_size and
+                                         not any(e["type"] == "quoted_reply" for e in simple))
+            break
+    else:
+        return formatted
+    chosen = "HTML" if use_html else "plain-text"
+    warning = f"Email alternatives differ. Used the {chosen} body. Check the original message."
+    if warning not in report.warnings:
+        report.warnings.append(warning)
+    return use_html
 
 
 def zip_members(data, report, child):
@@ -137,9 +188,13 @@ def email_elements(data, report, child):
                     # Parse each view once. Exclude the body leaf only, because
                     # its multipart/related parent may contain attachments.
                     simple = list(body_elements(plain)) if supported_transfer(plain) else []
-                    rich = list(body_elements(html, has_plain=bool(simple))) if supported_transfer(html) else []
-                    formatted = any(e.get("runs") or e["type"] != "paragraph" for e in rich)
-                    use_html = rich and (not simple or (not html.defects and (plain.defects or formatted)))
+                    usable_plain = bool(simple) and not _html_notice(simple)
+                    rich = list(body_elements(html, has_plain=usable_plain)) if supported_transfer(html) else []
+                    use_html = bool(rich) and (not usable_plain or not html.defects)
+                    if use_html and usable_plain and not plain.defects:
+                        use_html = _prefer_html(simple, rich, report)
+                    if simple and not usable_plain and not rich and not report.partial:
+                        report.skip("Only a placeholder was available for the HTML email body.")
                     selected[html if use_html else plain] = rich if use_html else simple
                     excluded = excluded | {plain if use_html else html}
             for item in part.iter_parts():

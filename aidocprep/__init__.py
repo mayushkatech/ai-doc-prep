@@ -11,6 +11,7 @@ from .converter import (
     write_document,
 )
 from .parsers.markdown_export import write_markdown
+from .parsers.ocr_fields import OCRField
 from ._readers import capabilities
 from .chunks import iter_chunks, write_chunks
 from .retrieval import CitationResolver, cite_chunk
@@ -19,6 +20,7 @@ __version__ = "1.3.0"
 
 __all__ = [
     "Converter",
+    "OCRField",
     "capabilities",
     "ParseError",
     "ParserSpec",

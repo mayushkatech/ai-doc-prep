@@ -1,0 +1,158 @@
+"""Opt-in checks on extracted OCR identifiers. Never replace the transcription."""
+import re
+from collections import deque
+from collections.abc import Callable
+from dataclasses import dataclass
+
+
+def _matches(char, kind):
+    if kind == "A":
+        return "A" <= char <= "Z"
+    if kind == "9":
+        return "0" <= char <= "9"
+    if kind == "X":
+        return char.isascii() and char.isalnum()
+    return char == kind
+
+
+@dataclass(frozen=True, kw_only=True)
+class OCRField:
+    """Validate a labeled value, a zero-based column, or a whole OCR block.
+
+    A mask uses A for an uppercase ASCII letter, 9 for a digit, X for an
+    ASCII letter or digit, and literal separators. Use a local membership
+    set or a pure check function for constraints beyond the printed shape.
+    """
+
+    label: str | None = None
+    column: int | None = None
+    start_row: int = 1
+    pattern: str | None = None
+    allowed_values: frozenset[str] | None = None
+    checksum: Callable[[str], bool] | None = None
+
+    def __post_init__(self):
+        if self.label is not None:
+            if not isinstance(self.label, str) or not self.label.strip() or self.column is not None:
+                raise ValueError("Choose a nonempty OCR label or a column.")
+            object.__setattr__(self, "label", " ".join(self.label.split()))
+        for value in (self.start_row, self.column if self.column is not None else 0):
+            if type(value) is not int or value < 0:
+                raise ValueError("OCR column and start_row must be nonnegative integers.")
+        if self.pattern is not None and (
+            not isinstance(self.pattern, str) or not self.pattern
+            or any(c not in "A9X-./_:" for c in self.pattern)
+        ):
+            raise ValueError("Use A, 9, X and literal separators -./_: in the OCR pattern.")
+        if self.allowed_values is not None:
+            if isinstance(self.allowed_values, str):
+                raise ValueError("Provide a collection of allowed identifiers.")
+            allowed = frozenset(self.allowed_values)
+            if not allowed or not all(isinstance(x, str) and x for x in allowed):
+                raise ValueError("Expected nonempty strings in allowed_values.")
+            object.__setattr__(self, "allowed_values", allowed)
+        if self.checksum is not None and not callable(self.checksum):
+            raise ValueError("Expected a callable for checksum.")
+        if self.pattern is None and self.allowed_values is None and self.checksum is None:
+            raise ValueError("Specify a pattern, allowed_values or a checksum.")
+
+    @property
+    def name(self):
+        if self.label is not None:
+            return self.label
+        return f"column {self.column}" if self.column is not None else "identifier"
+
+    def issue(self, value: str) -> str | None:
+        """Check a single field, including leading zeroes. A valid shape is not proof of identity."""
+        if not value:
+            return "missing_value"
+        if any(c.isspace() for c in value):
+            return "split_value"
+        if self.pattern is not None:
+            if len(value) != len(self.pattern):
+                return "format_mismatch"
+            if any(not _matches(char, kind) for char, kind in zip(value, self.pattern)):
+                return "format_mismatch"
+        if self.allowed_values is not None and value not in self.allowed_values:
+            return "unknown_identifier"
+        if self.checksum is not None:
+            try:
+                if not self.checksum(value):
+                    return "checksum_failed"
+            except (MemoryError, SystemError):
+                raise
+            except Exception:
+                return "checksum_unavailable"
+        return None
+
+    def values(self, text):
+        """Return an identifier after each matching label, keeping a split pair visible."""
+        if self.label is None:
+            yield text.strip()
+            return
+        label = re.escape(self.label).replace(r"\ ", r"[ \t]+")
+        prefix = re.compile(r"(?<!\w)" + label + r"(?!\w)[ \t]*[:#]?[ \t]*", re.I)
+        for match in prefix.finditer(text):
+            offset = match.end()
+            if prefix.match(text, offset):
+                yield ""
+                continue
+            token = re.compile(r"\S+").match(text, offset)
+            if not token:
+                yield ""
+                continue
+            value = token[0]
+            if self.pattern and len(value) < len(self.pattern):
+                following = re.compile(r"[ \t]+(\S+)").match(text, token.end())
+                if following and len(value + following[1]) == len(self.pattern):
+                    value += " " + following[1]
+            yield value
+
+
+def _cell_bounds(element, row, column):
+    bounds = element.get("row_bboxes", ())
+    box = bounds[row] if row < len(bounds) else element["bbox"]
+    edges = element.get("column_edges", ())
+    if column + 1 < len(edges):
+        return [edges[column], box[1], edges[column + 1], box[3]]
+    return box
+
+
+def review_element(element, fields):
+    """Apply rules after layout so a missing cell and an empty reading remain distinguishable."""
+    if not fields or element.get("method") != "ocr" or not element.get("bbox"):
+        return element
+    marks = [dict(m) for m in element.get("ocr_review", ())]
+    original = {}
+    for mark in marks:
+        original.setdefault((mark.get("row"), mark.get("column"), mark["text"]), deque()).append(mark)
+
+    def inspect(field, value, row=None, col=None):
+        issue = field.issue(value)
+        if not issue:
+            return
+        matches = original.get((row, col, value))
+        if matches:
+            mark = matches.popleft()
+        else:
+            mark = {"text": value, "bbox": element["bbox"]}
+            if row is not None:
+                mark.update(row=row, column=col, bbox=_cell_bounds(element, row, col))
+                scores = element.get("cell_ocr_confidence", ())
+                if row < len(scores) and col < len(scores[row]) and scores[row][col] is not None and value:
+                    mark["confidence"] = scores[row][col]
+            elif value == element["text"] and "ocr_confidence" in element:
+                mark["confidence"] = element["ocr_confidence"]
+            marks.append(mark)
+        mark.update(field=field.name, field_issue=issue)
+
+    for field in fields:
+        if field.column is not None:
+            for i, row in enumerate(element.get("rows", ())):
+                if i >= field.start_row:
+                    col = field.column
+                    inspect(field, row[col].strip() if col < len(row) else "", i, col)
+        elif "rows" not in element:
+            for value in field.values(element["text"]):
+                inspect(field, value)
+    return dict(element, ocr_review=marks) if marks else element

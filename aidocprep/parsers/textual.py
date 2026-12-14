@@ -59,17 +59,40 @@ def html_block(runs):
     return formatted(clean)
 
 
+_BLOCK_TAGS = set("""
+    address article aside blockquote caption dd details dialog div dl dt fieldset figcaption figure
+    footer form h1 h2 h3 h4 h5 h6 header li main nav ol p pre section summary table td th tr ul
+""".split())
+
+
+def _text_block(child, container):
+    """Find the enclosing block without treating inline formatting as a break."""
+    for parent in child.parents:
+        if parent is container:
+            return container
+        display = _inline_visibility(parent.get("style", "")).get("display")
+        if display == "contents" or (display and display.startswith("inline")):
+            continue
+        if parent.name in _BLOCK_TAGS or display in {"block", "flow-root", "list-item", "grid", "flex", "table-cell"}:
+            return parent
+
+
 def html_content(node, preserve_space=False):
     from bs4 import NavigableString, Tag
 
     runs = []
+    previous = None
     for child in node.descendants:
         if type(child) is NavigableString:
+            # Check both entry and exit, including inline text after a block.
+            # Distinct BeautifulSoup tags with identical markup compare equal.
+            block = _text_block(child, node)
+            if previous is not None and previous is not block and not runs[-1].get("break"):
+                runs.append(run(" "))
             runs.append(html_run(child, str(child)))
-        elif isinstance(child, Tag) and child.name == "br":
+            previous = block
+        elif isinstance(child, Tag) and child.name in {"br", "hr"}:
             runs.append({"break": True})
-        elif isinstance(child, Tag) and child.name in {"p", "li", "td"} and runs:
-            runs.append(run(" "))
     if preserve_space:
         return formatted([run("\n") if r.get("break") else r for r in runs])
     return html_block(runs)
@@ -683,21 +706,63 @@ def _has_decimal_column(records):
     return max(counts) >= majority
 
 
+_PROBE_FIELD = re.compile(r'(?<![^,;\t|\r\n])"|[^|"\r\n]{128}')
+_QUOTED_FIELD = re.compile(r'"[^"]*+(?:""[^"]*+)*+"(?=[,;\t|\r\n]|\Z)')
+_SEPARATOR = re.compile(r'[,;\t|"\r\n]')
+_PIPE_BOUNDARY = re.compile(r'[|"\r\n]')
+
+
+def _delimiter_sample(text, psv):
+    """Keep the sample bounded even when a PSV starts with a very wide field."""
+    end = 8192
+    if len(text) <= end:
+        return text
+    start, parts = 0, []
+    if psv:
+        # Shorten wide fields only in the probe. Keep both outer quotes
+        # together even when a value contains line breaks and escaped quotes.
+        while match := _PROBE_FIELD.search(text, start, end):
+            keep = match.end()
+            if text[match.start()] == '"':
+                quoted = _QUOTED_FIELD.match(text, match.start())
+                if quoted and (quoted.end() > end or quoted.end() - keep > 128):
+                    stop = quoted.end() - 1
+                else:
+                    stop = keep = quoted.end() if quoted else keep
+            else:
+                # A note full of commas can itself exceed the sample budget.
+                boundary = _PIPE_BOUNDARY if _SEPARATOR.search(match[0]) else _SEPARATOR
+                syntax = boundary.search(text, keep)
+                stop = syntax.start() if syntax else len(text)
+            parts.append(text[start:keep])
+            end += stop - keep
+            start = stop
+    parts.append(text[start:end])
+    sample = "".join(parts)
+    if end < len(text):
+        sample = sample[:max(sample.rfind("\n"), sample.rfind("\r")) + 1]
+    return sample
+
+
 def _csv_delimiter(text, report, *, psv=False):
     """Check competing delimiters against complete records in the sniffed sample."""
     sep = delimiter(text, ",")
-    sample = text[:8192]
-    if len(sample) < len(text):
-        sample = sample[:max(sample.rfind("\n"), sample.rfind("\r")) + 1]
-    candidates = [c for c in ",;\t|" if c in sample]
+    sample = _delimiter_sample(text, psv)
+    candidates = [c for c in ("|,;\t" if psv else ",;\t|") if c in sample]
     if len(candidates) < 2:
-        return sep
+        # Sniffer may only have seen punctuation inside a wide quoted field.
+        return candidates[0] if psv and candidates else sep
 
     raw_quotes = sample.count('"')
     plausible = {}
+    quoted_pipes = False
     for candidate in candidates:
         rows, error = delimited_rows(sample, candidate)
         if error and candidate == sep:
+            # Commas inside quoted pipe fields can make a valid multiline
+            # record look like damaged CSV. Require positive quote evidence.
+            if quoted_pipes:
+                return "|"
             # A different separator can hide an unterminated quoted field.
             # Leave damaged records to the normal recovery path.
             return sep
@@ -707,15 +772,23 @@ def _csv_delimiter(text, report, *, psv=False):
         # Prefer separators that recognize CSV quoting. A semicolon inside
         # a quoted comma-separated field is not evidence for semicolon CSV.
         quotes = sum(cell.count('"') for row in records for cell in row) if raw_quotes else 0
+        if psv and candidate == "|" and not error and quotes < raw_quotes:
+            quoted_pipes = all(len(row) >= 2 for row in records)
         if error or len(records[0]) < 2 or any(len(row) != len(records[0]) for row in records):
             # The alternative can look rectangular only because it splits
             # quoted cells. Preserve the original records and ragged warning.
             if candidate == sep and quotes < raw_quotes:
                 return sep
-            # Decimal commas can outvote the true separator in Sniffer when
-            # a trailing field is missing or a quote is truncated. Use the
-            # complete records to choose, then report damage on the full read.
-            if sep != "," or candidate == "," or not _has_decimal_column(records):
+            # A missing trailing cell or a broken final quote should not
+            # make a pipe header and consistent full rows disappear from
+            # consideration when commas also occur in people's names.
+            width = len(records[0])
+            pipe_export = (psv and candidate == "|" and width >= 2
+                           and all(len(row) <= width for row in records)
+                           and (all(len(row) >= 2 for row in records)
+                                or sum(len(row) == width for row in records) >= max(2, len(records) // 2 + 1)))
+            # Decimal commas can also outvote the true separator in Sniffer.
+            if not pipe_export and (sep != "," or candidate == "," or not _has_decimal_column(records)):
                 continue
         plausible[candidate] = quotes, records
     if not plausible:
@@ -744,7 +817,7 @@ def _csv_delimiter(text, report, *, psv=False):
 
 def parse_delimited(fmt, data, report, *, name=""):
     """Choose one recovery result before publishing any of its records."""
-    text, encoding = decode(data, allow_vertical_tab=True, encoding=report.encoding)
+    text, encoding = decode(data, allow_vertical_tab=True, encoding=report.encoding, report=report)
     directive = re.match(r"sep=([,;\t|])(?:\r\n|\r|\n)", text, re.IGNORECASE) if fmt == "csv" else None
     sep = report.delimiter
     if directive:
@@ -802,7 +875,7 @@ def parse_text(fmt, data, report, *, name=""):
                 continue
             yield {"type": "record", "line": number, "text": line}
         return
-    text, encoding = decode(data, encoding=None if fmt == "xml" else report.encoding)
+    text, encoding = decode(data) if fmt == "xml" else decode(data, encoding=report.encoding, report=report)
     if fmt == "md":
         yield from markdown_document(text)
     elif fmt == "html":

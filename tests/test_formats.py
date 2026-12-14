@@ -715,6 +715,62 @@ Action: delayed
             (3, "Final-Recipient: rfc822; second@example.org\nAction: delayed"),
         ])
 
+    def test_placeholder_email_uses_unstyled_html_and_keeps_attachments(self):
+        for placeholder in ("View in an HTML client.", "Please read this message in an HTML-capable viewer.",
+                            "This email is in HTML format."):
+            for html in ("<p>Payment due $562.93</p>", "<p><strong>Payment due</strong> $562.93</p>"):
+                mail = EmailMessage()
+                mail.set_content(placeholder)
+                mail.add_alternative(html, subtype="html")
+                mail.get_payload()[1].add_related("Inline", filename="memo.txt")
+                mail.add_attachment("End", filename="end.txt")
+                with self.subTest(placeholder=placeholder, html=html):
+                    result = convert("invoice.eml", mail.as_bytes())
+                    self.assertEqual(result["status"], "complete")
+                    self.assertEqual(result["warnings"], [])
+                    self.assertEqual([e["text"] for e in result["elements"]],
+                                     ["Payment due $562.93", "Inline", "End"])
+
+    def test_placeholder_only_fallback_reports_missing_email_details(self):
+        mail = EmailMessage()
+        mail.set_content("View in an HTML client.")
+        mail.add_alternative("<p>Payment due $562.93</p>", subtype="html")
+        mail.add_attachment("End", filename="note.txt")
+        with patch.dict("sys.modules", {"bs4": None}):
+            result = convert("invoice.eml", mail.as_bytes())
+        self.assertEqual(result["status"], "partial")
+        self.assertIn("aidocprep[full]", result["warnings"][0])
+        self.assertEqual(result["elements"][-1]["text"], "End")
+
+    def test_email_alternatives_expose_differences_without_duplicate_output(self):
+        for plain, html, expected, warning in (
+            ("Payment   due\n$562.93", "<p>Payment due $562.93</p>", "Payment   due\n$562.93", False),
+            ("Invoice", "<p>Invoice 123</p>", "Invoice 123", True),
+            ("Invoice 123", "<b>Invoice</b>", "Invoice 123", True),
+            ("Amount 12", "<p>Amount 32</p>", "Amount 32", True),
+            ("Amount 12", "<p>View in an HTML client.</p>", "Amount 12", False),
+        ):
+            mail = EmailMessage()
+            mail.set_content(plain)
+            mail.add_alternative(html, subtype="html")
+            with self.subTest(plain=plain, html=html):
+                result = convert("invoice.eml", mail.as_bytes())
+                self.assertEqual([e["text"] for e in result["elements"]], [expected])
+                self.assertEqual(bool(result["warnings"]), warning)
+                if warning:
+                    self.assertIn("alternatives differ", result["warnings"][0])
+                    self.assertNotIn(expected, result["warnings"][0])
+
+    def test_short_html_alternative_keeps_detailed_plain_body(self):
+        mail = EmailMessage()
+        mail.set_content("Hello\n\nPlease pay invoice R100 this Friday.\n\nThank you.")
+        mail.add_alternative("<p>HTML summary</p>", subtype="html")
+        mail.add_attachment("note", filename="note.txt")
+        result = convert("statement.eml", mail.as_bytes())
+        self.assertEqual([e["text"] for e in result["elements"]],
+                         ["Hello", "Please pay invoice R100 this Friday.", "Thank you.", "note"])
+        self.assertIn("alternatives differ", result["warnings"][0])
+
     def test_missing_html_reader_preserves_plain_body_and_sibling_attachments(self):
         mail = EmailMessage()
         mail["Subject"] = "Statement"

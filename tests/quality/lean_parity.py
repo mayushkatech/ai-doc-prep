@@ -57,6 +57,8 @@ def sdk_exports(sdk, name, data, label):
     except sdk.ParseError as exc:
         if exc.code != label.get("error") or not matches_format(name, label, exc.fmt):
             raise ValueError("unexpected SDK failure") from None
+        if "error_contains" in label and label["error_contains"] not in str(exc):
+            raise ValueError("unexpected SDK diagnostic") from None
         error = canonical([422, dict(status="failed", code=exc.code, format=exc.fmt, error=str(exc))])
         return {route: error for route in ("convert", "document", "workspace")}
     if ("error" in label or not matches_format(name, label, doc["format"])
@@ -66,6 +68,8 @@ def sdk_exports(sdk, name, data, label):
         raise ValueError("unexplained partial")
     if "warnings" in label and label["warnings"] != doc["warnings"]:
         raise ValueError("unexpected SDK warnings")
+    if "expected_rows" in label and [e.get("rows") for e in doc["elements"]] != [label["expected_rows"]]:
+        raise ValueError("unexpected SDK table rows")
     output, markdown, sample = io.BytesIO(), io.BytesIO(), []
     meta, count = sdk.write_document(name, data, output, preview_elements=sample)
     if canonical(json.loads(output.getvalue())) != canonical({k: v for k, v in doc.items() if k != "document_html"}):
@@ -167,11 +171,36 @@ def examples():
     yield "codes.tsv", b"<available>\tqty\n<true>\t3\n<false>\t8", {"warnings": []}
     yield "tags.csv", b"<p>,message\nA001,<strong>Paid</strong>", {"warnings": []}
     yield "base.csv", b"<_order>,message\nA100,<b>paid</b>", {"warnings": []}
+    mixed = "name,qty\nMüller,1\nAna".encode() + b"\xff,2\n"
+    yield "marked.csv", b"\xef\xbb\xbf" + mixed, {
+        "format": "csv", "error": "damaged", "error_contains": "byte offset 25 "}
+    # With no marker, retain the fallback interpretation and flag ambiguity.
+    legacy_name = "Müller".encode().decode("cp1252")
+    yield "mixed.csv", mixed, {
+        "status": "partial", "expected_rows": [["name", "qty"], [legacy_name, "1"], ["Anaÿ", "2"]],
+        "warnings": ["Mixed encoding signals. Invalid UTF-8 at byte offset 22 (zero-based). "
+                     "Used Windows-1252. Some text may be incorrect. Verify the source encoding "
+                     "and select it explicitly or export the file as UTF-8."]}
+    pipe_warning = ("Ambiguous CSV delimiter. Used '|'. Check the columns or set the "
+                    "first line to 'sep=|' with the intended delimiter.")
+    uneven = "Rows have different cell counts. Original row lengths were retained."
     yield "contacts.psv", b"001|Doe, Jane|12.50\n002|Smith, Alex|35.00\n", {
-        "format": "csv", "warnings": ["Ambiguous CSV delimiter. Used '|'. Check the columns or set the "
-                                      "first line to 'sep=|' with the intended delimiter."]}
+        "format": "csv", "warnings": [pipe_warning],
+        "expected_rows": [["001", "Doe, Jane", "12.50"], ["002", "Smith, Alex", "35.00"]]}
+    prefix = b"ID|Last, First|Note\n001|Doe, Jane|Hello\n"
+    rows = [["ID", "Last, First", "Note"], ["001", "Doe, Jane", "Hello"]]
+    yield "uneven.psv", prefix + b"002|Smith, Alex\n003|Bon, Rob|Hi\n", {
+        "format": "csv", "warnings": [pipe_warning, uneven],
+        "expected_rows": rows + [["002", "Smith, Alex"], ["003", "Bon, Rob", "Hi"]]}
+    yield "truncated.psv", prefix + b'002|Smith, Alex|"unfinished\n', {
+        "format": "csv", "status": "partial", "expected_rows": rows,
+        "warnings": ["Stopped at malformed record ending on line 3: unexpected end of data."]}
+    wide = "A" * 70000
+    yield "wide.psv", f"1|Doe, Jane|{wide}\r\n2|Bon, Rob|done\r\n".encode(), {
+        "format": "csv", "warnings": [pipe_warning],
+        "expected_rows": [["1", "Doe, Jane", wide], ["2", "Bon, Rob", "done"]]}
     yield "ragged.csv", b"ID,Amount\n" + b"A,9\nABC\n" * 9500, {
-        "warnings": ["Rows have different cell counts. Original row lengths were retained."]}
+        "warnings": [uneven]}
     yield "stream.tsv", (b"ID\tAmount\tComment\r\n" + b'001\t3,50\t"one\r\ntwo & three"\r\n' * 6000
                          + b"002\t4,00\tlast\r\n"), {"warnings": []}
     yield "envelope.jsonl", b'<_order>\n{"id":1}\n</_order>', {"format": "xml"}

@@ -45,6 +45,9 @@
               "bbox": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number"}},
               "confidence": {"type": "number", "minimum": 0, "maximum": 100},
               "reason": {"enum": ["revised_reading", "conflicting_readings"]},
+              "alternative": {"type": "string", "description": "Another OCR reading for comparison. The original reading and its score remain unchanged."},
+              "field": {"type": "string"},
+              "field_issue": {"enum": ["missing_value", "split_value", "format_mismatch", "unknown_identifier", "checksum_failed", "checksum_unavailable"]},
               "row": {"type": "integer", "minimum": 0},
               "column": {"type": "integer", "minimum": 0}
             }

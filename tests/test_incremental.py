@@ -7,6 +7,7 @@ import os
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from email.message import EmailMessage
 from pathlib import Path
 from unittest.mock import patch
 
@@ -108,6 +109,37 @@ class IncrementalBatch(unittest.TestCase):
         self.run_cli("--retry-failed", code=2)
         self.run_cli("--format", "md", "--retry-failed", incremental=False, code=1)
         self.assertEqual(self.manifest.read_bytes(), state)
+
+    def test_added_html_reader_refreshes_cached_email_once(self):
+        mail = EmailMessage()
+        mail.set_content("Account summary")
+        mail.add_alternative("<p>Account summary</p><p>Payment due $562.93</p>", subtype="html")
+        self.put("invoice.eml", mail.as_bytes())
+        target = self.output / "invoice.eml.json"
+        with patch.dict("sys.modules", {"bs4": None}):
+            self.run_cli()
+            self.assertEqual(self.records()["invoice.eml"]["status"], "complete")
+            self.assertNotIn(b"562.93", target.read_bytes())
+            self.assertIn("1 reused", self.run_cli())
+        self.assertIn("1 written", self.run_cli())
+        self.assertIn(b"Payment due $562.93", target.read_bytes())
+        self.assertIn("1 reused", self.run_cli())
+
+    def test_changed_reader_version_and_older_manifest_refresh_once(self):
+        from importlib.metadata import version
+
+        self.put("note.txt", b"Same source")
+        self.run_cli()
+        state = json.loads(self.manifest.read_bytes())
+        self.assertRegex(state.pop("readers_sha256"), r"^[0-9a-f]{64}$")
+        settings = {k: v for k, v in state.items() if k not in {"files", "counts", "files_sha256"}}
+        state["files_sha256"] = batch._checksum([settings, state["files"]])
+        self.manifest.write_text(json.dumps(state), encoding="utf8")
+        self.assertIn("1 written", self.run_cli())
+        self.assertIn("1 reused", self.run_cli())
+        with patch("importlib.metadata.version", lambda name: "next" if name == "beautifulsoup4" else version(name)):
+            self.assertIn("1 written", self.run_cli())
+            self.assertIn("1 reused", self.run_cli())
 
     def test_same_version_rebuild_and_older_manifest_refresh_once(self):
         self.put("ledger.csv", b"<p>\tamount\nA100\t20")

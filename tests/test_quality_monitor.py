@@ -20,7 +20,7 @@ class QualityMonitorTests(unittest.TestCase):
             "retrieval": {name: {strategy: {"hits": 11, "queries": 11} for strategy in STRATEGIES}
                           for name in TOKENIZERS},
             "ocr": {"labels": 30, "exact": 27, "missing": 0, "split": 0,
-                    "stress": {"identifiers": {"threshold_only": readings(), "with_recheck": readings(errors_flagged=15)},
+                    "stress": {"identifiers": {"threshold_only": readings(), "with_recheck": readings(errors_flagged=19)},
                                "ordinary_words": {"threshold_only": words, "with_recheck": words.copy()}},
                     "single_word_review": {"flagged": 3, "flagged_errors": 3, "unflagged_errors": 0}},
             "csv": {"10000": {"peak_bytes": 40 * MIB}, "100001": {"peak_bytes": 45 * MIB, "complete_ms": 300},
@@ -42,6 +42,8 @@ class QualityMonitorTests(unittest.TestCase):
 
     def test_ambiguous_id_monitor_requires_improvement_without_extra_false_alarms(self):
         group = self.report["ocr"]["stress"]["identifiers"]
+        group["with_recheck"]["single_word_review"].update(unflagged_errors=29, flagged_errors=18, flagged=20)
+        self.assertEqual(len(list(regressions(self.report))), 1)
         group["with_recheck"]["single_word_review"].update(unflagged_errors=33, flagged_errors=14, flagged=17)
         self.assertEqual(len(list(regressions(self.report))), 2)
 

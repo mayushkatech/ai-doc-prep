@@ -8,6 +8,7 @@ from typing import BinaryIO
 from .parsers.common import ParseError, Report, StreamedRows, table
 from .parsers.engine import DEFAULT_REGISTRY, MAX_BYTES, iter_elements
 from .parsers.formatting import document_html
+from .parsers.ocr_fields import OCRField
 from .parsers.recognition import OCRMode, Recognition
 from .parsers.registry import Detector, ParserSpec, Registry
 
@@ -235,8 +236,14 @@ class Converter:
     """Convert documents using this instance’s parser registry and OCR policy."""
 
     def __init__(self, registry: Registry, ocr: OCRMode, preview: bool, *,
-                 encoding: str | None = None, delimiter: str | None = None) -> None:
+                 encoding: str | None = None, delimiter: str | None = None,
+                 ocr_fields: Iterable[OCRField] = ()) -> None:
         Recognition(ocr)  # Validate the policy before consuming input.
+        self.ocr_fields = tuple(ocr_fields)
+        if not all(isinstance(rule, OCRField) for rule in self.ocr_fields):
+            raise ValueError("Provide OCRField objects in ocr_fields.")
+        if self.ocr_fields and ocr == "off":
+            raise ValueError("OCR field checks require OCR to be enabled.")
         if delimiter is not None and delimiter not in DELIMITERS.values():
             raise ValueError("Use a comma, semicolon, tab or pipe character as the delimiter.")
         self.encoding = text_encoding(encoding) if encoding is not None else None
@@ -249,7 +256,7 @@ class Converter:
         return Report(
             encoding=self.encoding,
             delimiter=self.delimiter,
-            recognition=Recognition(self.ocr),
+            recognition=Recognition(self.ocr, self.ocr_fields),
             restrict_legacy=self.registry.restricted or self.registry.custom_dispatch,
         )
 
@@ -314,6 +321,7 @@ def create_converter(
     parsers: Mapping[str, ParserSpec] | None = None,
     detectors: Iterable[Detector] = (),
     ocr: OCRMode = "auto",
+    ocr_fields: Iterable[OCRField] = (),
     preview: bool = True,
     profile: str = "auto",
     encoding: str | None = None,
@@ -327,7 +335,7 @@ def create_converter(
             raise ValueError("Use either formats or a named profile.")
         formats = PROFILES[profile]
     return Converter(Registry(formats, parsers, detectors), ocr, preview,
-                     encoding=encoding, delimiter=delimiter)
+                     encoding=encoding, delimiter=delimiter, ocr_fields=ocr_fields)
 
 
 _default = Converter(DEFAULT_REGISTRY, "auto", True)

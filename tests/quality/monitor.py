@@ -18,7 +18,7 @@ MIB = 1024 ** 2
 # Measured on the pinned Windows OCR stack. Ground truth and the source
 # readings must be identical for the two policies in each group.
 STRESS_LIMITS = {
-    "identifiers": dict(exact=58, missing=0, missed_errors=32, false_alarms=2),
+    "identifiers": dict(exact=58, missing=0, missed_errors=28, false_alarms=2),
     "ordinary_words": dict(exact=99, missing=2, missed_errors=4, false_alarms=0),
 }
 
@@ -74,10 +74,10 @@ def regressions(report):
         previous_false_alarms = old["flagged"] - old["flagged_errors"]
         if new["flagged"] - new["flagged_errors"] > min(limits["false_alarms"], previous_false_alarms):
             yield f"Extra false alarms in {group}"
-        # The pinned identifier baseline flags 15 of 47 errors. Require
+        # The pinned identifier baseline flags 19 of 47 errors. Require
         # both that recall and an improvement over threshold-only review.
         lost_recall = group == "identifiers" and (
-            new["flagged_errors"] * 47 < new["errors"] * 15
+            new["flagged_errors"] * 47 < new["errors"] * 19
             or (old["unflagged_errors"] and new["unflagged_errors"] == old["unflagged_errors"])
         )
         if (new["unflagged_errors"] > limits["missed_errors"]

@@ -42,12 +42,14 @@ def ocr(image, options=(), *, languages="eng", directory=()):
         return result.stdout.decode("utf-8", "replace").strip()
 
 
-def image_reviews(tokens, conflicts, revisions):
+def image_reviews(tokens, conflicts, revisions, details=None):
     from .pdf_ocr import review_fields
 
     readings = []
     for text, box, confidence, *_ in tokens:
         word = {"text": text, "bbox": box, "confidence": confidence}
+        if details:
+            word.update(details.get(box, {}))
         if box in revisions:
             word["reason"] = "revised_reading"
         elif box in conflicts:
@@ -65,7 +67,7 @@ def raster_table(grid, borders, rows, confidence, reviews=()):
                  **({"ocr_review": reviews} if reviews else {}))
 
 
-def ruled_image_tables(image, tokens, conflicts=(), revisions=()):
+def ruled_image_tables(image, tokens, conflicts=(), revisions=(), details=None):
     """Assign OCR words to cells only when both horizontal and vertical ruling is visible."""
     from .pdf_ocr import raster_grids
 
@@ -113,7 +115,7 @@ def ruled_image_tables(image, tokens, conflicts=(), revisions=()):
                 # final spelling. Keep the source location in the review.
                 revised = any(t[1] in revisions for t in cell)
                 scores.append(None if revised else min((t[2] for t in cell), default=None))
-                marked = image_reviews((t for line in lines for t in line), conflicts, revisions)
+                marked = image_reviews((t for line in lines for t in line), conflicts, revisions, details)
                 reviews.extend(dict(word, row=row_index, column=column) for word in marked.get("ocr_review", []))
             rows.append(row)
             confidence.append(scores)
@@ -204,9 +206,11 @@ def image_page(image, report, *, reader=None):
     if not tokens and image.width > 2*image.height:
         tokens = list(words(image, reader, 7))
     tokens, punctuation_repairs = without_zero_width_colons(image, reader, tokens)
-    tokens, revised = recheck_identifiers(image, reader, tokens, conflicts)
+    details = {}
+    tokens, revised = recheck_identifiers(image, reader, tokens, conflicts,
+                                         fields=report.recognition.fields, details=details)
     punctuation_repairs.update(revised)
-    tables = list(ruled_image_tables(image, tokens, conflicts, punctuation_repairs)) if tokens else []
+    tables = list(ruled_image_tables(image, tokens, conflicts, punctuation_repairs, details)) if tokens else []
     if tables:
         tokens = [t for t in tokens if not any(center_in(t[1], grid["bbox"]) for grid in tables)]
     for text, box, confidence, group in tokens:
@@ -230,7 +234,7 @@ def image_page(image, report, *, reader=None):
             continue
         blocks.append({"type":"paragraph", "text":" ".join(t[0] for t in tokens), "bbox":box,
                        "ocr_confidence":round(confidence),
-                       **image_reviews(tokens, conflicts, punctuation_repairs),
+                       **image_reviews(tokens, conflicts, punctuation_repairs, details),
                        "word_height":word_height})
     if reader is not ocr:
         blocks.sort(key=lambda block: (block["bbox"][1], block["bbox"][0]))

@@ -70,8 +70,9 @@ def review_fields(tokens):
     def inspect(word):
         if word.get("reason") == "revised_reading":
             flagged.append({k: word[k] for k in ("text", "bbox", "reason")})
-        elif word.get("reason") or word["confidence"] < REVIEW_THRESHOLD:
-            flagged.append({k: word[k] for k in ("text", "bbox", "confidence", "reason") if k in word})
+        elif word.get("reason") or word.get("field_issue") or word["confidence"] < REVIEW_THRESHOLD:
+            keys = ("text", "bbox", "confidence", "reason", "field", "field_issue", "alternative")
+            flagged.append({k: word[k] for k in keys if k in word})
 
     for token in tokens:
         original = token.get("word_readings")
@@ -693,7 +694,9 @@ def scanned_page(page, bitmap, grids, ocr, report):
             backdrop and region[3]-region[1] > .85*page.height) else []
         loose_blocks.extend(footers)
         positioned, conflicts = layout_words(raster, ocr)
-        positioned, revised = recheck_identifiers(raster, ocr, positioned, conflicts)
+        details = {}
+        positioned, revised = recheck_identifiers(raster, ocr, positioned, conflicts,
+                                                 fields=report.recognition.fields, details=details)
         for text, (a,b,c,d), conf, group in positioned:
             box = (region[0]+a*rx, region[1]+b*ry, region[0]+c*rx, region[1]+d*ry)
             if tiled and any(inside(box, strip) for strip in strips):
@@ -704,6 +707,7 @@ def scanned_page(page, bitmap, grids, ocr, report):
                 graphics.append(box)
                 continue
             token = {"text": text, "bbox": box, "confidence": conf}
+            token.update(details.get((a,b,c,d), {}))
             if (a,b,c,d) in revised:
                 token["reason"] = "revised_reading"
             elif (a,b,c,d) in conflicts:

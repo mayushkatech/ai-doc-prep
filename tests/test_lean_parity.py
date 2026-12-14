@@ -24,6 +24,14 @@ class LeanParity(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unexpected SDK failure"):
             parity.sdk_exports(aidocprep, "broken.json", b"<root>", {"error": "damaged"})
 
+    def test_shared_wrong_cells_or_missing_offsets_cannot_pass(self):
+        with self.assertRaisesRegex(ValueError, "unexpected SDK table rows"):
+            parity.sdk_exports(aidocprep, "values.psv", b"001|Doe, Jane|50\n", {
+                "format": "csv", "expected_rows": [["001|Doe", " Jane|50"]]})
+        with self.assertRaisesRegex(ValueError, "unexpected SDK diagnostic"):
+            parity.sdk_exports(aidocprep, "bad.csv", b"\xef\xbb\xbfA,\xff", {
+                "format": "csv", "error": "damaged", "error_contains": "byte offset 2 "})
+
     @classmethod
     def setUpClass(cls):
         cls.server = app.ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler)

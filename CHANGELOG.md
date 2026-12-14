@@ -6,6 +6,10 @@
 
 This release combines the development milestones since v1.0.1.
 
+- Check selected OCR identifiers with `OCRField` masks, allowed values and checksums. Inspect the original text and alternate readings in review metadata. The built-in reader checks ambiguous digits even at high confidence.
+- Preserve separate HTML table values and avoid hiding meaningful email content behind a placeholder. Incremental batches refresh after changes to optional Python readers or tool availability.
+- Reject malformed BOM-marked UTF-8 with a byte offset, warn on mixed encoding signals, preserve irregular pipe-separated columns and open Markdown beginning with numbered links.
+
 - Choose `--strategy balanced`, `paragraph` or `sentence` for retrieval chunks. Control repeated headers with `--table-headers auto`, `first` or `none`. Consecutive worksheet rows can share header context inside ZIP files and email attachments. Chunk boundaries and overlap keep signs and accounting parentheses with recognized prices when they fit. Repeated headings cannot form standalone chunks.
 - Use `cite_chunk` to check an individual quotation against a trusted full document. For repeated lookups, `CitationResolver` snapshots the source once, verifies each chunk and indexes table rows on first use. Citations include JSON line numbers, JSON pointers and nested worksheet entry numbers when available.
 - Run `batch --incremental` to refresh a changing folder. The cache checks source and export bytes, settings, SDK version and converter code. It protects edited outputs and refreshes incomplete results. Batch summaries show attempts, writes and reuse. A temporary journal lets both batch modes verify completed exports after interruption.

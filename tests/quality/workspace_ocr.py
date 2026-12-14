@@ -30,7 +30,8 @@ def synthetic_elements(name, data, report, **kwargs):
         rows[52][31] = "-0.51"
         yield table(rows, page=8, method="ocr", ocr_review=[
             dict(text="-0.51", row=52, column=31, bbox=[420, 610, 452, 620],
-                 reason="conflicting_readings", confidence=94),
+                 reason="conflicting_readings", confidence=94, field="Amount",
+                 field_issue="format_mismatch", alternative="<img>"),
         ])
     else:
         word = dict(text="<img>", bbox=[0, 2, 8, 9], confidence=59)
@@ -95,6 +96,8 @@ def check_review(page):
     expect(page.locator("#reviewNext")).to_be_disabled()
     expect(page.locator("#reviewSource")).to_contain_text("e123 · table · Page 8")
     expect(page.locator("#reviewEvidence")).to_contain_text("Conflicting readings · Row 52, column 31 (zero-based)")
+    expect(page.locator("#reviewEvidence")).to_contain_text("Field Amount · format mismatch · Alternative reading “<img>”")
+    expect(page.locator("#reviewEvidence img")).to_have_count(0)
     expect(page.locator("td mark")).to_have_text("-0.51")
     expect(page.locator("td mark")).to_be_focused()
     expect(page.locator("article")).to_have_count(1)

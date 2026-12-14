@@ -6,6 +6,7 @@ from numbers import Real
 from typing import TYPE_CHECKING, Literal
 
 from .common import ParseError
+from .ocr_fields import OCRField
 
 if TYPE_CHECKING:
     from PIL.Image import Image
@@ -16,10 +17,11 @@ REVIEW_THRESHOLD = 60
 
 
 class Recognition:
-    def __init__(self, mode: OCRMode) -> None:
+    def __init__(self, mode: OCRMode, fields: tuple[OCRField, ...] = ()) -> None:
         if mode not in ("auto", "off") and not callable(mode):
             raise ValueError("ocr must be 'auto', 'off', or a provider factory.")
         self.mode = mode
+        self.fields = fields
         self._provider: OCRProvider | None = None
 
     @property
