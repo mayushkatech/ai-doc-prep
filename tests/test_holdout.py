@@ -88,27 +88,52 @@ class ReleaseHoldout(unittest.TestCase):
         self.label["facts"] = [{"text": text, "source_path": owner} for text in ("Issuer", "AB4", "-3.25")]
         correct = "Issuer AB4 -3.25"
         for status in ("complete", "partial"):
-            self.label["status"] = status
+            warnings = ["secret"] if status == "partial" else []
+            self.label.update(status=status, warnings=warnings)
             self.seal()
             first = {"text": correct, "source_path": owner}
-            self.convert.return_value.update(
-                status=status, warnings=["secret"] if status == "partial" else [],
-                elements=[first, {"text": correct, "source_path": ["copy.txt"]}],
-            )
+            copy = {"text": "unrelated", "source_path": ["copy.txt"]}
+            self.convert.return_value.update(status=status, warnings=warnings, elements=[first, copy])
             self.assertEqual(self.report()[0], 0)
-            for text in ("Issuer AB4//8 -3.25", "Issuer Z::AB4 -3.25", "Issuer AB4 --3.25",
-                         "Issuer\u0301 AB4 -3.25"):
+            # Even if the document-level counts match, the invoice must own each fact.
+            for text, elsewhere in (("Issuer AB4//8 -3.25", "AB4"), ("Issuer Z::AB4 -3.25", "AB4"),
+                                    ("Issuer AB4 --3.25", "-3.25"), ("Issuer\u0301 AB4 -3.25", "Issuer")):
                 with self.subTest(status=status, text=text):
                     first["text"] = text
+                    copy["text"] = elsewhere
                     code, report = self.report()
                     self.assertEqual(code, 1)
                     self.assertEqual(report["cases"]["case-001"]["mismatches"], ["facts"])
                     for field in ("ids", "amounts"):
                         self.assertEqual(report["critical"]["matched"][field], [1, 1])
 
+    def test_duplicate_amount_and_id_fail_even_when_the_expected_source_matches(self):
+        self.convert.return_value["elements"].append({"text": "Ref AB4 -3.25", "page": 3})
+        code, report = self.report()
+        self.assertEqual(code, 1)
+        self.assertEqual(report["cases"]["case-001"]["mismatches"], ["amounts", "ids"])
+        for field in ("ids", "amounts"):
+            self.assertEqual(report["critical"]["matched"][field], [0, 1])
+
+    def test_accounting_sign_cannot_be_hidden_by_another_attachment(self):
+        self.label.update(facts=[{"text": "12.30", "source_path": ["invoice.txt"]}], amounts=["12.30"])
+        self.label.pop("ids")
+        self.seal()
+        self.convert.return_value["elements"] = [
+            {"text": "(12.30)", "source_path": ["invoice.txt"]},
+            {"text": "12.30", "source_path": ["other.txt"]},
+        ]
+        code, report = self.report()
+        self.assertEqual(code, 1)
+        self.assertEqual(report["cases"]["case-001"]["mismatches"], ["facts"])
+        self.label.update(facts=[{"text": "(12.30)", "source_path": ["invoice.txt"]}], amounts=["(12.30)"])
+        self.seal()
+        self.assertEqual(self.report()[0], 0)
+
     def test_list_ordinal_binds_text_even_when_words_and_block_counts_match(self):
         self.label.pop("facts")
         self.label.pop("amounts")
+        self.label["ids"] = ["AB4"] * 3
         self.label["elements"] = [{"text": "AB4", "list_ordinal": 1}, {"text": "AB4 AB4", "list_ordinal": 2}]
         self.seal()
         self.convert.return_value["elements"] = [dict(el) for el in self.label["elements"]]
@@ -118,6 +143,19 @@ class ReleaseHoldout(unittest.TestCase):
         code, report = self.report()
         self.assertEqual(code, 1)
         self.assertEqual(report["critical"]["matched"]["owners"], [0, 2])
+
+    def test_paragraph_boundaries_and_empty_rows_cannot_be_moved(self):
+        self.label.pop("facts")
+        self.label.pop("amounts")
+        self.label.pop("ids")
+        self.label["elements"] = [{"text": "A"}, {"text": "A A"}]
+        self.seal()
+        self.convert.return_value["elements"] = [{"text": "A A"}, {"text": "A"}]
+        self.assertEqual(self.report()[0], 1)
+        self.label["elements"] = [{"rows": [["A"], []]}]
+        self.seal()
+        self.convert.return_value["elements"] = [{"type": "table", "text": "A", "rows": [["A"]]}]
+        self.assertEqual(self.report()[0], 1)
 
     def test_changed_or_missing_input_is_unrun(self):
         self.source.write_bytes(b"edited")
@@ -159,13 +197,40 @@ class ReleaseHoldout(unittest.TestCase):
         self.convert.assert_not_called()
 
     def test_expected_partial_requires_warning_and_correct_status(self):
-        self.label["status"] = "partial"
+        self.label.update(status="partial", warnings=["secret skipped line 2"])
         self.seal()
         self.assertEqual(self.report()[0], 1)
         self.convert.return_value.update(status="partial", warnings=[])
         self.assertEqual(self.report()[0], 1)
-        self.convert.return_value["warnings"] = ["secret"]
+        for warnings in (["secret skipped line 3"], ["secret formatting line 2"],
+                         ["secret skipped line 2"] * 2, ["secret skipped line 2", "secret error"]):
+            self.convert.return_value["warnings"] = warnings
+            code, report = self.report()
+            self.assertEqual(code, 1)
+            self.assertEqual(report["cases"]["case-001"]["mismatches"], ["warnings"])
+        self.convert.return_value["warnings"] = ["secret skipped line 2"]
         self.assertEqual(self.report()[0], 0)
+
+    def test_malformed_labels_fail_privately_before_any_reader_runs(self):
+        original = self.label
+        for change in (
+            {"ammounts": ["secret"]}, {"ids": "secret"}, {"amounts": [1.25]}, {"ids": ["A B"]},
+            {"ocr": 1}, {"producer": []}, {"language": None}, {"sha256": []}, {"status": "secret"},
+            {"status": "partial"}, {"status": "partial", "warnings": []}, {"warnings": "secret"},
+            {"facts": ["secret"]}, {"facts": [{"text": "secret", "souce_path": ["secret"]}]},
+            {"facts": [{"text": "secret", "page": True}]}, {"facts": [{"text": "secret", "source_path": "a"}]},
+            {"elements": [{"text": "secret", "bbox": []}]}, {"elements": [{"rows": [["a"]], "addresses": []}]},
+            {"elements": [{"rows": ["secret"]}]}, {"elements": [{"text": "secret", "rows": [["a"]]}]},
+            {"elements": [{"text": "a"}], "review": [{"word": -1, "page": 1, "bbox": [1, 2, 3, 4]}]},
+        ):
+            with self.subTest(change=change):
+                self.label = dict(original, **change)
+                self.seal()
+                with redirect_stderr(io.StringIO()) as stderr, self.assertRaises(SystemExit):
+                    main(["--set", "holdout"])
+                for private in (self.source.name, "AB4", "secret"):
+                    self.assertNotIn(private, stderr.getvalue())
+        self.convert.assert_not_called()
 
     def test_expected_error_must_match_and_unexpected_success_fails(self):
         self.label = {k: self.label[k] for k in ("sha256", "language", "critical", "producer")}

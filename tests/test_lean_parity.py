@@ -1,0 +1,91 @@
+"""Exercise the SDK/HTTP comparison without requiring a Docker daemon."""
+
+import json
+import tempfile
+import unittest
+from contextlib import closing
+from http.client import HTTPConnection
+from pathlib import Path
+from threading import Thread
+from unittest.mock import patch
+
+import aidocprep
+import app
+from quality import lean_parity as parity
+
+
+class QuietHandler(app.Handler):
+    def log_message(self, *_):
+        pass
+
+
+class LeanParity(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = app.ThreadingHTTPServer(("127.0.0.1", 0), QuietHandler)
+        cls.addClassCleanup(cls.server.server_close)
+        Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.addClassCleanup(cls.server.shutdown)
+
+    def test_all_routes_with_shared_formats_and_recovery(self):
+        for name, data, label in parity.examples():
+            with self.subTest(name=name):
+                expected = parity.sdk_exports(aidocprep, name, data, label)
+                actual = parity.http_exports(self.server.server_address, name, data)
+                self.assertEqual(actual, expected)
+
+    def test_changed_cells_warning_error_and_output_cannot_pass(self):
+        for name, data, changed, label, fields in (
+            ("ledger.csv", b"ID,Amount\n001,-1", b"ID,Amount\n001,1", {}, {"document", "workspace", "html", "markdown"}),
+            ("lines.jsonl", b'{"x":2}\nerr', b'{"x":2}\n\nerr', {"status": "partial"}, {"convert", "preview"}),
+            ("broken.json", b'{"a":}', b"", {"error": "damaged"}, {"convert", "document", "workspace"}),
+        ):
+            with self.subTest(name=name):
+                expected = parity.sdk_exports(aidocprep, name, data, label)
+                actual = parity.http_exports(self.server.server_address, name, changed)
+                for key in fields:
+                    self.assertNotEqual(expected[key], actual[key])
+
+    def test_visible_preview_cannot_change_when_downloads_match(self):
+        name = "oversized.txt"
+        data = b"ORIGINAL" + b"z" * 300000
+        expected = parity.sdk_exports(aidocprep, name, data, {})
+        with closing(HTTPConnection(*self.server.server_address, timeout=10)) as client:
+            client.request("POST", f"/api/workspace?name={name}&include_markdown=1&progressive=1",
+                           data, {"Content-Type": "application/octet-stream"})
+            response = client.getresponse()
+            head, sep, remainder = response.read().partition(b"\r\n\r\n")
+            preview, end, downloads = remainder.partition(b"\r\n")
+        self.assertEqual(json.loads(preview)["elements"], [])
+        self.assertEqual(preview.count(b"ORIGINAL"), 2)  # excerpt text and its rendered HTML
+        first, second = preview.index(b"ORIGINAL"), preview.rindex(b"ORIGINAL")
+        for positions in ((first,), (second,), (first, second)):
+            with self.subTest(positions=positions):
+                changed = bytearray(preview)
+                for pos in positions:
+                    changed[pos:pos + 8] = b"CHANGEXX"
+                actual = parity.workspace_exports(response.headers, head + sep + changed + end + downloads)
+                self.assertNotEqual(expected["preview"], actual["preview"])
+                for key in ("workspace", "html", "markdown"):
+                    self.assertEqual(expected[key], actual[key])
+
+    def test_oversized_table_matches_truncated_rows_columns_and_cells(self):
+        data = ((b"cell," * 9 + b"x" * 300 + b",hidden\n") * 1001)
+        expected = parity.sdk_exports(aidocprep, "table.csv", data, {})
+        actual = parity.http_exports(self.server.server_address, "table.csv", data)
+        self.assertEqual(expected, actual)
+
+    def test_sealed_subset_checks_input_bytes_and_keeps_original_case_numbers(self):
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        labels = {"private.pdf": {}, "scan.docx": {"ocr": True}, "private-title.csv": {"sha256": parity.digest(b"ID,1")}}
+        source = directory / "private-title.csv"
+        source.write_bytes(b"ID,1")
+        with (patch("quality.holdout.load_holdout", return_value=(labels, directory, "seal")),
+              patch.object(parity, "examples", return_value=())):
+            report = {}
+            self.assertEqual([key for key, *_ in parity.cases(report, True)], ["case-003"])
+            self.assertEqual(report, {"manifest_sha256": "seal", "omitted": 2})
+            source.write_bytes(b"ID,2")
+            with self.assertRaisesRegex(ValueError, "checksum"):
+                list(parity.cases({}, True))
+        self.assertNotIn("private", json.dumps(report))

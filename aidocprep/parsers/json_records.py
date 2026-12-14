@@ -2,6 +2,8 @@
 
 import json
 
+from .common import ParseError
+
 
 class NumberToken(str):
     pass
@@ -39,8 +41,11 @@ def encoded(value):
 
 
 def records(text):
-    root = json.loads(text, object_pairs_hook=ObjectMembers, parse_float=NumberToken,
-                      parse_int=NumberToken, parse_constant=invalid_constant)
+    try:
+        root = json.loads(text, object_pairs_hook=ObjectMembers, parse_float=NumberToken,
+                          parse_int=NumberToken, parse_constant=invalid_constant)
+    except json.JSONDecodeError as exc:
+        raise ParseError("damaged", f"Invalid JSON at line {exc.lineno}, column {exc.colno}.", "json") from None
     if not isinstance(root, list) or not root:
         yield {"type": "record", "pointer": "", "text": "".join(encoded(root))}
         return

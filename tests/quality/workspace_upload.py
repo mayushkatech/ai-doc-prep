@@ -112,6 +112,46 @@ def check_keyboard(page):
     print("PASS keyboard submission, focus and complete, partial and failed results at three sizes")
 
 
+def check_accessible_recovery(page):
+    """Check Chrome's accessibility tree. Human speech review is a separate check."""
+    session = page.context.new_cdp_session(page)
+    session.send("Accessibility.enable")
+    picker = page.locator("#file")
+    status = page.locator("#status[role=status]")
+    expect(picker).to_have_accessible_name("Choose a document or drop one file here")
+    download = page.get_by_role("button", name="Download AI-ready JSON")
+    for name, data, text in (
+        ("broken.json", b'{\n"private":\n}', "Invalid JSON at line 3, column 1."),
+        ("partial.jsonl", b'{"id":1}\nbroken\n{"id":3}', "Skipped invalid JSON on source line 2."),
+        ("fixed.json", b'{"id":1}', "Complete"),
+    ):
+        picker.focus()
+        picker.set_input_files(dict(name=name, mimeType="application/octet-stream", buffer=data))
+        page.keyboard.press("Tab")
+        expect(page.get_by_role("button", name="Convert document")).to_be_focused()
+        page.keyboard.press("Enter")
+        expect(status).to_contain_text(text)
+        expect(status).not_to_contain_text("private")
+        expect(page.get_by_role("heading", name="Conversion output")).to_be_focused()
+        tree = session.send("Accessibility.getFullAXTree")["nodes"]
+        region, = (node for node in tree if node["role"]["value"] == "status" and node["childIds"])
+        props = {p["name"]: p["value"].get("value") for p in region["properties"]}
+        assert props["live"] == "polite" and props["atomic"] is True
+        assert any(text in node.get("name", {}).get("value", "") for node in tree
+                   if node.get("parentId") == region["nodeId"])
+        if name == "broken.json":
+            expect(download).to_be_disabled()
+            continue
+        page.keyboard.press("Tab")
+        expect(download).to_be_focused()
+        with page.expect_download() as pending:
+            page.keyboard.press("Enter")
+        doc = json.loads(pending.value.path().read_bytes())
+        assert doc["status"] == ("partial" if name == "partial.jsonl" else "complete")
+    session.detach()
+    print("PASS accessible controls, live regions, failed then partial then complete keyboard downloads")
+
+
 def check_json_preview(page):
     # Put a partial UTF-8 character at the 50,000-byte boundary of the real JSON export.
     probe = io.BytesIO()
@@ -212,6 +252,7 @@ if __name__ == "__main__":
             page.goto(origin)
             check_selection(page)
             check_keyboard(page)
+            check_accessible_recovery(page)
             check_json_preview(page)
             check_readers(page)
             assert not errors, errors

@@ -43,6 +43,19 @@ class DocumentStreamTests(unittest.TestCase):
         with self.assertRaises(OSError):
             write_document("notes.txt", b"one", Blocked())
 
+    def test_batched_rows_match_compact_json_for_exact_and_incomplete_batches(self):
+        for count in (2048, 2049, 4096, 4097):
+            data = ('001,"🧾,東京\n""paid"""\r\n' * count).encode()
+            with self.subTest(count=count):
+                output = io.BytesIO()
+                reader = create_converter("csv", preview=False)
+                expected = reader.convert("rows.csv", data)["elements"][0]
+                meta, size = reader.write_document("rows.csv", data, output)
+                self.assertEqual(size, 1)
+                encoded = json.dumps(expected, ensure_ascii=False, separators=(",", ":")).encode()
+                self.assertEqual(output.getvalue().split(b"\n")[1], encoded)
+                self.assertEqual(list(saved_elements(output, expected_meta=meta)), [expected])
+
     def test_every_truncation_fails_in_replay_and_markdown(self):
         for offset in range(len(self.data)):
             with self.subTest(offset=offset):

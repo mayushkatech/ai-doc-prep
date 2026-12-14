@@ -4,6 +4,8 @@
 
 ### Changes
 
+- CSV warns about competing delimiters and preserves decimal-comma amounts when a consistent alternative fits. Bracketed log lines and table identifiers no longer require valid JSON.
+- The SDK validates filename and payload types before writing output. JSON syntax errors include line and column when available. Large table exports encode rows in batches.
 - Paragraphs with spaced commas in TXT notes keep their punctuation. Converting large CSV and TSV fields preserves the host application's CSV field limit.
 - Document replay checks element IDs, required fields and metadata. Markdown export rejects metadata that disagrees with the saved document.
 - Uploads without a byte count return HTTP 411. An explicitly empty file still returns HTTP 422.

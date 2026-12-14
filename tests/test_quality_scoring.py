@@ -64,6 +64,25 @@ class QualityScoring(unittest.TestCase):
         self.assertEqual(counts["ids"], [1, 2])
         self.assertEqual(errors["review"], [0, 2])
 
+    def test_large_repeated_text_skips_unbounded_alignment(self):
+        repeated = "0 " * 20000
+        source = {"text": "first " + repeated + "last"}
+        label = {"elements": [source]}
+        with patch("quality.score.SequenceMatcher", side_effect=AssertionError):
+            self.assertEqual(score(label, document(source))[1], {})
+            errors = score(label, document({"text": "first " + repeated}))[1]
+            self.assertEqual(errors["dropped_words"], ["last"])
+            errors = score(label, document({"text": "A " + repeated + "B"}))[1]
+            self.assertTrue(errors["text"])
+            self.assertTrue(errors["unresolved_deletions"])
+
+    def test_small_edits_in_large_text_only_align_the_changed_span(self):
+        repeated = "0 " * 20000
+        source = {"text": repeated + "was deleted " + repeated}
+        actual = {"text": repeated + "now " + repeated}
+        _, errors = score({"elements": [source]}, document(actual))
+        self.assertEqual(errors["dropped_words"], ["deleted"])
+
     def test_frozen_manifest_and_input_mismatch(self):
         baseline = json.loads(MANIFEST.with_name("baseline.json").read_text(encoding="utf-8"))
         self.assertEqual(baseline["manifest_sha256"], digest(MANIFEST.read_text(encoding="utf-8").encode()))

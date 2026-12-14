@@ -214,7 +214,7 @@ Strong binary signatures, ZIP package contents and compound-file streams take pr
 | XLSX | One element per populated row with sheet and cell addresses. Formula text, available cached values, formatted Excel dates, merged ranges and hidden sheet state are retained. Cell font marks and partially styled rich strings retain their text boundaries. Classic Excel notes retain their cell addresses, authors and formatted text. The export also records defined names, cell hyperlinks, list validations, conditional formatting formulas and populated hidden rows. Charts on worksheets and chart sheets retain titles, locations and available cached series values. For missing chart caches, the reader looks up local A1 references and uses stored cell values or cached formula results. Unresolved references stay in the export with a warning and partial status. Sparse coordinates stay sparse. Formulas are never executed. |
 | PPTX | Slides in presentation order with text boxes, grouped shapes, tables, speaker notes and OCR for embedded raster pictures. Native chart series retain cached categories and values at their slide position. Direct run formatting is retained in text boxes, tables and notes. Legacy MS Graph objects retain numeric datasheet rows and available preview labels. Strict Open XML presentations, hidden slides, SmartArt text, native equations and embedded Excel workbooks are supported. Other unsupported shapes produce warnings. |
 | EML | Decoded headers, one representation of each alternative body, including semantic formatting when available, plain-text quoted replies and recursively parsed MIME attachments, including inline pictures. Nested items retain their source paths. |
-| CSV / TSV | CSV delimiter detection and Excel `sep=` directives. TSV uses tabs even when values contain commas. Both retain embedded line breaks, escaped quotes, empty cells, unequal row lengths and completed records before malformed quoting. |
+| CSV / TSV | CSV warns when multiple delimiters fit the sample. Verify ambiguous amounts against the source. Add a first line such as `sep=;` or `sep=,` to specify the separator. TSV uses tabs even when values contain commas. Both retain embedded line breaks, escaped quotes, empty cells, unequal row lengths and completed records before malformed quoting. |
 | TXT / Markdown / RTF | Plain-text line breaks including carriage-return-only files, Markdown headings, nested lists, fenced code and pipe tables, plus RTF Unicode text and cell boundaries. RTF preserves headers, footers, footnotes, paragraph boundaries, direct character formatting, strikethrough, and explicit formatting resets in paragraphs and cells. Plain and delimited text support UTF-8, BOM-marked UTF-16/32, recognizable BOM-less UTF-16 and Windows-1252. |
 | JSON Lines / NDJSON | Retains the exact JSON text and original line number of each valid record. Reports malformed lines and continues with later records. Two initial standalone objects or arrays identify extensionless files. Use a filename hint for single records or scalar streams. |
 | Jupyter notebook | Reads v4 Markdown, code, raw cells, attachments and saved outputs in cell order. Records distinguish cell source from output, including streams, errors, rich displays and OCR from embedded raster outputs. Code is read as text. Legacy worksheets retain their cell order and worksheet identity. Saved cell tags, supported SVG and JSON displays, and fenced-code language labels are exported. |
@@ -242,7 +242,7 @@ POST raw bytes as `application/octet-stream` to `/api/document`. A URL-encoded f
 curl.exe --fail-with-body -H "Content-Type: application/octet-stream" --data-binary "Delivery is due on Tuesday." "http://127.0.0.1:8766/api/document?name=note.txt"
 ```
 
-Expect `"status":"complete"` and one paragraph. For a local file, replace the sample sentence with `"@note.txt"`. Check `status` and `warnings` even after HTTP 200. Partial results can omit content, such as a PDF inside a ZIP on the lightweight image.
+Expect `"status":"complete"` and one paragraph. For a local file, replace the sample sentence with `"@note.txt"`. Check `status` and `warnings` even after HTTP 200. Partial results can omit content, such as a PDF inside a ZIP on the lightweight image. See the [Python and Node.js retry examples](#local-http-and-saved-data).
 
 The response has the same format as **Download AI-ready JSON**. The [document schema](https://raw.githubusercontent.com/mayushkatech/ai-doc-prep/v1.0.1/web/schemas/aidocprep-document-v1.json) and [chunk schema](https://raw.githubusercontent.com/mayushkatech/ai-doc-prep/v1.0.1/web/schemas/aidocprep-chunks-v1.json) are also served under `/schemas/` by the workspace.
 
@@ -351,7 +351,7 @@ Import from `aidocprep`. Starting in 1.0.2, the SDK loads its own modules even w
 | Interface | Contract |
 | --- | --- |
 | `create_converter(formats, *, parsers, detectors, ocr, preview)` | All arguments are optional. The default enables built-in readers, automatic local OCR and HTML. Returns a `Converter`. |
-| `convert(name, data, *, preview=True)` and `Converter.convert` | Accept filename and bytes. Return a document dictionary. The instance method inherits its preview setting unless overridden. Use `preview=False` for the canonical schema. |
+| `convert(name, data, *, preview=True)` and `Converter.convert` | Pass a string filename and bytes. For a `pathlib.Path`, use `convert(path.name, path.read_bytes())`. Invalid input types raise `TypeError` before parsing or streaming output. Return a document dictionary. The instance method inherits its preview setting unless overridden. Use `preview=False` for the canonical schema. |
 | `write_document(name, data, output)` and `Converter.write_document` | Write one complete document to a binary stream and return metadata and element count. A short write raises `OSError`. Discard unfinished output after an exception. |
 | `saved_elements`, `document_html`, `write_markdown` | Replay an SDK spool or render ordered content. Replay checks sequential IDs and required element fields. Read `saved_elements` to exhaustion to check the trailer. Pass `expected_meta=meta` to compare metadata from `write_document`. Markdown checks this automatically. Incomplete spools and mismatches raise `ValueError`. Discard unfinished exports after errors. |
 | `iter_chunks`, `write_chunks` | Consume the full document and produce chunk dictionaries or UTF-8 JSON Lines with source references. |
@@ -372,21 +372,57 @@ The console command and `python -m aidocprep` accept the same arguments. Startin
 
 POST raw bytes with `Content-Type: application/octet-stream`, a byte `Content-Length` and an optional URL-encoded `name` query parameter. HTTP 200 can carry either `complete` or `partial`. Inspect `status` and `warnings` before consuming the result.
 
-Pass bytes to your HTTP client so it can calculate the length. Chunked uploads and requests without a length return HTTP 411 (`length_required`). A genuine zero-byte file returns HTTP 422 (`empty`). This example assumes the local Python workspace is running on port 8765.
+Pass bytes to your HTTP client so it can calculate the length. Chunked uploads and requests without a length return HTTP 411 (`length_required`). A genuine zero-byte file returns HTTP 422 (`empty`). JSON syntax errors include a one-based line and column when available.
+
+The examples use port 8765 for the local Python workspace. For the lightweight Docker command above use 8766. Both examples retain two valid records and flag line 2 for review. Retry only HTTP 429 with code `busy`, at most twice after the initial request. A partial conversion needs review of its warnings. Correct the media type or input before retrying 415 or 422.
+
+**Python**
 
 ```python
+from contextlib import closing
 from http.client import HTTPConnection
 import json
+import time
 
-client = HTTPConnection("127.0.0.1", 8765, timeout=30)
-try:
-    client.request("POST", "/api/document?name=note.txt", "Total ₹42".encode("utf-8"),
-                   {"Content-Type": "application/octet-stream"})
-    response = client.getresponse()
-    result = json.load(response)
-    print(response.status, result["status"], result.get("warnings", []), result.get("error", ""))
-finally:
-    client.close()
+def extract(payload):
+    for attempt in range(3):
+        with closing(HTTPConnection("127.0.0.1", 8765, timeout=30)) as client:
+            client.request("POST", "/api/document?name=rows.jsonl", payload,
+                           {"Content-Type": "application/octet-stream"})
+            response = client.getresponse()
+            result = json.load(response)
+        if response.status == 200:
+            return result
+        if response.status != 429 or result.get("code") != "busy" or attempt == 2:
+            raise RuntimeError(response.status, result.get("code"), result.get("error"))
+        time.sleep(2 ** attempt)
+
+doc = extract(b'{"id":1}\ninvalid\n{"id":3}')
+print(doc["status"], doc["warnings"], len(doc["elements"]))
+```
+
+**Node.js** with built-in fetch, saved as `convert.mjs`
+
+```js
+import { setTimeout as sleep } from "node:timers/promises";
+
+async function extract(payload) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const response = await fetch("http://127.0.0.1:8765/api/document?name=rows.jsonl", {
+      method: "POST", headers: {"Content-Type": "application/octet-stream"},
+      body: payload, signal: AbortSignal.timeout(30000)
+    });
+    const result = await response.json();
+    if (response.status === 200) return result;
+    if (response.status !== 429 || result.code !== "busy" || attempt === 2) {
+      throw new Error([response.status, result.code, result.error].join(" "));
+    }
+    await sleep(1000 * 2 ** attempt);
+  }
+}
+
+const doc = await extract(Buffer.from('{"id":1}\ninvalid\n{"id":3}'));
+console.log(doc.status, doc.warnings, doc.elements.length);
 ```
 
 | Route | Successful response |

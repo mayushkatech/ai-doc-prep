@@ -12,10 +12,17 @@ from reportlab.pdfgen import canvas
 
 from converter import convert, saved_elements, write_document
 from aidocprep.parsers.formatting import html_blocks
-from quality.large import large_csv, large_pdf, large_workbook
+from quality.large import large_csv, large_pdf, large_workbook, wide_csv
 
 
 class WholeDocumentTests(unittest.TestCase):
+    def test_wide_multiline_fields_and_trailing_record(self):
+        doc = convert("wide.csv", wide_csv(), preview=False)
+        self.assertEqual((doc["status"], doc["warnings"]), ("complete", []))
+        value = "A" * 200000 + ',"second"\r\n' + "B" * 200000
+        self.assertEqual(doc["elements"][0]["rows"],
+                         [["Ref", "Details"]] + [["001", value]] * 8 + [["009", "end"]])
+
     def test_bad_pdf_page_keeps_its_position_and_later_pages(self):
         buf = io.BytesIO()
         c = canvas.Canvas(buf)

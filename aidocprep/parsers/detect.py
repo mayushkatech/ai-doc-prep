@@ -211,25 +211,25 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
     if hint == "jsonl":
         return "jsonl"
     if sample.startswith(("{", "[")):
+        from .json_records import invalid_constant
+
         lines = list(islice((s.strip() for s in io.StringIO(text, newline=None) if s.strip()), 2))
         if len(lines) == 2 and all(s.startswith(("{", "[")) for s in lines):
             try:
                 for line in lines:
-                    json.loads(line, parse_int=str, parse_float=str)
+                    json.loads(line, parse_int=str, parse_float=str, parse_constant=invalid_constant)
                 return "jsonl"
             except (ValueError, RecursionError):
                 pass
-        if hint == "txt":
-            source = text.lstrip()
-            try:
-                _, end = json.JSONDecoder(parse_int=str, parse_float=str).raw_decode(source)
-            except (ValueError, RecursionError):
-                pass
-            else:
-                if source[end:].strip():
-                    return "txt"
-    if sample.startswith(("{", "[")) and (hint == "json" or re.match(r'[\[{]\s*(?:["{\[\d}\]\-]|true|false|null)', sample)):
-        return "json"
+        if hint == "json" or re.match(r'[\[{]\s*(?:["{\[\d}\]\-]|true|false|null)', sample):
+            if hint in {"txt", "csv", "tsv"}:
+                # Log timestamps and table identifiers can start like arrays.
+                # Only override these suffixes for a whole JSON value.
+                try:
+                    json.loads(text, parse_int=str, parse_float=str, parse_constant=invalid_constant)
+                except (ValueError, RecursionError):
+                    return hint
+            return "json"
     if _has_mail_headers(data[:8192], hint):
         return "eml"
     if hint in {"csv", "tsv"}:

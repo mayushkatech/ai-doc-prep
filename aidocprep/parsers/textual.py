@@ -600,6 +600,60 @@ def markdown_document(text):
     yield from html_elements(markdown_renderer().render(text))
 
 
+_DECIMAL_COMMA = re.compile(r"[-+]?(?:\d+|\d{1,3}(?:[. \u00a0\u202f]\d{3})+),\d{2,3}")
+
+
+def _csv_delimiter(text, report):
+    """Check competing delimiters against complete records in the sniffed sample."""
+    sep = delimiter(text, ",")
+    sample = text[:8192]
+    if len(sample) < len(text):
+        sample = sample[:max(sample.rfind("\n"), sample.rfind("\r")) + 1]
+    candidates = [c for c in ",;\t|" if c in sample]
+    if len(candidates) < 2:
+        return sep
+
+    raw_quotes = sample.count('"')
+    plausible = {}
+    for candidate in candidates:
+        rows, error = delimited_rows(sample, candidate)
+        if error and candidate == sep:
+            # A different separator can hide an unterminated quoted field.
+            # Leave damaged records to the normal recovery path.
+            return sep
+        records = [row for row in rows if row]
+        if error or not records:
+            continue
+        # Prefer separators that recognize CSV quoting. A semicolon inside
+        # a quoted comma-separated field is not evidence for semicolon CSV.
+        quotes = sum(cell.count('"') for row in records for cell in row) if raw_quotes else 0
+        if len(records[0]) < 2 or any(len(row) != len(records[0]) for row in records):
+            # The alternative can look rectangular only because it splits
+            # quoted cells. Preserve the original records and ragged warning.
+            if candidate == sep and quotes < raw_quotes:
+                return sep
+            continue
+        plausible[candidate] = quotes, records
+    if not plausible:
+        return sep
+    fewest = min(quotes for quotes, _ in plausible.values())
+    choices = {c: rows for c, (quotes, rows) in plausible.items() if quotes == fewest}
+    if len(choices) == 1:
+        return next(iter(choices))
+    if sep not in choices:
+        sep = next(iter(choices))
+    if sep == ",":
+        # Sniffer prefers commas even if each one splits a monetary value.
+        decimal = [c for c, rows in choices.items() if c != "," and all(
+            _DECIMAL_COMMA.fullmatch(cell.strip()) for row in rows for cell in row if "," in cell)]
+        if len(decimal) == 1:
+            sep = decimal[0]
+    report.warnings.append(
+        f"Ambiguous CSV delimiter. Used {sep!r}. Check the columns or set the first line to "
+        f"{('sep=' + sep)!r} with the intended delimiter.")
+    return sep
+
+
 def parse_delimited(fmt, data, report):
     """Release decoded input and any recovery buffers before projecting the table."""
     text, encoding = decode(data, allow_vertical_tab=True)
@@ -608,7 +662,7 @@ def parse_delimited(fmt, data, report):
         sep = directive[1]
         text = text[directive.end():]
     else:
-        sep = "\t" if fmt == "tsv" else delimiter(text, ",")
+        sep = "\t" if fmt == "tsv" else _csv_delimiter(text, report)
     rows, error = delimited_rows(text, sep)
     if error:
         corrected = padded_quoted_fields(text, sep)

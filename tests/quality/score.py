@@ -37,7 +37,7 @@ def blocks(elements):
 
 
 def near(box, target):
-    return len(box) == 4 and all(abs(a-b) <= 5 for a, b in zip(box, target))
+    return len(box) == len(target) == 4 and all(abs(a-b) <= 5 for a, b in zip(box, target))
 
 
 def owner_fields(label):
@@ -50,42 +50,10 @@ def located(el, label):
             and ("bbox" not in label or near(el.get("bbox", ()), label["bbox"])))
 
 
-def score(label, document):
-    actual = document["elements"]
-    output = list(blocks(actual))
-    read = " ".join(output).split()
-    errors = {}
-    counts = {}
-
-    # Count repeated tokens. A valid amount elsewhere cannot cover a missing copy.
-    for field in ("ids", "amounts"):
-        required = Counter(label.get(field, []))
-        found = Counter(read)
-        counts[field] = [(required & found).total(), required.total()]
-        if required - found:
-            errors[field] = list((required - found).elements())
-
-    if document["status"] != label.get("status", "complete"):
-        errors["status"] = document["status"]
-    if document["status"] == "partial" and not document.get("warnings"):
-        errors["warnings"] = True
-    if "facts" in label:
-        matches = match_facts(label["facts"], actual)
-        counts["facts"] = [sum(matches), len(matches)]
-        if not all(matches):
-            errors["facts"] = [i for i, hit in enumerate(matches) if not hit]
-    if "elements" not in label:
-        return counts, errors
-
-    expected = label["elements"]
-    source = list(blocks(expected))
-    words = " ".join(source).split()
-    # Exact text and relative order are independent. Compare order on shared words.
-    if Counter(source) != Counter(output) or any(
-            "rows" in el and el["text"] != "\n".join(" | ".join(row) for row in el["rows"])
-            for el in actual):
-        errors["text"] = True
-    common = Counter(words) & Counter(read)
+def compare_words(words, read, found, errors):
+    """Exact order and token counts are linear. Bound the optional deletion diagnostic."""
+    expected = Counter(words)
+    common = expected & found
 
     def shared(tokens):
         left = common.copy()
@@ -94,24 +62,90 @@ def score(label, document):
                 left[word] -= 1
                 yield word
 
-    if list(shared(words)) != list(shared(read)):
+    if any(a != b for a, b in zip(shared(words), shared(read))):
         errors["order"] = True
-    missing = []
-    for op, a, b, c, d in SequenceMatcher(None, words, read, autojunk=False).get_opcodes():
-        if op in ("delete", "replace"):
-            missing.extend(words[a + d-c:b])
-    # Tokens that moved to another position were not dropped.
-    missing = list((Counter(missing) & (Counter(words) - Counter(read))).elements())
-    if missing:
-        errors["dropped_words"] = missing
+    missing = expected - found
+    if not missing:
+        return
+    if not found - expected:
+        errors["dropped_words"] = list(missing.elements())
+        return
 
+    # Remove equal ends first. Large multi-edit spans can make SequenceMatcher
+    # quadratic on repeated values. Flag them for review instead of guessing.
+    start, stop, end = 0, len(words), len(read)
+    while start < min(stop, end) and words[start] == read[start]:
+        start += 1
+    while start < min(stop, end) and words[stop-1] == read[end-1]:
+        stop -= 1
+        end -= 1
+    if (stop - start) * (end - start) > 1_000_000:
+        errors["unresolved_deletions"] = True
+        return
+    deleted = Counter()
+    matcher = SequenceMatcher(None, words[start:stop], read[start:end], autojunk=False)
+    for op, a, b, c, d in matcher.get_opcodes():
+        if op in ("delete", "replace"):
+            deleted.update(words[start+a+d-c:start+b])
+    if dropped := deleted & missing:
+        errors["dropped_words"] = list(dropped.elements())
+
+
+def score(label, document):
+    actual = document["elements"]
+    output = list(blocks(actual))
+    read = " ".join(output).split()
+    errors = {}
+    counts = {}
+
+    # Extra occurrences invalidate that token's count, even if the first copy is correct.
+    found = Counter(read)
+    for field in ("ids", "amounts"):
+        required = Counter(label.get(field, []))
+        hits = sum(found[token] for token, n in required.items() if found[token] <= n)
+        counts[field] = [hits, required.total()]
+        if hits != required.total():
+            errors[field] = [token for token, n in required.items() if found[token] != n]
+
+    if document["status"] != label.get("status", "complete"):
+        errors["status"] = document["status"]
+    warnings = document.get("warnings", [])
+    if (document["status"] == "partial" and (not warnings or "warnings" not in label)
+            or "warnings" in label and label["warnings"] != warnings):
+        errors["warnings"] = True
+    if "facts" in label:
+        exact = bool(label.get("critical") or label.get("amounts") or label.get("ids"))
+        matches = match_facts(label["facts"], actual, strict=exact)
+        counts["facts"] = [sum(matches), len(matches)]
+        if not all(matches):
+            errors["facts"] = [i for i, hit in enumerate(matches) if not hit]
+    if "elements" not in label:
+        return counts, errors
+
+    expected = label["elements"]
+    source = list(blocks(expected))
+    # Exact text and relative order are independent. Compare order on shared words.
+    same_blocks = source == output
+    if (not same_blocks and Counter(source) != Counter(output)) or any(
+            "rows" in el and el["text"] != "\n".join(" | ".join(row) for row in el["rows"])
+            for el in actual):
+        errors["text"] = True
+    if not same_blocks:
+        compare_words(" ".join(source).split(), read, found, errors)
+
+    if "critical" in label and len(expected) != len(actual):
+        errors["text"] = True
     cells, owners = [], []
     for i, ref in enumerate(expected):
         el = actual[i] if i < len(actual) else {}
+        owner = located(el, ref)
+        # Equal flattened text can hide changed paragraph or table boundaries.
+        if "critical" in label and (ref.get("rows") != el.get("rows")
+                                    or ("text" in ref and ref["text"] != el.get("text"))):
+            errors["text"] = True
+            if "text" in ref:
+                owner = False
         if owner_fields(ref) or "bbox" in ref:
-            owner = located(el, ref)
-            if "critical" in label and "text" in ref:
-                owner = owner and el.get("text") == ref["text"]
             owners.append(owner)
         if "list_ordinal" in ref and ref["list_ordinal"] != el.get("list_ordinal"):
             errors.setdefault("ordinal", []).append(i)
@@ -120,7 +154,7 @@ def score(label, document):
         for r, row in enumerate(ref["rows"]):
             for c, value in enumerate(row):
                 rows = el.get("rows", [])
-                good = (el.get("type") == "table" and located(el, ref)
+                good = (el.get("type") == "table" and owner
                         and r < len(rows) and c < len(rows[r]) and rows[r][c] == value)
                 if "addresses" in ref:
                     records = el.get("cells", [])
@@ -200,6 +234,9 @@ def summary(items):
         for key, pair in item.get("matched", {}).items():
             hit, total = metrics.get(key, (0, 0))
             metrics[key] = [hit + pair[0], total + pair[1]]
+    unresolved = sum("unresolved_deletions" in item.get("errors", {}) for item in items)
+    if unresolved:
+        totals["unresolved_deletions"] = unresolved
     return dict(total=len(items), **totals, matched=metrics,
                 dropped_words=sum(len(item.get("errors", {}).get("dropped_words", [])) for item in items))
 

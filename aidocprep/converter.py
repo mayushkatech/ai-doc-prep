@@ -127,12 +127,46 @@ def _write_bytes(output: BinaryIO, data: bytes) -> None:
         raise OSError("Incomplete write of document output.")
 
 
-def _write_element(output: BinaryIO, element: dict) -> None:
-    encoded = json.dumps(element, ensure_ascii=False, separators=(",", ":"))
+def _source_name(name: str, data: bytes) -> str:
+    if not isinstance(name, str):
+        raise TypeError("name must be a string. For a pathlib.Path, pass path.name.")
+    if not isinstance(data, (bytes, bytearray)):
+        raise TypeError("data must be bytes. Use path.read_bytes() or encode your text.")
+    return name.replace("\\", "/").rsplit("/", 1)[-1]
+
+
+def _write_json(output: BinaryIO, value, *, strip_array=False) -> None:
+    encoded = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
     # Keep UTF-8 conversion bounded even for a single multi-MiB element.
-    for start in range(0, len(encoded), _JSON_WRITE_CHARS):
-        chunk = encoded[start:start + _JSON_WRITE_CHARS]
+    stop = len(encoded) - int(strip_array)
+    for start in range(int(strip_array), stop, _JSON_WRITE_CHARS):
+        chunk = encoded[start:min(stop, start + _JSON_WRITE_CHARS)]
         _write_bytes(output, chunk.encode("utf-8", "backslashreplace"))
+
+
+def _write_element(output: BinaryIO, element: dict) -> None:
+    # Avoid holding one encoded copy of both a large table and its text projection.
+    rows = element.get("rows")
+    batch = 2048
+    if not isinstance(rows, list) or len(rows) <= batch or not all(isinstance(k, str) for k in element):
+        _write_json(output, element)
+        return
+    _write_bytes(output, b"{")
+    for index, (key, value) in enumerate(element.items()):
+        if index:
+            _write_bytes(output, b",")
+        _write_json(output, key)
+        _write_bytes(output, b":")
+        if key != "rows":
+            _write_json(output, value)
+            continue
+        _write_bytes(output, b"[")
+        for start in range(0, len(rows), batch):
+            if start:
+                _write_bytes(output, b",")
+            _write_json(output, rows[start:start + batch], strip_array=True)
+        _write_bytes(output, b"]")
+    _write_bytes(output, b"}")
 
 
 class Converter:
@@ -152,7 +186,7 @@ class Converter:
 
     def convert(self, name: str, data: bytes, *, preview=_USE_DEFAULT) -> dict:
         """Return a document and include the HTML preview when enabled."""
-        name = name.replace("\\", "/").rsplit("/", 1)[-1]
+        name = _source_name(name, data)
         report = self._report()
         elements = list(ordered_elements(name, data, report, self.registry))
         document = dict(metadata(name, report), elements=elements)
@@ -172,7 +206,7 @@ class Converter:
         preview_elements: list[dict] | None = None,
     ) -> tuple[dict, int]:
         """Write one JSON object to a binary file as each source element becomes available."""
-        name = name.replace("\\", "/").rsplit("/", 1)[-1]
+        name = _source_name(name, data)
         report = self._report()
         _write_bytes(output, _DOCUMENT_START)
         count = 0

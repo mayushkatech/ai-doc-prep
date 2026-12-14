@@ -62,6 +62,13 @@ def large_csv() -> bytes:
     return b"a,b,c,d,e\n" * 100000 + b"last,record,with,five,cells\n"
 
 
+def wide_csv() -> bytes:
+    # Each field exceeds the default csv.field_size_limit. Include an escaped
+    # quote, an embedded record boundary and a sentinel after the wide fields.
+    line = b'001,"' + b'A' * 200000 + b',""second""\r\n' + b'B' * 200000 + b'"\r\n'
+    return b"Ref,Details\r\n" + line * 8 + b"009,end\r\n"
+
+
 def peak_bytes() -> int:
     if sys.platform == "win32":
         import ctypes
@@ -211,6 +218,8 @@ def main() -> int:
     parser.add_argument("--runs", type=int, default=5, help="measured runs after one warm-up")
     parser.add_argument("--baseline-root", type=Path, help="also run an unmodified checkout")
     parser.add_argument("--progressive", action="store_true", help="request progressive preview on candidate")
+    parser.add_argument("--case", action="append", choices=("csv", "wide", "pdf", "xlsx"),
+                        help="select one benchmark, repeat to select more")
     args = parser.parse_args()
     if args.runs < 1:
         parser.error("use at least one measured run")
@@ -222,11 +231,15 @@ def main() -> int:
             parser.error(f"no workspace in {root}")
     report = {"python": platform.python_version(), "platform": platform.platform(),
               "progressive": args.progressive, "warmups": 1, "cases": {}}
-    for name, make in (("data.csv", large_csv), ("no-extension", large_pdf), ("records.xlsx", large_workbook)):
+    for case, name, make in (("csv", "data.csv", large_csv), ("wide", "wide.csv", wide_csv),
+                             ("pdf", "no-extension", large_pdf), ("xlsx", "records.xlsx", large_workbook)):
+        if args.case and case not in args.case:
+            continue
         report["cases"][name] = benchmark(name, make(), variants, args.runs)
     print(json.dumps(report, indent=2))
-    csv = report["cases"]["data.csv"]
-    return int(args.baseline_root is not None and csv["peak_saving_bytes"] <= csv["baseline_peak_range_bytes"])
+    csv = report["cases"].get("data.csv")
+    return int(args.baseline_root is not None and csv is not None
+               and csv["peak_saving_bytes"] <= csv["baseline_peak_range_bytes"])
 
 
 if __name__ == "__main__":

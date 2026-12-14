@@ -93,6 +93,75 @@ class DetectionTests(unittest.TestCase):
                 self.assertEqual(doc["format"], fmt)
                 self.assertEqual(doc["elements"][0]["rows"][-1][1].strip(), "12")
 
+    def test_ambiguous_csv_preserves_decimal_comma_amounts_and_reports_the_choice(self):
+        rows = [["2026-12-14", "123,45", "USD"], ["2026-12-15", "-1.033,20", "EUR"]]
+        for newline in ("\n", "\r\n", "\r"):
+            for repeat in (1, 250):  # The sample can end inside a record.
+                with self.subTest(newline=newline, repeat=repeat):
+                    data = newline.join(";".join(row) for row in rows * repeat)
+                    doc = self.reader.convert("payments.csv", data.encode())
+                    self.assertEqual(doc["status"], "complete")
+                    table = doc["elements"][0]
+                    self.assertEqual((table["delimiter"], table["rows"]), (";", rows * repeat))
+                    self.assertIn("Ambiguous CSV delimiter", doc["warnings"][0])
+                    self.assertIn("sep=;", doc["warnings"][0])
+
+    def test_ambiguous_csv_can_be_overridden_without_changing_quoted_or_tsv_cells(self):
+        for name, data, sep, first in (
+            ("a.csv", b"sep=,\nA;123,45;USD\nB;33,20;EUR", ",", ["A;123", "45;USD"]),
+            ("a.csv", b"sep=;\nA;123,45;USD\nB;33,20;EUR", ";", ["A", "123,45", "USD"]),
+            ("a.csv", b'A,"123;45",USD\nB,"33;20",EUR', ",", ["A", "123;45", "USD"]),
+            ("a.csv", b'A;"123,45";USD\nB;"33,20";EUR', ";", ["A", "123,45", "USD"]),
+            ("a.csv", b"ID;Total;Unit\nA;123,45;USD\nB;33,20;EUR", ";", ["ID", "Total", "Unit"]),
+            ("a.tsv", b"A;123,45\tUSD\nB;33,20\tEUR", "\t", ["A;123,45", "USD"]),
+        ):
+            with self.subTest(data=data):
+                doc = self.reader.convert(name, data)
+                table = doc["elements"][0]
+                self.assertEqual((table["delimiter"], table["rows"][0]), (sep, first))
+                self.assertEqual(doc["warnings"], [])
+        doc = self.reader.convert("regions.csv", b"A,B;C\nD,E;F")
+        self.assertEqual(doc["elements"][0]["rows"], [["A", "B;C"], ["D", "E;F"]])
+        self.assertIn("Ambiguous CSV delimiter", doc["warnings"][0])
+
+    def test_competing_delimiter_does_not_disguise_an_unterminated_quote(self):
+        doc = self.reader.convert("notes.csv", b'A;B,C\nX;Y,"unclosed')
+        self.assertEqual(doc["status"], "partial")
+        self.assertEqual(doc["elements"][0]["rows"], [["A;B", "C"]])
+        self.assertIn("line 2", doc["warnings"][0])
+
+    def test_even_cell_counts_do_not_override_quotes_in_ragged_csv(self):
+        for data, sep, rows in (
+            (b'ID,Date;Period,Total\n01,"Jan;Feb"', ",", [["ID", "Date;Period", "Total"], ["01", "Jan;Feb"]]),
+            (b'Item;Total,EUR\n28;"123,45";Tax', ";", [["Item", "Total,EUR"], ["28", "123,45", "Tax"]]),
+        ):
+            with self.subTest(data=data):
+                doc = self.reader.convert("rates.csv", data)
+                table = doc["elements"][0]
+                self.assertEqual((table["delimiter"], table["rows"]), (sep, rows))
+                self.assertIn("different cell counts", doc["warnings"][0])
+
+    def test_bracketed_text_and_table_cells_do_not_require_json(self):
+        for name, data, expected in (
+            ("notes.txt", b"[2026-12-14 09:00:00] received 001", "[2026-12-14 09:00:00] received 001"),
+            ("activity.log", b'[123] First event', "[123] First event"),
+            ("events.tsv", b"[001]\tTotal\n[002]\t300", [["[001]", "Total"], ["[002]", "300"]]),
+            ("events.csv", b"[1],Total\n[2],300", [["[1]", "Total"], ["[2]", "300"]]),
+        ):
+            with self.subTest(name=name):
+                doc = self.reader.convert(name, data)
+                self.assertEqual((doc["status"], doc["warnings"]), ("complete", []))
+                self.assertEqual(doc["elements"][0].get("rows", doc["elements"][0]["text"]), expected)
+
+    def test_json_and_json_lines_still_override_ambiguous_text_suffixes(self):
+        for name in ("notes.txt", "items.csv", "items.tsv"):
+            with self.subTest(name=name):
+                self.assertEqual(detect(name, b'[\n{"item": "001"},\n{"item": "002"}\n]'), "json")
+                self.assertEqual(detect(name, b'[1]\n[2]\n'), "jsonl")
+        with self.assertRaises(ParseError) as caught:
+            self.reader.convert("broken.json", b"[001]\tTotal")
+        self.assertEqual((caught.exception.code, caught.exception.fmt), ("damaged", "json"))
+
     def test_renamed_and_truncated_bitmaps(self):
         bmp = bitmap()
         for data in (bmp, bmp[:6] + b"TEST" + bmp[10:]):
