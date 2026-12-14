@@ -121,10 +121,17 @@ def _likely_header(rows: list[list[str]]) -> bool:
         return False
 
     def is_value(cell):
-        # Use the same price grammar as the chunk and overlap boundaries.
-        return _VALUE.fullmatch(cell) or _MONEY.fullmatch(cell.strip())
+        return _VALUE.fullmatch(cell) or _MONEY.fullmatch(cell)
 
-    return not any(is_value(first) and is_value(second) for first, second in zip(rows[0], rows[1]))
+    for first, second in zip(rows[0], rows[1]):
+        first, second = first.strip(), second.strip()
+        if is_value(first) and is_value(second):
+            return False
+        # Unlisted currency codes need the same amount shape in both rows.
+        # A heading like "QTY 2026" above ordinary counts is still a heading.
+        if _CODED_AMOUNT.fullmatch(first) and _CODED_AMOUNT.fullmatch(second):
+            return False
+    return True
 
 
 def _table_pieces(element: dict) -> Iterator[_Piece]:
@@ -331,8 +338,15 @@ _GAP = r"[^\S\r\n]*"
 _SIGN = rf"(?:[-+−－＋]{_GAP})?"
 _NUMBER = r"\d+(?:[.,'’\u00a0\u202f]\d+| \d{3}(?!\d))*"
 _AMOUNT = rf"(?:{_SIGN}{_NUMBER}|\({_GAP}{_NUMBER}{_GAP}\))"
-_PRICE = rf"(?:{_SIGN}{_CURRENCY}{_GAP}{_AMOUNT}|{_AMOUNT}{_GAP}{_CURRENCY})"
-_MONEY = re.compile(rf"\({_GAP}{_PRICE}{_GAP}\)|{_PRICE}", re.IGNORECASE)
+
+
+def _price_pattern(currency):
+    price = rf"(?:{_SIGN}{currency}{_GAP}{_AMOUNT}|{_AMOUNT}{_GAP}{currency})"
+    return rf"\({_GAP}{price}{_GAP}\)|{price}"
+
+
+_MONEY = re.compile(_price_pattern(_CURRENCY), re.IGNORECASE)
+_CODED_AMOUNT = re.compile(_price_pattern(r"[A-Z]{3}"))
 
 
 def _price_at_cut(unit, cut):

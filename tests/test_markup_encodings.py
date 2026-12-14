@@ -45,6 +45,15 @@ class MarkupEncodings(unittest.TestCase):
                 self.assertEqual((doc["status"], doc["warnings"]), ("complete", []))
                 self.assertEqual(doc["elements"][-1]["text"], "España")
 
+    def test_nested_templates_cannot_hide_or_override_head_encoding(self):
+        for inside in ("<div>a</div>", "<meta charset=utf-8>", "<head></head>"):
+            with self.subTest(inside=inside):
+                template = f"<template><template></template>{inside}</template>"
+                data = page(template + "<meta charset=windows-1251>", "Россия").encode("cp1251")
+                doc = convert("country.html", data)
+                self.assertEqual((doc["status"], doc["warnings"]), ("complete", []))
+                self.assertEqual(doc["elements"][-1]["text"], "Россия")
+
     def test_bom_or_explicit_setting_resolves_declaration_conflict_with_warning(self):
         source = page("<meta charset=windows-1251>", "ગુજરાત")
         for codec in ("utf-8-sig", "utf-16", "utf-32", "utf-8"):

@@ -23,13 +23,16 @@ class _Head(HTMLParser):
         super().__init__()
         self.labels = []
         self.done = False
-        self.raw = None
+        self.ignored = []
 
     def handle_starttag(self, tag, attrs):
-        if self.done or self.raw:
+        if self.done or (self.ignored and self.ignored[-1] != "template"):
             return
         if tag in {"title", "script", "style", "noscript", "template"}:
-            self.raw = tag
+            # Templates can contain other templates, including their own metadata.
+            self.ignored.append(tag)
+        elif self.ignored:
+            return
         elif tag == "meta":
             values = dict(attrs)
             self.labels.extend(value or "" for key, value in attrs if key == "charset")
@@ -39,13 +42,14 @@ class _Head(HTMLParser):
             self.done = True
 
     def handle_endtag(self, tag):
-        if tag == self.raw:
-            self.raw = None
-        elif tag == "head" and not self.raw:
+        if self.ignored:
+            if tag == self.ignored[-1]:
+                self.ignored.pop()
+        elif tag == "head":
             self.done = True
 
     def handle_data(self, data):
-        if not self.raw and data.strip():
+        if not self.ignored and data.strip():
             self.done = True
 
 

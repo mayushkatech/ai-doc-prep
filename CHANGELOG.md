@@ -7,7 +7,8 @@
 This release combines the development milestones since v1.0.1.
 
 - Request minimum field counts on scans and optional local OCR suggestions. Inspect alternate layouts, model evidence and unresolved values without changing the transcription. Compact labels and embedded DOCX and ODT images retain review flags.
-- Separate adjacent Word replacement values with a directional arrow. Map citations back to tracked runs. Honor declared HTML and XML encodings and flag conflicts.
+- Count required fields in scanned regions independently of native PDF text. Keep each repeated reading with its own label and flag empty values before neighboring labels.
+- Separate adjacent Word replacement values with a directional arrow and label edits inside a word or number. Map citations back to tracked runs. Honor declared HTML and XML encodings and flag conflicts.
 - Preserve XML paths and attributes in retrieval and Markdown. Explain empty chunk exports. Recognize currency-coded amounts in headerless invoice rows.
 - Check selected OCR identifiers with `OCRField` masks, allowed values and checksums. Inspect the original text and alternate readings in review metadata. The built-in reader checks ambiguous digits even at high confidence.
 - Preserve separate HTML table values and avoid hiding meaningful email content behind a placeholder. Incremental batches refresh after changes to optional Python readers or tool availability.

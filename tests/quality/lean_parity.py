@@ -156,14 +156,15 @@ def worker():
             server.shutdown()
 
 
-def revised_terms():
+def revised_terms(*, fragment=False):
+    prefix, old, new = ("3", "0", "5") if fragment else ("", "30", "15")
     source = io.BytesIO()
     with ZipFile(source, "w") as doc:
-        doc.writestr(ZipInfo("word/document.xml"), """<w:document
+        doc.writestr(ZipInfo("word/document.xml"), f"""<w:document
           xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p>
-          <w:r><w:t>Payment due within </w:t></w:r>
-          <w:del w:id="1"><w:r><w:delText>30</w:delText></w:r></w:del>
-          <w:ins w:id="2"><w:r><w:t>15</w:t></w:r></w:ins>
+          <w:r><w:t>Payment due within {prefix}</w:t></w:r>
+          <w:del w:id="1"><w:r><w:delText>{old}</w:delText></w:r></w:del>
+          <w:ins w:id="2"><w:r><w:t>{new}</w:t></w:r></w:ins>
           <w:r><w:t> days.</w:t></w:r></w:p></w:body></w:document>""")
     return source.getvalue()
 
@@ -194,6 +195,8 @@ def examples():
     yield "revised-terms.docx", revised_terms(), {
         "expected_text": ["Payment due within 30 → 15 days."],
         "expected_markdown": ["<del>30</del> → <ins>15</ins>"]}
+    yield "revised-digit.docx", revised_terms(fragment=True), {
+        "expected_text": ["Payment due within 3[deleted 0][inserted 5] days."]}
     yield "recover.jsonl", b'{"a":1}\nnot json\n{"b":2}\n', {
         "status": "partial", "warnings": ["Skipped invalid JSON on source line 2."]}
     yield "broken.json", b'{"a":\n}', {"error": "damaged"}

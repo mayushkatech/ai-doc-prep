@@ -776,15 +776,38 @@ def check_pdf_fields(items, rendered, report):
     return [map_ocr_geometry(item, sx, sy, x, y) for item in check_raster(pixels, bitmap, report, ocr)]
 
 
-def region_elements(rendered, bbox, cache, report, *, table_only=False):
+def _region_pixels(rendered, bbox):
     left, top = rendered.bbox[:2]
     x0, y0, x1, y1 = bbox
     scale = rendered.scale
     rect = (max(0, int((x0-left)*scale)), max(0, int((y0-top)*scale)),
             min(rendered.original.width, int((x1-left)*scale)),
             min(rendered.original.height, int((y1-top)*scale)))
-    if rect[2] <= rect[0] or rect[3] <= rect[1]:
+    if rect[0] < rect[2] and rect[1] < rect[3]:
+        return rect
+
+
+def _isolate_scan_regions(rendered, image_boxes, native_lines):
+    """Keep the mixed-page OCR crops and the single layout retry on the same raster ink."""
+    # This rendering is private to this page's OCR. Preserve page coordinates
+    # while excluding printed PDF labels both outside and over an image.
+    bitmap = rendered.original
+    with Image.new("1", bitmap.size, 255) as hide:
+        for box in image_boxes:
+            if rect := _region_pixels(rendered, box):
+                hide.paste(0, rect)
+        for box, _, unpainted in native_lines:
+            if not unpainted and (rect := _region_pixels(rendered, box)):
+                hide.paste(255, rect)
+        bitmap.paste("white", (0, 0, *bitmap.size), hide)
+
+
+def region_elements(rendered, bbox, cache, report, *, table_only=False):
+    rect = _region_pixels(rendered, bbox)
+    if rect is None:
         return
+    left, top = rendered.bbox[:2]
+    scale = rendered.scale
     with rendered.original.crop(rect) as crop:
         key = (crop.size, hashlib.sha256(crop.tobytes()).digest(), table_only)
         if key not in cache:
@@ -1043,6 +1066,8 @@ def pdf(data, report):
                     try:
                         if rendered is None:
                             rendered = render_regions(page)
+                            if has_chars and report.recognition.fields:
+                                _isolate_scan_regions(rendered, image_boxes, native_lines)
                         for el in region_elements(rendered, box, ocr_cache, report):
                             location = (el["text"], tuple(round(v) for v in el["bbox"]))
                             if location not in ocr_locations and not native_line_covers(el, native_lines):
@@ -1050,7 +1075,7 @@ def pdf(data, report):
                                 ocr_locations.add(location)
                     except (ValueError, OSError, RuntimeError, MalformedPDFException) as exc:
                         report.skip(f"Page {number}: skipped OCR region {tuple(round(x) for x in box)}: {exc}")
-                if rendered is not None and ocr_locations and report.recognition.fields:
+                if rendered is not None and report.recognition.fields:
                     raster = [e for e in extras if e.get("method") == "ocr"]
                     extras = [e for e in extras if e.get("method") != "ocr"]
                     extras.extend(check_pdf_fields(raster, rendered, report))

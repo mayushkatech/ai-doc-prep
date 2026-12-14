@@ -114,12 +114,13 @@ class WorksheetHeaders(unittest.TestCase):
         self.assertEqual(marked[1]["spans"][0]["role"], "context")
 
     def test_currency_amounts_are_data_in_delimited_and_worksheet_rows(self):
-        for form in ("USD {i}0.00", "({i}0,50 EUR)", " inr -{i}0.00 ", "−¥{i}0"):
+        for form in ("USD {i}0.00", "({i}0,50 EUR)", " inr -{i}0.00 ", "−¥{i}0",
+                     "SEK {i}0.00", "({i}0,50 KWD)", "−KRW {i}0"):
             rows = [[f"INV-{i:02d}", form.format(i=i)] for i in range(1, 5)]
             data = "\n".join(f'{invoice},"{amount}"' for invoice, amount in rows).encode()
             for doc in (convert("ledger.csv", data, preview=False), xlsx({"Ledger": rows}), ods(rows)):
                 with self.subTest(reader=doc["format"], form=form):
-                    options = dict(limit=23 if form.startswith("USD") else 30)
+                    options = dict(limit=23 if form.startswith(("USD", "SEK")) else 30)
                     chunks = self.verified(doc, **options)
                     self.assertGreater(len(chunks), 1)
                     self.assertEqual(chunks, self.verified(doc, table_headers="none", **options))
@@ -129,6 +130,14 @@ class WorksheetHeaders(unittest.TestCase):
             labelled = convert("ledger.csv", b"Invoice,Amount (USD)\n" + data, preview=False)
             chunks = self.verified(labelled, limit=30)
             self.assertTrue(all(c["text"].startswith("Invoice | Amount (USD)") for c in chunks))
+
+    def test_three_letter_amount_codes_do_not_hide_quantity_headings(self):
+        for heading in ("Qty 2026", "QTY 2026"):
+            rows = [["Item", heading], *[[f"SKU-{i}", str(i * 10)] for i in range(6)]]
+            doc = xlsx({"Ledger": rows})
+            chunks = self.verified(doc, limit=18)
+            self.assertGreater(len(chunks), 1)
+            self.assertEqual(chunks, self.verified(doc, limit=18, table_headers="first"))
 
     def test_nested_worksheets_keep_headers_with_duplicate_paths(self):
         rows = [["Product", "Amount"], *[[f"Item{i}", str(10 * i)] for i in range(1, 7)]]

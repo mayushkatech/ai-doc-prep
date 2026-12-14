@@ -12,6 +12,7 @@ from PIL import Image, ImageChops, ImageFilter, ImageOps
 from .runtime import DIRECTORY as MODEL_DIR
 
 from .common import ParseError
+from .ocr_fields import label_positions
 from .recognition import REVIEW_THRESHOLD
 
 SCRIPTS = {"tam": ("\u0b80", "\u0bff"), "hin": ("\u0900", "\u097f")}
@@ -206,34 +207,42 @@ def _inconsistent_digits(crop, text):
 
 
 def _field_candidates(tokens, fields):
-    """Prioritize a failed labeled value even when it follows eight other codes."""
+    """Prioritize failed tokens, using the same label boundaries as final review."""
     failed = {}
-    for field in fields:
-        if field.column is not None:
-            continue  # Columns are validated once table geometry is available.
-        if field.label is None:
-            if len(tokens) == 1 and (issue := field.issue(tokens[0][0])):
+    if not fields or not tokens:
+        return failed
+    labeled = [field for field in fields if field.label]
+    if len(tokens) == 1:
+        for field in fields:
+            if field.label is None and field.column is None and (issue := field.issue(tokens[0][0])):
                 failed[tokens[0][1]] = dict(field=field.name, field_issue=issue)
+    if not labeled:
+        return failed
+
+    # Do not associate a label on one line with a value on the next line.
+    start = 0
+    for i in range(1, len(tokens)+1):
+        if i < len(tokens):
+            before, after = tokens[i-1][1], tokens[i][1]
+            if before[3] > after[1] and after[3] > before[1]:
+                continue
+        line = tokens[start:i]
+        start = i
+        text = " ".join(t[0] for t in line)
+        labels = label_positions(text, labeled)
+        if not labels:
             continue
-        names = field.label.casefold().rstrip(":# ").split()
-        for i in range(len(names), len(tokens)):
-            if not names or any(tokens[i-j][0].casefold().rstrip(":#") != name
-                                for j, name in enumerate(reversed(names), 1)):
-                continue
-            if tokens[i][0] in (":", "#"):
-                i += 1
-                if i >= len(tokens):
-                    continue
-            text, box, _, _ = tokens[i]
-            before = tokens[i-1][1]
-            if before[3] <= box[1] or box[3] <= before[1] or text.casefold().rstrip(":#") == names[0]:
-                continue
-            if field.pattern and len(text) < len(field.pattern) and i+1 < len(tokens):
-                following, bounds, *_ = tokens[i+1]
-                if bounds[1] < box[3] and box[1] < bounds[3] and len(text+following) == len(field.pattern):
-                    continue  # Review both fragments together after layout.
-            if issue := field.issue(text):
-                failed[box] = dict(field=field.name, field_issue=issue)
+        boxes = {}
+        offset = 0
+        for word, box, *_ in line:
+            end = offset + len(word)
+            boxes[offset, end] = box
+            offset = end + 1
+        for field in labeled:
+            for a, b in field.spans(text, labels):
+                # Compact and split values have no isolated word box.
+                if (a, b) in boxes and (issue := field.issue(text[a:b])):
+                    failed[boxes[a, b]] = dict(field=field.name, field_issue=issue)
     return failed
 
 

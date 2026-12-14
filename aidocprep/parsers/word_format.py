@@ -1,5 +1,6 @@
 """Resolve Word run styles and revisions before flattening any paragraph."""
 from dataclasses import dataclass
+from itertools import groupby
 from xml.etree.ElementTree import Element
 
 from .formatting import run
@@ -8,8 +9,9 @@ FALSE = {"0", "false", "off", "none"}
 TOGGLES = {"b": "bold", "i": "italic", "strike": "strikethrough", "dstrike": "double_strikethrough",
            "vanish": "hidden", "smallCaps": "small_caps", "caps": "all_caps"}
 REVISIONS = {"ins": "insertion", "moveTo": "insertion", "del": "deletion", "moveFrom": "deletion"}
-REVISION_WARNING = ("Word tracked changes are included. Arrows between adjacent revisions point "
-                    "from deleted to inserted text. Check the original runs before relying on either value.")
+REVISION_WARNING = ("Word tracked changes are included. Deleted text remains visible. Arrows point "
+                    "from deleted to inserted text. Brackets label changed fragments. "
+                    "Check the original runs before relying on a value.")
 VML_SHAPES = {"shape", "rect", "roundrect", "oval", "line"}
 DRAWING_SHAPES = VML_SHAPES | {"drawing", "inline", "anchor", "wsp", "sp", "pic", "wgp", "grpSp", "group"}
 
@@ -31,16 +33,56 @@ def revision_info(node):
                                         if local(k) in {"id", "author", "date"}}}
 
 
-def revision_boundary(left, right):
-    """Keep replacement values distinct while preserving both original runs verbatim."""
-    before, after = left.get("revisions"), right.get("revisions")
-    if not before or not after:
-        return None
-    first = REVISIONS[before[-1]["type"]]
-    second = REVISIONS[after[-1]["type"]]
-    if first != second:
-        return run(" → " if first == "deletion" else " ← ", role="revision_boundary")
-    return None
+def _revision_kind(piece):
+    changes = piece.get("revisions")
+    return REVISIONS[changes[-1]["type"]] if changes else None
+
+
+def _shared_token(runs, start, end):
+    # Word often records only changed digits. Adding an arrow between
+    # the changed runs of 30 to 35 would misleadingly produce "30 → 5".
+    before = runs[start - 1]["text"] if start else ""
+    after = "".join(r["text"][:2] for r in runs[end:end + 2])
+    if before and (before[-1].isalnum() or before[-1] in ".,_-/+−"):
+        return True
+    if after and (after[0].isalnum() or after[0] in "_-/"):
+        return True
+    # A decimal point followed by digits can span two differently styled runs.
+    return len(after) > 1 and after[0] in ".," and after[1].isdigit()
+
+
+def _revision_runs(runs, report):
+    """Separate complete replacements and label edits inside a shared token."""
+    if not any(_revision_kind(r) == "deletion" for r in runs):
+        return runs
+    if REVISION_WARNING not in report.warnings:
+        report.warnings.append(REVISION_WARNING)
+    result = []
+    start = 0
+    while start < len(runs):
+        if not _revision_kind(runs[start]):
+            result.append(runs[start])
+            start += 1
+            continue
+        end = start + 1
+        while end < len(runs) and _revision_kind(runs[end]):
+            end += 1
+        groups = [(kind, list(items)) for kind, items in groupby(runs[start:end], _revision_kind)]
+        fragment = _shared_token(runs, start, end)
+        if len(groups) == 1 and (groups[0][0] == "insertion" or not fragment):
+            result.extend(runs[start:end])
+        elif len(groups) == 2 and not fragment:
+            result.extend(groups[0][1])
+            result.append(run(" → " if groups[0][0] == "deletion" else " ← ", role="revision_boundary"))
+            result.extend(groups[1][1])
+        else:
+            for kind, pieces in groups:
+                marker = "[deleted " if kind == "deletion" else "[inserted "
+                result.append(run(marker, role="revision_boundary"))
+                result.extend(pieces)
+                result.append(run("]", role="revision_boundary"))
+        start = end
+    return result
 
 
 @dataclass
@@ -342,16 +384,12 @@ class WordStyles:
                 if runs:
                     if any(r["text"].strip() for r in runs):
                         last_host, references = references, {}
-                        segments.append((runs, last_host))
+                        segments.append((_revision_runs(runs, report), last_host))
                     else:
                         segments.append((runs, {}))
                     runs = []
                 segments.append(item)
             else:
-                if runs and (boundary := revision_boundary(runs[-1], item)):
-                    runs.append(boundary)
-                    if REVISION_WARNING not in report.warnings:
-                        report.warnings.append(REVISION_WARNING)
                 runs.append(item)
         if segments and references and not any(r["text"].strip() for r in runs):
             if last_host is not None:
@@ -365,4 +403,4 @@ class WordStyles:
             references = {}
         yield from segments
         if runs:
-            yield runs, references
+            yield _revision_runs(runs, report), references

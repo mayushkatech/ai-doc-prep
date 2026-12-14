@@ -9,6 +9,7 @@ from PIL import Image
 from aidocprep import OCRField, create_converter
 from aidocprep.parsers.common import ParseError, Report
 from aidocprep.parsers.field_recognition import MAX_CROPS, check_raster
+from aidocprep.parsers.scan_layout import line_element
 from aidocprep.parsers.visual import map_ocr_geometry
 from test_formats import image_bytes
 
@@ -32,6 +33,63 @@ def checked(fields, items, reader=None):
 
 
 class FieldRecognitionTests(unittest.TestCase):
+    def test_duplicate_readings_retain_their_own_field_boxes_and_scores(self):
+        left = OCRField(label="ID", pattern="AA99", suggest=True)
+        right = OCRField(label="Ref", pattern="AA99", suggest=True)
+        tokens = [dict(text=word, bbox=(x, 0, x+20, 12), confidence=score) for word, x, score in (
+            ("ID", 1, 95), ("0021", 25, 91), ("Ref", 70, 96), ("0021", 100, 82))]
+        for fields in ([left, right], [right, left]):
+            line = line_element(tokens, None, fields)
+            with patch(READERS, return_value=readings()):
+                (item,), _ = checked(fields, [line])
+            by_field = {m["field"]: (m["bbox"][0], m["confidence"]) for m in item["ocr_review"]}
+            self.assertEqual(by_field, {"ID": (25, 91), "Ref": (100, 82)})
+            for check in item["ocr_field_checks"]:
+                mark, = check["readings"]
+                self.assertEqual((mark["bbox"][0], mark["confidence"]), by_field[check["field"]])
+
+    def test_missing_value_cannot_consume_a_neighboring_field_or_a_longer_label(self):
+        fields = [OCRField(label="Ref:", pattern="XX:AA99", min_occurrences=1),
+                  OCRField(label="ID", pattern="AA99", min_occurrences=1)]
+        page = ("level\tblock_num\tpar_num\tline_num\tleft\ttop\twidth\theight\tconf\ttext\n"
+                "5\t1\t1\t1\t1\t1\t14\t10\t98\tRef:\n"
+                "5\t1\t1\t1\t20\t1\t40\t10\t95\tID:AB12")
+        for text in ("Ref: ID:AB12", "Ref: ID: AB12", "Ref:\u00a0ID#AB12"):
+            reader = Mock(return_value=page)
+            (item,), report = checked(fields, [block(text)], reader)
+            self.assertTrue(report.partial)
+            first, second = item["ocr_field_checks"]
+            self.assertEqual((first["located"], first["missing"], first["layout"]), (0, 1, "no_improvement"))
+            self.assertEqual(first["readings"][0]["field_issue"], "missing_value")
+            self.assertEqual(second["readings"], [{"text": "AB12"}])
+            self.assertEqual(reader.call_count, 1)
+        fields.append(OCRField(label="Ref number", pattern="AA99", min_occurrences=1))
+        (item,), _ = checked(fields, [block("Ref number: AA11 ID:AB12")], Mock(return_value=""))
+        self.assertEqual([c["located"] for c in item["ocr_field_checks"]], [0, 1, 1])
+
+    def test_repeated_untagged_value_never_borrows_an_unrelated_crop(self):
+        item = dict(block("0021 Ref: 0021"), ocr_review=[dict(text="0021", bbox=(0, 0, 25, 9), confidence=50)])
+        with patch(READERS) as models:
+            (result,), _ = checked([OCRField(label="Ref", pattern="AA99", suggest=True)], [item])
+        original, flagged = result["ocr_review"]
+        self.assertNotIn("field", original)
+        self.assertEqual(flagged["bbox"], item["bbox"])
+        self.assertEqual(flagged["suggestion_status"], "no_crop")
+        models.assert_not_called()
+
+    def test_compact_value_cannot_take_the_next_occurrences_word_box(self):
+        field = OCRField(label="Ref", pattern="AA99", min_occurrences=2, suggest=True)
+        item = dict(block("Ref:0021 Ref: 0021"), ocr_review=[
+            dict(text="0021", field="Ref", bbox=(70, 0, 95, 20), confidence=87)])
+        with patch(READERS, return_value=readings()) as models:
+            (result,), _ = checked([field], [item])
+        first, second = result["ocr_field_checks"][0]["readings"]
+        self.assertEqual(first["suggestion_status"], "no_crop")
+        self.assertNotIn("confidence", first)
+        self.assertEqual((second["bbox"], second["confidence"]), ((70, 0, 95, 20), 87))
+        self.assertEqual(second["suggestion"], "OO21")
+        self.assertEqual(models.call_count, 1)
+
     def test_label_separators_are_optional_and_do_not_cross_lines(self):
         for name in ("Ref", "Ref:", "Ref #"):
             rule = OCRField(label=name, pattern="AA99")

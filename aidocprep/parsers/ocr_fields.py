@@ -1,6 +1,6 @@
 """Opt-in checks on extracted OCR identifiers. Never replace the transcription."""
 import re
-from collections import deque
+from collections import Counter, deque
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -102,37 +102,60 @@ class OCRField:
         for start, end in self.spans(text):
             yield text[start:end]
 
-    def spans(self, text):
+    def _prefix(self):
+        label = re.escape(self.label.rstrip(":# ")).replace(r"\ ", _SPACE + "+")
+        return re.compile(r"(?<!\w)" + label + r"(?!\w)" + _SPACE + "*(?:[:#]" + _SPACE + "*)?", re.I)
+
+    def spans(self, text, labels=None):
         """Locate values on one line, preserving offsets for OCR word coordinates."""
         if self.label is None:
             start = len(text) - len(text.lstrip())
             yield start, start + len(text.strip())
             return
-        label = re.escape(self.label.rstrip(":# ")).replace(r"\ ", _SPACE + "+")
-        prefix = re.compile(r"(?<!\w)" + label + r"(?!\w)" + _SPACE + "*(?:[:#]" + _SPACE + "*)?", re.I)
-        for match in prefix.finditer(text):
+        if labels is None:
+            labels = label_positions(text, (self,))
+        for match in self._prefix().finditer(text):
             offset = match.end()
+            if labels.get(match.start()) != offset:
+                continue
             token = _TOKEN.match(text, offset)
-            if not token or prefix.match(text, offset):
+            if not token or offset in labels:
                 yield offset, offset
                 continue
             end = token.end()
             if self.pattern and len(token[0]) < len(self.pattern):
                 following = _NEXT.match(text, end)
                 if (following and len(token[0] + following[1]) == len(self.pattern)
-                        and not prefix.match(text, following.start(1))):
+                        and following.start(1) not in labels):
                     end = following.end()
             yield offset, end
 
-    def entries(self, element):
-        """Yield the original value and optional table address."""
+    def entries(self, element, labels):
+        """Yield the value, table address and whether it starts at a token boundary."""
         if self.column is not None:
             for i, row in enumerate(element.get("rows", ())):
                 if i >= self.start_row:
-                    yield row[self.column].strip() if self.column < len(row) else "", i, self.column
+                    yield row[self.column].strip() if self.column < len(row) else "", i, self.column, True
         elif "rows" not in element:
-            for value in self.values(element["text"]):
-                yield value, None, None
+            text = element["text"]
+            for start, end in self.spans(text, labels):
+                yield text[start:end], None, None, start == 0 or text[start-1].isspace()
+
+
+def label_positions(text, fields):
+    """Resolve overlapping labels once, preferring the longest at each starting point."""
+    ends = {}
+    for field in fields:
+        if field.label:
+            for match in field._prefix().finditer(text):
+                start = match.start()
+                ends[start] = max(ends.get(start, 0), match.end())
+    positions = {}
+    last = 0
+    for start in sorted(ends):
+        if start >= last:
+            last = positions[start] = ends[start]
+    return positions
 
 
 def _cell_bounds(element, row, column):
@@ -149,15 +172,24 @@ def review_element(element, fields, *, readings=None):
     if not fields or element.get("method") != "ocr" or not element.get("bbox"):
         return element
     marks = [dict(m) for m in element.get("ocr_review", ())]
+    labels = label_positions(element["text"], fields) if "rows" not in element else {}
+    frequencies = Counter(element["text"].split()) if labels and marks else {}
     original = {}
     for mark in marks:
-        original.setdefault((mark.get("row"), mark.get("column"), mark["text"]), deque()).append(mark)
+        key = (mark.get("row"), mark.get("column"), mark["text"], mark.get("field"))
+        original.setdefault(key, deque()).append(mark)
 
-    def inspect(field, value, row=None, col=None):
+    def inspect(field, value, row, col, standalone):
         issue = field.issue(value)
         if not issue:
             return {"text": value}
-        matches = original.get((row, col, value))
+        # Rules can arrive in any order. A repeated value under a different
+        # label must never lend this field its box, score or alternate reading.
+        matches = None
+        if standalone:
+            matches = original.get((row, col, value, field.name))
+            if not matches and (row is not None or not field.label or frequencies.get(value) == 1):
+                matches = original.get((row, col, value, None))
         if matches:
             mark = matches.popleft()
         else:
@@ -174,8 +206,8 @@ def review_element(element, fields, *, readings=None):
         return mark
 
     for index, field in enumerate(fields):
-        for value, row, col in field.entries(element):
-            mark = inspect(field, value, row, col)
+        for value, row, col, standalone in field.entries(element, labels):
+            mark = inspect(field, value, row, col, standalone)
             if readings is not None and (field.min_occurrences or field.suggest):
                 if row is None:
                     precise = value == element["text"].strip() or tuple(mark.get("bbox", ())) != tuple(element["bbox"])

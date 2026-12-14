@@ -124,6 +124,63 @@ class WordRevisionTests(unittest.TestCase):
         self.assertEqual(document["elements"][0]["text"], "3015")
         self.assertFalse(any("tracked changes" in w for w in document["warnings"]))
 
+    def test_word_fragments_distinguish_shared_digits_and_unpaired_deletions(self):
+        for prefix, edit, suffix, expected in (
+            ("3", change("del", 1, "0") + change("ins", 2, "5"), "", "3[deleted 0][inserted 5]"),
+            ("", change("del", 1, "3") + change("ins", 2, "4"), "0", "[deleted 3][inserted 4]0"),
+            ("3.", change("ins", 1, "5", "0") + change("del", 2, "2", "5"), "",
+             "3.[inserted 50][deleted 25]"),
+            ("", change("del", 1, "3") + change("ins", 2, "4"), ".00", "[deleted 3][inserted 4].00"),
+            ("", change("del", 1, "3") + change("ins", 2, "4"), ".</w:t></w:r><w:r><w:t>00",
+             "[deleted 3][inserted 4].00"),
+            ("3", change("del", 1, "0"), "", "3[deleted 0]"),
+            ("", change("del", 1, "cancelled"), "", "cancelled"),
+        ):
+            data = word(f"<w:p><w:r><w:t>Term {prefix}</w:t></w:r>{edit}"
+                        f"<w:r><w:t>{suffix} days.</w:t></w:r></w:p>")
+            for profile in ("auto", "lean"):
+                with self.subTest(expected=expected, profile=profile):
+                    reader = create_converter(profile=profile)
+                    document = reader.convert("terms.docx", data)
+                    self.assertEqual(sum("tracked changes" in w for w in document["warnings"]), 1)
+                    item, = document["elements"]
+                    self.assertEqual(item["text"], f"Term {expected} days.")
+                    self.assertEqual("".join(r["text"] for r in item["runs"]), item["text"])
+                    html = BeautifulSoup(document["document_html"], "html.parser")
+                    self.assertEqual(html.p.text, item["text"])
+                    stream = io.BytesIO()
+                    reader.write_document("terms.docx", data, stream)
+                    self.assertEqual(json.loads(stream.getvalue())["elements"], [item])
+
+    def test_word_fragment_citations_keep_exact_offsets_and_original_runs(self):
+        try:
+            load_tokenizer()
+        except RuntimeError as error:
+            self.skipTest(str(error))
+        data = word("<w:p><w:r><w:t>Payment due within 3</w:t></w:r>" +
+                    change("del", 1, "0") + change("ins", 2, "5") +
+                    "<w:r><w:t> days.</w:t></w:r></w:p>")
+        doc = create_converter(preview=False).convert("terms.docx", data)
+        item, = doc["elements"]
+        expected = "Payment due within 3[deleted 0][inserted 5] days."
+        original = [r for r in item["runs"] if r.get("role") != "revision_boundary"]
+        self.assertEqual([r["text"] for r in original], ["Payment due within 3", "0", "5", " days."])
+        self.assertEqual([r["revisions"][0]["id"] for r in original[1:3]], ["1", "2"])
+        for limit in (4, 23):
+            chunks = list(iter_chunks(doc, limit=limit, overlap=0))
+            self.assertEqual("".join(c["text"] for c in chunks), expected)
+            resolver = CitationResolver(doc)
+            recovered = {}
+            for chunk in chunks:
+                quotes = resolver.cite(chunk)
+                self.assertEqual(quotes, cite_chunk(doc, chunk))
+                for quote in quotes:
+                    for part in quote.get("revision_runs", ()):
+                        text = expected[part["start"]:part["end"]]
+                        recovered.setdefault(part["run_index"], []).append(text)
+            self.assertEqual(["".join(parts) for parts in recovered.values()],
+                             ["[deleted ", "0", "]", "[inserted ", "5", "]"])
+
 
 def inline_documents(*, native=True):
     png = image_bytes("PNG")

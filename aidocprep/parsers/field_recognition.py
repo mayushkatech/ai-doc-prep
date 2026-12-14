@@ -3,7 +3,7 @@ from itertools import groupby
 from math import isfinite
 
 from .common import ParseError
-from .ocr_fields import review_element
+from .ocr_fields import label_positions, review_element
 from .ocr_language import words
 from .pdf_geometry import union
 
@@ -63,9 +63,9 @@ def suggest(field, mark, crop):
     mark["suggestion_status"] = "no_agreement"
 
 
-def _retry(bitmap, reader, fields):
+def _retry(bitmap, reader, short, fields):
     """One alternate layout shared by all short labels. Keep each TSV line separate."""
-    found = {index: [] for index in fields}
+    found = {index: [] for index in short}
     tokens = words(bitmap, reader, 6, keep_lines=True)
     for _, group in groupby(tokens, key=lambda word: word[3]):
         line = list(group)
@@ -76,8 +76,9 @@ def _retry(bitmap, reader, fields):
             end = offset + len(token)
             bounds.append((offset, end, box, confidence))
             offset = end + 1
-        for index, field in fields.items():
-            for start, end in field.spans(text):
+        labels = label_positions(text, fields)
+        for index, field in short.items():
+            for start, end in field.spans(text, labels):
                 if start == end:
                     continue
                 parts = [b for b in bounds if b[0] < end and start < b[1]]
@@ -124,7 +125,7 @@ def check_raster(items, bitmap, report, reader):
     retry = {}
     if short and not report.recognition.custom:
         try:
-            retry = _retry(bitmap, reader, short)
+            retry = _retry(bitmap, reader, short, fields)
         except (ParseError, OSError, KeyError, ValueError):
             pass  # Report the original count and the failed layout check below.
 
