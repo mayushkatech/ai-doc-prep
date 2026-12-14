@@ -89,7 +89,7 @@ def _starts_json_lines(text):
     return len(first) == 2 and all(s.startswith(("{", "[")) and is_json_record(s) for s in first)
 
 
-def _angle_bracket_records(hint, sample, text):
+def _angle_bracket_records(hint, sample, text, selected_delimiter):
     """A tag-shaped first field or an error page can precede actual records."""
     if hint not in {"csv", "tsv", "jsonl"} or not sample.startswith("<"):
         return False
@@ -98,7 +98,9 @@ def _angle_bracket_records(hint, sample, text):
     if hint == "jsonl":
         return _has_record(text)
     # Require a delimiter after the first field, outside the apparent tag.
-    return bool(re.match(r"<[^>\r\n]+>[ ]*" + (r"\t" if hint == "tsv" else "[,;|]"), sample))
+    separators = selected_delimiter or ("\t" if hint == "tsv" else ",;\t|")
+    field = re.match(r"<[^>\r\n]+> *([,;\t|])", sample)
+    return bool(field and field[1] in separators)
 
 
 def _wordperfect_42(data: bytes) -> bool:
@@ -113,7 +115,8 @@ def _wordperfect_42(data: bytes) -> bool:
     return any(re.search(rb"[!-~]", span[1]) for span in spans)
 
 
-def detect(name, data, *, large_workbook=False, large_input=False, registry=None, encoding=None):
+def detect(name, data, *, large_workbook=False, large_input=False, registry=None,
+           encoding=None, selected_delimiter=None):
     ext = extension(name)
     hint = ALIASES.get(ext, ext)
     if re.match(rb"[\x00\t\r\n ]{0,64}%PDF-", data[:80]):
@@ -218,7 +221,7 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
             return "application/vnd.wordperfect; version=4.2"
         return detect_binary(data, registry)
     sample = text.lstrip()[:8192]
-    if hint in {"org", "rst"} or _angle_bracket_records(hint, sample, text):
+    if hint in {"org", "rst"} or _angle_bracket_records(hint, sample, text, selected_delimiter):
         return hint
     # README files often start with an HTML badge before their first heading.
     markup = re.sub(r"\A(?:(?:<!--.*?-->|<\?(?!xml\b).*?\?>)\s*)+", "", sample, flags=re.IGNORECASE | re.DOTALL)

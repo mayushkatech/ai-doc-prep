@@ -32,11 +32,16 @@ def nonblank(value):
     return isinstance(value, str) and bool(value.strip())
 
 
+def expected_format(name, label):
+    """Keep an explicit format exact and normalize only the inferred suffix."""
+    return label.get("format", Path(name).suffix[1:].lower())
+
+
 def matches_format(name, label, actual_format):
     # A pre-detection error has no format. An explicit expectation still requires it.
     if actual_format is None:
         return "format" not in label
-    expected = label.get("format", Path(name).suffix[1:].lower())
+    expected = expected_format(name, label)
     return actual_format == expected or (
         expected == "application/vnd.wordperfect" and actual_format.startswith(expected + "; version=")
     )
@@ -176,7 +181,7 @@ def load_holdout() -> tuple[dict, Path, str]:
             validate_label(label)
         except ValueError as exc:
             raise ValueError(f"case-{index:03} {exc}") from None
-        if not nonblank(label.get("format", Path(name).suffix[1:])):
+        if not nonblank(expected_format(name, label)):
             raise ValueError("declare a format for extensionless inputs")
         checksum = label.get("sha256", "")
         if not isinstance(checksum, str) or not re.fullmatch("[0-9a-f]{64}", checksum) or checksum in hashes:

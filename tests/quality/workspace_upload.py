@@ -26,6 +26,19 @@ def drop(page, *names):
     }""", names)
 
 
+def pause_next_read(page):
+    page.evaluate("""() => {
+        window.resumeRead = null;
+        const read = Blob.prototype.text;
+        Blob.prototype.text = async function () {
+            Blob.prototype.text = read;
+            const text = await read.call(this);
+            await new Promise(resolve => window.resumeRead = resolve);
+            return text;
+        };
+    }""")
+
+
 def check_selection(page):
     uploads = []
     page.on("request", lambda request: uploads.append(request.url) if request.method == "POST" else None)
@@ -47,20 +60,12 @@ def check_selection(page):
     page.set_viewport_size(dict(width=1280, height=720))
 
     # Hold the final preview read so the previous upload cannot restore stale results.
-    page.evaluate("""() => {
-        const read = Blob.prototype.text;
-        Blob.prototype.text = async function () {
-            Blob.prototype.text = read;
-            const text = await read.call(this);
-            await new Promise(resolve => window.resumePreview = resolve);
-            return text;
-        };
-    }""")
+    pause_next_read(page)
     drop(page, "second.txt")
     page.locator("#convert").click()
-    page.wait_for_function("typeof window.resumePreview === 'function'")
+    page.wait_for_function("typeof window.resumeRead === 'function'")
     drop(page, "one.txt", "two.txt", "three.txt")
-    page.evaluate("window.resumePreview()")
+    page.evaluate("window.resumeRead()")
     expect(page.locator("#selectionError")).to_contain_text("3 files")
     expect(page.locator("#status")).to_be_empty()
     expect(page.locator(".exports button:disabled")).to_have_count(3)
@@ -150,6 +155,78 @@ def check_accessible_recovery(page):
         assert doc["status"] == ("partial" if name == "partial.jsonl" else "complete")
     session.detach()
     print("PASS accessible controls, live regions, failed then partial then complete keyboard downloads")
+
+
+def check_entry_focus(page):
+    entries = page.get_by_role("article")
+    more = page.get_by_role("button", name="Show more")
+    load = page.get_by_role("button", name="Load full element")
+    download = page.locator("#download")
+
+    def convert(name, payload):
+        page.locator("#file").set_input_files(dict(name=name, mimeType="application/octet-stream", buffer=payload))
+        page.locator("#convert").press("Enter")
+        expect(download).to_be_enabled()
+        page.locator("[data-view=elements]").press("Enter")
+
+    def delay(button):
+        pause_next_read(page)
+        button.press("Enter")
+        page.wait_for_function("typeof window.resumeRead === 'function'")
+        expect(button).to_be_focused()
+        expect(button).to_be_disabled()
+        page.keyboard.press("Enter")  # A repeated key must not start a second read.
+
+    rows = b"\n".join(json.dumps({"n": n}).encode() for n in range(130))
+    convert("rows.jsonl", rows)
+    details = entries.first.locator("summary")
+    details.press("Enter")
+    for index in (40, 80):
+        more.press("Enter")
+        expect(entries.nth(index)).to_be_focused()
+        expect(entries.nth(index)).to_have_accessible_name(f"Element {index + 1} of 130 · e{index + 1} · record")
+        expect(entries.nth(index)).to_be_in_viewport()
+    delay(more)
+    details.focus()
+    page.evaluate("window.resumeRead()")
+    expect(entries).to_have_count(130)
+    expect(more).to_have_count(0)
+    expect(details).to_be_focused()
+    expect(entries.first.locator("details")).to_have_attribute("open", "")
+    expect(entries.last).to_contain_text('"n": 129')
+
+    # A read started in an old view must neither move focus nor skip a row.
+    convert("again.jsonl", rows)
+    more.press("Enter")
+    more.press("Enter")
+    delay(more)
+    page.locator("[data-view=json]").press("Enter")
+    elements = page.locator("[data-view=elements]")
+    elements.press("Enter")
+    page.evaluate("window.resumeRead()")
+    expect(elements).to_be_focused()
+    expect(entries).to_have_count(40)
+    for total in (80, 120, 130):
+        more.press("Enter")
+        expect(entries).to_have_count(total)
+    expect(entries.nth(120)).to_be_focused()
+    assert [json.loads(s)["n"] for s in page.locator("article p.record").all_text_contents()] == list(range(130))
+
+    large = b"x" * 300_000 + b" final"
+    convert("large.txt", large)
+    load.press("Space")
+    expect(entries.first).to_be_focused()
+    expect(entries.first).to_have_accessible_name("Element 1 of 1 · e1 · paragraph")
+    expect(entries.first.locator(".meta")).to_be_in_viewport()
+    expect(entries.first).to_contain_text("final")
+    convert("large.txt", large)
+    delay(load)
+    download.focus()
+    page.evaluate("window.resumeRead()")
+    expect(load).to_have_count(0)
+    expect(download).to_be_focused()
+    expect(entries.first).to_contain_text("final")
+    print("PASS keyboard paging, full element expansion and retained focus during delayed reads")
 
 
 def check_json_preview(page):
@@ -253,6 +330,7 @@ if __name__ == "__main__":
             check_selection(page)
             check_keyboard(page)
             check_accessible_recovery(page)
+            check_entry_focus(page)
             check_json_preview(page)
             check_readers(page)
             assert not errors, errors

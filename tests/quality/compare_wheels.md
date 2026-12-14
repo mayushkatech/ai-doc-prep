@@ -8,6 +8,8 @@ Use a single Python environment with pip, test dependencies, reader tools, fonts
 $env:AIDOCPREP_HOLDOUT = "C:\private\qualification"
 $env:AIDOCPREP_HOLDOUT_SHA256 = "<independently recorded manifest digest>"
 $env:AIDOCPREP_RUNTIME = (Resolve-Path .runtime).Path
+python -I tests/quality/preflight.py
+if ($LASTEXITCODE -ne 0) { throw "Check the sealed inputs before comparing wheels." }
 $before = "C:\review\baseline\aidocprep-1.0.1-py3-none-any.whl"
 $after = "C:\review\candidate\aidocprep-1.3.0-py3-none-any.whl"
 python -I tests/quality/compare_wheels.py --baseline $before --candidate $after
@@ -31,10 +33,11 @@ With permission for local Docker processing, append `--holdout` to include the s
 
 ## Human accessibility check
 
-Run the local workspace with a screen reader and keyboard. Use an invented text file, a JSON Lines file with one invalid line between two valid records, and an invalid JSON file. Keep this check separate from the sealed set.
+In a separate session, choose a new practice folder outside the checkout. This command creates invented examples and a copy of the [screen-reader worksheet](screen_reader.md). It leaves the sealed documents untouched.
 
-1. Tab to **Choose a document**, select the invalid file and activate **Convert document**. Confirm that focus lands on **Conversion output**, the error and location are spoken and the downloads are disabled.
-2. Repeat with JSON Lines. Listen for partial extraction and the skipped line number. Use Tab and Enter to download the JSON. Confirm both valid records survived.
-3. Convert the text file. Check the spoken completion message, element count, focus order and download button names. Switch views and replace the file. Check that no previous result is read as current.
+```powershell
+python -I tests/quality/preflight.py --make-practice "C:\QA\practice-kit"
+python app.py --port 8787
+```
 
-Record the build, browser, screen reader, date and observed announcements or obstacles. Browser automation checks semantics and keyboard flow. A human listener verifies speech and usability.
+Open [the local workspace](http://127.0.0.1:8787/) and use the worksheet in the new folder. Test the invalid JSON, partial JSON Lines and complete CSV in order, then the two keyboard navigation examples. A human listener verifies the announcements. Stop the server with Ctrl+C.

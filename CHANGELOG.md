@@ -6,6 +6,9 @@
 
 - Choose balanced, paragraph or sentence packing and control repeated table headers. Use `cite_chunk` to validate source spans and recover exact quotations.
 - Measure citation retrieval with an offline BM25 benchmark on labelled synthetic questions.
+- Keep keyboard focus on newly displayed elements when paging or expanding a preview. Preserve open details and focus if the user moves while content loads.
+- Honor selected CSV and TSV delimiters after a tag-shaped first field. Include uppercase extensions in lightweight image comparisons.
+- Verify a sealed set before conversion with `tests/quality/preflight.py`. Generate a separate practice folder and worksheet for screen-reader testing.
 
 ### Migration
 

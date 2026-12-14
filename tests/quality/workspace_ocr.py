@@ -116,7 +116,10 @@ def check_review(page):
     select(page, "embedded.docx")
     page.locator("#convert").click()
     expect(page.locator("#reviewCount")).to_have_text("2 flagged words")
-    expect(page.get_by_role("button", name="Expand table preview")).to_be_visible()
+    page.get_by_role("button", name="Expand table preview").press("Enter")
+    expanded = page.get_by_role("article").first
+    expect(expanded).to_be_focused()
+    expect(expanded.locator(".meta")).to_be_in_viewport()
     page.locator("#reviewStart").click()
     expect(page.locator("#reviewEvidence")).to_contain_text("Image word/media/item.png · Frame 3")
     expect(page.locator("td mark")).to_have_text("<img>")

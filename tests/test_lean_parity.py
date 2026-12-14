@@ -79,6 +79,23 @@ class LeanParity(unittest.TestCase):
         actual = parity.http_exports(self.server.server_address, "table.csv", data)
         self.assertEqual(expected, actual)
 
+    def test_critical_uppercase_suffix_and_declared_json_lines_alias_are_compared(self):
+        directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        labels = {}
+        for name, data, override in (("ledger.CsV", b"ID,value\nA001,23", {}),
+                                     ("stream.NDJSON", b'{"id":1}\n{"id":2}', {"format": "jsonl"})):
+            (directory / name).write_bytes(data)
+            labels[name] = dict(critical=True, sha256=parity.digest(data), **override)
+        with (patch("quality.holdout.load_holdout", return_value=(labels, directory, "seal")),
+              patch.object(parity, "examples", return_value=())):
+            report = {}
+            cases = list(parity.cases(report, True))
+            self.assertEqual([key for key, *_ in cases], ["case-001", "case-002"])
+            self.assertEqual(report["omitted"], 0)
+            for _, name, data, label in cases:
+                self.assertEqual(parity.sdk_exports(aidocprep, name, data, label),
+                                 parity.http_exports(self.server.server_address, name, data))
+
     def test_sealed_subset_checks_input_bytes_and_keeps_original_case_numbers(self):
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
         labels = {"private.pdf": {}, "scan.docx": {"ocr": True}, "private-title.csv": {"sha256": parity.digest(b"ID,1")}}

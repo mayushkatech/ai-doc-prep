@@ -18,7 +18,7 @@ if __name__ == "__main__":
 
 from converter import ParseError, convert
 from quality.fixtures import MissingFont, generate
-from quality.holdout import load_holdout, match_facts, matches_format, public_result, review_words
+from quality.holdout import expected_format, load_holdout, match_facts, matches_format, public_result, review_words
 from setup_ocr import DIRECTORY
 
 MANIFEST = HERE / "development.json"
@@ -307,7 +307,7 @@ def main(argv=None):
     totals = summary(cases.values())
     groups = {}
     for name, result in cases.items():
-        key = labels[name].get("format", Path(name).suffix[1:]) + "/" + labels[name]["language"]
+        key = expected_format(name, labels[name]) + "/" + labels[name]["language"]
         groups.setdefault(key, []).append(result)
     report = {"runtime": runtime(), "manifest_sha256": manifest_hash, "summary": totals,
               "by_format_language": {k: summary(v) for k, v in groups.items()}}

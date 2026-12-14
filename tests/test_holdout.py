@@ -55,6 +55,18 @@ class ReleaseHoldout(unittest.TestCase):
         self.assertEqual((code, report["summary"]["partial"]), (1, 1))
         self.assertEqual(report["cases"]["case-001"]["mismatches"], ["facts"])
 
+    def test_mixed_case_suffixes_share_one_format_group(self):
+        second = self.source.with_name("another.TXT")
+        second.write_bytes(b"another synthetic source")
+        labels = {self.source.name: self.label, second.name: dict(self.label, sha256=digest(second.read_bytes()))}
+        data = json.dumps(labels).encode()
+        (self.root / "manifest.json").write_bytes(data)
+        with patch.dict(os.environ, {"AIDOCPREP_HOLDOUT_SHA256": digest(data)}):
+            code, report = self.report()
+        self.assertEqual(code, 0)
+        self.assertEqual(set(report["by_format_language"]), {"txt/en"})
+        self.assertEqual(report["by_format_language"]["txt/en"]["pass"], 2)
+
     def test_fact_boundaries_and_occurrences(self):
         for text in ("112.30", "12.300", "-12.30", "12.30.02", "T12.30", "−12.30", "12.30−", "1,12.30"):
             self.assertEqual(match_facts([{"text": "12.30"}], [{"text": text}]), [False])

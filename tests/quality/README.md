@@ -85,9 +85,13 @@ Record the SHA-256 of the manifest bytes separately before running either reader
 ```powershell
 $env:AIDOCPREP_HOLDOUT = "C:\private\qualification"
 $env:AIDOCPREP_HOLDOUT_SHA256 = "<independently recorded manifest digest>"
+python -I tests/quality/preflight.py
+if ($LASTEXITCODE -ne 0) { throw "Check the sealed inputs before scoring." }
 python tests/quality/score.py --set holdout
 ```
 
-For the release decision, use [paired wheel checks](compare_wheels.md) to compare the baseline and candidate packages against the same sealed inputs.
+The preflight reads each listed source to verify its digest without running a converter or contacting Docker. It reports case numbers eligible for lightweight comparison, omitted cases and any missing, changed or unreadable files. Exit 0 means the listed files matched the seal. Exit 1 reports source problems and exit 2 indicates an invalid setup or manifest. Review omissions against the plan. A nonempty `practice_cases` list identifies examples shared with the public rehearsal kit. Exclude these from independent evaluation. This check cannot prove that other inputs were previously unseen.
+
+For the release decision, use [paired wheel checks](compare_wheels.md) to compare the baseline and candidate packages against the same sealed inputs. Keep [keyboard and screen-reader practice](compare_wheels.md#human-accessibility-check) separate.
 
 The report identifies cases by manifest order, starting at 1. It omits filenames, extracted text and private labels. Use non-sensitive format and language names. A missing or changed source is unrun. Each critical case must pass. Skips, unrun cases and unexpected failures return a nonzero exit. Review all noncritical partials, compare the two reports for regressions, and record limitations even when the exit code is zero. For disagreements, request independent review against the originals. Preserve superseded seals and transfer any case used to change code or labels into regression testing. Replace it with an unseen example before qualification.

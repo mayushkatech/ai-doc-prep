@@ -169,6 +169,13 @@ def examples():
         "status": "partial", "warnings": ["Skipped invalid JSON on source line 2."]}
 
 
+def eligible(name, label):
+    """Select sealed cases shared by the SDK and the lightweight readers."""
+    from quality.holdout import expected_format
+
+    return expected_format(name, label) in FORMATS and not label.get("ocr")
+
+
 def cases(report, holdout):
     for name, payload, label in examples():
         yield name, name, payload, label
@@ -180,7 +187,7 @@ def cases(report, holdout):
             raise ValueError("use one encoding per source")
         report["omitted"] = 0
         for number, (name, label) in enumerate(labels.items(), 1):
-            if label.get("format", Path(name).suffix[1:]) not in FORMATS or label.get("ocr"):
+            if not eligible(name, label):
                 report["omitted"] += 1
                 continue
             data = (sources / name).read_bytes()

@@ -257,6 +257,29 @@ function focusReview(target) {
   target.scrollIntoView({block: "nearest", inline: "nearest"});
 }
 
+function onExpand(button, action) {
+  button.onclick = async () => {
+    // A native disabled button drops focus before the new content is ready.
+    if (button.getAttribute("aria-disabled") === "true") return;
+    button.setAttribute("aria-disabled", "true");
+    try {
+      await action();
+    } catch (error) {
+      if (button.isConnected) byId("status").textContent = error.message;
+    } finally {
+      button.removeAttribute("aria-disabled");
+    }
+  };
+}
+
+function focusEntry(article, position) {
+  article.tabIndex = -1;
+  article.setAttribute("aria-label", "Element " + position + " of " + elementCount +
+    " · " + article.querySelector(".meta").textContent);
+  article.focus({preventScroll: true});
+  article.scrollIntoView({block: "start", inline: "nearest"});
+}
+
 function render() {
   const output = byId("results");
   output.replaceChildren();
@@ -294,9 +317,41 @@ function render() {
     return;
   }
   const records = result[view];
-  const reviewing = activeReview?.record;
+  if (activeReview?.record) {
+    appendEntries(output, [activeReview.record]);
+    return;
+  }
+  appendEntries(output, records.slice(0, visible));
+  if (elementCount > Math.min(visible, records.length)) {
+    const more = node("button", "Show more", "more");
+    more.disabled = !remainingElements;
+    onExpand(more, async () => {
+      const current = version;
+      const target = Math.min(visible + PAGE_SIZE, elementCount);
+      while (records.length < target) {
+        const entry = await remainingElements.next();
+        if (current !== version) return;
+        if (entry.done) throw new Error("Unable to read the remaining elements.");
+        records.push(entry.value);
+        if (!more.isConnected) return;
+      }
+      // Preserve open source details and any focus the user moved during the read.
+      const start = output.childElementCount - 1;
+      const page = document.createDocumentFragment();
+      appendEntries(page, records.slice(start, target));
+      const first = page.firstElementChild;
+      more.before(page);
+      visible = target;
+      if (document.activeElement === more) focusEntry(first, start + 1);
+      if (visible === elementCount) more.remove();
+    });
+    output.append(more);
+  }
+}
+
+function appendEntries(output, records) {
   const word = activeReview?.word;
-  for (const record of reviewing ? [reviewing] : records.slice(0, visible)) {
+  for (const record of records) {
     const article = node("article", "", "entry");
     const labels = [record.id, record.type];
     if (record.page) labels.push("Page " + record.page);
@@ -367,23 +422,23 @@ function render() {
     if (record === result.excerpt) {
       const load = node("button", record.type === "table" ? "Expand table preview" : "Load full element");
       load.disabled = !documentFile;
-      load.onclick = async () => {
-        const current = version;
-        load.disabled = true;
+      onExpand(load, async () => {
         const reader = readRemaining(documentFile, 0);
         try {
           const entry = await reader.next();
-          if (current !== version) return;
+          if (!load.isConnected) return;
           if (entry.done || entry.value.id !== record.id) throw new Error("Unable to read the full element.");
-          records[0] = entry.value;
-          render();
-        } catch (error) {
-          if (current === version) byId("status").textContent = error.message;
+          const replacement = document.createDocumentFragment();
+          appendEntries(replacement, [entry.value]);
+          const expanded = replacement.firstElementChild;
+          result.elements[0] = entry.value;
+          const moveFocus = document.activeElement === load;
+          article.replaceWith(replacement);
+          if (moveFocus) focusEntry(expanded, 1);
         } finally {
           await reader.return();
-          load.disabled = false;
         }
-      };
+      });
       article.append(load);
     } else if (Object.keys(metadata).length) {
       const details = document.createElement("details");
@@ -397,28 +452,6 @@ function render() {
     }
     output.append(article);
     if (target) focusReview(target);
-  }
-  if (!reviewing && elementCount > Math.min(visible, records.length)) {
-    const more = node("button", "Show more", "more");
-    more.disabled = !remainingElements;
-    more.onclick = async () => {
-      const current = version;
-      more.disabled = true;
-      try {
-        const target = Math.min(visible + PAGE_SIZE, elementCount);
-        while (records.length < target) {
-          const entry = await remainingElements.next();
-          if (current !== version) return;
-          if (entry.done) break;
-          records.push(entry.value);
-        }
-        visible += PAGE_SIZE;
-        render();
-      } catch (error) {
-        if (current === version) byId("status").textContent = error.message;
-      } finally { more.disabled = false; }
-    };
-    output.append(more);
   }
 }
 

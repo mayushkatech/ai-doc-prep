@@ -47,6 +47,25 @@ class ProfileTests(unittest.TestCase):
         table = utf.convert("file.tsv", "金額,合計\n一,二".encode("utf-16-be"))["elements"][0]
         self.assertEqual(table["rows"], [["金額", "合計"], ["一", "二"]])
 
+    def test_tag_shaped_first_cell_uses_the_selected_separator(self):
+        for name, separator in (("rows.csv", None), ("rows.csv", "\t"),
+                                ("rows.tsv", "|"), ("rows.tsv", ";"), ("rows.tsv", ",")):
+            with self.subTest(name=name, separator=separator):
+                sep = separator or "\t"
+                raw = f"<order>{sep}amount\nA100{sep}20".encode()
+                reader = create_converter(profile="tables", delimiter=separator)
+                doc = reader.convert(name, raw)
+                self.assertEqual(doc["format"], name[-3:])
+                self.assertEqual(doc["elements"][0]["rows"], [["<order>", "amount"], ["A100", "20"]])
+
+    def test_selected_separator_does_not_override_markup_wrapping_rows(self):
+        reader = create_converter(profile="tables", delimiter="|")
+        for expected, raw in (("xml", b"<order>|amount\nA100|20</order>"),
+                              ("html", b"<html>|amount\nA100|20</html>")):
+            with self.subTest(expected=expected), self.assertRaises(ParseError) as result:
+                reader.convert("rows.tsv", raw)
+            self.assertEqual(result.exception.fmt, expected)
+
     def test_invalid_bytes_and_options_do_not_silently_fall_back(self):
         for options in ({"profile": "bad"}, {"profile": "lean", "formats": ["txt"]},
                         {"delimiter": "\n"}, {"delimiter": ""}, {"encoding": "hex"},
