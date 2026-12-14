@@ -1,6 +1,7 @@
 """Single-file command and shared conversion and publication helpers."""
 
 import argparse
+import io
 import os
 import stat
 import sys
@@ -8,33 +9,55 @@ import tempfile
 from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
 
-from . import ParseError, create_converter, saved_elements, write_chunks, write_markdown
+from . import ParseError, __version__, create_converter, saved_elements, write_chunks, write_markdown
 from .converter import MAX_BYTES
 from .parsers.formatting import html_parts
 from .tokenizer import _ENCODINGS
 
 SUFFIXES = {"json": ".json", "html": ".html", "md": ".md", "chunks": ".jsonl"}
+_CONVERT_EXAMPLE = "aidocprep convert note.txt --format md -o note.md"
+_BATCH_EXAMPLE = "aidocprep batch documents -o exports"
+
+
+def _help(*examples):
+    commands = "\n  ".join(examples)
+    return {
+        "allow_abbrev": False,
+        "formatter_class": argparse.RawDescriptionHelpFormatter,
+        "epilog": (
+            f"Examples\n  {commands}\n\n"
+            "Exit codes\n  0 complete, 1 failure, 2 invalid usage, 3 partial recovery.\n"
+            "  Diagnostics go to stderr. Batch failure takes precedence over partial recovery."
+        ),
+    }
 
 
 def _options(command):
-    command.add_argument("--format", choices=SUFFIXES, default="json")
-    command.add_argument("--ocr", choices=("auto", "off"), default="auto")
-    chunks = command.add_argument_group("chunk options")
+    command.add_argument("--format", choices=SUFFIXES, default="json", help="Output format (default json).")
+    command.add_argument("--ocr", choices=("auto", "off"), default="auto", help="OCR policy (default auto).")
+    chunks = command.add_argument_group("chunk options for --format chunks")
     chunks.add_argument("--limit", type=int, help="Maximum tokens per chunk (default 512).")
-    chunks.add_argument("--overlap", type=int, help="Maximum repeated tokens (default 64).")
+    chunks.add_argument("--overlap", type=int, help="Maximum repeated tokens, less than --limit (default 64).")
     chunks.add_argument("--tokenizer", choices=_ENCODINGS, help="Local vocabulary (default o200k_base).")
 
 
 def _arguments(argv):
-    parser = argparse.ArgumentParser(prog="aidocprep", allow_abbrev=False)
+    parser = argparse.ArgumentParser(
+        prog="aidocprep", description="Convert local documents to JSON, HTML, Markdown or chunks.",
+        **_help(_CONVERT_EXAMPLE, _BATCH_EXAMPLE),
+    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
-    convert = commands.add_parser("convert", help="Convert one document.", allow_abbrev=False)
-    convert.add_argument("input", type=Path, metavar="INPUT")
+    convert = commands.add_parser("convert", help="Convert one document.",
+                                  **_help("aidocprep convert note.txt", _CONVERT_EXAMPLE))
+    convert.add_argument("input", type=Path, metavar="INPUT", help="Path to a local file.")
     convert.add_argument("-o", "--output", default="-", help="New file, or - for stdout (default).")
     _options(convert)
-    batch = commands.add_parser("batch", help="Convert a directory tree.", allow_abbrev=False)
+    batch = commands.add_parser("batch", help="Convert a directory tree.",
+                                **_help(_BATCH_EXAMPLE, _BATCH_EXAMPLE + " --retry-failed"))
     batch.add_argument("input", type=Path, metavar="INPUT_DIR")
-    batch.add_argument("-o", "--output", required=True, metavar="OUTPUT_DIR")
+    batch.add_argument("-o", "--output", required=True, metavar="OUTPUT_DIR",
+                       help="Separate directory for exports and manifest.json.")
     batch.add_argument("--retry-failed", action="store_true",
                        help="Retry only failed and pending files. Completed and partial exports "
                             "are reused even if inputs changed.")
@@ -44,10 +67,15 @@ def _arguments(argv):
         parser.error("Batch conversion requires an output directory.")
     if args.format == "chunks":
         args.limit = 512 if args.limit is None else args.limit
-        args.overlap = 64 if args.overlap is None else args.overlap
+        if not 1 <= args.limit <= 1_000_000:
+            parser.error("--limit must be between 1 and 1000000.")
+        if args.overlap is None:
+            args.overlap = 64
+            if args.overlap >= args.limit:
+                parser.error(f"The default --overlap 64 must be less than --limit {args.limit}. Try --overlap 0.")
+        if not 0 <= args.overlap < args.limit:
+            parser.error(f"Use --overlap between 0 and {args.limit - 1} for --limit {args.limit}.")
         args.tokenizer = args.tokenizer or "o200k_base"
-        if not 1 <= args.limit <= 1_000_000 or not 0 <= args.overlap < args.limit:
-            parser.error("Use 0 <= overlap < limit <= 1000000.")
     elif any(value is not None for value in (args.limit, args.overlap, args.tokenizer)):
         parser.error("--limit, --overlap and --tokenizer require --format chunks.")
     return args
@@ -186,6 +214,21 @@ def failure(exc):
 
 
 def main(argv=None):
+    # Windows pipes and files can inherit a legacy code page. Keep embedded
+    # callers' replacement streams intact and restore the original on return.
+    stream = sys.stderr
+    if (os.name == "nt" and stream is sys.__stderr__ and isinstance(stream, io.TextIOWrapper)
+            and not stream.isatty() and stream.encoding != "utf-8"):
+        encoding, errors = stream.encoding, stream.errors
+        stream.reconfigure(encoding="utf-8", errors="backslashreplace")
+        try:
+            return _run(argv)
+        finally:
+            stream.reconfigure(encoding=encoding, errors=errors)
+    return _run(argv)
+
+
+def _run(argv):
     try:
         args = _arguments(argv)
         if args.command == "batch":

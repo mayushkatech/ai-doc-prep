@@ -29,7 +29,10 @@
 .drop{margin-top:14px}
 .drop:focus-within{outline:3px solid #307359;outline-offset:2px}
 #selectionError:not(:empty){margin-top:12px;padding:10px 12px;font-size:.9rem;background:#fff1ea;color:#803217;border-radius:8px;overflow-wrap:anywhere}
-#status{overflow-wrap:anywhere;scroll-margin:14px}
+#outputTitle:focus-visible{outline:3px solid #307359;outline-offset:3px;border-radius:3px}
+#status{overflow-wrap:anywhere;margin:0}
+#status:not(:empty){margin-top:8px}
+#jsonLimit{margin:0 24px 10px;padding:8px 12px;border-left:3px solid #ae7b22;background:#fffaec;color:#644718;font-size:.9rem}
 #readerHelp{margin:0 24px 16px;padding:10px 14px;border:1px solid #cddad6;border-radius:9px;background:#f2f7f3;font-size:.9rem;overflow-wrap:anywhere}
 #readerHelp summary{cursor:pointer;color:#245445;font-weight:600}
 #readerHelp p{margin-top:10px}

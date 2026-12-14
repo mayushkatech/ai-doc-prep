@@ -12,9 +12,10 @@ from unittest.mock import patch
 
 from playwright.sync_api import expect, sync_playwright
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 import app
-from aidocprep import __version__
+from aidocprep import __version__, write_document
 
 
 def drop(page, *names):
@@ -81,11 +82,88 @@ def without_image_reader(name, package):
     return import_module(name, package)
 
 
+def check_keyboard(page):
+    title = page.locator("#outputTitle")
+    status = page.locator("#status[role=status]")
+    outcomes = (
+        ("note.txt", b"Hello", "Complete"),
+        ("broken.csv", b'id,x\n1,"unfinished', "Partial extraction"),
+        ("empty.txt", b"", "The file is empty."),
+    )
+    for width, height in ((320, 568), (390, 844), (1280, 720)):
+        page.set_viewport_size(dict(width=width, height=height))
+        for name, payload, message in outcomes:
+            picker = page.locator("#file")
+            picker.focus()
+            expect(page.locator("#drop")).to_have_css("outline-style", "solid")
+            picker.set_input_files(dict(name=name, mimeType="application/octet-stream", buffer=payload))
+            page.keyboard.press("Tab")
+            expect(page.locator("#convert")).to_be_focused()
+            page.keyboard.press("Enter")
+            expect(status).to_contain_text(message)
+            expect(status).to_be_in_viewport(ratio=0.99)
+            expect(title).to_be_focused()
+            expect(title).to_be_in_viewport(ratio=0.99)
+            if payload:
+                page.keyboard.press("Tab")
+                expect(page.locator("#download")).to_be_focused()
+            else:
+                expect(page.locator(".exports button:disabled")).to_have_count(3)
+    print("PASS keyboard submission, focus and complete, partial and failed results at three sizes")
+
+
+def check_json_preview(page):
+    # Put a partial UTF-8 character at the 50,000-byte boundary of the real JSON export.
+    probe = io.BytesIO()
+    write_document("prices.txt", b"marker", probe)
+    prefix = b"x" * (50_000 - probe.getvalue().index(b"marker") - 1)
+    for symbol in ("é", "₹", "🌏"):
+        payload = prefix + symbol.encode() + b" tail"
+        page.locator("#file").set_input_files(dict(name="prices.txt", mimeType="text/plain", buffer=payload))
+        page.locator("#convert").click()
+        expect(page.locator("#download")).to_be_enabled()
+        page.locator("[data-view=json]").click()
+        notice = page.locator("#jsonLimit")
+        expect(notice).to_contain_text("Preview truncated")
+        expect(notice).to_be_in_viewport()
+        expected = probe.getvalue().split(b"marker")[0] + prefix
+        expect(page.locator("#results pre")).to_have_text(expected.decode())
+        page.locator("#results").evaluate("el => el.scrollTop = el.scrollHeight")
+        expect(notice).to_be_in_viewport()
+        with page.expect_download() as pending:
+            page.locator("#download").click()
+        document = pending.value.path().read_bytes()
+        assert document[:50_000] == expected + symbol.encode()[:1]
+        assert json.loads(document)["elements"][0]["text"] == payload.decode()
+        page.locator("[data-view=document]").click()
+        expect(notice).to_be_hidden()
+    drop(page, "small.txt")
+    page.locator("#convert").click()
+    expect(page.locator("#download")).to_be_enabled()
+    page.locator("[data-view=json]").click()
+    expect(page.locator("#results pre")).to_contain_text("Text for small.txt")
+    expect(page.locator("#jsonLimit")).to_be_hidden()
+    page.locator("[data-view=document]").click()
+    print("PASS JSON preview at 2-, 3- and 4-byte UTF-8 boundaries, visible notice and intact downloads")
+
+
 def check_readers(page):
     expect(page.locator("#edition")).to_have_text(f"Lightweight Docker · v{__version__}")
     expect(page.locator("#formats")).to_contain_text("TXT, CSV, TSV, JSON, JSONL, XML, basic DOCX")
     expect(page.locator("#limits")).not_to_contain_text("PDF")
     help_panel = page.locator("#readerHelp")
+    repo = "https://github.com/mayushkatech/ai-doc-prep"
+    tag = "docker-v" + __version__
+    guide = "/container/README.md#additional-readers-without-hevc"
+    expect(page.locator("#readerSource")).to_have_attribute("href", f"{repo}/archive/refs/tags/{tag}.zip")
+    expect(page.locator("#readerGuide")).to_have_attribute("href", f"{repo}/blob/{tag}{guide}")
+    revision = "a" * 40
+    with patch.dict(os.environ, AIDOCPREP_REVISION=revision):
+        page.reload()
+        expect(page.locator("#readerSource")).to_have_attribute("href", f"{repo}/archive/{revision}.zip")
+        expect(page.locator("#readerGuide")).to_have_attribute("href", f"{repo}/blob/{revision}{guide}")
+    recipe = json.loads((ROOT / "container/readers.json").read_bytes())
+    assert recipe["target"]["readers"]["tags"] == [f"aidocprep:readers-{__version__}"]
     page.set_viewport_size(dict(width=390, height=844))
     pdf = b"%PDF-1.7\n"
     archive = io.BytesIO()
@@ -96,11 +174,12 @@ def check_readers(page):
         for filename, payload in (("report.pdf", pdf), ("mixed.zip", archive.getvalue())):
             page.locator("#file").set_input_files(dict(name=filename, mimeType="application/octet-stream", buffer=payload))
             expect(help_panel).not_to_have_attribute("open", "")
-            page.locator("#convert").click()
+            page.locator("#convert").press("Enter")
             expect(help_panel.locator("pre").first).to_have_text("docker buildx bake -f container/readers.json")
             expect(help_panel.locator("pre").last).to_contain_text("aidocprep:readers-" + __version__)
             expect(help_panel.locator("pre").last).to_be_visible()
-            expect(page.locator("#status")).to_be_in_viewport()
+            expect(page.locator("#outputTitle")).to_be_focused()
+            expect(page.locator("#status")).to_be_in_viewport(ratio=0.99)
             expect(page.locator("#status")).not_to_contain_text("aidocprep[")
             assert page.evaluate("document.body.scrollWidth <= innerWidth")
             if filename == "mixed.zip":
@@ -120,7 +199,7 @@ def check_readers(page):
 
 if __name__ == "__main__":
     with app.ThreadingHTTPServer(("127.0.0.1", 0), app.Handler) as server, \
-            patch.dict(os.environ, AIDOCPREP_EDITION="lean"), sync_playwright() as pw:
+            patch.dict(os.environ, AIDOCPREP_EDITION="lean", AIDOCPREP_REVISION=""), sync_playwright() as pw:
         thread = threading.Thread(target=server.serve_forever)
         thread.start()
         try:
@@ -128,8 +207,12 @@ if __name__ == "__main__":
             page = browser.new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.goto(f"http://127.0.0.1:{server.server_port}")
+            origin = f"http://127.0.0.1:{server.server_port}/"
+            page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin) else route.abort())
+            page.goto(origin)
             check_selection(page)
+            check_keyboard(page)
+            check_json_preview(page)
             check_readers(page)
             assert not errors, errors
             browser.close()

@@ -9,7 +9,7 @@ from string import punctuation
 from typing import BinaryIO
 from urllib.parse import quote
 
-from ..converter import saved_elements
+from ..converter import _check_metadata, saved_elements
 
 from .formatting import TAGS, safe_link
 from .worksheet_export import worksheet_rows
@@ -300,7 +300,9 @@ def markdown_parts(name: str, elements: Iterable[dict], status: str, warnings: I
 
 def write_markdown(document: BinaryIO, meta: dict, output: BinaryIO) -> None:
     """Replay a binary write_document spool and its metadata into a binary destination."""
-    for part in markdown_parts(meta["source"], saved_elements(document), meta["status"], meta["warnings"]):
+    _check_metadata(meta)
+    elements = saved_elements(document, expected_meta=meta)
+    for part in markdown_parts(meta["source"], elements, meta["status"], meta["warnings"]):
         data = part.encode("utf-8", "backslashreplace")
         if output.write(data) != len(data):
             raise OSError("Incomplete write of Markdown output.")

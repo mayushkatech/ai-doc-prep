@@ -76,3 +76,43 @@ class DocumentStreamTests(unittest.TestCase):
             self.assertEqual(document.tell(), len(header) + len(first))
             self.assertEqual(list(elements), expected[1:])
             self.assertEqual(list(saved_elements(document)), expected)
+
+    def test_missing_duplicate_reordered_or_invalid_elements_fail_both_exports(self):
+        stream = io.BytesIO()
+        meta, _ = write_document("list.txt", b"Alpha.\n\nBeta.\n\nGamma.", stream)
+        header, first, second, third, footer = stream.getvalue().split(b"\n")
+        invalid = [
+            [first, third], [first, second, second, third], [second, first, third],
+            [first, second.replace(b'"e2"', b'"e02"'), third],
+        ]
+        row = json.loads(second[:-1])
+        for key in ("id", "type", "text"):
+            damaged = row.copy()
+            del damaged[key]
+            invalid.append([first, json.dumps(damaged).encode() + b",", third])
+        for changes in ({"type": ""}, {"text": None}, {"type": "table"}, {"type": "heading"}):
+            invalid.append([first, json.dumps(row | changes).encode() + b",", third])
+        for rows in invalid:
+            with self.subTest(rows=rows):
+                document = io.BytesIO(b"\n".join([header, *rows, footer]))
+                with self.assertRaises(ValueError):
+                    list(saved_elements(document))
+                with self.assertRaises(ValueError):
+                    write_markdown(document, meta, io.BytesIO())
+
+    def test_bad_trailer_values_and_mismatched_markdown_metadata(self):
+        prefix, _ = self.data.rsplit(b"\n],", 1)
+        for changes in ({"schema_version": "2.0"}, {"source": None}, {"parser": 2},
+                        {"status": "unexpected"}, {"warnings": "oops"}, {"warnings": [None]}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                list(saved_elements(io.BytesIO(prefix + b"\n]," + json.dumps(self.meta | changes).encode()[1:])))
+        partial = io.BytesIO()
+        meta, _ = write_document("costs.csv", b'id,x\n1,"unfinished', partial)
+        self.assertEqual(meta["status"], "partial")
+        for changes in ({"source": "wrong.csv"}, {"status": "complete"}, {"warnings": []},
+                        {"format": "txt"}, {"parser": "another"}, {"title": "Different"}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                write_markdown(partial, meta | changes, io.BytesIO())
+        output = io.BytesIO()
+        write_markdown(partial, meta, output)
+        self.assertIn(b"Partial extraction", output.getvalue())

@@ -46,7 +46,7 @@ BuildKit needs network access to fetch the pinned builder, notices and XML wheel
 
 ## Additional readers without HEVC
 
-Extract the [main ZIP](https://github.com/mayushkatech/ai-doc-prep/archive/refs/heads/main.zip) or use the current checkout. Run this command in the project root on the host. It installs the pinned tools and fetches the checked OCR models and Office parser during the build. No host Python, Java or pre-existing `.runtime` directory is needed.
+Use the **matching source ZIP** in the lightweight workspace's reader instructions. Starting with 1.0.2, release builds include the exact source commit in the `revision` field of `/api/capabilities`. If you already have that checkout, use it directly. Run this command in the project root on the host. It installs the pinned tools and fetches the checked OCR models and Office parser during the build. No host Python, Java or pre-existing `.runtime` directory is needed.
 
 ~~~sh
 docker buildx bake -f container/readers.json

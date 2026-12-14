@@ -4,6 +4,12 @@
 
 ### Changes
 
+- Paragraphs with spaced commas in TXT notes keep their punctuation. Converting large CSV and TSV fields preserves the host application's CSV field limit.
+- Document replay checks element IDs, required fields and metadata. Markdown export rejects metadata that disagrees with the saved document.
+- Uploads without a byte count return HTTP 411. An explicitly empty file still returns HTTP 422.
+- Keyboard users land on the conversion result. The JSON preview stops at a complete UTF-8 character and displays its size warning above the preview.
+- Run `aidocprep --version` to identify the installed SDK. Command help covers defaults, examples and exit codes. Errors explain how to set up OCR and tokenization. Redirected Windows diagnostics use UTF-8.
+- The lightweight image links to the matching source revision for additional readers. CI checks Chrome and clean SDK installations on Python 3.12 and 3.13. Rate-limited Office builds can retrieve Maven components from a mirror with the original checksum pins.
 - JSON streaming raises `OSError` on incomplete writes. Reading a truncated stream to the end now raises `ValueError` in both `saved_elements` and Markdown export.
 - Batch summaries distinguish attempted files, new writes and reused exports. A retry explains how to refresh edited documents.
 - The workspace rejects multiple files together, clears old exports and reports how many files were dropped.

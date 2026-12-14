@@ -11,7 +11,7 @@ from tools import lean_release as release
 
 
 class LeanRelease(unittest.TestCase):
-    def archive(self, folder, *, tag=release.TAG, extra=False, altered=False):
+    def archive(self, folder, *, tag=release.TAG, extra=False, altered=False, revision="revision"):
         entries = {}
 
         def blob(data):
@@ -21,7 +21,8 @@ class LeanRelease(unittest.TestCase):
             return path, {"digest": "sha256:" + sha, "size": len(data)}
 
         config, cfg = blob(json.dumps({
-            "config": {"Labels": {"org.opencontainers.image.source": release.REPO,
+            "config": {"Env": [f"AIDOCPREP_REVISION={revision}"],
+                       "Labels": {"org.opencontainers.image.source": release.REPO,
                                   "org.opencontainers.image.revision": "revision",
                                   "org.opencontainers.image.version": release.VERSION}},
             "rootfs": {"diff_ids": ["layer"]},
@@ -50,7 +51,7 @@ class LeanRelease(unittest.TestCase):
             root = Path(tmp)
             checked = release.read_archive(self.archive(root), "revision")
             self.assertEqual(checked["tag"], release.TAG)
-            for options in ({"tag": "aidocprep:full"}, {"extra": True}, {"altered": True}):
+            for options in ({"tag": "aidocprep:full"}, {"extra": True}, {"altered": True}, {"revision": "main"}):
                 with self.subTest(options=options), self.assertRaises(ValueError):
                     release.read_archive(self.archive(root, **options), "revision")
             with self.assertRaisesRegex(ValueError, "labels"):
@@ -85,6 +86,7 @@ class LeanRelease(unittest.TestCase):
         config = json.loads((release.ROOT / "container/readers.json").read_bytes())
         self.assertEqual(config["group"]["default"]["targets"], ["readers"])
         targets = config["target"]
+        self.assertEqual(targets["readers"]["tags"], [f"aidocprep:readers-{release.VERSION}"])
         self.assertEqual(targets["readers"]["output"], ["type=docker"])
         self.assertEqual(targets["readers"]["contexts"], {
             "packages": "target:packages", "barcode": "target:barcode",

@@ -5,12 +5,8 @@ import re
 from functools import cache
 from itertools import chain
 
-from .common import STANDARD_BYTES, ParseError, decode, delimiter, table
+from .common import ParseError, decode, delimiter, table
 from .formatting import formatted, run
-
-# A field cannot exceed the delimited upload byte limit. Set the
-# process-wide reader limit once rather than changing it during a request.
-csv.field_size_limit(max(csv.field_size_limit(), STANDARD_BYTES))
 
 
 def html_run(node, text):
@@ -525,14 +521,61 @@ def padded_quoted_fields(text, separator):
     return field.sub(lambda match:match["lead"]+match["quoted"],text)
 
 
+def _wide_rows(text, separator):
+    """Read strict, double-quoted fields without changing the host's CSV limit."""
+    rows = []
+    boundary = re.compile(rf"[{re.escape(separator)}\r\n]")
+    quotes = re.compile(r'"+')
+
+    def error(offset, message):
+        line = text.count("\n", 0, offset) + text.count("\r", 0, offset) - text.count("\r\n", 0, offset)
+        if offset < len(text) or not text.endswith(("\r", "\n")):
+            line += 1
+        return rows, (line, csv.Error(message))
+
+    start = 0
+    while start < len(text):
+        row = []
+        while True:
+            if text.startswith('"', start):
+                # Pairs are literal quotes. An odd run also closes the field.
+                for match in quotes.finditer(text, start + 1):
+                    if (match.end() - match.start()) % 2:
+                        end = match.end()
+                        break
+                else:
+                    return error(len(text), "unexpected end of data")
+                if end < len(text) and not boundary.match(text, end):
+                    return error(end, f"'{separator}' expected after '\"'")
+                row.append(text[start + 1:end - 1].replace('""', '"'))
+            else:
+                match = boundary.search(text, start)
+                end = match.start() if match else len(text)
+                # A blank record is [], while a trailing delimiter adds "".
+                if row or end > start or text.startswith(separator, end):
+                    row.append(text[start:end])
+            if not text.startswith(separator, end):
+                break
+            start = end + 1
+        rows.append(row)
+        start = end + (2 if text.startswith("\r\n", end) else 1)
+    return rows, None
+
+
 def delimited_rows(text, separator):
     reader = csv.reader(io.StringIO(text, newline=""), delimiter=separator, strict=True)
     rows = []
     try:
         rows.extend(reader)
     except csv.Error as exc:
-        return rows, (reader.line_num, exc)
-    return rows, None
+        if not str(exc).startswith("field larger than field limit"):
+            return rows, (reader.line_num, exc)
+        # The whole source already fits the delimited upload limit. Release the
+        # failed attempt before replaying it, even for a large field near EOF.
+        del reader, rows
+    else:
+        return rows, None
+    return _wide_rows(text, separator)
 
 
 @cache

@@ -59,6 +59,8 @@ def read_archive(path: Path, commit: str) -> dict:
     labels = config["config"]["Labels"]
     require(labels == {"org.opencontainers.image.revision": commit, "org.opencontainers.image.source": REPO,
                        "org.opencontainers.image.version": VERSION}, "Wrong build labels")
+    revisions = [v for v in config["config"].get("Env", []) if v.startswith("AIDOCPREP_REVISION=")]
+    require(revisions == [f"AIDOCPREP_REVISION={commit}"], "Wrong reader download revision")
     layers = [blob(layer)[0] for layer in manifest["layers"]]
     require(json.loads(files.pop("manifest.json")) ==
             [{"Config": config_name, "RepoTags": [TAG], "Layers": layers}], "Unexpected Docker export")
@@ -87,6 +89,7 @@ def build(root: Path, destination: Path, commit: str) -> None:
     raw = destination.parent / "docker.tar"
     run(["docker", "buildx", "build", "--target", "lean", "--platform", "linux/amd64",
          "--network=none", "--provenance=false", "--sbom=false", "--tag", TAG,
+         "--build-arg", f"AIDOCPREP_REVISION={commit}",
          "--label", f"org.opencontainers.image.version={VERSION}",
          "--label", f"org.opencontainers.image.source={REPO}",
          "--label", f"org.opencontainers.image.revision={commit}",

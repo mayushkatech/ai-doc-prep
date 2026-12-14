@@ -15,6 +15,19 @@ class Budget:
     bytes: int = 0
 
 
+def _missing_reader(fmt, module):
+    if hint := docker_hint(fmt):
+        return hint
+    install = 'python -m pip install "aidocprep[full]"'
+    if fmt == "pdf" and module in {"zxingcpp", "rapidocr", "onnxruntime", "cv2", "numpy", "tifffile"}:
+        return (f"Missing PDF OCR dependency {module!r}. Run {install}, install Tesseract on PATH "
+                "and run python -m setup_ocr. Use --ocr off for native text only. Scans will be skipped.")
+    if fmt == "pdf":
+        return (f"Missing dependency {module!r}. For native PDF text and tables run "
+                'python -m pip install "aidocprep[pdf]". For scans install "aidocprep[full]" and Tesseract.')
+    return f"Missing dependency {module!r}. Run {install} or install requirements.txt in a checkout."
+
+
 def iter_elements(name, data, report, budget=None, depth=0, *, registry=DEFAULT_REGISTRY, loaded=None):
     if loaded is None:
         loaded = {}
@@ -79,10 +92,7 @@ def iter_elements(name, data, report, budget=None, depth=0, *, registry=DEFAULT_
             raise
         report.skip(hint or str(exc))
     except ModuleNotFoundError as exc:
-        profile = "aidocprep[full] (requirements.txt in a checkout)"
-        if fmt == "pdf":
-            profile = f"aidocprep[pdf] (requirements-pdf.txt) for native PDF, or {profile} for full support"
-        reason = docker_hint(fmt) or f"Missing dependency {exc.name!r}. Install {profile}."
+        reason = _missing_reader(fmt, exc.name)
         if not emitted:
             raise ParseError("dependency", reason, fmt) from exc
         report.skip(reason)

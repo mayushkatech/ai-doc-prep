@@ -34,6 +34,40 @@ else:
 """
         subprocess.run([sys.executable, "-S", "-c", script], check=True)
 
+    def test_host_csv_settings_survive_text_reader_imports_and_concurrent_conversions(self):
+        script = r"""
+import csv
+from concurrent.futures import ThreadPoolExecutor
+
+csv.field_size_limit(8)
+from aidocprep import ParseError, convert
+convert("config.json", b'{"qty":1}')
+assert csv.field_size_limit() == 8
+
+def read(index):
+    name, sep = ("memo.csv", ",") if index % 2 else ("memo.tsv", "\t")
+    note = f'Long memo {index}{sep} "approved"\r\nnext line'
+    quoted = '"' + note.replace('"', '""') + '"'
+    data = f'id{sep}note\r\n{index}{sep}{quoted}\r\n2{sep}\n\n3{sep}end'
+    result = convert(name, data.encode(), preview=False)
+    assert result["status"] == "complete"
+    assert result["elements"][0]["rows"] == [["id", "note"], [str(index), note], ["2", ""], [], ["3", "end"]]
+    assert csv.field_size_limit() == 8
+
+with ThreadPoolExecutor(max_workers=4) as pool:
+    list(pool.map(read, range(16)))
+partial = convert("bad.csv", b'id,note\n2,long field\n3,"broken\r\nrecord')
+assert partial["status"] == "partial" and "line 4" in partial["warnings"][0]
+try:
+    convert("bad.csv", b'"long record"unexpected')
+except ParseError as exc:
+    assert exc.code == "damaged"
+else:
+    raise AssertionError("Invalid quoted field was accepted")
+assert csv.field_size_limit() == 8
+"""
+        subprocess.run([sys.executable, "-S", "-c", script], check=True)
+
     def test_native_csv_and_docx_leave_unrelated_libraries_unloaded(self):
         script = """
 from pathlib import Path

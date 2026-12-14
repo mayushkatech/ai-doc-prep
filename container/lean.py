@@ -117,6 +117,7 @@ def image_files(image, layers):
 
 def smoke_test():
     """Run inside the image with only the loopback network available."""
+    import os
     from http.client import HTTPConnection
     from threading import Thread
     from app import Handler, ThreadingHTTPServer
@@ -143,6 +144,8 @@ def smoke_test():
             check(response.status == 200 and profile["edition"] == "lean"
                   and profile["formats"] == ["TXT", "CSV", "TSV", "JSON", "JSONL", "XML", "basic DOCX"],
                   "Lightweight workspace advertised unexpected readers")
+            if revision := os.environ.get("AIDOCPREP_REVISION"):
+                check(profile.get("revision") == revision, "Reader downloads must match the image source")
             headers = {"Content-Type": "application/octet-stream"}
             client.request("POST", "/api/document?name=report.pdf", b"%PDF-1.7\n", headers)
             response = client.getresponse()

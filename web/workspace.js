@@ -42,15 +42,20 @@ async function showReaders() {
   try {
     const response = await fetch("/api/capabilities");
     if (!response.ok) throw new Error();
-    const {edition, formats, version} = await response.json();
+    const {edition, formats, version, revision} = await response.json();
     if (!Object.hasOwn(labels, edition) || !Array.isArray(formats) || !formats.length ||
-        !/^\d+\.\d+\.\d+$/.test(version)) throw new Error();
+        typeof version !== "string" || !/^\d+\.\d+\.\d+$/.test(version)) throw new Error();
     byId("edition").textContent = labels[edition] + " · v" + version;
     byId("formats").textContent = "Available readers · " + formats.join(", ");
     byId("limits").textContent = edition === "lean"
       ? "Up to 20 MiB for these formats. Format is detected automatically."
       : "Up to 20 MiB per file. Where supported, PDF, XLSX and images can be up to 256 MiB.";
     if (edition === "lean") {
+      const repo = "https://github.com/mayushkatech/ai-doc-prep";
+      const tag = "docker-v" + version;
+      const commit = typeof revision === "string" && /^[0-9a-f]{40}$/.test(revision) ? revision : null;
+      byId("readerSource").href = repo + "/archive/" + (commit || "refs/tags/" + tag) + ".zip";
+      byId("readerGuide").href = repo + "/blob/" + (commit || tag) + "/container/README.md#additional-readers-without-hevc";
       byId("readerVersion").textContent = version;
       byId("readerHelp").hidden = false;
     }
@@ -58,12 +63,6 @@ async function showReaders() {
     // Older servers can still convert files. Avoid claiming any particular readers.
     byId("formats").textContent = "Reader list unavailable. Check your installation for supported formats.";
   }
-}
-
-function showReaderHelp() {
-  const help = byId("readerHelp");
-  help.open = true;
-  if (!help.hidden) byId("status").scrollIntoView({block: "nearest"});
 }
 
 function refreshControls() {
@@ -192,10 +191,11 @@ async function showReview(index) {
 
 async function renderJsonPreview(pre, file) {
   try {
-    const text = await file.slice(0, JSON_PREVIEW_BYTES).text();
-    pre.textContent = file.size > JSON_PREVIEW_BYTES
-      ? text + "\n… Preview truncated. Export JSON for the full result."
-      : JSON.stringify(JSON.parse(text), null, 2);
+    const truncated = file.size > JSON_PREVIEW_BYTES;
+    const bytes = await file.slice(0, JSON_PREVIEW_BYTES).arrayBuffer();
+    // A streaming decoder holds back an incomplete final code point at the byte limit.
+    const text = new TextDecoder("utf-8", {fatal: true}).decode(bytes, {stream: truncated});
+    pre.textContent = truncated ? text : JSON.stringify(JSON.parse(text), null, 2);
   } catch {
     pre.textContent = "The JSON preview could not be read.";
   }
@@ -260,6 +260,7 @@ function focusReview(target) {
 function render() {
   const output = byId("results");
   output.replaceChildren();
+  byId("jsonLimit").hidden = view !== "json" || !documentFile || documentFile.size <= JSON_PREVIEW_BYTES;
   reviewControls();
   for (const button of document.querySelectorAll("[data-view]")) {
     button.setAttribute("aria-pressed", String(button.dataset.view === view));
@@ -512,13 +513,16 @@ function setPreview(text) {
 }
 
 function showStatus() {
+  if (!documentFile) {
+    byId("status").textContent = result.status === "partial"
+      ? "Partial preview. Preparing downloads…" : "Preview ready. Preparing downloads…";
+    return;
+  }
   const labels = [result.format.toUpperCase(), result.parser];
-  if (result.status === "partial") labels.push("Partial extraction");
-  else if (documentFile) labels.push("Complete");
-  if (!documentFile) labels.push("Preview · Preparing downloads…");
+  labels.push(result.status === "partial" ? "Partial extraction" : "Complete");
   const count = elementCount + (elementCount === 1 ? " element" : " elements");
   byId("status").textContent = [labels.join(" · "), count, ...result.warnings].join("\n");
-  if (documentFile && result.warnings.some(warning => /\bdependency\b/i.test(warning))) showReaderHelp();
+  if (result.warnings.some(warning => /\bdependency\b/i.test(warning))) byId("readerHelp").open = true;
 }
 
 function exportPart(files, name, type) {
@@ -538,9 +542,12 @@ async function convert() {
   activeRequest = controller;
   busy = true;
   clearResult();
+  // Move focus before disabling Convert. A late response must not steal it back.
+  byId("outputTitle").focus({preventScroll: true});
   refreshControls();
   render();
   byId("status").textContent = "Converting " + selected.name + "…";
+  document.querySelector(".output .top").scrollIntoView({block: "nearest"});
   try {
     if (selected.size > MAX_UPLOAD_BYTES) throw new Error("Choose a file up to 256 MB.");
     const params = new URLSearchParams({name: selected.name, progressive: "1", include_markdown: "1"});
@@ -585,7 +592,7 @@ async function convert() {
       clearResult();
       byId("status").textContent = error instanceof TypeError
         ? "Transfer interrupted. Convert the document again to retry." : error.message;
-      if (missingReader) showReaderHelp();
+      if (missingReader) byId("readerHelp").open = true;
     }
   } finally {
     if (current === version) { activeRequest = null; busy = false; refreshControls(); render(); }

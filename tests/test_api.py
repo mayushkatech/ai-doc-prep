@@ -45,7 +45,7 @@ class ConversionAPI(unittest.TestCase):
         finally:
             connection.close()
 
-    def capabilities(self, profile):
+    def capabilities(self, profile, *, revision=None):
         with patch.dict(os.environ, AIDOCPREP_EDITION=profile):
             connection = http.client.HTTPConnection(*self.server.server_address, timeout=20)
             self.addCleanup(connection.close)
@@ -54,9 +54,48 @@ class ConversionAPI(unittest.TestCase):
             self.assertEqual(response.status, 200)
             self.assertEqual(response.getheader("Cache-Control"), "no-store")
             data = json.load(response)
-            self.assertEqual(set(data), {"version", "edition", "formats"})
+            keys = {"version", "edition", "formats"}
+            if revision:
+                keys.add("revision")
+                self.assertEqual(data["revision"], revision)
+            self.assertEqual(set(data), keys)
             self.assertEqual(data["version"], __version__)
             return data
+
+    def test_lean_reader_links_only_use_a_valid_build_revision(self):
+        with patch.dict(os.environ, AIDOCPREP_REVISION="a" * 40):
+            self.capabilities("lean", revision="a" * 40)
+            self.capabilities("python")
+        with patch.dict(os.environ, AIDOCPREP_REVISION="main"):
+            self.capabilities("lean")
+
+    def test_streaming_upload_requires_a_length_and_empty_bytes_stay_empty(self):
+        for route in ("convert", "document", "workspace"):
+            with self.subTest(route=route):
+                code, result = self.post("note.txt", iter([b"hello"]), route=route)
+                self.assertEqual((code, result["status"], result["code"]), (411, "failed", "length_required"))
+                self.assertIn("Content-Length", result["error"])
+                code, result = self.post("note.txt", b"", route=route)
+                self.assertEqual((code, result["code"]), (422, "empty"))
+        code, result = self.post("note.txt", "Héllo".encode(), route="document")
+        self.assertEqual((code, result["elements"][0]["text"]), (200, "Héllo"))
+
+    def test_missing_or_invalid_length_is_rejected_before_conversion(self):
+        for headers, status in (([], 411), ([("Content-Length", "abc")], 400),
+                                ([("Content-Length", "-1")], 400),
+                                ([("Content-Length", "0"), ("Content-Length", "1")], 400),
+                                ([("Content-Length", "0"), ("Transfer-Encoding", "chunked")], 400)):
+            with self.subTest(headers=headers):
+                client = http.client.HTTPConnection(*self.server.server_address, timeout=5)
+                self.addCleanup(client.close)
+                client.putrequest("POST", "/api/document?name=note.txt")
+                client.putheader("Content-Type", "application/octet-stream")
+                for key, value in headers:
+                    client.putheader(key, value)
+                client.endheaders()
+                response = client.getresponse()
+                self.assertEqual(response.status, status)
+                self.assertEqual(json.load(response)["status"], "failed")
 
     def test_container_reader_profiles_and_minimal_python(self):
         lean = self.capabilities("lean")

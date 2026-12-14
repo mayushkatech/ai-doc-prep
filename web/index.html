@@ -30,7 +30,10 @@
       </section>
       <section class="panel output" aria-labelledby="outputTitle">
         <div class="top">
-          <h2 id="outputTitle">Conversion output</h2>
+          <div>
+            <h2 id="outputTitle" tabindex="-1">Conversion output</h2>
+            <p id="status" role="status" aria-atomic="true"></p>
+          </div>
           <div class="exports">
             <button id="download" disabled>Download AI-ready JSON</button>
             <button id="downloadHtml" disabled>Save HTML preview</button>
@@ -38,14 +41,13 @@
           </div>
         </div>
         <div class="views" aria-label="Output view"><button aria-pressed="true" data-view="document">Document</button><button aria-pressed="false" data-view="elements">Elements</button><button aria-pressed="false" data-view="json">JSON</button></div>
-        <p id="status" role="status"></p>
         <details id="readerHelp" hidden>
           <summary>Build local Docker readers for PDF, OCR and more</summary>
-          <p>On your computer, extract the <a href="https://github.com/mayushkatech/ai-doc-prep/archive/refs/heads/main.zip" rel="noreferrer">source ZIP</a>. In the extracted project folder, run</p>
+          <p>On your computer, extract the <a id="readerSource" rel="noreferrer">matching source ZIP</a>. In the extracted project folder, run</p>
           <pre>docker buildx bake -f container/readers.json</pre>
           <p>Stop the lightweight container before reusing port 8766. Start the local readers with</p>
           <pre>docker run --rm --pull=never --read-only --tmpfs /tmp -p 127.0.0.1:8766:8765 aidocprep:readers-<span id="readerVersion"></span></pre>
-          <p>Open <a href="http://127.0.0.1:8766/" rel="noreferrer">the new workspace</a> and retry. This build excludes HEIC. See the <a href="https://github.com/mayushkatech/ai-doc-prep/blob/main/container/README.md#additional-readers-without-hevc" target="_blank" rel="noreferrer">Docker setup guide</a> for requirements and optional HEIC support.</p>
+          <p>Open <a href="http://127.0.0.1:8766/" rel="noreferrer">the new workspace</a> and retry. This build excludes HEIC. See the <a id="readerGuide" target="_blank" rel="noreferrer">Docker setup guide</a> for requirements and optional HEIC support.</p>
         </details>
         <div id="review" role="group" aria-label="OCR review" hidden>
           <div><strong>OCR review</strong> <span id="reviewCount" role="status"></span></div>
@@ -56,6 +58,7 @@
             <button id="reviewClose" aria-controls="results">End review</button>
           </div>
         </div>
+        <p id="jsonLimit" hidden>Preview truncated. Download AI-ready JSON for the full result.</p>
         <div id="results"></div>
       </section>
     </div>

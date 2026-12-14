@@ -87,13 +87,17 @@ class PackageInstallTests(unittest.TestCase):
 
     def check_txt(self):
         self.invoke("-c", textwrap.dedent("""
-            import io, sys
+            import csv, io, sys
             from pathlib import Path
             before = set(sys.modules)
             import aidocprep, converter
             assert Path(aidocprep.__file__).is_relative_to(sys.prefix)
             assert aidocprep.create_converter is converter.create_converter
             reader = aidocprep.create_converter("txt")
+            csv.field_size_limit(500)
+            note = reader.convert("notes.txt", b"Hi, team.\\n\\nThanks, Alex.")
+            assert [e["text"] for e in note["elements"]] == ["Hi, team.", "Thanks, Alex."]
+            assert csv.field_size_limit() == 500
             doc = reader.convert("note.txt", b"hello")
             assert doc["status"] == "complete" and doc["elements"][0]["text"] == "hello"
             out = io.BytesIO()
@@ -143,6 +147,7 @@ class PackageInstallTests(unittest.TestCase):
     def test_wheel_txt(self):
         self.install(WHEEL)
         self.check_txt()
+        self.assertEqual(self.console("--version").decode().strip(), f"aidocprep {PROJECT['version']}")
         source = self.work / "sample note.txt"
         source.write_bytes(b"hello")
         self.assertIn(b"hello", self.console("convert", source, "--format", "md"))

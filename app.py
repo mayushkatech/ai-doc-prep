@@ -2,8 +2,10 @@ import argparse
 import json
 import mimetypes
 import os
+import re
 import secrets
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -70,6 +72,20 @@ class Handler(BaseHTTPRequestHandler):
 
     def as_json(self, status, data):
         self.reply(status, json.dumps(data, ensure_ascii=False).encode("utf-8", "backslashreplace"), "application/json")
+
+    def reject_framing(self, status, code, message):
+        self.close_connection = True
+        self.as_json(status, {"error": message, "status": "failed", "code": code})
+        # Closing with unread bytes can reset a Windows client before it sees
+        # the error. Finish the reply and discard only a bounded in-flight prefix.
+        try:
+            self.connection.shutdown(socket.SHUT_WR)
+            self.connection.settimeout(0.05)
+            for _ in range(4):
+                if not self.rfile.read1(16384):
+                    break
+        except OSError:
+            pass
 
     def workspace(self, name, payload, *, progressive=False, include_markdown=False):
         # Export files are Blobs in the browser. Only the preview enters the DOM.
@@ -143,8 +159,11 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/api/capabilities":
             profile = edition()
-            return self.as_json(200, {"version": __version__, "edition": profile,
-                                      "formats": available_formats(profile)})
+            data = {"version": __version__, "edition": profile, "formats": available_formats(profile)}
+            revision = os.environ.get("AIDOCPREP_REVISION", "")
+            if profile == "lean" and re.fullmatch(r"[0-9a-f]{40}", revision):
+                data["revision"] = revision
+            return self.as_json(200, data)
         if path == "/schemas/folio-document-v1.json":
             path = "/schemas/aidocprep-document-v1.json"
         if path not in {"/", "/style.css", "/workspace.js", "/samples/payment-terms.docx",
@@ -161,11 +180,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(404)
         if self.headers.get_content_type() != "application/octet-stream":
             return self.as_json(415, {"error": "Send the document as application/octet-stream.", "status": "failed", "code": "invalid_request"})
+        lengths = self.headers.get_all("Content-Length", [])
+        if not lengths:
+            return self.reject_framing(411, "length_required",
+                                       "Send buffered bytes with Content-Length. Chunked uploads are unsupported.")
+        if (len(lengths) != 1 or "Transfer-Encoding" in self.headers
+                or not lengths[0].isascii() or not lengths[0].isdecimal()):
+            return self.reject_framing(400, "invalid_request",
+                                       "Send one decimal Content-Length without Transfer-Encoding.")
         if not SLOTS.acquire(blocking=False):
             return self.as_json(429, {"error": "Conversion is busy. Try again shortly.", "status": "failed", "code": "busy"})
         try:
-            length = int(self.headers.get("Content-Length", "0"))
-            if length < 0 or length > MAX_BYTES:
+            length = int(lengths[0])
+            if length > MAX_BYTES:
                 return self.as_json(413, {"error": "Choose a file up to 256 MB.", "code": "limit", "status": "failed"})
             query = parse_qs(request.query)
             payload = self.rfile.read(length)

@@ -4,9 +4,12 @@ import hashlib
 import json
 import re
 from concurrent.futures import ThreadPoolExecutor
+from http.client import IncompleteRead
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event
 from time import sleep
+from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 from zipfile import ZipFile, ZipInfo
 
@@ -14,6 +17,9 @@ from zipfile import ZipFile, ZipInfo
 LOCK = json.loads(Path(__file__).with_name("components.json").read_text(encoding="utf-8"))
 COMPONENTS = LOCK["components"]
 APP = next(item for item in COMPONENTS if item["coordinate"] == "org.apache.tika:tika-app:3.4.0")
+CENTRAL = "https://repo.maven.apache.org/maven2/"
+MIRROR = "https://maven-central.storage-download.googleapis.com/maven2/"
+_central_limited = Event()
 UPSTREAM = ("LICENSE", "META-INF/LICENSE", "META-INF/NOTICE", "META-INF/jsoup/LICENSE",
             "META-INF/DEPENDENCIES")
 TIKA = "org/apache/tika/"
@@ -43,12 +49,42 @@ def sha256(path):
 def artifact(item, source=False):
     group, name, version = item["coordinate"].split(":")
     filename = f"{name}-{version}{'-sources' if source else ''}.jar"
-    url = f"https://repo.maven.apache.org/maven2/{group.replace('.', '/')}/{name}/{version}/{filename}"
+    url = f"{CENTRAL}{group.replace('.', '/')}/{name}/{version}/{filename}"
     return filename, url, item["sources_sha256" if source else "sha256"]
 
 
 def fetch(item, cache, source, offline):
     return download(*artifact(item, source), cache, offline)
+
+
+def _retrieve(url):
+    # Share the rate-limit signal across concurrent component downloads. Only
+    # the Maven base URL changes. The caller verifies the same pinned bytes.
+    for attempt in range(4):
+        target = url
+        if _central_limited.is_set() and url.startswith(CENTRAL):
+            target = MIRROR + url.removeprefix(CENTRAL)
+        delay = 2 ** (attempt + 1)
+        try:
+            with urlopen(target, timeout=90) as response:
+                return response.read()
+        except HTTPError as exc:
+            exc.close()
+            if attempt == 3 or exc.code not in (408, 429, 500, 502, 503, 504):
+                raise
+            if exc.code == 429 and target.startswith(CENTRAL):
+                _central_limited.set()
+                continue
+            if retry := (exc.headers or {}).get("Retry-After"):
+                # Stop if the requested wait is outside our bounded retry policy.
+                if not retry.isdecimal() or int(retry) > 120:
+                    raise
+                delay = max(delay, int(retry))
+        except (URLError, ConnectionError, TimeoutError, IncompleteRead) as exc:
+            if attempt == 3 or (isinstance(exc, URLError)
+                                and not isinstance(exc.reason, (ConnectionError, TimeoutError))):
+                raise
+        sleep(delay)
 
 
 def download(filename, url, digest, cache, offline):
@@ -61,15 +97,7 @@ def download(filename, url, digest, cache, offline):
         raise FileNotFoundError(f"Missing offline input: {filename}")
     with TemporaryDirectory(dir=cache) as temp:
         tmp = Path(temp) / filename
-        for attempt in range(3):
-            try:
-                with urlopen(url, timeout=90) as response:
-                    tmp.write_bytes(response.read())
-                break
-            except OSError:
-                if attempt == 2:
-                    raise
-                sleep(1 + attempt)
+        tmp.write_bytes(_retrieve(url))
         if sha256(tmp) != digest:
             raise ValueError(f"Invalid download: {filename}")
         tmp.replace(path)
@@ -82,7 +110,7 @@ def collect(cache, offline, sources=False):
         items = [item for item in COMPONENTS if item["sources_sha256"]]
     else:
         items = [item for item in COMPONENTS if item != APP]
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    with ThreadPoolExecutor(max_workers=3) as pool:
         return list(pool.map(lambda item: fetch(item, cache, sources, offline), items))
 
 

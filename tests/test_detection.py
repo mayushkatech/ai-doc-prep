@@ -68,6 +68,31 @@ class DetectionTests(unittest.TestCase):
                 self.assertEqual(doc["warnings"], ["Detected CSV content in a file named .bmp."])
                 self.assertEqual(doc["elements"][0]["rows"], [["BM id", "net"], ["001", "-9.50"], ["002", "1.05"]])
 
+    def test_spaced_commas_in_text_paragraphs_are_not_a_table(self):
+        paragraphs = ["Hi, team.", "Release A, Jan 1.", 'She said, "thanks."', "The fee is $5,500.", "Thanks, Alex."]
+        for newline in ("\n", "\r\n", "\r"):
+            data = (newline * 2).join(paragraphs).encode()
+            for reader in (self.reader, create_converter("txt")):
+                with self.subTest(newline=newline, reader=reader):
+                    doc = reader.convert("message.txt", data)
+                    self.assertEqual((doc["format"], doc["status"], doc["warnings"]), ("txt", "complete", []))
+                    self.assertEqual([e["text"] for e in doc["elements"]], paragraphs)
+
+    def test_delimiter_evidence_and_explicit_table_suffixes_still_win(self):
+        for name, source, fmt in [
+            ("rates.csv", b"item, price\n\nbook, 12", "csv"),
+            ("upload", b"item, price\n\nbook, 12", "csv"),
+            ("rates.txt", b"item,price\n\nbook,12", "csv"),
+            ("rates.txt", b'"item", price\n\n"book", 12', "csv"),
+            ("rates.txt", b"item, price\nbook, 12", "csv"),
+            ("rates.txt", b"item\tprice\n\nbook\t12", "tsv"),
+            ("rates.tsv", b"item\tprice\n\nbook\t12", "tsv"),
+        ]:
+            with self.subTest(name=name, source=source):
+                doc = self.reader.convert(name, source)
+                self.assertEqual(doc["format"], fmt)
+                self.assertEqual(doc["elements"][0]["rows"][-1][1].strip(), "12")
+
     def test_renamed_and_truncated_bitmaps(self):
         bmp = bitmap()
         for data in (bmp, bmp[:6] + b"TEST" + bmp[10:]):

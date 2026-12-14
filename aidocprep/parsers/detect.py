@@ -241,17 +241,24 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
         return "txt"
     if _has_pipe_table(text[:8192]):
         return "md"
-    if hint == "txt":
-        paragraphs = text[:8192].splitlines()
-        if any(not line.strip() for line in paragraphs[1:-1]) and (
-                "\t\t" in sample or all(line.startswith("  ") and "\t" in line
-                                       for line in paragraphs if line.strip())):
-            # Indented plain-text paragraphs can contain aligned tab stops.
-            return "txt"
+    paragraphs = text[:8192].splitlines()
     lines = [line for line in sample.splitlines() if line.strip()]
+    notes = hint == "txt" and any(not line.strip() for line in paragraphs[1:-1])
+    if notes and ("\t\t" in sample or all(line.startswith("  ") and "\t" in line
+                                         for line in paragraphs if line.strip())):
+        # Indented plain-text paragraphs can contain aligned tab stops.
+        return "txt"
     sep = delimiter(sample)
     if sep and len(lines) >= 2 and lines[0].count(sep) and all(
             line.count(sep) == lines[0].count(sep) for line in lines[1:6]):
+        if notes and sep in ",;":
+            # Spaced punctuation in notes can look like a delimiter even with
+            # quoted speech or amounts such as 5,500 on another line.
+            compact = re.compile(rf"{sep}\S")
+            quoted = re.compile(rf'^"[^"]*"{sep}|{sep}"')
+            if not any(quoted.search(line) for line in lines[:6]) and not all(
+                    compact.search(line) for line in lines[:6]):
+                return "txt"
         return "tsv" if sep == "\t" else "csv"
     if hint != "txt" and re.search(r"(?m)^#{1,6}\s+\S", sample):
         return "md"

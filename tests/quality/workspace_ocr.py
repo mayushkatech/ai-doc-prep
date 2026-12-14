@@ -163,7 +163,9 @@ if __name__ == "__main__":
             page = browser.new_page()
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
-            page.goto(f"http://127.0.0.1:{server.server_port}")
+            origin = f"http://127.0.0.1:{server.server_port}/"
+            page.route("**/*", lambda route: route.continue_() if route.request.url.startswith(origin) else route.abort())
+            page.goto(origin)
             check_review(page)
             assert not errors, errors
             browser.close()

@@ -53,16 +53,43 @@ def metadata(name: str, report: Report) -> dict:
 
 
 _DOCUMENT_START = b'{"elements":[\n'
-_METADATA_FIELDS = {"schema_version", "source", "format", "parser", "status", "warnings"}
+_METADATA_FIELDS = ("schema_version", "source", "format", "parser", "status", "warnings", "title")
 
 
-def saved_elements(output: BinaryIO) -> Iterator[dict]:
+def _check_element(element: dict, index: int) -> None:
+    if not isinstance(element, dict) or element.get("id") != f"e{index}":
+        raise ValueError(f"Expected document element e{index} in reading order.")
+    kind = element.get("type")
+    if not isinstance(kind, str) or not kind or not isinstance(element.get("text"), str):
+        raise ValueError(f"Invalid type or text for document element e{index}.")
+    if kind == "heading" and (type(element.get("level")) is not int or element["level"] < 1):
+        raise ValueError(f"Invalid heading level for document element e{index}.")
+    if kind == "table":
+        rows = element.get("rows")
+        if not isinstance(rows, list) or any(
+            not isinstance(row, list) or any(not isinstance(cell, str) for cell in row) for row in rows
+        ):
+            raise ValueError(f"Invalid table rows for document element e{index}.")
+
+
+def _check_metadata(meta: Mapping) -> None:
+    if (not isinstance(meta, Mapping) or meta.get("schema_version") != "1.0"
+            or not all(isinstance(meta.get(key), str) for key in ("source", "format", "parser"))
+            or not isinstance(meta.get("title", ""), str)
+            or meta.get("status") not in ("complete", "partial")
+            or not isinstance(meta.get("warnings"), list)
+            or not all(isinstance(item, str) for item in meta["warnings"])):
+        raise ValueError("Invalid document metadata.")
+
+
+def saved_elements(output: BinaryIO, *, expected_meta: Mapping | None = None) -> Iterator[dict]:
     """Replay write_document output. Exhaust the iterator to validate the trailer."""
     output.seek(0)
     if output.readline().replace(b"\r\n", b"\n") != _DOCUMENT_START:
         raise ValueError("Invalid or missing document header.")
     # On Windows TemporaryFile's iterator retains the last line across yields.
     more = True
+    index = 0
     while more:
         line = output.readline().decode("utf-8")
         if not line.endswith("\n"):
@@ -71,10 +98,10 @@ def saved_elements(output: BinaryIO) -> Iterator[dict]:
         if more:
             line = line.rstrip("\r\n")[:-1]
         element = json.loads(line)
-        if not isinstance(element, dict):
-            raise ValueError("Expected a document element object.")
         # Drop the serialized copy before the consumer starts rendering a table.
         del line
+        index += 1
+        _check_element(element, index)
         yield element
         del element
 
@@ -82,10 +109,13 @@ def saved_elements(output: BinaryIO) -> Iterator[dict]:
     if not trailer.startswith("],"):
         raise ValueError("Invalid or missing document trailer.")
     meta = json.loads("{" + trailer[2:])
-    if not _METADATA_FIELDS.issubset(meta) or "elements" in meta:
+    _check_metadata(meta)
+    if "elements" in meta:
         raise ValueError("Invalid document metadata.")
     if output.read(1) != b"":
         raise ValueError("Unexpected data after document trailer.")
+    if expected_meta is not None and any(meta.get(k) != expected_meta.get(k) for k in _METADATA_FIELDS):
+        raise ValueError("Supplied metadata does not match the saved document.")
 
 
 _USE_DEFAULT = object()

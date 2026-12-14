@@ -16,7 +16,7 @@
       },
       {
         "name": "aidocprep:Dockerfile",
-        "value": "486098799c256f62e212c971b384926caff8c9ad36b72657d9393c68494fa6a5"
+        "value": "d8931dfccf3af940f3e21aa0b0d15c0c26e11ae144b3f9045ecf802527e31833"
       },
       {
         "name": "aidocprep:aidocprep/parsers/runtime.py",
@@ -56,7 +56,7 @@
       },
       {
         "name": "aidocprep:container/tika/build.py",
-        "value": "7fc8e07c71612d2cf018bd2248d7b7569bcea7f5873611f78bebed89b72df0b6"
+        "value": "e2144a096db0a5c949c76b8391b6de7d66adb697f4a0b8d00471176ba2c7abda"
       },
       {
         "name": "aidocprep:container/tika/components.json",

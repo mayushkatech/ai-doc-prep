@@ -39,7 +39,7 @@ node --check web/workspace.js
 
 Read the skip reasons. For live tests, follow [OCR and legacy setup](README.md#ocr-and-legacy-documents) and check `tesseract --list-langs` for `eng`, plus `java -version` and `javac -version`. Multilingual rendering needs Pillow with RAQM and either Nirmala UI or Noto Sans Tamil and Devanagari. If needed, set `AIDOCPREP_TEST_FONTS` to the folder containing `NotoSansTamil-Regular.ttf` and `NotoSansDevanagari-Regular.ttf`. WordPerfect 4.2 tests require `wpd2text`.
 
-For workspace changes, the optional browser checks use Python Playwright and an installed copy of Chrome. They start temporary loopback servers and exercise upload selection, reader guidance and OCR review.
+CI runs the workspace checks on Ubuntu with Chrome. To run them locally, use an installed copy of Chrome and `python -m pip install playwright==1.66.0`. They start temporary loopback servers and exercise upload selection, keyboard navigation, UTF-8 preview boundaries, reader guidance and OCR review.
 
 ```sh
 python tests/quality/workspace_upload.py

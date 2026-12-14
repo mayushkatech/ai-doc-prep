@@ -47,6 +47,11 @@ def _encoding(name, data):
                              mergeable_ranks=ranks, special_tokens={})
 
 
+def _setup_hint(name):
+    return ('Install the chunks extra if needed with python -m pip install "aidocprep[chunks]", '
+            f"then run python -m aidocprep.tokenizer {name}.")
+
+
 def load_tokenizer(name="o200k_base"):
     """Return a local ordinary-text encoder. Conversion never downloads data."""
     if not isinstance(name, str) or name not in _ENCODINGS:
@@ -54,14 +59,14 @@ def load_tokenizer(name="o200k_base"):
     try:
         data = _cache_path(name).read_bytes()
     except OSError as exc:
-        raise RuntimeError(f"Missing {name} data. Run python -m aidocprep.tokenizer {name} first.") from exc
+        raise RuntimeError(f"Missing {name} data. {_setup_hint(name)}") from exc
     digest, _ = _ENCODINGS[name]
     if hashlib.sha256(data).hexdigest() != digest:
         raise RuntimeError(f"Invalid {name} checksum. Run python -m aidocprep.tokenizer {name} again.")
     try:
         return _encoding(name, data)
     except ImportError as exc:
-        raise RuntimeError("Install aidocprep[chunks] to use the offline tokenizer.") from exc
+        raise RuntimeError(f"Missing tokenizer package. {_setup_hint(name)}") from exc
 
 
 if __name__ == "__main__":
@@ -73,7 +78,7 @@ if __name__ == "__main__":
     try:
         import tiktoken
     except ImportError:
-        parser.error("Install aidocprep[chunks] before setting up a tokenizer.")
+        parser.error(f"Missing tokenizer package. {_setup_hint(args.name)}")
     try:
         _cache_path(args.name)
         tiktoken.get_encoding(args.name)

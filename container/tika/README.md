@@ -41,6 +41,8 @@ Keep these paths inside the JAR.
 
 ## Rebuild and verify
 
+The downloader uses up to three concurrent transfers. If Maven Central returns HTTP 429, the build switches Maven requests to Google's Maven Central mirror for the remainder of the process. Every archive must match its original SHA-256 before it enters the cache. Offline builds use only verified cache entries.
+
 Run from the repository root with Python 3.11 or later and the default local
 runtime. Use a separate directory for the reduced JAR to preserve the original.
 

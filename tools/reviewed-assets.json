@@ -11,7 +11,7 @@
   },
   "aidocprep/tokenizer.py": {
     "review": "MIT, tiktoken 0.14.0 patterns and checksums, see THIRD_PARTY_NOTICES.md",
-    "sha256": "9b1bcb8a9ee03f2894130f14e36a69ce8ff7dbed05e50e7811a069f87a280f69",
+    "sha256": "7e2bb18946c25c0606c600171a472ef25ef231d19e2d75c63b6819af5c2cda4e",
     "text": true
   },
   "container/lean.json": {
@@ -36,7 +36,7 @@
   },
   "sbom/full.cdx.json": {
     "review": "Private candidate only. Compare build inputs, versions and notice evidence against the locally verified image.",
-    "sha256": "54ead040edd0762720299bc5483e58a266ba81bc8b1772b201716784e2e0afd8",
+    "sha256": "01dd3fa0602b7c1812f6c836c408a0c0ceeb4d5875cb7ae1dff88ef9747999d1",
     "text": true
   },
   "setup_ocr.py": {

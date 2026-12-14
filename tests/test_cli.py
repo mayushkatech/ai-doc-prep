@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from aidocprep import document_html, saved_elements, write_chunks, write_document, write_markdown
+from aidocprep import __version__, document_html, saved_elements, write_chunks, write_document, write_markdown
 from aidocprep import cli
 from aidocprep.tokenizer import load_tokenizer
 
@@ -30,11 +30,15 @@ def directory_link(link, target):
         link.symlink_to(target, target_is_directory=True)
 
 
-def invoke(*args, isolated=False, env=None):
+def command(*args, isolated=False, env=None):
     return subprocess.run(
-        [sys.executable, *(["-S"] if isolated else []), "-m", "aidocprep", "convert", *map(str, args)],
+        [sys.executable, *(["-S"] if isolated else []), "-m", "aidocprep", *map(str, args)],
         cwd=ROOT, capture_output=True, env=env, timeout=60,
     )
+
+
+def invoke(*args, **options):
+    return command("convert", *args, **options)
 
 
 class CommandLine(unittest.TestCase):
@@ -50,6 +54,84 @@ class CommandLine(unittest.TestCase):
             code = cli.main(["convert", str(self.source), "-o", str(self.destination), *args])
         self.assertEqual(out.getvalue(), "")
         return code, err.getvalue()
+
+    def test_version_examples_defaults_and_exit_codes_without_optional_readers(self):
+        result = command("--version", isolated=True)
+        self.assertEqual((result.returncode, result.stderr), (0, b""))
+        self.assertEqual(result.stdout.decode().strip(), f"aidocprep {__version__}")
+        for args in ((), ("convert",), ("batch",)):
+            with self.subTest(args=args):
+                result = command(*args, "--help", isolated=True)
+                self.assertEqual((result.returncode, result.stderr), (0, b""))
+                help_text = " ".join(result.stdout.decode().split())
+                self.assertIn("Examples", help_text)
+                self.assertIn("0 complete, 1 failure, 2 invalid usage, 3 partial recovery", help_text)
+                if args:
+                    self.assertIn("aidocprep " + args[0] + " ", help_text)
+                    for value in ("json", "auto", "512", "64", "o200k_base"):
+                        self.assertIn(f"default {value}", help_text)
+
+    def test_explain_chunk_overlap_and_both_missing_prerequisites(self):
+        code, err = self.run_file("--format", "chunks", "--limit", "32")
+        self.assertEqual(code, 2)
+        self.assertIn("default --overlap 64", err)
+        self.assertIn("--overlap 0", err)
+        result = invoke(self.source, "--format", "chunks", "--limit", "32", "--overlap", "0",
+                        "--tokenizer", "cl100k_base", isolated=True,
+                        env=dict(os.environ, TIKTOKEN_CACHE_DIR=str(self.root)))
+        self.assertEqual((result.returncode, result.stdout), (1, b""))
+        self.assertIn(b'python -m pip install "aidocprep[chunks]"', result.stderr)
+        self.assertIn(b"python -m aidocprep.tokenizer cl100k_base", result.stderr)
+        self.assertFalse(self.destination.exists())
+
+    def test_scan_on_pdf_profile_explains_ocr_and_native_only_alternative(self):
+        from reportlab.lib.utils import ImageReader
+        from test_formats import pdf_bytes, scan
+
+        self.source = self.root / "scan.pdf"
+        self.source.write_bytes(pdf_bytes(lambda c: c.drawImage(ImageReader(scan()), 25, 170, width=330, height=65)))
+        result = subprocess.run(
+            [sys.executable, "-c", "import sys; sys.modules['zxingcpp'] = None; "
+             "from aidocprep.cli import main; sys.exit(main())", "convert", self.source],
+            cwd=ROOT, capture_output=True, timeout=60,
+        )
+        self.assertEqual((result.returncode, result.stdout), (1, b""))
+        self.assertIn(b"aidocprep[full]", result.stderr)
+        self.assertIn(b"Tesseract", result.stderr)
+        self.assertIn(b"python -m setup_ocr", result.stderr)
+        self.assertIn(b"--ocr off", result.stderr)
+        self.assertNotIn(b"aidocprep[pdf]", result.stderr)
+        result = invoke(self.source, isolated=True)
+        self.assertIn(b"aidocprep[pdf]", result.stderr)
+
+    @unittest.skipUnless(os.name == "nt", "Windows redirected code pages")
+    def test_redirected_windows_diagnostics_are_utf8_for_single_and_batch(self):
+        folder = self.root / "input"
+        folder.mkdir()
+        missing = folder / "résumé தமிழ் 雪.txt"
+        missing.touch()
+        archive = self.root / "partial.zip"
+        with ZipFile(archive, "w") as files:
+            files.writestr(missing.name, b"")
+            files.writestr(self.source.name, self.source.read_bytes())
+        env = dict(os.environ, PYTHONUTF8="0", PYTHONIOENCODING="cp1252")
+        single = invoke(archive, env=env)
+        self.assertEqual(single.returncode, 3)
+        self.assertIn(missing.name, single.stderr.decode("utf-8"))
+        expected = io.BytesIO()
+        write_document(archive.name, archive.read_bytes(), expected)
+        self.assertEqual(single.stdout, expected.getvalue())
+        batch = command("batch", folder, "-o", self.root / "out", env=env)
+        self.assertEqual((batch.returncode, batch.stdout), (1, b""))
+        self.assertIn(missing.name, batch.stderr.decode("utf-8"))
+
+    def test_embedded_cli_leaves_redirected_text_stream_unchanged(self):
+        with io.TextIOWrapper(io.BytesIO(), encoding="cp1252", errors="backslashreplace") as err:
+            with redirect_stderr(err):
+                self.assertEqual(cli.main(["convert", str(self.root / "résumé.txt")]), 1)
+            err.flush()
+            self.assertIn("résumé.txt".encode("cp1252"), err.buffer.getvalue())
+            self.assertEqual(err.encoding, "cp1252")
 
     def test_default_json_and_explicit_stdout_match_sdk(self):
         document = io.BytesIO()

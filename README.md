@@ -234,7 +234,7 @@ OCR elements can carry an `ocr_review` array. Each entry identifies a word in th
 
 ## API
 
-In the 1.0.2 workspace, `GET /api/capabilities` returns the application `version`, the active `edition` and a `formats` array of display labels. The lightweight Docker build reports `lean` and seven readers. Local Python reports a conservative list based on installed dependencies. Use the list for guidance and let the converter detect the content, including any nested documents. Earlier workspaces can return 404 for this route.
+In the 1.0.2 workspace, `GET /api/capabilities` returns the application `version`, the active `edition` and a `formats` array of display labels. The lightweight Docker build reports `lean` and seven readers. Release builds also report a source `revision` so the workspace links to the matching reader recipe. Local Python reports a conservative list based on installed dependencies. Use the list for guidance and let the converter detect the content, including any nested documents. Earlier workspaces can return 404 for this route.
 
 POST raw bytes as `application/octet-stream` to `/api/document`. A URL-encoded filename can resolve ambiguous text formats. With the lightweight Docker workspace running, send a text sample from a second PowerShell window. In Bash, use `curl` in place of `curl.exe`. For `python app.py --port 8765` from a checkout, change the URL port from `8766` to `8765`.
 
@@ -275,7 +275,7 @@ For spreadsheet ingestion, use each cell's address to locate it in a sparse row.
 
 AIDocPrep processes every PDF page and every populated worksheet row in source order. A PDF page with no extracted text has a page element identifying it as blank, unreadable, or lacking readable text. The canonical API writes records incrementally to a temporary file and returns one JSON document when conversion finishes.
 
-The workspace preview includes up to 120 whole elements from the first 256 KiB of JSON. If the first element exceeds that limit, the browser shows a separate excerpt. For tables, the excerpt shows up to 10 rows and 10 columns plus the total row count. All workspace downloads include the full conversion. The workspace writes HTML row by row, but a CSV still occupies memory as one table.
+The workspace preview includes up to 120 whole elements from the first 256 KiB of JSON. If the first element exceeds that limit, the browser shows a separate excerpt. For tables, the excerpt shows up to 10 rows and 10 columns plus the total row count. The JSON tab previews at most 50,000 bytes and stops before an incomplete UTF-8 character. All workspace downloads include the full conversion. The workspace writes HTML row by row, but a CSV still occupies memory as one table.
 
 Standalone PDFs, XLSX workbooks and raster images can be up to 256 MiB. Other inputs and nested files can be up to 20 MiB each. Standalone XLSX worksheet XML is read row by row with a 1 GiB expanded package limit and an 80 MiB budget for other parts. Other ZIP packages have an 80 MiB expanded limit. All packages allow at most 3,000 entries. Nested processing has a four-level nesting limit, a 100-file budget and an 80 MiB aggregate input budget. Image readers process up to 100 frames. Up to two local conversions run concurrently. This service is intended for single-user use on loopback.
 
@@ -339,6 +339,7 @@ Patch releases fix defects. Minor releases may add optional capabilities. Reader
 | Windows 11 x64, CPython 3.14 | Local Windows test target with Python-only and full profiles |
 | Ubuntu 24.04 x86-64, CPython 3.14 | Local Linux test target with both profiles, including the full Java and OCR runtime |
 | Windows Server 2025 and Ubuntu 24.04, CPython 3.14 | Hosted CI matrix in the checkout's `.github/workflows/ci.yml`. Check both profiles at the proposed release commit before distribution. |
+| Windows Server 2025 and Ubuntu 24.04, CPython 3.12 and 3.13 | Smoke tests for the minimal SDK, CLI and packaged schemas from the wheel and source distribution |
 | Other systems and Python versions | Package metadata permits Python 3.12 and later. Compatibility outside the tested matrix is unverified. Optional wheels and external tools may be unavailable. |
 
 The [installation guide](#quick-start) separates the dependency-free SDK from PDF, full and chunk features. A wheel upgrade does not install the browser workspace, Java, OCR programs, language data or tokenizer vocabularies.
@@ -352,7 +353,7 @@ Import from `aidocprep`. Starting in 1.0.2, the SDK loads its own modules even w
 | `create_converter(formats, *, parsers, detectors, ocr, preview)` | All arguments are optional. The default enables built-in readers, automatic local OCR and HTML. Returns a `Converter`. |
 | `convert(name, data, *, preview=True)` and `Converter.convert` | Accept filename and bytes. Return a document dictionary. The instance method inherits its preview setting unless overridden. Use `preview=False` for the canonical schema. |
 | `write_document(name, data, output)` and `Converter.write_document` | Write one complete document to a binary stream and return metadata and element count. A short write raises `OSError`. Discard unfinished output after an exception. |
-| `saved_elements`, `document_html`, `write_markdown` | Replay an SDK spool or render ordered content. Read `saved_elements` to exhaustion to check the trailer. An incomplete spool raises `ValueError`. Discard unfinished exports and retain the original JSON for metadata and audit. |
+| `saved_elements`, `document_html`, `write_markdown` | Replay an SDK spool or render ordered content. Replay checks sequential IDs and required element fields. Read `saved_elements` to exhaustion to check the trailer. Pass `expected_meta=meta` to compare metadata from `write_document`. Markdown checks this automatically. Incomplete spools and mismatches raise `ValueError`. Discard unfinished exports after errors. |
 | `iter_chunks`, `write_chunks` | Consume the full document and produce chunk dictionaries or UTF-8 JSON Lines with source references. |
 | `ParseError` | Inspect `code` and optional format information in `fmt`. Local file errors may raise `OSError`. Invalid arguments and missing tokenizer data can also fail before conversion. |
 
@@ -360,16 +361,33 @@ For [custom readers](#adding-or-replacing-a-reader), keep using `ParserSpec(labe
 
 ### Command-line guarantees
 
-The console command and `python -m aidocprep` accept the same arguments.
+The console command and `python -m aidocprep` accept the same arguments. Starting in 1.0.2, use `aidocprep --version` to identify the installed build. Run `aidocprep convert --help` or `aidocprep batch --help` for examples and defaults. Windows programs that capture stderr should decode the bytes as UTF-8.
 
 - `convert INPUT [-o OUTPUT]` writes to stdout by default. Use `-` for stdout or provide a new file path.
 - `batch INPUT_DIR -o OUTPUT_DIR [--retry-failed]` writes a separate output tree with a versioned manifest. Keep the input tree, output tree, settings and previously successful files unchanged for retries. Preserve the manifest with the files.
-- Both accept `--output` for `-o`, `--format json|html|md|chunks` (default JSON) and `--ocr auto|off` (default auto). Chunk options are `--limit`, `--overlap` and `--tokenizer`. Defaults are 512, 64 and `o200k_base`. The alternative vocabulary is `cl100k_base`.
+- Both accept `--output` for `-o`, `--format json|html|md|chunks` (default JSON) and `--ocr auto|off` (default auto). Chunk options are `--limit`, `--overlap` and `--tokenizer`. Defaults are 512, 64 and `o200k_base`. The alternative vocabulary is `cl100k_base`. Keep overlap below the limit, for example `--limit 32 --overlap 0`.
 - Exit 0 means complete, 1 means failure, 2 means invalid usage and 3 means partial recovery. In batches, failure takes precedence over partial recovery. Diagnostics go to stderr. Message wording can change.
 
 ### Local HTTP and saved data
 
 POST raw bytes with `Content-Type: application/octet-stream`, a byte `Content-Length` and an optional URL-encoded `name` query parameter. HTTP 200 can carry either `complete` or `partial`. Inspect `status` and `warnings` before consuming the result.
+
+Pass bytes to your HTTP client so it can calculate the length. Chunked uploads and requests without a length return HTTP 411 (`length_required`). A genuine zero-byte file returns HTTP 422 (`empty`). This example assumes the local Python workspace is running on port 8765.
+
+```python
+from http.client import HTTPConnection
+import json
+
+client = HTTPConnection("127.0.0.1", 8765, timeout=30)
+try:
+    client.request("POST", "/api/document?name=note.txt", "Total ₹42".encode("utf-8"),
+                   {"Content-Type": "application/octet-stream"})
+    response = client.getresponse()
+    result = json.load(response)
+    print(response.status, result["status"], result.get("warnings", []), result.get("error", ""))
+finally:
+    client.close()
+```
 
 | Route | Successful response |
 | --- | --- |
@@ -377,7 +395,7 @@ POST raw bytes with `Content-Type: application/octet-stream`, a byte `Content-Le
 | `/api/convert` | Document plus `document_html`. Remove that extra property before canonical validation. |
 | `/api/workspace` | Multipart form data in order with `preview`, `document` and `html`. Only `include_markdown=1` adds a fourth part, `markdown`. With `progressive=1` the preview has its own byte length. Require a complete final boundary before saving exports. |
 
-The document contains the full element array. The preview can contain a bounded prefix and a separate excerpt. Use the complete exports for downstream processing. JSON failures carry `status: "failed"`, a machine-readable `code`, an `error` description and sometimes `format`. Handle 400 for malformed values, 413 for upload limits, 415 for media type, 422 for conversion errors, 429 for busy and 500 for local I/O. Treat an interrupted response as a failed transfer. Preserve unfamiliar error codes for diagnostics.
+The document contains the full element array. The preview can contain a bounded prefix and a separate excerpt. Use the complete exports for downstream processing. JSON failures carry `status: "failed"`, a machine-readable `code`, an `error` description and sometimes `format`. Handle 400 for malformed values, 411 for missing length, 413 for upload limits, 415 for media type, 422 for conversion errors, 429 for busy and 500 for local I/O. Treat an interrupted response as a failed transfer. Preserve unfamiliar error codes for diagnostics.
 
 GET `/schemas/aidocprep-document-v1.json` or the legacy alias `/schemas/folio-document-v1.json` for the same document schema. Element IDs start at `e1` and follow array order within one export. Keep the original document alongside any citations. IDs may change on re-extraction. Retain nested `source_path` components, page or slide numbers and cell addresses when present.
 
