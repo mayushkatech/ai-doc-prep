@@ -7,7 +7,7 @@
     "component": {
       "type": "application",
       "name": "aidocprep-separate-installs",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "licenses": [
         {
           "license": {

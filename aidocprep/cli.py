@@ -58,7 +58,10 @@ def _arguments(argv):
     batch.add_argument("input", type=Path, metavar="INPUT_DIR")
     batch.add_argument("-o", "--output", required=True, metavar="OUTPUT_DIR",
                        help="Separate directory for exports and manifest.json.")
-    batch.add_argument("--retry-failed", action="store_true",
+    mode = batch.add_mutually_exclusive_group()
+    mode.add_argument("--incremental", action="store_true",
+                      help="Cache verified complete exports. Repeat with the same folders to refresh changes.")
+    mode.add_argument("--retry-failed", action="store_true",
                        help="Retry only failed and pending files. Completed and partial exports "
                             "are reused even if inputs changed.")
     _options(batch)
@@ -169,13 +172,17 @@ def _read(source):
         return data
 
 
-def _render(source, output, args):
+def _render(source, output, args, *, on_source=None):
     reader = create_converter(ocr=args.ocr, preview=False)
+    data = _read(source)
+    if on_source:
+        on_source(data)
     if args.format == "json":
-        meta, _ = reader.write_document(source.name, _read(source), output)
+        meta, _ = reader.write_document(source.name, data, output)
         return meta
     with tempfile.TemporaryFile() as document:
-        meta, _ = reader.write_document(source.name, _read(source), document)
+        meta, _ = reader.write_document(source.name, data, document)
+        del data
         if args.format == "md":
             write_markdown(document, meta, output)
         elif args.format == "html":
@@ -187,11 +194,11 @@ def _render(source, output, args):
     return meta
 
 
-def convert_one(source, destination, args, *, on_ready=None):
+def convert_one(source, destination, args, *, on_ready=None, on_source=None, replace_export=None):
     """Stage even stdout until the complete conversion has succeeded."""
     if destination is not None:
-        with new_file(destination) as stream, redirect_stdout(sys.stderr):
-            meta = _render(source, stream, args)
+        with new_file(destination, update_manifest=replace_export) as stream, redirect_stdout(sys.stderr):
+            meta = _render(source, stream, args, on_source=on_source) if on_source else _render(source, stream, args)
             if on_ready:
                 # Let the batch identify and hash the staged bytes before
                 # publication. A destination may already have a different owner.

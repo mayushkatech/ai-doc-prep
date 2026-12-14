@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.0.3
+
+### Changes
+
+- Refresh changing input folders with `batch --incremental`. Complete exports are reused after checking both source and output digests. Edited exports are protected.
+
+### Migration
+
+Start incremental conversion in a new output directory. Existing retry manifests keep their original behavior.
+
+### Known limitations
+
+Removed inputs and unsuccessful refreshes can leave stale exports. Check the manifest before consuming files. Use a fresh directory after replacing external models or tools.
+
 ## v1.0.2
 
 ### Changes

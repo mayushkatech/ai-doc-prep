@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import tomllib
 from importlib.metadata import version
 from pathlib import Path
 
@@ -93,7 +94,9 @@ def compare(baseline, candidate):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for key, default in (("baseline", "1.0.1"), ("candidate", "1.0.2")):
+    with (HERE.parents[1] / "pyproject.toml").open("rb") as project:
+        current = tomllib.load(project)["project"]["version"]
+    for key, default in (("baseline", "1.0.1"), ("candidate", current)):
         parser.add_argument("--" + key, type=Path, required=True, help="wheel beside SHA256SUMS")
         parser.add_argument("--" + key + "-version", default=default)
     args = parser.parse_args()

@@ -13,7 +13,7 @@ from .converter import (
 from .parsers.markdown_export import write_markdown
 from .chunks import iter_chunks, write_chunks
 
-__version__ = "1.0.2"
+__version__ = "1.0.3"
 
 __all__ = [
     "Converter",

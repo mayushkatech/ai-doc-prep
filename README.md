@@ -99,7 +99,11 @@ Keep `manifest.json` with the outputs. Fix the failure and rerun with `--retry-f
 
 A retry verifies the SHA-256 digest of every previous complete or partial **export**. It does not compare the current source bytes. If an export changed or vanished, restore the original or choose a new output directory. **For edited or new documents, including repaired partial inputs, start a fresh batch in a new output directory without `--retry-failed`.**
 
-Ctrl+C saves progress. A forced shutdown can leave a temporary file or a completed output recorded as pending. Inspect these files before retrying. An existing destination is always preserved and reported as a conflict. Batch preflight rejects overlapping trees and case-insensitive output collisions.
+For a changing folder, start with `aidocprep batch documents -o exports --incremental` and repeat that command after each change. This mode requires 1.0.3 or later. It hashes the source bytes and the export before reusing a complete conversion. New, changed, missing, partial or failed results are regenerated. Updated conversion settings or an SDK upgrade refresh the cache. Use a fresh output directory after changing external models or readers.
+
+Keep the incremental manifest with the exports. Removed sources leave their exports on disk. A failed refresh can also leave an older file, so use the manifest to identify current results. A modified export blocks refresh to protect your edits. Use separate output directories for different formats and for the two batch modes.
+
+Ctrl+C saves progress. A forced shutdown can leave a temporary file or a completed output recorded as pending. Inspect these files before retrying. Only incremental mode can replace an existing, verified export. Batch preflight rejects overlapping trees and case-insensitive output collisions.
 
 ### Markdown and retrieval chunks
 
@@ -364,7 +368,7 @@ For [custom readers](#adding-or-replacing-a-reader), keep using `ParserSpec(labe
 The console command and `python -m aidocprep` accept the same arguments. Starting in 1.0.2, use `aidocprep --version` to identify the installed build. Run `aidocprep convert --help` or `aidocprep batch --help` for examples and defaults. Windows programs that capture stderr should decode the bytes as UTF-8.
 
 - `convert INPUT [-o OUTPUT]` writes to stdout by default. Use `-` for stdout or provide a new file path.
-- `batch INPUT_DIR -o OUTPUT_DIR [--retry-failed]` writes a separate output tree with a versioned manifest. Keep the input tree, output tree, settings and previously successful files unchanged for retries. Preserve the manifest with the files.
+- `batch INPUT_DIR -o OUTPUT_DIR [--retry-failed | --incremental]` writes a separate output tree with a versioned manifest. Keep the input tree, output tree, settings and previously successful files unchanged for retries. Preserve the manifest with the files.
 - Both accept `--output` for `-o`, `--format json|html|md|chunks` (default JSON) and `--ocr auto|off` (default auto). Chunk options are `--limit`, `--overlap` and `--tokenizer`. Defaults are 512, 64 and `o200k_base`. The alternative vocabulary is `cl100k_base`. Keep overlap below the limit, for example `--limit 32 --overlap 0`.
 - Exit 0 means complete, 1 means failure, 2 means invalid usage and 3 means partial recovery. In batches, failure takes precedence over partial recovery. Diagnostics go to stderr. Message wording can change.
 

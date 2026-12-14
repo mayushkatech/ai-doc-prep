@@ -10,7 +10,9 @@ import unicodedata
 from collections import Counter
 from pathlib import Path
 
+from . import __version__
 from .cli import SUFFIXES, check_directory, convert_one, failure, is_link, new_file
+from .converter import MAX_BYTES
 
 _MANIFEST = "manifest.json"
 _STATUSES = ("complete", "partial", "failed", "pending")
@@ -97,6 +99,13 @@ def _settings(source, output, args):
                 "format": args.format, "ocr": args.ocr}
     if args.format == "chunks":
         settings.update(tokenizer=args.tokenizer, limit=args.limit, overlap=args.overlap)
+    for key, default in (("profile", "auto"), ("encoding", None), ("delimiter", None),
+                         ("strategy", "balanced"), ("table_headers", "auto")):
+        value = getattr(args, key, default)
+        if value != default:
+            settings[key] = value
+    if args.incremental:
+        settings.update(schema_version="1.1", incremental=True, sdk_version=__version__)
     return settings
 
 
@@ -139,6 +148,7 @@ def _verify_export(path, expected):
         check_directory(path.parent)
         if previous != _identity(path) or digest != expected:
             raise OSError("File changed since conversion.")
+        return previous
     except OSError as exc:
         raise ValueError(
             f"Cannot verify prior export {path}: {exc} "
@@ -148,7 +158,8 @@ def _verify_export(path, expected):
 
 def _counts(files):
     counts = Counter(item["status"] for item in files)
-    return {k: counts[k] for k in _STATUSES}
+    keys = (*_STATUSES, "removed") if counts["removed"] else _STATUSES
+    return {k: counts[k] for k in keys}
 
 
 def _checksum(files):
@@ -156,19 +167,28 @@ def _checksum(files):
     return hashlib.sha256(data).hexdigest()
 
 
-def _resume(path, settings, plans):
+def _read_manifest(path, settings, plans):
     identity = _identity(path)
     data = json.loads(path.read_bytes())
-    if not isinstance(data, dict) or any(data.get(k) != v for k, v in settings.items()):
+    if not isinstance(data, dict):
+        raise ValueError("Invalid batch manifest.")
+    saved = {k: v for k, v in data.items() if k not in {"files", "files_sha256", "counts"}}
+    incremental = settings.get("incremental")
+    if incremental:
+        fixed = ("schema_version", "incremental", "roots_sha256", "format")
+        if any(saved.get(k) != settings[k] for k in fixed):
+            raise ValueError("Use --incremental from the first run with the same folders and output format.")
+    elif saved != settings:
         raise ValueError("The manifest does not match these folders and conversion options.")
     files = data.get("files")
-    if not isinstance(files, list) or data.keys() != settings.keys() | {"files", "counts", "files_sha256"}:
+    if not isinstance(files, list):
         raise ValueError("Invalid batch manifest.")
+    statuses = (*_STATUSES, "removed") if incremental else _STATUSES
     seen = set()
     for item in files:
         name = item.get("input") if isinstance(item, dict) else None
-        if (not isinstance(name, str) or name in seen or name not in plans
-                or item.get("output") != plans[name] or item.get("status") not in _STATUSES
+        if (not isinstance(name, str) or name in seen or (not incremental and name not in plans)
+                or item.get("output") != name + SUFFIXES[settings["format"]] or item.get("status") not in statuses
                 or not isinstance(item.get("warnings"), list)
                 or not all(isinstance(w, str) for w in item["warnings"])
                 or (item["status"] == "failed") != isinstance(item.get("error"), str)):
@@ -180,10 +200,22 @@ def _resume(path, settings, plans):
                 raise ValueError(f"Missing or invalid export checksum for {name}. Use a new output directory.")
         elif "output_sha256" in item:
             raise ValueError(f"Unexpected export checksum for unfinished input {name}.")
+        if incremental:
+            for key in ("source_sha256", "previous_output_sha256"):
+                if key in item and not (isinstance(item[key], str) and re.fullmatch("[0-9a-f]{64}", item[key])):
+                    raise ValueError(f"Invalid incremental checksum for {name}.")
+            if item["status"] in ("complete", "partial") and (
+                    "source_sha256" not in item or "previous_output_sha256" in item):
+                raise ValueError(f"Invalid incremental record for {name}.")
     if data.get("counts") != _counts(files):
         raise ValueError("Invalid batch manifest counts.")
-    if data.get("files_sha256") != _checksum(files):
+    if data.get("files_sha256") != _checksum([saved, files] if incremental else files):
         raise ValueError("Batch manifest records changed or were truncated.")
+    return files, identity, saved == settings
+
+
+def _resume(path, settings, plans):
+    files, identity, _ = _read_manifest(path, settings, plans)
     # Verify the entire prior batch before publishing even one retry or
     # rewriting the manifest. Preserve damaged files for the owner to review.
     reused = 0
@@ -198,8 +230,59 @@ def _resume(path, settings, plans):
     return files, identity, reused
 
 
+def _unchanged(source, digest):
+    """Check the source bytes on every hit, including same-size edits and restored mtimes."""
+    try:
+        check_directory(source.parent)
+        info = source.lstat()
+        if is_link(info) or not stat.S_ISREG(info.st_mode) or info.st_size > MAX_BYTES:
+            return False
+        with source.open("rb") as stream:
+            if not os.path.samestat(info, os.fstat(stream.fileno())):
+                return False
+            actual = _output_sha256(stream, info.st_size)
+        after = source.lstat()
+        return (actual == digest and os.path.samestat(info, after)
+                and info.st_size == after.st_size and info.st_mtime_ns == after.st_mtime_ns)
+    except OSError:
+        # Let normal per-input error handling report the problem, preserving the old output.
+        return False
+
+
+def _incremental(source, path, settings, plans):
+    """Preflight previously owned outputs before reserving this run."""
+    old, identity, same_options = _read_manifest(path, settings, plans)
+    previous = {item["input"]: item for item in old}
+    files, owned, reused = [], {}, 0
+    for name in sorted(previous.keys() | plans.keys()):
+        prior = previous.get(name, {})
+        digest = prior.get("output_sha256", prior.get("previous_output_sha256"))
+        if name not in plans:
+            # Retain ownership information for a possible return. Never use
+            # an absent input's manifest paths to read, delete or update files.
+            item = dict(input=name, output=prior["output"], status="removed", warnings=[])
+        else:
+            destination = path.parent / plans[name]
+            if digest and os.path.lexists(destination):
+                identity_before = _verify_export(destination, digest)
+                if (same_options and prior["status"] == "complete"
+                        and _unchanged(source / name, prior["source_sha256"])):
+                    files.append(prior)
+                    reused += 1
+                    continue
+                owned[name] = identity_before
+            else:
+                digest = None
+            item = dict(input=name, output=plans[name], status="pending", warnings=[])
+        if digest:
+            item["previous_output_sha256"] = digest
+        files.append(item)
+    return files, identity, reused, owned
+
+
 def _save(path, settings, files, previous):
-    manifest = dict(settings, counts=_counts(files), files_sha256=_checksum(files), files=files)
+    checksum = _checksum([settings, files] if settings.get("incremental") else files)
+    manifest = dict(settings, counts=_counts(files), files_sha256=checksum, files=files)
 
     def replace_owned(staged, destination):
         if previous != _identity(destination):
@@ -216,8 +299,18 @@ def _save(path, settings, files, previous):
     return identity, manifest["counts"]
 
 
-def _attempt(source, destination, args, item):
+def _attempt(source, destination, args, item, owned=None):
     ready = None
+
+    def source_read(data):
+        item["source_sha256"] = hashlib.sha256(data).hexdigest()
+
+    def replace_owned(staged, target):
+        # Conversion can take minutes. Recheck both content and ownership
+        # immediately before replacing an export that passed preflight.
+        if _verify_export(target, item["previous_output_sha256"]) != owned:
+            raise OSError("Export changed during conversion.")
+        os.replace(staged, target)
 
     def prepared(meta, stream):
         nonlocal ready
@@ -236,11 +329,16 @@ def _attempt(source, destination, args, item):
     def record_export():
         item.update(ready[1])
         item.pop("error", None)
+        item.pop("previous_output_sha256", None)
 
     try:
         check_directory(source.parent)
         check_directory(destination.parent, create=True)
-        convert_one(source, destination, args, on_ready=prepared)
+        if args.incremental:
+            convert_one(source, destination, args, on_ready=prepared, on_source=source_read,
+                        replace_export=replace_owned if owned else None)
+        else:
+            convert_one(source, destination, args, on_ready=prepared)
         if not published():
             raise OSError("Export changed during publication. Review it before retrying.")
     except (OSError, ValueError, RuntimeError, KeyboardInterrupt) as exc:
@@ -265,8 +363,12 @@ def run_batch(args):
     settings = _settings(source, output, args)
     plans = _plan(source, output, SUFFIXES[args.format])
     path = output / _MANIFEST
+    owned = {}
     if args.retry_failed:
         files, identity, reused = _resume(path, settings, plans)
+    elif args.incremental and os.path.lexists(path):
+        files, identity, reused, owned = _incremental(source, path, settings, plans)
+        identity, _ = _save(path, settings, files, identity)
     else:
         reused = 0
         files = [dict(input=name, output=dest, status="pending", warnings=[]) for name, dest in plans.items()]
@@ -278,7 +380,7 @@ def run_batch(args):
             if item["status"] in ("failed", "pending"):
                 name = item["input"]
                 attempted += 1
-                _attempt(source / name, output / plans[name], args, item)
+                _attempt(source / name, output / plans[name], args, item, owned.get(name))
     finally:
         # The initial reservation and this snapshot avoid rewriting the
         # entire file list once per conversion, even for large folders.
@@ -294,9 +396,12 @@ def run_batch(args):
         print(f"This run     {attempted} attempted, {written} written, {reused} reused", file=sys.stderr)
         totals = ", ".join(f"{count} {key}" for key, count in counts.items())
         print(f"Batch total  {totals}", file=sys.stderr)
-        if reused:
+        if args.incremental and any("previous_output_sha256" in item for item in files):
+            print("Prior exports for removed or unfinished inputs were retained. "
+                  "Only complete and partial records describe current results.", file=sys.stderr)
+        if not args.incremental and reused:
             print("Retry keeps complete and partial exports even if inputs changed.", file=sys.stderr)
-        if reused or len(plans) > len(files):
+        if not args.incremental and (reused or len(plans) > len(files)):
             print("To refresh reused exports or include new files, run without --retry-failed "
                   "in a new output directory.", file=sys.stderr)
     if counts["failed"] or counts["pending"]:

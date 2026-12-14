@@ -2,7 +2,7 @@
 
 ## Lean target
 
-The v1.0.2 development build has its own local checks. The public download and registry pins below apply to v1.0.1. Keep v1.0.2 full and additional-reader builds, layers and caches private pending legal clearance.
+The v1.0.3 development build has its own local checks. The public download and registry pins below apply to v1.0.1. Keep v1.0.3 full and additional-reader builds, layers and caches private pending legal clearance.
 
 Only the Linux amd64 lean image is approved for public Docker distribution in v1.0.1. The dedicated `ghcr.io/mayushkatech/aidocprep-lean:1.0.1` package preserves the manifest from the [release archive](https://github.com/mayushkatech/ai-doc-prep/releases/tag/docker-v1.0.1). That release includes SHA-256 checksums, license notices, a CycloneDX SBOM and the image identity. The public source tree contains [local build instructions](README.md#additional-readers-without-hevc) for extra readers. Keep both local reader variants private, including the version without HEVC. The original full image and its review records remain on hold.
 
