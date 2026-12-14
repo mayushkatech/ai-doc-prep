@@ -1,16 +1,35 @@
 """Retry transient download failures in CI using the unmodified, pinned Tika installer."""
 from email.utils import parsedate_to_datetime
+import hashlib
 from http.client import IncompleteRead
 from pathlib import Path
 import runpy
 import socket
 import sys
+import tempfile
 import time
 from urllib.error import HTTPError, URLError
+from urllib.request import urlopen
 
 INSTALLER = Path(__file__).resolve().parents[1] / "setup_tika.py"
 BACKOFF = (10, 20, 40)
 MAX_WAIT = 120
+
+
+def apache_download() -> None:
+    """Use the official Apache distribution after persistent Maven throttling."""
+    from setup_tika import DIGEST, JAR
+
+    print("Maven Central rate limited the download. Checking Apache's release.", file=sys.stderr)
+    with urlopen(f"https://downloads.apache.org/tika/3.4.0/{JAR.name}", timeout=120) as response:
+        data = response.read(64 * 1024**2)
+    if hashlib.sha256(data).hexdigest() != DIGEST:
+        raise SystemExit("Apache Tika distribution failed the pinned SHA-256 check.")
+    JAR.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=JAR.parent) as directory:
+        temp = Path(directory) / JAR.name
+        temp.write_bytes(data)
+        temp.replace(JAR)
 
 
 def retry_after(value: str) -> float:
@@ -35,6 +54,10 @@ def main() -> None:
             return
         except (URLError, TimeoutError, ConnectionError, IncompleteRead) as error:
             if attempt == len(BACKOFF):
+                if isinstance(error, HTTPError) and error.code == 429:
+                    error.close()
+                    apache_download()
+                    return
                 raise
             wait = BACKOFF[attempt]
             if isinstance(error, HTTPError):

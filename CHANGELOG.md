@@ -18,7 +18,7 @@ For photo OCR, install the full Python extras and rerun `python -m setup_ocr`. E
 
 ### Known limitations
 
-Photo OCR can split a printed line across several elements even when the recognized text and reading order are correct. Check adjacent elements and their positions when extracting a phrase.
+Photo OCR can split a printed line across several elements or repeat a character where detected regions overlap. Check adjacent elements and their positions against the source before relying on an extracted phrase.
 
 The full image and additional reader builds remain private. See [distribution status](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.1/container/DISTRIBUTION.md) for details. The v1.0.0 tag and historical files remain unchanged.
 

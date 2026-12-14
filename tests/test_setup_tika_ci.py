@@ -1,5 +1,6 @@
 """Exercise CI retry decisions without contacting the download server."""
 from http.client import IncompleteRead
+from hashlib import sha256
 from io import BytesIO, StringIO
 from pathlib import Path
 from ssl import SSLCertVerificationError
@@ -47,6 +48,29 @@ class TikaCiTests(unittest.TestCase):
                 with self.assertRaises(type(error)):
                     tika.main()
         self.sleep.assert_not_called()
+
+    def test_persistent_throttling_uses_only_the_pinned_apache_release(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            jar = Path(tmp) / "tika-app-3.4.0.jar"
+            with (
+                patch("setup_tika.JAR", jar),
+                patch("setup_tika.DIGEST", sha256(b"pinned").hexdigest()),
+                patch.object(tika.runpy, "run_path", side_effect=[http_error(429) for _ in range(4)]),
+                patch.object(tika, "urlopen", return_value=BytesIO(b"pinned")) as fetch,
+            ):
+                tika.main()
+            fetch.assert_called_once_with("https://downloads.apache.org/tika/3.4.0/tika-app-3.4.0.jar", timeout=120)
+            self.assertEqual(jar.read_bytes(), b"pinned")
+            self.assertEqual(self.sleep.call_count, 3)
+
+    def test_apache_digest_mismatch_leaves_existing_file_intact(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            jar = Path(tmp) / "tika-app-3.4.0.jar"
+            jar.write_bytes(b"existing")
+            with patch("setup_tika.JAR", jar), patch.object(tika, "urlopen", return_value=BytesIO(b"corrupt")):
+                with self.assertRaisesRegex(SystemExit, "SHA-256"):
+                    tika.apache_download()
+            self.assertEqual(jar.read_bytes(), b"existing")
 
     def test_retried_download_still_checks_original_archive_digest(self):
         with tempfile.TemporaryDirectory() as tmp, patch("parsers.runtime.runtime_directory", return_value=Path(tmp)):

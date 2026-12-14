@@ -179,7 +179,7 @@ Strong binary signatures, ZIP package contents and compound-file streams take pr
 
 OCR can compare printed amounts and identifiers against the shapes of characters in the scan. Results depend on scan quality and can vary with the availability of matching local fonts such as Consolas. AIDocPrep bundles no fonts. PDF column order and table detection are inferred from layout. Borderless tables, unusual reading orders and non-text figures can require review even when parsing finishes. A complete status means the selected reader finished. Verify critical values against the source. The engine does not unlock password-protected files.
 
-Photo OCR can split one printed line across several elements. When matching a phrase, check adjacent elements in reading order and use their positions to confirm that they belong to the same line.
+Photo OCR can split one printed line across several elements. Overlapping regions can repeat a character even at high confidence. When matching a phrase, check adjacent elements in reading order and compare their positions with the original image.
 
 OCR elements can carry an `ocr_review` array. Each entry identifies a word in the exported text and its bounding box. A measured Tesseract score below 60 is flagged on the 0–100 scale. Comparable scores with different spellings at the same position can trigger `conflicting_readings`. A word changed by the identifier or glyph recovery logic can instead carry `reason: "revised_reading"`. Table entries include zero-based row and column indexes. PDF coordinates use page points and image coordinates use oriented pixels, measured from the top left. A high score can still accompany an incorrect reading, and words the engine completely misses have no score.
 
