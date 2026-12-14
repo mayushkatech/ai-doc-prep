@@ -2,6 +2,7 @@
 
 import argparse
 import io
+import json
 import os
 import stat
 import sys
@@ -9,8 +10,8 @@ import tempfile
 from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
 
-from . import ParseError, __version__, create_converter, saved_elements, write_chunks, write_markdown
-from .converter import MAX_BYTES
+from . import ParseError, __version__, capabilities, create_converter, saved_elements, write_chunks, write_markdown
+from .converter import DELIMITERS, MAX_BYTES, PROFILES, text_encoding
 from .parsers.formatting import html_parts
 from .tokenizer import _ENCODINGS
 
@@ -35,6 +36,9 @@ def _help(*examples):
 def _options(command):
     command.add_argument("--format", choices=SUFFIXES, default="json", help="Output format (default json).")
     command.add_argument("--ocr", choices=("auto", "off"), default="auto", help="OCR policy (default auto).")
+    command.add_argument("--profile", choices=PROFILES, default="auto", help="Reader profile (default auto).")
+    command.add_argument("--encoding", help="Strict text decoding, for example windows-1252 (default auto).")
+    command.add_argument("--delimiter", help="CSV or TSV separator. Use comma, semicolon, tab, pipe or the character.")
     chunks = command.add_argument_group("chunk options for --format chunks")
     chunks.add_argument("--limit", type=int, help="Maximum tokens per chunk (default 512).")
     chunks.add_argument("--overlap", type=int, help="Maximum repeated tokens, less than --limit (default 64).")
@@ -48,6 +52,7 @@ def _arguments(argv):
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("doctor", help="Report offline reader prerequisites as JSON.", allow_abbrev=False)
     convert = commands.add_parser("convert", help="Convert one document.",
                                   **_help("aidocprep convert note.txt", _CONVERT_EXAMPLE))
     convert.add_argument("input", type=Path, metavar="INPUT", help="Path to a local file.")
@@ -66,6 +71,17 @@ def _arguments(argv):
                             "are reused even if inputs changed.")
     _options(batch)
     args = parser.parse_args(argv)
+    if args.command == "doctor":
+        return args
+    if args.encoding is not None:
+        try:
+            args.encoding = text_encoding(args.encoding)
+        except ValueError as exc:
+            parser.error(str(exc))
+    if args.delimiter is not None:
+        args.delimiter = DELIMITERS.get(args.delimiter, args.delimiter)
+        if args.delimiter not in DELIMITERS.values():
+            parser.error("--delimiter requires comma, semicolon, tab or pipe.")
     if args.command == "batch" and args.output == "-":
         parser.error("Batch conversion requires an output directory.")
     if args.format == "chunks":
@@ -173,7 +189,8 @@ def _read(source):
 
 
 def _render(source, output, args, *, on_source=None):
-    reader = create_converter(ocr=args.ocr, preview=False)
+    reader = create_converter(ocr=args.ocr, preview=False, profile=args.profile,
+                              encoding=args.encoding, delimiter=args.delimiter)
     data = _read(source)
     if on_source:
         on_source(data)
@@ -238,6 +255,9 @@ def main(argv=None):
 def _run(argv):
     try:
         args = _arguments(argv)
+        if args.command == "doctor":
+            print(json.dumps(capabilities(), indent=2))
+            return 0
         if args.command == "batch":
             from .batch import run_batch
             return run_batch(args)

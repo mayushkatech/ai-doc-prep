@@ -348,13 +348,34 @@ Patch releases fix defects. Minor releases may add optional capabilities. Reader
 
 The [installation guide](#quick-start) separates the dependency-free SDK from PDF, full and chunk features. A wheel upgrade does not install the browser workspace, Java, OCR programs, language data or tokenizer vocabularies.
 
+### Reader profiles and offline diagnostics
+
+These options require the 1.1.0 or later SDK. For an unpublished version, install the wheel built from this checkout. Run `aidocprep doctor` or call `aidocprep.capabilities()` for a local JSON-compatible inventory. Look under `groups` for `ready`, `missing` and setup hints. It checks module availability, executable locations and pinned asset hashes without downloading anything. Test a representative document to check actual execution, system language packs and output quality.
+
+```sh
+aidocprep convert ledger.csv --profile tables --encoding windows-1252 --delimiter semicolon
+```
+
+```python
+from pathlib import Path
+from aidocprep import create_converter
+
+reader = create_converter(profile="tables", encoding="windows-1252", delimiter=";")
+document = reader.convert("ledger.csv", Path("ledger.csv").read_bytes())
+```
+
+The default `auto` enables all registered parsers. `text` allows TXT, CSV, TSV, JSON and JSONL. `lean` adds XML and DOCX to that list. `tables` allows CSV, TSV, XLSX and ODS. Choose one named profile or a custom `formats` list. Profiles restrict readers at all nesting levels. Content detection and dependency requirements still apply.
+
+Use `--encoding` for strict top-level TXT, CSV, TSV, JSON, JSONL, Markdown and HTML decoding. Examples include UTF-8, UTF-16, Latin-1, Windows-1250 through 1258, Shift JIS and GB18030. A decoding error fails that file. Omit this option for automatic decoding and recovery of malformed JSON Lines. For CSV and TSV the SDK accepts a comma, semicolon, tab or pipe character. The CLI also accepts `comma`, `semicolon`, `tab` or `pipe`. An explicit delimiter overrides a CSV `sep=` line. Attachments retain their own decoding rules.
+
 ### Stable Python imports
 
 Import from `aidocprep`. Starting in 1.0.2, the SDK loads its own modules even when your application contains `converter.py` or a `parsers` package. With earlier releases, run examples in a folder without those names. Existing direct imports of the original converter functions and types from `converter` remain supported wherever that name resolves to the SDK's compatibility module.
 
 | Interface | Contract |
 | --- | --- |
-| `create_converter(formats, *, parsers, detectors, ocr, preview)` | All arguments are optional. The default enables built-in readers, automatic local OCR and HTML. Returns a `Converter`. |
+| `create_converter(formats, *, parsers, detectors, ocr, preview, profile, encoding, delimiter)` | All arguments are optional. The default enables built-in readers, automatic local OCR and HTML. Returns a `Converter`. |
+| `capabilities()` | Return an offline inventory of local reader prerequisites and setup hints. |
 | `convert(name, data, *, preview=True)` and `Converter.convert` | Pass a string filename and bytes. For a `pathlib.Path`, use `convert(path.name, path.read_bytes())`. Invalid input types raise `TypeError` before parsing or streaming output. Return a document dictionary. The instance method inherits its preview setting unless overridden. Use `preview=False` for the canonical schema. |
 | `write_document(name, data, output)` and `Converter.write_document` | Write one complete document to a binary stream and return metadata and element count. A short write raises `OSError`. Discard unfinished output after an exception. |
 | `saved_elements`, `document_html`, `write_markdown` | Replay an SDK spool or render ordered content. Replay checks sequential IDs and required element fields. Read `saved_elements` to exhaustion to check the trailer. Pass `expected_meta=meta` to compare metadata from `write_document`. Markdown checks this automatically. Incomplete spools and mismatches raise `ValueError`. Discard unfinished exports after errors. |

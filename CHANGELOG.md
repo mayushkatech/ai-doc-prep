@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.1.0
+
+### Changes
+
+- Choose a text, table or lightweight reader profile. Set an encoding and delimiter for top-level inputs in the SDK, CLI and batch commands.
+- Check installed reader prerequisites, model checksums and tokenizer data with `aidocprep doctor` or `capabilities()`.
+
+### Migration
+
+All new settings are optional. Choose a named profile or an explicit format list. Omit the encoding for automatic detection and record-level recovery.
+
+### Known limitations
+
+Diagnostics do not execute readers. Validate optional tools with representative inputs. Text overrides apply only to the outer file.
+
 ## v1.0.3
 
 ### Changes

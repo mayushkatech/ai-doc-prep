@@ -1,5 +1,6 @@
 """Convert a source file into one ordered, semantically marked document."""
 
+import codecs
 import json
 from collections.abc import Iterable, Iterator, Mapping
 from typing import BinaryIO
@@ -9,6 +10,35 @@ from .parsers.engine import DEFAULT_REGISTRY, MAX_BYTES, iter_elements
 from .parsers.formatting import document_html
 from .parsers.recognition import OCRMode, Recognition
 from .parsers.registry import Detector, ParserSpec, Registry
+
+_TEXT = ("txt", "csv", "tsv", "json", "jsonl")
+PROFILES = {
+    "auto": None,
+    "text": _TEXT,
+    "tables": ("csv", "tsv", "xlsx", "ods"),
+    "lean": (*_TEXT, "xml", "docx"),
+}
+DELIMITERS = {"comma": ",", "semicolon": ";", "tab": "\t", "pipe": "|"}
+_ENCODINGS = {
+    "ascii", "utf-8", "utf-8-sig", "utf-16", "utf-16-le", "utf-16-be",
+    "utf-32", "utf-32-le", "utf-32-be", "shift_jis", "cp932", "euc_jp",
+    "euc_kr", "gbk", "gb18030", "big5", "koi8-r", "cp437", "cp850",
+    *(f"cp{i}" for i in range(1250, 1259)),
+    *(f"iso8859-{i}" for i in range(1, 17)),
+}
+
+
+def text_encoding(name: str) -> str:
+    """Normalize aliases for supported text encodings, excluding transformation codecs."""
+    if isinstance(name, str) and name.strip():
+        try:
+            encoding = codecs.lookup(name).name
+        except (LookupError, ValueError):
+            pass
+        else:
+            if encoding in _ENCODINGS:
+                return encoding
+    raise ValueError("Unsupported text encoding. Try utf-8, windows-1252 or latin-1.")
 
 __all__ = [
     "DEFAULT_REGISTRY",
@@ -172,14 +202,21 @@ def _write_element(output: BinaryIO, element: dict) -> None:
 class Converter:
     """Convert documents using this instance’s parser registry and OCR policy."""
 
-    def __init__(self, registry: Registry, ocr: OCRMode, preview: bool) -> None:
+    def __init__(self, registry: Registry, ocr: OCRMode, preview: bool, *,
+                 encoding: str | None = None, delimiter: str | None = None) -> None:
         Recognition(ocr)  # Validate the policy before consuming input.
+        if delimiter is not None and delimiter not in DELIMITERS.values():
+            raise ValueError("Use a comma, semicolon, tab or pipe character as the delimiter.")
+        self.encoding = text_encoding(encoding) if encoding is not None else None
+        self.delimiter = delimiter
         self.registry = registry
         self.ocr = ocr
         self.preview = preview
 
     def _report(self) -> Report:
         return Report(
+            encoding=self.encoding,
+            delimiter=self.delimiter,
             recognition=Recognition(self.ocr),
             restrict_legacy=self.registry.restricted or self.registry.custom_dispatch,
         )
@@ -236,9 +273,19 @@ def create_converter(
     detectors: Iterable[Detector] = (),
     ocr: OCRMode = "auto",
     preview: bool = True,
+    profile: str = "auto",
+    encoding: str | None = None,
+    delimiter: str | None = None,
 ) -> Converter:
-    """Build a converter from format IDs, ParserSpec overrides and (format, predicate) detectors."""
-    return Converter(Registry(formats, parsers, detectors), ocr, preview)
+    """Choose a reader profile or format IDs and optional top-level text overrides."""
+    if not isinstance(profile, str) or profile not in PROFILES:
+        raise ValueError("Unknown profile. Choose auto, text, tables or lean.")
+    if profile != "auto":
+        if formats is not None:
+            raise ValueError("Use either formats or a named profile.")
+        formats = PROFILES[profile]
+    return Converter(Registry(formats, parsers, detectors), ocr, preview,
+                     encoding=encoding, delimiter=delimiter)
 
 
 _default = Converter(DEFAULT_REGISTRY, "auto", True)

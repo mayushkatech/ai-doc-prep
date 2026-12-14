@@ -11,12 +11,14 @@ from .converter import (
     write_document,
 )
 from .parsers.markdown_export import write_markdown
+from ._readers import capabilities
 from .chunks import iter_chunks, write_chunks
 
-__version__ = "1.0.3"
+__version__ = "1.1.0"
 
 __all__ = [
     "Converter",
+    "capabilities",
     "ParseError",
     "ParserSpec",
     "convert",

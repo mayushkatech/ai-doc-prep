@@ -32,6 +32,8 @@ class Report:
 
     recognition: object = field(default_factory=default_recognition, repr=False, compare=False)
     restrict_legacy: bool = False
+    encoding: str | None = None
+    delimiter: str | None = None
 
     def child_report(self):
         return Report(recognition=self.recognition, restrict_legacy=self.restrict_legacy)
@@ -98,7 +100,14 @@ def table(rows, **meta):
     return {"type": "table", "text": text, "rows": rows, **meta}
 
 
-def decode(data, *, allow_vertical_tab=False):
+def decode(data, *, allow_vertical_tab=False, encoding=None):
+    if encoding is not None:
+        try:
+            text = data.decode(encoding).removeprefix("\ufeff")
+        except UnicodeError as exc:
+            raise ParseError("damaged", f"Cannot decode input as {encoding}. Check the selected encoding.") from exc
+        _check_controls(text, allow_vertical_tab)
+        return text, encoding
     for bom, encoding in [(b"\xff\xfe\0\0", "utf-32"), (b"\0\0\xfe\xff", "utf-32"),
                           (b"\xff\xfe", "utf-16"), (b"\xfe\xff", "utf-16")]:
         if data.startswith(bom):
@@ -117,10 +126,14 @@ def decode(data, *, allow_vertical_tab=False):
         text, encoding = data.decode("utf-8-sig"), "utf-8"
     except UnicodeDecodeError:
         text, encoding = data.decode("cp1252"), "windows-1252"
+    _check_controls(text, allow_vertical_tab)
+    return text, encoding
+
+
+def _check_controls(text, allow_vertical_tab):
     allowed_controls = "\t\n\r\f\v" if allow_vertical_tab else "\t\n\r\f"
     if any(ord(c) < 32 and c not in allowed_controls for c in text[:8192]):
         raise ParseError("unsupported", "The file contains unrecognized binary data.")
-    return text, encoding
 
 
 def json_lines_text(data: bytes) -> str:

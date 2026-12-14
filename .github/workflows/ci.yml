@@ -147,8 +147,8 @@ jobs:
       - name: Verify the local readers build without an HEVC decoder
         run: |
           docker buildx bake -f container/readers.json
-          python tools/public_image_check.py aidocprep:readers-1.0.3
-          python tests/test_public_heic.py --readers aidocprep:readers-1.0.3
+          python tools/public_image_check.py aidocprep:readers-1.1.0
+          python tests/test_public_heic.py --readers aidocprep:readers-1.1.0
 
   test:
     name: ${{ matrix.os }} / ${{ matrix.profile }}

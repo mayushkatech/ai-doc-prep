@@ -656,12 +656,15 @@ def _csv_delimiter(text, report):
 
 def parse_delimited(fmt, data, report):
     """Release decoded input and any recovery buffers before projecting the table."""
-    text, encoding = decode(data, allow_vertical_tab=True)
+    text, encoding = decode(data, allow_vertical_tab=True, encoding=report.encoding)
     directive = re.match(r"sep=([,;\t|])(?:\r\n|\r|\n)", text, re.IGNORECASE) if fmt == "csv" else None
+    sep = report.delimiter
     if directive:
-        sep = directive[1]
+        if sep and sep != directive[1]:
+            report.warnings.append("Used the selected delimiter instead of the CSV sep= directive.")
+        sep = sep or directive[1]
         text = text[directive.end():]
-    else:
+    elif not sep:
         sep = "\t" if fmt == "tsv" else _csv_delimiter(text, report)
     rows, error = delimited_rows(text, sep)
     if error:
@@ -696,7 +699,8 @@ def parse_text(fmt, data, report):
             yield table(rows, delimiter=sep, encoding=encoding)
         return
     if fmt == "jsonl":
-        for number, line in enumerate(io.StringIO(json_lines_text(data), newline=None), 1):
+        text = decode(data, encoding=report.encoding)[0] if report.encoding else json_lines_text(data)
+        for number, line in enumerate(io.StringIO(text, newline=None), 1):
             line = line.rstrip("\r\n")
             if not line.strip():
                 continue
@@ -705,7 +709,7 @@ def parse_text(fmt, data, report):
                 continue
             yield {"type": "record", "line": number, "text": line}
         return
-    text, encoding = decode(data)
+    text, encoding = decode(data, encoding=None if fmt == "xml" else report.encoding)
     if fmt == "md":
         yield from markdown_document(text)
     elif fmt == "html":

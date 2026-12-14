@@ -59,7 +59,8 @@ def iter_elements(name, data, report, budget=None, depth=0, *, registry=DEFAULT_
 
     try:
         large_input = len(data) > STANDARD_BYTES
-        fmt = detect(name, data, large_workbook=depth == 0, large_input=large_input, registry=registry)
+        fmt = detect(name, data, large_workbook=depth == 0, large_input=large_input,
+                     registry=registry, encoding=report.encoding)
         if large_input and fmt not in IMAGES and fmt not in {"pdf", "xlsx"}:
             raise ParseError("limit", LARGE_FORMAT_MESSAGE, fmt)
         ext = extension(name)

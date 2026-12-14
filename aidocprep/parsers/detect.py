@@ -61,7 +61,9 @@ def _has_pipe_table(sample: str) -> bool:
     return False
 
 
-def _decode_text(data: bytes, hint: str) -> str | None:
+def _decode_text(data: bytes, hint: str, encoding=None) -> str | None:
+    if encoding and hint in {"", "txt", "csv", "tsv", "json", "jsonl", "md", "html"}:
+        return decode(data, encoding=encoding, allow_vertical_tab=hint in {"csv", "tsv"})[0]
     try:
         return decode(data, allow_vertical_tab=hint in {"csv", "tsv"})[0]
     except (UnicodeError, ParseError):
@@ -111,7 +113,7 @@ def _wordperfect_42(data: bytes) -> bool:
     return any(re.search(rb"[!-~]", span[1]) for span in spans)
 
 
-def detect(name, data, *, large_workbook=False, large_input=False, registry=None):
+def detect(name, data, *, large_workbook=False, large_input=False, registry=None, encoding=None):
     ext = extension(name)
     hint = ALIASES.get(ext, ext)
     if re.match(rb"[\x00\t\r\n ]{0,64}%PDF-", data[:80]):
@@ -201,7 +203,7 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
     text = None
     unsupported = data.startswith((b"\x7fELF", b"\x1f\x8b", b"Rar!", b"7z\xbc\xaf"))
     if data.startswith(b"MZ"):
-        text = _decode_text(data, hint)
+        text = _decode_text(data, hint, encoding)
         unsupported = text is None or len(text.rstrip()) <= 2
     if unsupported:
         raise ParseError("unsupported", "No document reader is registered for this binary format.")
@@ -210,7 +212,7 @@ def detect(name, data, *, large_workbook=False, large_input=False, registry=None
             if matches(name, data):
                 return fmt
     if text is None:
-        text = _decode_text(data, hint)
+        text = _decode_text(data, hint, encoding)
     if text is None:
         if _wordperfect_42(data):
             return "application/vnd.wordperfect; version=4.2"

@@ -1,6 +1,6 @@
 # Linux containers
 
-Use Docker with Linux x86-64 containers. The published lightweight image is v1.0.1 and runs offline. The local build examples below target the v1.0.3 development checkout on `main`. If you use the [v1.0.1 source ZIP](https://github.com/mayushkatech/ai-doc-prep/archive/refs/tags/docker-v1.0.1.zip), follow the [matching v1.0.1 build and launch commands](https://github.com/mayushkatech/ai-doc-prep/blob/docker-v1.0.1/container/README.md). The historical v1.0.0 tag predates the lean target.
+Use Docker with Linux x86-64 containers. The published lightweight image is v1.0.1 and runs offline. The local build examples below target the v1.1.0 development checkout on `main`. If you use the [v1.0.1 source ZIP](https://github.com/mayushkatech/ai-doc-prep/archive/refs/tags/docker-v1.0.1.zip), follow the [matching v1.0.1 build and launch commands](https://github.com/mayushkatech/ai-doc-prep/blob/docker-v1.0.1/container/README.md). The historical v1.0.0 tag predates the lean target.
 
 | Edition | How to get it | HEIC decoding |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ Open [the local workspace](http://127.0.0.1:8766). Bind the port only to loopbac
 
 ## Default lightweight workspace
 
-The default build supports TXT, CSV, TSV, JSON, JSONL, XML and basic DOCX including the demonstration. To try the v1.0.3 workspace, use Docker Buildx with BuildKit from the root of the [extracted main ZIP](https://github.com/mayushkatech/ai-doc-prep/archive/refs/heads/main.zip) or your current checkout. Stop any previous workspace before reusing port 8766.
+The default build supports TXT, CSV, TSV, JSON, JSONL, XML and basic DOCX including the demonstration. To try the v1.1.0 workspace, use Docker Buildx with BuildKit from the root of the [extracted main ZIP](https://github.com/mayushkatech/ai-doc-prep/archive/refs/heads/main.zip) or your current checkout. Stop any previous workspace before reusing port 8766.
 
 ```sh
 docker build --network=none -t aidocprep:lean .
@@ -55,7 +55,7 @@ docker buildx bake -f container/readers.json
 The first build needs internet access, several gigabytes of free disk space and time to compile the native readers. Once it completes, stop any previous workspace on port 8766 and start the local image.
 
 ~~~sh
-docker run --rm --pull=never --read-only --tmpfs /tmp -p 127.0.0.1:8766:8765 aidocprep:readers-1.0.3
+docker run --rm --pull=never --read-only --tmpfs /tmp -p 127.0.0.1:8766:8765 aidocprep:readers-1.1.0
 ~~~
 
 This adds PDF, Office, image and OCR readers including five OCR languages. HEIC input returns a dependency error. Convert the photo to PNG or JPEG first, or use the explicit local option below. Keep these additional-reader builds, their layers and their caches local while third-party redistribution is under review.
@@ -66,7 +66,7 @@ If you have the rights to use the decoder, select the separate target. It builds
 
 ~~~sh
 docker buildx bake -f container/readers.json readers-heic
-docker run --rm --pull=never --read-only --tmpfs /tmp -p 127.0.0.1:8766:8765 aidocprep:readers-heic-1.0.3-private
+docker run --rm --pull=never --read-only --tmpfs /tmp -p 127.0.0.1:8766:8765 aidocprep:readers-heic-1.1.0-private
 ~~~
 
 ## Original full workspace for local review
