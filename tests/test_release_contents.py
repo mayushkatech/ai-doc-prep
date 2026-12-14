@@ -68,6 +68,7 @@ class ReleaseContentsTests(unittest.TestCase):
             "container/lean.py", "container/lean.json", "sbom/sdk.cdx.json", "sbom/lean.cdx.json",
             "sbom/external.cdx.json",
             "container/full.py", "container/sources.py", "container/sources.lock",
+            "container/readers.json", "container/readers/Dockerfile", "container/readers/inventory.py",
             "container/system.lock", "container/NATIVE.md", "container/review.py",
             "container/vision.lock", "licenses/native/NOTICE.txt",
             "container/zxing/build.py", "container/zxing/inputs.json",

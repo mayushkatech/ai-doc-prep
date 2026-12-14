@@ -29,8 +29,8 @@ jobs:
           python container/review.py
       - name: Inspect lightweight image and exercise offline conversion
         run: |
-          docker build --network=none -t aidocprep:lean .
-          python container/lean.py verify aidocprep:lean
+          docker build --target lean --network=none -t aidocprep:lean .
+          python tools/public_image_check.py --lean aidocprep:lean
 
   full-image:
     name: Private full image checks
@@ -54,6 +54,11 @@ jobs:
         run: |
           docker build --target full -t aidocprep:review .
           python container/review.py aidocprep:review
+      - name: Verify the local readers build without an HEVC decoder
+        run: |
+          docker buildx bake -f container/readers.json
+          python tools/public_image_check.py aidocprep:readers-1.0.1
+          python tests/test_public_heic.py --readers aidocprep:readers-1.0.1
 
   test:
     name: ${{ matrix.os }} / ${{ matrix.profile }}

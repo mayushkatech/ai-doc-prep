@@ -1,10 +1,27 @@
-# Local Linux containers
+# Linux containers
 
-Use Docker with BuildKit and Linux x86-64 containers. Run these commands at the root of a current checkout or its source archive. The historical v1.0.0 tag predates the lean target.
+Use Docker with Linux x86-64 containers. The public download runs offline. For local builds, use Docker Buildx with BuildKit from the root of a v1.0.1 source archive or checkout. The historical v1.0.0 tag predates the lean target.
+
+| Edition | How to get it | HEIC decoding |
+| --- | --- | --- |
+| Lightweight workspace | Download the archive or build the default target | Absent |
+| Additional readers with PDF, OCR and Office | Build locally with Docker Bake | Absent |
+| Additional readers with HEIC | Explicit local build only | Enabled |
+
+## Download the v1.0.1 lightweight image
+
+Download [the Linux amd64 Docker archive](https://github.com/mayushkatech/ai-doc-prep/releases/download/docker-v1.0.1/aidocprep-1.0.1-lean-linux-amd64.tar.gz) and [SHA256SUMS](https://github.com/mayushkatech/ai-doc-prep/releases/download/docker-v1.0.1/SHA256SUMS). Compare the archive's hash with the matching row before loading. Use `Get-FileHash .\aidocprep-1.0.1-lean-linux-amd64.tar.gz` in PowerShell or `sha256sum aidocprep-1.0.1-lean-linux-amd64.tar.gz` on Linux.
+
+~~~sh
+docker load -i aidocprep-1.0.1-lean-linux-amd64.tar.gz
+docker run --rm --pull=never --read-only --tmpfs /tmp -p 127.0.0.1:8766:8765 aidocprep:1.0.1-lean
+~~~
+
+Open [the local workspace](http://127.0.0.1:8766). Bind the port only to loopback. The workspace has no authentication. All editions run as UID and GID 10001 and need temporary space in `/tmp`. Do not expose the port to a network.
 
 ## Default lightweight workspace
 
-The default build supports text, CSV, TSV, JSON, JSONL, XML and basic DOCX documents including the demonstration. It supports workspace preview and export. Readers requiring optional packages, native helpers or OCR need the full build below. Both builds use the same interface, which also lists formats requiring extra dependencies.
+The default build supports text, CSV, TSV, JSON, JSONL, XML and basic DOCX documents including the demonstration. It supports workspace preview and export. The shared interface also lists formats requiring extra dependencies. Build the additional readers below for these.
 
 ```sh
 docker build --network=none -t aidocprep:lean .
@@ -12,11 +29,34 @@ python container/lean.py verify aidocprep:lean
 docker run --rm --read-only --tmpfs /tmp -p 127.0.0.1:8766:8765 aidocprep:lean
 ```
 
-Open [the workspace](http://127.0.0.1:8766). Both targets run as UID and GID 10001 and use temporary space in `/tmp`. Bind the host port to loopback only. The workspace has no authentication.
-
 BuildKit needs network access to fetch the pinned builder, notices and XML wheel during the first build. The network flag disables networking for build commands. The final image starts from scratch. It contains the application, browser files, a subset of CPython, selected shared libraries, defusedxml and their notices. Its [component inventory](lean.json) records the SHA-256 pins. Run verification from the same checkout used for the build, including its line endings. The verifier inspects all saved layers in memory and tests HTTP conversions inside a read-only container with external networking disabled.
 
-## Full workspace for local use
+## Additional readers without HEVC
+
+Extract the [Docker release source ZIP](https://github.com/mayushkatech/ai-doc-prep/archive/refs/tags/docker-v1.0.1.zip). From the extracted directory run this single build command. It installs the pinned tools and fetches the checked OCR models and Office parser during the build. No host Python, Java or pre-existing `.runtime` directory is needed.
+
+~~~sh
+docker buildx bake -f container/readers.json
+~~~
+
+The first build needs internet access, several gigabytes of free disk space and time to compile the native readers. Once it completes, start the local image.
+
+~~~sh
+docker run --rm --pull=never --read-only --tmpfs /tmp -p 127.0.0.1:8766:8765 aidocprep:readers-1.0.1
+~~~
+
+This adds PDF, Office, image and OCR readers including five OCR languages. HEIC input returns a dependency error. Convert the photo to PNG or JPEG first, or use the explicit local option below. Keep these additional-reader builds, their layers and their caches local while third-party redistribution is under review.
+
+## Optional HEIC decoding for private local use
+
+If you have the rights to use the decoder, select the separate target. It builds the pinned decoder libraries and Python binding into another local image. The lightweight and default readers images stay unchanged.
+
+~~~sh
+docker buildx bake -f container/readers.json readers-heic
+docker run --rm --pull=never --read-only --tmpfs /tmp -p 127.0.0.1:8766:8765 aidocprep:readers-heic-1.0.1-private
+~~~
+
+## Original full workspace for local review
 
 This optional target adds the full set of readers. Run the setup commands with `AIDOCPREP_RUNTIME` unset so that they populate `.runtime` in this checkout. They download model weights, language files and the Tika JAR to your computer. The full target also installs system packages and Python wheels during the build.
 

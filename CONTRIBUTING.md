@@ -83,6 +83,12 @@ python tests/verify_corpus.py --port 8765 --anonymous
 
 The cache is under `.runtime/corpus/files/` in the checkout. Review the source terms in [the manifest](tests/corpus_sources.json) and [notices](THIRD_PARTY_NOTICES.md) before fetching. To restrict setup to specific samples, pass their names to `tests/fetch_corpus.py`. The verifier also accepts `--fetch` for compatibility. For numbered cases, follow the [benchmark setup](tests/parity/README.md). Use `--non-pdf` to limit the check to the 48 non-PDF samples. Record the pass count and investigate each difference separately for each naming mode.
 
+## Prepare the lightweight Docker release
+
+From a clean checkout on `main`, run `python tools/lean_release.py build output/lean-release` with Docker Buildx and a Linux amd64 engine. The tool uses the committed source archive, exports the lean target and loads the local tag `aidocprep:1.0.1-lean` for offline checks. It rejects other tags, extra blobs and unexpected files. It does not publish. Reserve that local tag for the candidate.
+
+After release authorization, use a Docker-specific tag, keep the SDK's latest release separate and upload only the six files in that output directory. Download them without credentials to a fresh directory, then run `python tools/lean_release.py verify output/lean-download --sha256 ORIGINAL_ARCHIVE_SHA256` at that same commit, using the trusted local archive hash. For additional readers use `python tools/public_image_check.py aidocprep:readers-1.0.1` and `python tests/test_public_heic.py --readers aidocprep:readers-1.0.1`. Keep those builds local.
+
 ## Rehearse the full image privately
 
 See the [full image procedure](tools/FULL_RELEASE.md) for the source selection, offline replacement checks, native signatures and local OCI rehearsal. Keep the image and generated evidence private pending legal clearance. CI checks the hold and tests the transfer with synthetic files.

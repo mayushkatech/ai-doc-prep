@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "tools"
 TEXT = {".css", ".html", ".in", ".java", ".js", ".json", ".jsonl", ".lock", ".md",
         ".mts", ".py", ".toml", ".txt", ".yml"}
-SPECIAL = {".dockerignore", ".gitattributes", ".gitignore", "Dockerfile", "LICENSE",
+SPECIAL = {".dockerignore", ".gitattributes", ".gitignore", "Dockerfile", "container/readers/Dockerfile", "LICENSE",
            "tests/audits/SHA256SUMS"}
 PIN = re.compile(r"([A-Za-z0-9_.-]+)==([0-9][A-Za-z0-9_.+-]*)")
 SHA = re.compile(r"[0-9a-f]{64}")

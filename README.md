@@ -8,7 +8,7 @@ The 1.0.1 candidate targets **Python 3.14 on Windows and Ubuntu Linux**. Package
 
 The [v1.0.0 release](https://github.com/mayushkatech/ai-doc-prep/releases/tag/v1.0.0) includes the SDK wheel and source distribution. Choose the GitHub source ZIP or tarball to run the workspace with the Word demo. These downloads exclude the test corpus and contributor tooling. For the updated test data, use a shallow checkout of the current `main` branch.
 
-On current `main`, `docker build -t aidocprep:lean .` builds the lightweight workspace without external model weights or the Java parser. The [container guide](https://github.com/mayushkatech/ai-doc-prep/blob/main/container/README.md) describes supported formats and the optional full local build. The original v1.0.0 tag retains its earlier build instructions.
+The [v1.0.1 lightweight Docker download](https://github.com/mayushkatech/ai-doc-prep/releases/tag/docker-v1.0.1) runs on Linux amd64 and supports text, CSV, TSV, JSON, JSONL, XML and basic DOCX. Load the archive with `docker load -i aidocprep-1.0.1-lean-linux-amd64.tar.gz`. For OCR, PDF, Office documents and additional readers without HEVC, run `docker buildx bake -f container/readers.json` from the source tree. HEIC decoding is a separate local opt-in. See the [container guide](https://github.com/mayushkatech/ai-doc-prep/blob/main/container/README.md) for checksums, startup and build options.
 
 Start in the root of the extracted source tree, a checkout of this version, or the directory containing your SDK archive. Create and activate a virtual environment once for the setup you choose.
 

@@ -1,0 +1,29 @@
+{
+  "group": {"default": {"targets": ["readers"]}},
+  "target": {
+    "build": {"context": ".", "platforms": ["linux/amd64"]},
+    "packages": {"inherits": ["build"], "target": "packages"},
+    "vision": {"inherits": ["build"], "target": "vision"},
+    "barcode": {"inherits": ["build"], "target": "zxing"},
+    "decoder": {"inherits": ["build"], "target": "heif"},
+    "readers": {
+      "inherits": ["build"],
+      "dockerfile": "container/readers/Dockerfile",
+      "contexts": {
+        "packages": "target:packages",
+        "vision": "target:vision",
+        "barcode": "target:barcode",
+        "recipe": "container/readers"
+      },
+      "target": "readers",
+      "tags": ["aidocprep:readers-1.0.1"],
+      "output": ["type=docker"]
+    },
+    "readers-heic": {
+      "inherits": ["readers"],
+      "contexts": {"decoder": "target:decoder"},
+      "target": "readers-heic",
+      "tags": ["aidocprep:readers-heic-1.0.1-private"]
+    }
+  }
+}
