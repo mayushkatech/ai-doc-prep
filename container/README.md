@@ -40,13 +40,13 @@ python container/lean.py verify aidocprep:lean
 docker run --rm --read-only --tmpfs /tmp -p 127.0.0.1:8766:8765 aidocprep:lean
 ```
 
-Open [the local workspace](http://127.0.0.1:8766) to see the edition, version and reader list. From v1.0.2, [GET /api/capabilities](http://127.0.0.1:8766/api/capabilities) returns the same information as JSON. The published 1.0.1 workspace has a generic upload hint, so check the seven supported formats above before choosing a file.
+Open [the local workspace](http://127.0.0.1:8766) to see the edition, version and reader list. From v1.3.0, [GET /api/capabilities](http://127.0.0.1:8766/api/capabilities) returns the same information as JSON. The published 1.0.1 workspace has a generic upload hint, so check the seven supported formats above before choosing a file.
 
 BuildKit needs network access to fetch the pinned builder, notices and XML wheel during the first build. The network flag disables networking for build commands. The final image starts from scratch. It contains the application, browser files, a subset of CPython, selected shared libraries, defusedxml and their notices. Its [component inventory](lean.json) records the SHA-256 pins. Run verification from the same checkout used for the build, including its line endings. The verifier inspects all saved layers in memory and tests HTTP conversions inside a read-only container with external networking disabled.
 
 ## Additional readers without HEVC
 
-Use the **matching source ZIP** in the lightweight workspace's reader instructions. Starting with 1.0.2, release builds include the exact source commit in the `revision` field of `/api/capabilities`. If you already have that checkout, use it directly. Run this command in the project root on the host. It installs the pinned tools and fetches the checked OCR models and Office parser during the build. No host Python, Java or pre-existing `.runtime` directory is needed.
+Use the **matching source ZIP** in the lightweight workspace's reader instructions. Starting with 1.3.0, release builds include the exact source commit in the `revision` field of `/api/capabilities`. If you already have that checkout, use it directly. Run this command in the project root on the host. It installs the pinned tools and fetches the checked OCR models and Office parser during the build. No host Python, Java or pre-existing `.runtime` directory is needed.
 
 ~~~sh
 docker buildx bake -f container/readers.json

@@ -5,6 +5,7 @@ import csv
 import hashlib
 import io
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -47,6 +48,9 @@ class ReleaseNotesTests(unittest.TestCase):
         examples = quick_start.replace("VERSION", PROJECT["version"])
         self.assertIn(WHEEL.name, examples)
         self.assertIn(SDIST.name, examples)
+        for target in re.findall(r"\]\(([^)\s]+)\)", readme):
+            self.assertTrue(target.startswith(("https://", "http://", "#", "mailto:")),
+                            f"Relative link in package description: {target}")
 
     def test_version_and_notes(self):
         self.assertEqual(PROJECT["name"], "aidocprep")
@@ -54,6 +58,11 @@ class ReleaseNotesTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             release.release_notes("0.0.0", "abc")
         notes = release.release_notes(PROJECT["version"], "abc")
+        if release.VERSION == "1.3.0":
+            for change in ("v1.0.1", "--incremental", "aidocprep doctor", "PDF", "OCR",
+                           "CSV", "JSON Lines", "CitationResolver", "--table-headers", "fingerprint"):
+                self.assertIn(change, notes)
+            self.assertNotIn("\n## v1.0.1\n", notes)
         for label in (f"# AIDocPrep v{release.VERSION}\n", "Migration", "Known limitations", "`abc`"):
             self.assertIn(label, notes)
         notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")

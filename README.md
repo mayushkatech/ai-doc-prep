@@ -95,11 +95,11 @@ aidocprep batch input-folder --output export-folder --format md
 aidocprep batch input-folder --output export-folder --format md --retry-failed
 ```
 
-Keep `manifest.json` with the outputs. Fix the failure and rerun with `--retry-failed`, the same folders and the same conversion options. Only failed and pending entries are retried. Starting in 1.0.2, the stderr summary lists how many files this run attempted, how many exports it wrote (including partial exports) and how many it reused from the manifest.
+Keep `manifest.json` with the outputs. Fix the failure and rerun with `--retry-failed`, the same folders and the same conversion options. Only failed and pending entries are retried. Starting in 1.3.0, the stderr summary lists how many files this run attempted, how many exports it wrote (including partial exports) and how many it reused from the manifest.
 
 A retry verifies the SHA-256 digest of every previous complete or partial **export**. It does not compare the current source bytes. If an export changed or vanished, restore the original or choose a new output directory. **For edited or new documents, including repaired partial inputs, start a fresh batch in a new output directory without `--retry-failed`.**
 
-For a changing folder, start with `aidocprep batch documents -o exports --incremental` and repeat that command after each change. This mode requires 1.0.3 or later. It hashes the source bytes and the export before reusing a complete conversion. New, changed, missing, partial or failed results are regenerated. Updated conversion settings or an SDK upgrade refresh the cache. Use a fresh output directory after changing external models or readers.
+For a changing folder, start with `aidocprep batch documents -o exports --incremental` and repeat that command after each change. This mode requires 1.3.0 or later. It hashes the source bytes and the export before reusing a complete conversion. New, changed, missing, partial or failed results are regenerated. Changes to the conversion settings, SDK version or bundled converter code refresh the cache. A batch created before the code fingerprint was added refreshes once on the next run. Use a fresh output directory after changing external models or readers.
 
 Keep the incremental manifest with the exports. Removed sources leave their exports on disk. A failed refresh can also leave an older file, so use the manifest to identify current results. A modified export blocks refresh to protect your edits. Use separate output directories for different formats and for the two batch modes.
 
@@ -161,19 +161,20 @@ Headings and table headers consume the same budget as body text. Overlap is a ma
 
 ### Chunk boundaries and source citations
 
-With the 1.3.0 SDK, `--strategy balanced` keeps the original packing behavior. Use `paragraph` to separate body elements and `sentence` to prefer punctuation when splitting long passages. A token limit can still force a split. The default `--table-headers auto` infers repeated headers. Use `first` when row one contains the headings or `none` for headerless data.
+With the 1.3.0 SDK, the default `--strategy balanced` packs related elements together within the token budget. Use `paragraph` to separate body elements and `sentence` to prefer punctuation when splitting long passages. A token limit can still force a split. The default `--table-headers auto` infers repeated headers. Use `first` when row one contains the headings or `none` for headerless data. Consecutive worksheet rows can share a header within one sheet. A gap in row numbers, a different table reference or a new sheet starts a separate group. Header context is omitted when it cannot fit alongside content.
 
 ```python
-from aidocprep import cite_chunk, convert, iter_chunks
+from aidocprep import CitationResolver, convert, iter_chunks
 
 doc = convert("note.txt", b"Delivery is due on Tuesday. Bring the receipt.")
+resolver = CitationResolver(doc)
 chunks = iter_chunks(doc, strategy="sentence", table_headers="none", limit=8, overlap=0)
 for chunk in chunks:
-    for citation in cite_chunk(doc, chunk):
+    for citation in resolver.cite(chunk):
         print(citation["source"], citation["element_id"], citation["quote"])
 ```
 
-Keep the trusted full document alongside your search index. `cite_chunk` verifies the document and chunk hashes, text, span locations and source offsets. A mismatch raises `ValueError`. Set `include_context=True` to include repeated headings, table headers and overlap. Verification needs no tokenizer. It checks consistency and cannot establish authorship. See the [offline retrieval benchmark](tests/quality/README.md#retrieval).
+Keep the trusted full document alongside your search index. For a single result use `cite_chunk(doc, chunk)`. For multiple results, create one `CitationResolver(doc)` per document. It snapshots the data without the HTML preview and indexes each table on first use. Recreate it after editing the source. Both APIs verify the document and chunk hashes, text, span locations and source offsets. A mismatch raises `ValueError`. Set `include_context=True` to include repeated headings, table headers and overlap. Verification needs no tokenizer. It checks consistency and cannot establish authorship. See the [offline retrieval benchmark](https://github.com/mayushkatech/ai-doc-prep/blob/main/tests/quality/README.md#retrieval).
 
 ### Lightweight Docker workspace
 
@@ -190,7 +191,7 @@ For OCR, PDF, spreadsheets and additional readers without HEVC, run `docker buil
 
 ### Browser workspace
 
-Select one file at a time. In the 1.0.2 workspace the page lists the edition and available readers before upload. Dropping multiple files clears the selection and previous downloads without submitting any of those files. Use [batch conversion](#command-line) for a folder. On the published 1.0.1 image a multiple-file drop selects only the first file.
+Select one file at a time. In the 1.3.0 workspace the page lists the edition and available readers before upload. Dropping multiple files clears the selection and previous downloads without submitting any of those files. Use [batch conversion](#command-line) for a folder. On the published 1.0.1 image a multiple-file drop selects only the first file.
 
 From the Git checkout, install the full Python dependencies and start the local server. The Word sample works without Java or OCR.
 
@@ -254,7 +255,7 @@ OCR elements can carry an `ocr_review` array. Each entry identifies a word in th
 
 ## API
 
-In the 1.0.2 workspace, `GET /api/capabilities` returns the application `version`, the active `edition` and a `formats` array of display labels. The lightweight Docker build reports `lean` and seven readers. Release builds also report a source `revision` so the workspace links to the matching reader recipe. Local Python reports a conservative list based on installed dependencies. Use the list for guidance and let the converter detect the content, including any nested documents. Earlier workspaces can return 404 for this route.
+In the 1.3.0 workspace, `GET /api/capabilities` returns the application `version`, the active `edition` and a `formats` array of display labels. The lightweight Docker build reports `lean` and seven readers. Release builds also report a source `revision` so the workspace links to the matching reader recipe. Local Python reports a conservative list based on installed dependencies. Use the list for guidance and let the converter detect the content, including any nested documents. Earlier workspaces can return 404 for this route.
 
 POST raw bytes as `application/octet-stream` to `/api/document`. A URL-encoded filename can resolve ambiguous text formats. With the lightweight Docker workspace running, send a text sample from a second PowerShell window. In Bash, use `curl` in place of `curl.exe`. For `python app.py --port 8765` from a checkout, change the URL port from `8766` to `8765`.
 
@@ -266,7 +267,7 @@ Expect `"status":"complete"` and one paragraph. For a local file, replace the sa
 
 The response has the same format as **Download AI-ready JSON**. The [document schema](https://raw.githubusercontent.com/mayushkatech/ai-doc-prep/v1.0.1/web/schemas/aidocprep-document-v1.json) and [chunk schema](https://raw.githubusercontent.com/mayushkatech/ai-doc-prep/v1.0.1/web/schemas/aidocprep-chunks-v1.json) are also served under `/schemas/` by the workspace.
 
-**Offline schemas** — Both JSON files ship with the SDK starting in 1.0.2. With 1.0.1, use the links above.
+**Offline schemas** — Both JSON files ship with the SDK starting in 1.3.0. With 1.0.1, use the links above.
 
 ```python
 import json
@@ -366,11 +367,11 @@ The [installation guide](#quick-start) separates the dependency-free SDK from PD
 
 ### Reading order and OCR review
 
-Starting in 1.2.0, the native PDF reader follows continuous columns across paragraph gaps and can associate centered column headings with aligned rows. For scanned tables, use `row_bboxes` and `column_edges` when present to locate cells. A null cell confidence means the final text has no measured score. Review critical values against the source even when no warning appears. The [quality checks](tests/quality/README.md) include a reproducible English OCR diagnostic.
+Starting in 1.3.0, the native PDF reader follows continuous columns across paragraph gaps and can associate centered column headings with aligned rows. For scanned tables, use `row_bboxes` and `column_edges` when present to locate cells. A null cell confidence means the final text has no measured score. Review critical values against the source even when no warning appears. The [quality checks](https://github.com/mayushkatech/ai-doc-prep/blob/main/tests/quality/README.md) include a reproducible English OCR diagnostic.
 
 ### Reader profiles and offline diagnostics
 
-These options require the 1.1.0 or later SDK. For an unpublished version, install the wheel built from this checkout. Run `aidocprep doctor` or call `aidocprep.capabilities()` for a local JSON-compatible inventory. Look under `groups` for `ready`, `missing` and setup hints. It checks module availability, executable locations and pinned asset hashes without downloading anything. Test a representative document to check actual execution, system language packs and output quality.
+These options require the 1.3.0 or later SDK. For an unpublished version, install the wheel built from this checkout. Run `aidocprep doctor` or call `aidocprep.capabilities()` for a local JSON-compatible inventory. Look under `groups` for `ready`, `missing` and setup hints. It checks module availability, executable locations and pinned asset hashes without downloading anything. Test a representative document to check actual execution, system language packs and output quality.
 
 ```sh
 aidocprep convert ledger.csv --profile tables --encoding windows-1252 --delimiter semicolon
@@ -386,11 +387,11 @@ document = reader.convert("ledger.csv", Path("ledger.csv").read_bytes())
 
 The default `auto` enables all registered parsers. `text` allows TXT, CSV, TSV, JSON and JSONL. `lean` adds XML and DOCX to that list. `tables` allows CSV, TSV, XLSX and ODS. Choose one named profile or a custom `formats` list. Profiles restrict readers at all nesting levels. Content detection and dependency requirements still apply.
 
-Use `--encoding` for strict top-level TXT, CSV, TSV, JSON, JSONL, Markdown and HTML decoding. Examples include UTF-8, UTF-16, Latin-1, Windows-1250 through 1258, Shift JIS and GB18030. A decoding error fails that file. Omit this option for automatic decoding and recovery of malformed JSON Lines. For CSV and TSV the SDK accepts a comma, semicolon, tab or pipe character. The CLI also accepts `comma`, `semicolon`, `tab` or `pipe`. An explicit delimiter overrides a CSV `sep=` line. Attachments retain their own decoding rules.
+Use `--encoding` for strict top-level TXT, CSV, TSV, JSON, JSONL, Markdown and HTML decoding. Examples include UTF-8, UTF-16, Latin-1, Windows-1250 through 1258, Shift JIS and GB18030. For a Shift JIS pipe-separated export, use the Python SDK on the host. The lightweight HTTP workspace does not expose encoding overrides or include the Shift JIS codec. Try `aidocprep convert export.psv --profile tables --encoding shift-jis --delimiter pipe`. A decoding error fails that file. Omit this option for automatic decoding and recovery of malformed JSON Lines. For CSV and TSV the SDK accepts a comma, semicolon, tab or pipe character. The CLI also accepts `comma`, `semicolon`, `tab` or `pipe`. An explicit delimiter overrides a CSV `sep=` line. Attachments retain their own decoding rules.
 
 ### Stable Python imports
 
-Import from `aidocprep`. Starting in 1.0.2, the SDK loads its own modules even when your application contains `converter.py` or a `parsers` package. With earlier releases, run examples in a folder without those names. Existing direct imports of the original converter functions and types from `converter` remain supported wherever that name resolves to the SDK's compatibility module.
+Import from `aidocprep`. Starting in 1.3.0, the SDK loads its own modules even when your application contains `converter.py` or a `parsers` package. With earlier releases, run examples in a folder without those names. Existing direct imports of the original converter functions and types from `converter` remain supported wherever that name resolves to the SDK's compatibility module.
 
 | Interface | Contract |
 | --- | --- |
@@ -400,6 +401,7 @@ Import from `aidocprep`. Starting in 1.0.2, the SDK loads its own modules even w
 | `write_document(name, data, output)` and `Converter.write_document` | Write one complete document to a binary stream and return metadata and element count. A short write raises `OSError`. Discard unfinished output after an exception. |
 | `saved_elements`, `document_html`, `write_markdown` | Replay an SDK spool or render ordered content. Replay checks sequential IDs and required element fields. Read `saved_elements` to exhaustion to check the trailer. Pass `expected_meta=meta` to compare metadata from `write_document`. Markdown checks this automatically. Incomplete spools and mismatches raise `ValueError`. Discard unfinished exports after errors. |
 | `iter_chunks`, `write_chunks` | Consume the full document and produce chunk dictionaries or UTF-8 JSON Lines with source references. |
+| `CitationResolver(document).cite(chunk, *, include_context=False)` | Reuse a verified document snapshot across lookups. |
 | `cite_chunk(document, chunk, *, include_context=False)` | Validate a chunk against the complete source document and return the exact quotes with their locations. |
 | `ParseError` | Inspect `code` and optional format information in `fmt`. Local file errors may raise `OSError`. Invalid arguments and missing tokenizer data can also fail before conversion. |
 
@@ -407,7 +409,7 @@ For [custom readers](#adding-or-replacing-a-reader), keep using `ParserSpec(labe
 
 ### Command-line guarantees
 
-The console command and `python -m aidocprep` accept the same arguments. Starting in 1.0.2, use `aidocprep --version` to identify the installed build. Run `aidocprep convert --help` or `aidocprep batch --help` for examples and defaults. Windows programs that capture stderr should decode the bytes as UTF-8.
+The console command and `python -m aidocprep` accept the same arguments. Starting in 1.3.0, use `aidocprep --version` to identify the installed build. Run `aidocprep convert --help` or `aidocprep batch --help` for examples and defaults. Windows programs that capture stderr should decode the bytes as UTF-8.
 
 - `convert INPUT [-o OUTPUT]` writes to stdout by default. Use `-` for stdout or provide a new file path.
 - `batch INPUT_DIR -o OUTPUT_DIR [--retry-failed | --incremental]` writes a separate output tree with a versioned manifest. Keep the input tree, output tree, settings and previously successful files unchanged for retries. Preserve the manifest with the files.

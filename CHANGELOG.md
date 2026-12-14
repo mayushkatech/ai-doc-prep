@@ -4,93 +4,27 @@
 
 ### Changes
 
-- Choose balanced, paragraph or sentence packing and control repeated table headers. Use `cite_chunk` to validate source spans and recover exact quotations.
-- Measure citation retrieval with an offline BM25 benchmark on labelled synthetic questions.
-- Keep keyboard focus on newly displayed elements when paging or expanding a preview. Preserve open details and focus if the user moves while content loads.
-- Honor selected CSV and TSV delimiters after a tag-shaped first field. Include uppercase extensions in lightweight image comparisons.
-- Verify a sealed set before conversion with `tests/quality/preflight.py`. Generate a separate practice folder and worksheet for screen-reader testing.
+This release combines the development milestones since v1.0.1.
+
+- Choose `--strategy balanced`, `paragraph` or `sentence` for retrieval chunks. Control repeated headers with `--table-headers auto`, `first` or `none`. Consecutive worksheet rows can share header context, with the original sheet and cell references.
+- Use `cite_chunk` to check an individual quotation against a trusted full document. For repeated lookups, `CitationResolver` snapshots the source once, verifies each chunk and indexes table rows on first use.
+- Run `batch --incremental` to refresh a changing folder. The cache checks source and export bytes, settings, SDK version and converter code. It protects edited outputs and refreshes incomplete results. Batch summaries show attempts, writes and reuse.
+- Choose reader profiles, set an explicit encoding or delimiter and decode legacy text exports with custom extensions. Pipe-separated `.psv` files use the CSV reader. Check local tools, OCR models and tokenizer data with `aidocprep doctor` or `capabilities()`. Run `aidocprep --version` to identify your SDK.
+- Preserve decimal-comma amounts in ledgers with missing fields. Ambiguous delimiters and unequal row lengths produce warnings. Recognize tag-shaped fields and recover valid JSON Lines records between HTML errors. A malformed line no longer changes surrounding UTF-8 text.
+- Retain bracketed log entries, plain-text punctuation and large CSV fields. Decode escaped XLSX strings and email attachment character sets. Include warnings in Markdown even when conversion completes.
+- Improve PDF column order and centered table headings. Scanned tables preserve row and column geometry. OCR review uses unrounded scores, preserves signs and percentages and leaves scores unset for unmeasured revisions.
+- Validate SDK inputs and saved document metadata, report JSON syntax locations and reject incomplete writes and truncated replays. Large tables encode rows in batches. The SDK includes offline v1 schemas and avoids collisions with application modules named `converter` or `parsers`. Windows command diagnostics use UTF-8 when redirected.
+- The workspace identifies the edition and available formats before upload. Lightweight builds link to the matching reader instructions. Multi-file drops clear stale outputs. The JSON preview respects UTF-8 boundaries. Keyboard users can reach results, expand entries and page through content without losing their place.
+- HTTP uploads without a byte count return 411. Explicitly empty uploads return 422. CI checks clean SDK installations, Chrome behavior and parity between the wheel and lightweight image.
+- Evaluate retrieval with an offline BM25 benchmark and check OCR confidence on synthetic labels. Sealed comparisons verify source locations, expected errors and OCR marks. Run `tests/quality/preflight.py` in a checkout to verify inputs or create practice files and a screen-reader worksheet.
 
 ### Migration
 
-Existing v1 documents, chunks and default packing remain supported. Rebuild an index when changing chunk settings. Keep the full source JSON with your index for citation verification.
+Existing v1 documents, chunks, public imports and regular retry manifests remain supported. Use the public `aidocprep` package for integrations. Update workspace assets and server together. Start incremental batches in a new output folder. Earlier incremental manifests without a converter fingerprint refresh once. Keep the full document with the search index and rebuild the index when regenerating chunks or changing settings. Review changed PDF ordering, OCR flags and worksheet header context.
 
 ### Known limitations
 
-Sentence boundaries are heuristic. Source consistency checks require a trusted document. Synthetic results do not establish performance on unseen real-world documents. The full Docker image remains private pending legal clearance.
-
-## v1.2.0
-
-### Changes
-
-- Improve reading order on multi-column PDFs and recognition of centered table headings. Preserve geometry for scanned table rows, columns and reviewed words.
-- Preserve punctuation in amounts and percentages. Evaluate low-confidence readings before rounding and leave unmeasured revised cell scores unset. Add a synthetic OCR confidence diagnostic.
-
-### Migration
-
-Review refreshed exports for changes to ordering, tables and OCR flags. Readers can use the optional geometry metadata. Existing document schema v1 remains supported.
-
-### Known limitations
-
-Column and table recognition use layout heuristics. High-confidence OCR mistakes and missed text still need source review.
-
-## v1.1.0
-
-### Changes
-
-- Choose a text, table or lightweight reader profile. Set an encoding and delimiter for top-level inputs in the SDK, CLI and batch commands.
-- Check installed reader prerequisites, model checksums and tokenizer data with `aidocprep doctor` or `capabilities()`.
-
-### Migration
-
-All new settings are optional. Choose a named profile or an explicit format list. Omit the encoding for automatic detection and record-level recovery.
-
-### Known limitations
-
-Diagnostics do not execute readers. Validate optional tools with representative inputs. Text overrides apply only to the outer file.
-
-## v1.0.3
-
-### Changes
-
-- Refresh changing input folders with `batch --incremental`. Complete exports are reused after checking both source and output digests. Edited exports are protected.
-
-### Migration
-
-Start incremental conversion in a new output directory. Existing retry manifests keep their original behavior.
-
-### Known limitations
-
-Removed inputs and unsuccessful refreshes can leave stale exports. Check the manifest before consuming files. Use a fresh directory after replacing external models or tools.
-
-## v1.0.2
-
-### Changes
-
-- Invalid JSON Lines records no longer change surrounding UTF-8 text. Named tabular files with tag-like fields and JSON Lines with an initial markup error can recover their data.
-- XLSX reader handles escaped spreadsheet text. Email text attachments respect MIME character sets. Markdown includes warnings on completed conversions. Numeric transaction rows no longer repeat as inferred chunk headers.
-- Qualification checks bind each OCR review mark to its source and compare expected error formats. CI compares SDK and lightweight Docker exports offline and preserves empty Git settings in Windows archive tests.
-- CSV warns about competing delimiters and preserves decimal-comma amounts when a consistent alternative fits. Bracketed log lines and table identifiers no longer require valid JSON.
-- The SDK validates filename and payload types before writing output. JSON syntax errors include line and column when available. Large table exports encode rows in batches.
-- Paragraphs with spaced commas in TXT notes keep their punctuation. Converting large CSV and TSV fields preserves the host application's CSV field limit.
-- Document replay checks element IDs, required fields and metadata. Markdown export rejects metadata that disagrees with the saved document.
-- Uploads without a byte count return HTTP 411. An explicitly empty file still returns HTTP 422.
-- Keyboard users land on the conversion result. The JSON preview stops at a complete UTF-8 character and displays its size warning above the preview.
-- Run `aidocprep --version` to identify the installed SDK. Command help covers defaults, examples and exit codes. Errors explain how to set up OCR and tokenization. Redirected Windows diagnostics use UTF-8.
-- The lightweight image links to the matching source revision for additional readers. CI checks Chrome and clean SDK installations on Python 3.12 and 3.13. Rate-limited Office builds can retrieve Maven components from a mirror with the original checksum pins.
-- JSON streaming raises `OSError` on incomplete writes. Reading a truncated stream to the end now raises `ValueError` in both `saved_elements` and Markdown export.
-- Batch summaries distinguish attempted files, new writes and reused exports. A retry explains how to refresh edited documents.
-- The workspace rejects multiple files together, clears old exports and reports how many files were dropped.
-- The SDK resolves readers and conversion code inside `aidocprep`. An application can now use its own `converter.py` or `parsers` package.
-- The workspace shows the active edition, version and readers. Lightweight Docker users get local build instructions when a document or attachment needs extra readers.
-- The PyPI quick start works with a text file created in an empty directory. Both Python distributions include the v1 document and chunk schemas for offline validation.
-
-### Migration
-
-Public imports from `aidocprep` and the original `converter` module still work. Applications using the private `parsers` package should switch to the public SDK. Existing documents, chunks and batch manifests need no changes. Use a new output directory to regenerate previously complete or partial documents. Update the workspace server and web files together.
-
-### Known limitations
-
-Retry verifies existing exports without checking for edits to the original inputs. The browser converts one file at a time. Use the CLI for folders. The full Docker image remains private pending legal clearance. HEIC decoding requires an explicit local build.
+Delimiter inference, sentence boundaries, layout and OCR use heuristics. Review critical values against originals. Diagnostics check prerequisites without running the readers. Only top-level inputs use explicit text overrides. Removed inputs or unsuccessful refreshes can leave stale exports on disk. Consult the manifest and use a fresh output directory after external reader or model changes. Independent evaluation is still required. The full Docker image remains private pending legal clearance.
 
 ## v1.0.1
 
