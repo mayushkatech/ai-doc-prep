@@ -4,9 +4,9 @@ AIDocPrep converts PDFs, Office files, emails and scans into ordered JSON, HTML,
 
 ## Quick start
 
-The 1.0.1 candidate targets **Python 3.14 on Windows and Ubuntu Linux**. Package metadata allows Python 3.12 and newer. See the [compatibility policy and upgrade guide](#compatibility-and-upgrades) for tested platforms and stable interfaces. The [Git checkout](https://github.com/mayushkatech/ai-doc-prep) includes the SDK, workspace, Word sample and tests. The Python wheel and source distribution contain the SDK, command line and setup helpers. The workspace runs from the checkout or a [local container](https://github.com/mayushkatech/ai-doc-prep/blob/main/container/README.md).
+AIDocPrep 1.0.1 targets **Python 3.14 on Windows and Ubuntu Linux**. Package metadata allows Python 3.12 and newer. See the [compatibility policy and upgrade guide](#compatibility-and-upgrades) for tested platforms and stable interfaces. The [Git checkout](https://github.com/mayushkatech/ai-doc-prep) includes the SDK, workspace, Word sample and tests. The Python wheel and source distribution contain the SDK, command line and setup helpers. The workspace runs from the checkout or a [local container](https://github.com/mayushkatech/ai-doc-prep/blob/main/container/README.md).
 
-The [v1.0.0 release](https://github.com/mayushkatech/ai-doc-prep/releases/tag/v1.0.0) includes the SDK wheel and source distribution. Choose the GitHub source ZIP or tarball to run the workspace with the Word demo. These downloads exclude the test corpus and contributor tooling. For the updated test data, use a shallow checkout of the current `main` branch.
+The [v1.0.1 release](https://github.com/mayushkatech/ai-doc-prep/releases/tag/v1.0.1) includes the SDK wheel and source distribution. Choose the GitHub source ZIP or tarball to run the workspace with the Word demo. These downloads exclude the test corpus and contributor tooling. For the updated test data, use a shallow checkout of the current `main` branch.
 
 The lightweight Docker image runs on Linux amd64 and supports text, CSV, TSV, JSON, JSONL, XML and basic DOCX.
 
@@ -37,15 +37,15 @@ source .venv/bin/activate
 
 ### Python SDK
 
-Choose **one** install command. TXT conversion uses only the standard library.
+Choose **one** install command. TXT conversion uses only the standard library. For a local installation, download the wheel and SHA256SUMS from the [GitHub release](https://github.com/mayushkatech/ai-doc-prep/releases/tag/v1.0.1) and check the file before installing it.
 
-| Profile | From a checkout | From a local wheel |
-| --- | --- | --- |
-| Minimal, including TXT | `python -m pip install .` | `python -m pip install ./aidocprep-1.0.0-py3-none-any.whl` |
-| Native PDF text and tables | `python -m pip install ".[pdf]"` | `python -m pip install "./aidocprep-1.0.0-py3-none-any.whl[pdf]"` |
-| Full Python readers | `python -m pip install ".[full]"` | `python -m pip install "./aidocprep-1.0.0-py3-none-any.whl[full]"` |
+| Profile | From PyPI | From a checkout | From a local wheel |
+| --- | --- | --- | --- |
+| Minimal, including TXT | `python -m pip install "aidocprep==1.0.1"` | `python -m pip install .` | `python -m pip install ./aidocprep-1.0.1-py3-none-any.whl` |
+| Native PDF text and tables | `python -m pip install "aidocprep[pdf]==1.0.1"` | `python -m pip install ".[pdf]"` | `python -m pip install "./aidocprep-1.0.1-py3-none-any.whl[pdf]"` |
+| Full Python readers | `python -m pip install "aidocprep[full]==1.0.1"` | `python -m pip install ".[full]"` | `python -m pip install "./aidocprep-1.0.1-py3-none-any.whl[full]"` |
 
-For a source distribution, substitute `aidocprep-1.0.0.tar.gz` for the wheel filename. To try the SDK, run `python` and paste this example. It prints `complete e1 First paragraph.`
+For a source distribution, substitute `aidocprep-1.0.1.tar.gz` for the wheel filename. To try the SDK, run `python` and paste this example. It prints `complete e1 First paragraph.`
 
 ```python
 from aidocprep import create_converter
@@ -178,6 +178,8 @@ Strong binary signatures, ZIP package contents and compound-file streams take pr
 | Additional binary documents | Apache Tika identifies binary formats, including extensionless WordPerfect. WordPerfect 4.2 extraction requires libwpd’s `wpd2text` on PATH (Debian package `libwpd-tools`). Other MIME types are best effort. |
 
 OCR can compare printed amounts and identifiers against the shapes of characters in the scan. Results depend on scan quality and can vary with the availability of matching local fonts such as Consolas. AIDocPrep bundles no fonts. PDF column order and table detection are inferred from layout. Borderless tables, unusual reading orders and non-text figures can require review even when parsing finishes. A complete status means the selected reader finished. Verify critical values against the source. The engine does not unlock password-protected files.
+
+Photo OCR can split one printed line across several elements. When matching a phrase, check adjacent elements in reading order and use their positions to confirm that they belong to the same line.
 
 OCR elements can carry an `ocr_review` array. Each entry identifies a word in the exported text and its bounding box. A measured Tesseract score below 60 is flagged on the 0–100 scale. Comparable scores with different spellings at the same position can trigger `conflicting_readings`. A word changed by the identifier or glyph recovery logic can instead carry `reason: "revised_reading"`. Table entries include zero-based row and column indexes. PDF coordinates use page points and image coordinates use oriented pixels, measured from the top left. A high score can still accompany an incorrect reading, and words the engine completely misses have no score.
 
@@ -317,19 +319,24 @@ GET `/schemas/aidocprep-chunks-v1.json` for the separate chunk schema. Each line
 
 For EPUB, use `part` for the chapter path and `spine_index` for its one-based reading position. An outer attachment path remains in `source_path`. Notebook `notebook_cell` and `output_index` are one-based. Use `part` to distinguish cell source from saved output. TXT paragraphs can contain multiple lines. Use `splitlines()` on their text if you need logical lines. Terminal newline preservation is unspecified.
 
+### Upgrading from 1.0.0
+
+Keep the existing environment and OCR files for rollback. Install 1.0.1 in a new environment with the same extras. For English photo OCR, run `python -m setup_ocr` with the full extras installed and a new `AIDOCPREP_RUNTIME` directory. Keep the model together with its matching alphabet. Existing v1 documents and chunks require no migration. To roll back, switch back to the old environment and runtime directory.
+
 ### Upgrade from 0.3.0 and roll back
 
-1. Preserve the old environment, wheel, source files, batch outputs and manifest. Make a fresh environment for 1.0.0. Install the same extras and configure the same local resources. For an existing minimal environment use `python -m pip install --upgrade ./aidocprep-1.0.0-py3-none-any.whl`.
-2. Update the workspace checkout and reload the browser together. No changes to the v1 client or saved JSON are required. In the Git checkout, compare the [complete document](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.0/tests/compatibility/v0.3.0/complete.json), [partial document](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.0/tests/compatibility/v0.3.0/partial.json), [partial chunks](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.0/tests/compatibility/v0.3.0/partial.chunks.jsonl) and [failed response](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.0/tests/compatibility/v0.3.0/failed.json).
+1. Preserve the old environment, wheel, source files, batch outputs and manifest. Make a fresh environment for 1.0.1. Install the same extras and configure the same local resources. For an existing minimal environment use `python -m pip install --upgrade ./aidocprep-1.0.1-py3-none-any.whl`.
+2. Update the workspace checkout and reload the browser together. No changes to the v1 client or saved JSON are required. In the Git checkout, compare the [complete document](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.1/tests/compatibility/v0.3.0/complete.json), [partial document](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.1/tests/compatibility/v0.3.0/partial.json), [partial chunks](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.1/tests/compatibility/v0.3.0/partial.chunks.jsonl) and [failed response](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.1/tests/compatibility/v0.3.0/failed.json).
 3. To roll back, restore the earlier environment and checkout or reinstall the retained 0.3.0 wheel and its dependencies. Use the saved outputs. Avoid mixing new batch work into an older output directory.
 
-From the 1.0.0 checkout, rehearse both directions with two local wheels in a disposable environment. Adjust paths to the archives.
+From the 1.0.1 checkout, choose the command for your previous version to test upgrade and rollback in a disposable environment. Adjust the paths to the downloaded wheels.
 
 ```sh
-python tests/compatibility/rehearse_upgrade.py ../aidocprep-0.3.0-py3-none-any.whl ./dist/aidocprep-1.0.0-py3-none-any.whl
+python tests/compatibility/rehearse_upgrade.py ../aidocprep-1.0.0-py3-none-any.whl ./dist/aidocprep-1.0.1-py3-none-any.whl
+python tests/compatibility/rehearse_upgrade.py ../aidocprep-0.3.0-py3-none-any.whl ./dist/aidocprep-1.0.1-py3-none-any.whl
 ```
 
-Use `--pillow-wheel PATH` with a matching local Pillow wheel for the installed OCR provider probe. The checkout's [compatibility tests](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.0/tests/compatibility/README.md) also exercise both versioned schemas and the optional tokenizer.
+Use `--pillow-wheel PATH` with a matching local Pillow wheel for the installed OCR provider probe. The checkout's [compatibility tests](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.1/tests/compatibility/README.md) also exercise both versioned schemas and the optional tokenizer.
 
 ## Contributing and support
 

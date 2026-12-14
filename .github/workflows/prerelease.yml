@@ -37,7 +37,7 @@ jobs:
         run: |
           python -m pip install build -r requirements-test.txt
           python -m pip check
-          python setup_tika.py
+          python -m tools.setup_tika_ci
       - name: Build and test at the selected commit
         run: python release.py "$VERSION"
       - name: Save the SDK files for seven days for review

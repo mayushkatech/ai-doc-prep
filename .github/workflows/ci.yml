@@ -32,6 +32,37 @@ jobs:
           docker build --target lean --network=none -t aidocprep:lean .
           python tools/public_image_check.py --lean aidocprep:lean
 
+  sdk-upgrade:
+    name: SDK upgrade and rollback
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Fetch the stable wheel and prepare isolated test inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/upgrade"
+          wheel=aidocprep-1.0.0-py3-none-any.whl
+          curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 -o "$RUNNER_TEMP/upgrade/$wheel" \
+            "https://github.com/mayushkatech/ai-doc-prep/releases/download/v1.0.0/$wheel"
+          grep '^pillow==' container/requirements.lock > "$RUNNER_TEMP/upgrade/pillow.txt"
+          python -m pip download --only-binary=:all: --no-deps --require-hashes \
+            -r "$RUNNER_TEMP/upgrade/pillow.txt" -d "$RUNNER_TEMP/upgrade"
+          python -m pip install build
+          python -m build --wheel
+      - name: Verify the stable wheel checksum and rehearse both directions offline
+        shell: bash
+        run: |
+          python tests/compatibility/rehearse_upgrade.py \
+            "$RUNNER_TEMP/upgrade/aidocprep-1.0.0-py3-none-any.whl" dist/aidocprep-*.whl \
+            --pillow-wheel "$RUNNER_TEMP/upgrade"/pillow-*.whl
+
   full-image:
     name: Private full image checks
     runs-on: ubuntu-24.04
@@ -49,7 +80,7 @@ jobs:
           grep '^PyYAML==' container/requirements.lock > "$RUNNER_TEMP/yaml.txt"
           python -m pip install --only-binary=:all: --require-hashes -r "$RUNNER_TEMP/yaml.txt"
           python setup_ocr.py
-          python setup_tika.py
+          python -m tools.setup_tika_ci
       - name: Build locally and check every layer without uploading the image or cache
         run: |
           docker build --target full -t aidocprep:review .
@@ -165,7 +196,7 @@ jobs:
           tesseract --version
           tesseract --list-langs | grep -x 'eng'
           python setup_ocr.py
-          python setup_tika.py
+          python -m tools.setup_tika_ci
 
       - name: Build the SDK distributions
         if: matrix.profile == 'full'

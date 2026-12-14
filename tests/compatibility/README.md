@@ -25,18 +25,20 @@ requirements and local tokenizer cache.
 python -m unittest discover -s tests -p test_compatibility.py -v
 ```
 
-Run the offline wheel rehearsal with the reviewed beta wheel and the candidate
-wheel. Pass a platform-matching local Pillow wheel to exercise the installed
-OCR provider in every stage.
+Use the [published 1.0.0 wheel](https://github.com/mayushkatech/ai-doc-prep/releases/download/v1.0.0/aidocprep-1.0.0-py3-none-any.whl)
+or the reviewed 0.3.0 wheel as the baseline. The rehearsal checks the baseline
+version and SHA-256 before installation. The CI job uses 1.0.0. Pass a
+platform-matching local Pillow wheel to exercise the installed OCR provider
+in every stage.
 
 ```sh
-python tests/compatibility/rehearse_upgrade.py BETA_WHEEL CANDIDATE_WHEEL --pillow-wheel PILLOW_WHEEL
+python tests/compatibility/rehearse_upgrade.py BASELINE_WHEEL CANDIDATE_WHEEL --pillow-wheel PILLOW_WHEEL
 ```
 
 The rehearsal uses two disposable environments and a loopback server. It
-installs the beta in the first environment, saves complete and partial CLI
+installs the baseline in the first environment, saves complete and partial CLI
 outputs, upgrades that environment and reads the files through the candidate
-SDK, then downgrades and reads the candidate files through the beta SDK. The
-second environment keeps the beta installed while the frozen client connects
+SDK, then rolls back and reads the candidate files through the baseline SDK.
+The second environment keeps the baseline installed while the frozen client connects
 to the candidate's HTTP handler. The handler and schemas come from the
 checkout. Tokenizer and chunk checks run in the compatibility tests.

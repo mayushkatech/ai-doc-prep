@@ -1,0 +1,58 @@
+"""Exercise CI retry decisions without contacting the download server."""
+from http.client import IncompleteRead
+from io import BytesIO, StringIO
+from pathlib import Path
+from ssl import SSLCertVerificationError
+import tempfile
+import unittest
+from unittest.mock import call, patch
+from urllib.error import HTTPError, URLError
+
+from tools import setup_tika_ci as tika
+
+
+def http_error(code, retry_after=""):
+    return HTTPError("https://example.invalid", code, "test", {"Retry-After": retry_after}, None)
+
+
+class TikaCiTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch("sys.stderr", new_callable=StringIO))
+        self.sleep = self.enterContext(patch.object(tika.time, "sleep"))
+
+    def test_transient_failures_stop_on_success(self):
+        failures = [http_error(429, "35"), URLError(TimeoutError()), IncompleteRead(b""), {}]
+        with patch.object(tika.runpy, "run_path", side_effect=failures) as install:
+            tika.main()
+        self.assertEqual(self.sleep.call_args_list, [call(35), call(20), call(40)])
+        self.assertEqual(install.call_count, 4)
+
+    def test_retry_after_http_date_and_invalid_header(self):
+        failures = [http_error(503, "Thu, 01 Jan 1970 00:01:00 GMT"), http_error(502, "bad"), {}]
+        with patch.object(tika.time, "time", return_value=15):
+            with patch.object(tika.runpy, "run_path", side_effect=failures):
+                tika.main()
+        self.assertEqual(self.sleep.call_args_list, [call(45), call(20)])
+
+    def test_attempt_limit_propagates_last_error(self):
+        with patch.object(tika.runpy, "run_path", side_effect=ConnectionResetError) as install:
+            with self.assertRaises(ConnectionResetError):
+                tika.main()
+        self.assertEqual(install.call_count, 4)
+        self.assertEqual(self.sleep.call_count, 3)
+
+    def test_reject_permanent_errors_and_excessive_wait(self):
+        for error in (http_error(404), http_error(429, "600"), URLError(SSLCertVerificationError())):
+            with self.subTest(error=error), patch.object(tika.runpy, "run_path", side_effect=error):
+                with self.assertRaises(type(error)):
+                    tika.main()
+        self.sleep.assert_not_called()
+
+    def test_retried_download_still_checks_original_archive_digest(self):
+        with tempfile.TemporaryDirectory() as tmp, patch("parsers.runtime.runtime_directory", return_value=Path(tmp)):
+            with patch("urllib.request.urlopen", side_effect=[http_error(429), BytesIO(b"changed")]) as fetch:
+                with self.assertRaisesRegex(SystemExit, "SHA-256"):
+                    tika.main()
+            self.assertEqual(fetch.call_count, 2)
+            self.sleep.assert_called_once_with(10)
+            self.assertEqual(list(Path(tmp).iterdir()), [])

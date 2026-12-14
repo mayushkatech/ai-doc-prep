@@ -91,7 +91,7 @@ After release authorization, use a Docker-specific tag, keep the SDK's latest re
 
 To publish the verified lightweight archive to GitHub Container Registry, run [Publish verified lightweight Docker image](https://github.com/mayushkatech/ai-doc-prep/actions/workflows/publish-lean.yml) manually on `main`. It copies the pinned manifest to the dedicated `aidocprep-lean` package and verifies a pull. For a new release, review the version, archive checksum and manifest digest together before updating the workflow. Keep the full image, local readers and build caches out of this package. Visibility applies to the entire package.
 
-On first publication, check the complete version list before making the lightweight package public in GitHub's package settings. Verify a signed-out pull of the versioned tag and compare its digest with `image.json` from the Docker release.
+On first publication, check the complete version list before making the lightweight package public in GitHub's package settings. The final job verifies a signed-out pull of the versioned tag on a fresh runner. Compare its digest with `image.json` from the Docker release.
 
 ## Rehearse the full image privately
 
@@ -135,6 +135,8 @@ The release source ZIP and tarball use the exclusions in `.gitattributes`. Compa
 For PyPI, configure a [trusted publisher](https://docs.pypi.org/trusted-publishers/creating-a-project-through-oidc/) for project `aidocprep`, repository `mayushkatech/ai-doc-prep`, workflow `publish.yml` and environment `pypi`. After the GitHub release is public, run [Publish verified SDK to PyPI](.github/workflows/publish.yml) from `main`. Enter the version without the leading `v` and the lowercase SHA-256 of the reviewed local `SHA256SUMS` file. The workflow verifies and uploads only the existing wheel and sdist. Confirm that both hashes on PyPI match the release.
 
 ## License review and software bills of materials
+
+The [weekly dependency report](https://github.com/mayushkatech/ai-doc-prep/actions/workflows/dependency-report.yml) compares direct SDK and test pins with PyPI metadata. It creates no branches and changes no pins. Check compatibility and review notices before adopting updates. Dependabot alerts track known vulnerabilities separately.
 
 Run `python tools/license_check.py` from a complete checkout after staging newly reviewed assets. The offline check reads the tracked file list, verifies notices and file hashes, compares dependency pins to [external declarations](tools/external-licenses.json) and checks three [CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/) inventories. The release rehearsal and GitHub Actions use the same check. CI also builds the lightweight image and inspects its contents. A passing check cannot establish authorship or grant permission for a new asset.
 

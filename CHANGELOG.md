@@ -5,18 +5,22 @@
 ### Changes
 
 - Use PaddlePaddle's pinned English ONNX weights and extract their matching alphabet for photo OCR.
-- Distribute a verified lightweight Linux amd64 Docker archive. Add one-command local builds for PDF, OCR and Office readers, with HEIC decoding available by explicit opt-in.
+- Publish the lightweight Linux amd64 image as `ghcr.io/mayushkatech/aidocprep-lean:1.0.1` and as a Docker archive with the same manifest. Both support text, CSV, TSV, JSON, JSONL, XML and basic DOCX without bundled HEVC.
+- Add one-command local builds for PDF, OCR and Office readers, with HEIC decoding available by explicit opt-in.
+- Check SDK upgrades and rollbacks from 1.0.0, verify anonymous registry pulls and retry transient Tika download errors in CI.
 - Build a private full container with a decoder-only HEIC reader, still-image OpenCV, Debian Pandoc and an Office-focused Tika JAR.
 - Record system, Python, Java and model inputs, collect matching source archives and check every image layer for excluded content.
-- Verify the proposed source archive, native library provenance and replacement builds. Rehearse signed image and source delivery locally while public distribution remains disabled.
+- Verify the proposed source archive, native library provenance and replacement builds. Rehearse signed image and source delivery locally while distribution of the full image stays disabled.
 
 ### Migration
 
-Install the full Python extras before rerunning `python setup_ocr.py`. Existing installations need the new model and dictionary. Rebuild the optional full container from the updated checkout. Document and chunk schemas are unchanged.
+For photo OCR, install the full Python extras and rerun `python -m setup_ocr`. Existing installations need the new model and matching dictionary. Keep the previous environment and its runtime files for rollback. Document and chunk schemas are unchanged.
 
 ### Known limitations
 
-The full image is a private review candidate. See [distribution status](container/DISTRIBUTION.md) before distributing any image or source collection. The default lean container continues to support seven formats. The v1.0.0 tag and historical files remain unchanged.
+Photo OCR can split a printed line across several elements even when the recognized text and reading order are correct. Check adjacent elements and their positions when extracting a phrase.
+
+The full image and additional reader builds remain private. See [distribution status](https://github.com/mayushkatech/ai-doc-prep/blob/v1.0.1/container/DISTRIBUTION.md) for details. The v1.0.0 tag and historical files remain unchanged.
 
 ## v1.0.0
 

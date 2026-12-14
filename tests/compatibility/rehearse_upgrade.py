@@ -1,4 +1,4 @@
-"""Rehearse an offline beta-to-candidate upgrade and downgrade using local wheels."""
+"""Rehearse an offline upgrade and rollback from a reviewed local wheel."""
 
 import argparse
 import hashlib
@@ -20,7 +20,10 @@ from contracts import check_custom_reader, check_ocr_provider
 
 SUPPORT = Path(__file__).resolve().parent
 CHECKOUT = SUPPORT.parents[1]
-BETA_VERSION = "0.3.0"
+BASELINES = {
+    "0.3.0": "5d1edc7d32e2db581860aa9f5926ed053680aab331662635163b03491537c390",
+    "1.0.0": "77fefb33c871c80eb7be743b41062e3c77198bc5ca3c4fb9762bd503b49af7d8",
+}
 PYTHON_BIN = "Scripts/python.exe" if os.name == "nt" else "bin/python"
 CLI_BIN = "aidocprep.exe" if os.name == "nt" else "aidocprep"
 
@@ -86,10 +89,15 @@ def inspect_sdk(work, expected_version, current_stage, previous_stage, with_ocr)
 def save_cli_outputs(python, work, stage):
     results = work / stage
     results.mkdir()
+    # Console entry points don't receive -I. Keep inherited checkout paths out of the CLI.
+    env = os.environ.copy()
+    env.pop("PYTHONPATH", None)
+    env.pop("PYTHONHOME", None)
+    env["PYTHONNOUSERSITE"] = "1"
     for outcome, (name, _) in cases().items():
         result = run(
             [python.with_name(CLI_BIN), "convert", work / name, "--format", "json", "-o", "-", "--ocr", "off"],
-            cwd=work, capture_output=True,
+            cwd=work, capture_output=True, env=env,
         )
         expected = {"complete": 0, "partial": 3, "failed": 1}[outcome]
         assert result.returncode == expected, (stage, outcome, result)
@@ -102,12 +110,12 @@ def save_cli_outputs(python, work, stage):
 
     result = run(
         [python.with_name(CLI_BIN), "convert", work / "notes.txt", "--format", "pdf"],
-        cwd=work, capture_output=True,
+        cwd=work, capture_output=True, env=env,
     )
     assert (result.returncode, result.stdout) == (2, b"") and b"usage:" in result.stderr, result
 
 
-def inspect_http(work, beta_python):
+def inspect_http(work, client_python, baseline_version):
     from app import Handler
 
     class QuietHandler(Handler):
@@ -119,47 +127,55 @@ def inspect_http(work, beta_python):
         thread.start()
         try:
             isolated(
-                beta_python, work,
+                client_python, work,
                 "from importlib.metadata import version; import beta_client; "
-                "assert version('aidocprep') == '0.3.0'; "
+                "assert version('aidocprep') == sys.argv[3]; "
                 "beta_client.check_server(('127.0.0.1', int(sys.argv[2])))",
-                str(server.server_port),
+                str(server.server_port), baseline_version,
             )
         finally:
             server.shutdown()
             thread.join()
-    print("Reviewed beta client passed against the candidate server, including the old schema URL", flush=True)
+    print(f"Frozen HTTP client on {baseline_version} passed against the candidate, including the old schema URL",
+          flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("beta_wheel", type=Path, help="Reviewed aidocprep 0.3.0 wheel.")
+    parser.add_argument("baseline_wheel", type=Path, help="Reviewed aidocprep 0.3.0 or 1.0.0 wheel.")
     parser.add_argument("candidate_wheel", type=Path, help="Wheel built from this checkout.")
     parser.add_argument("--pillow-wheel", type=Path, help="Local Pillow wheel to exercise the OCR provider.")
     args = parser.parse_args()
-    beta, candidate = args.beta_wheel.resolve(), args.candidate_wheel.resolve()
+    if not __debug__:
+        parser.error("Run without Python optimization to enable the compatibility assertions.")
+    baseline, candidate = args.baseline_wheel.resolve(), args.candidate_wheel.resolve()
     pillow = args.pillow_wheel.resolve() if args.pillow_wheel else None
-    for wheel in (beta, candidate, *((pillow,) if pillow else ())):
+    for wheel in (baseline, candidate, *((pillow,) if pillow else ())):
         if not wheel.is_file() or wheel.suffix != ".whl":
             parser.error(f"Expected a local wheel file at {wheel}")
-    if not beta.name.startswith(f"aidocprep-{BETA_VERSION}-"):
-        parser.error(f"The baseline must be the reviewed aidocprep {BETA_VERSION} wheel.")
+    for baseline_version, expected in BASELINES.items():
+        if baseline.name == f"aidocprep-{baseline_version}-py3-none-any.whl":
+            if hashlib.sha256(baseline.read_bytes()).hexdigest() != expected:
+                parser.error("Baseline SHA-256 differs from the reviewed wheel.")
+            break
+    else:
+        parser.error("Expected a reviewed 0.3.0 or 1.0.0 baseline wheel.")
     with (CHECKOUT / "pyproject.toml").open("rb") as project:
         candidate_version = tomllib.load(project)["project"]["version"]
     if candidate.name != f"aidocprep-{candidate_version}-py3-none-any.whl":
         parser.error(f"Expected the {candidate_version} wheel for this checkout.")
 
     print(f"{sys.version.split()[0]} on {sys.platform}", flush=True)
-    for wheel in (beta, candidate):
+    for wheel in (baseline, candidate):
         print(f"{wheel.name} SHA-256 {hashlib.sha256(wheel.read_bytes()).hexdigest()}", flush=True)
 
     with tempfile.TemporaryDirectory(prefix="aidocprep-upgrade-") as folder:
         work = Path(folder).resolve()
         python = work / "install" / PYTHON_BIN
-        beta_python = work / "beta-client" / PYTHON_BIN
-        for executable in (python, beta_python):
+        client_python = work / "baseline-client" / PYTHON_BIN
+        for executable in (python, client_python):
             venv.create(executable.parent.parent, with_pip=True)
-        install(beta_python, beta)
+        install(client_python, baseline)
         if pillow:
             install(python, pillow)
         else:
@@ -172,9 +188,9 @@ def main():
         shutil.copytree(CHECKOUT / "web" / "schemas", work / "web" / "schemas")
 
         stages = (
-            ("beta", beta, BETA_VERSION, ""),
-            ("upgrade", candidate, candidate_version, "beta"),
-            ("downgrade", beta, BETA_VERSION, "upgrade"),
+            ("baseline", baseline, baseline_version, ""),
+            ("upgrade", candidate, candidate_version, "baseline"),
+            ("rollback", baseline, baseline_version, "upgrade"),
         )
         for stage, wheel, version, previous in stages:
             install(python, wheel)
@@ -189,8 +205,8 @@ def main():
                 isolated(
                     python, work,
                     "from pathlib import Path; sys.path.insert(0, str(Path.cwd())); "
-                    "from rehearse_upgrade import inspect_http; inspect_http(Path.cwd(), sys.argv[2])",
-                    beta_python,
+                    "from rehearse_upgrade import inspect_http; inspect_http(Path.cwd(), *sys.argv[2:])",
+                    client_python, baseline_version,
                 )
     print("Upgrade and downgrade passed in disposable environments.")
 

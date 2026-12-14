@@ -8,6 +8,11 @@ concurrency:
   group: publish-aidocprep-lean
   cancel-in-progress: false
 
+env:
+  IMAGE: ghcr.io/mayushkatech/aidocprep-lean
+  VERSION: 1.0.1
+  MANIFEST: sha256:cb7b176f9b636572837a8612e50d204ff6400b452da4f7d40c16e529e51a04ab
+
 jobs:
   publish:
     if: github.repository == 'mayushkatech/ai-doc-prep' && github.ref == 'refs/heads/main'
@@ -17,9 +22,6 @@ jobs:
       packages: write
     # Only promote the reviewed release. Never build, check out or accept an image input here.
     env:
-      IMAGE: ghcr.io/mayushkatech/aidocprep-lean
-      VERSION: 1.0.1
-      MANIFEST: sha256:cb7b176f9b636572837a8612e50d204ff6400b452da4f7d40c16e529e51a04ab
       ARCHIVE_SHA256: 6d5b920f834881af03dee92d3eecaf868a02f9a150e04ca4b4e896f36f20d73c
     steps:
       - name: Verify the public archive and the pinned transfer tool
@@ -65,3 +67,21 @@ jobs:
               .Os == "linux" and .Architecture == "amd64" and
               .Config.User == "10001:10001" and (.RootFS.Layers | length == 2))'
           echo "Verified $ref at $MANIFEST" >> "$GITHUB_STEP_SUMMARY"
+
+  public-pull:
+    name: Verify anonymous GHCR pull
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Pull on a fresh runner with no registry credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          export DOCKER_CONFIG
+          DOCKER_CONFIG=$(mktemp -d)
+          echo '{"auths":{}}' > "$DOCKER_CONFIG/config.json"
+          docker pull --platform linux/amd64 "$IMAGE:$VERSION"
+          docker image inspect "$IMAGE:$VERSION" | jq -e --arg digest "$IMAGE@$MANIFEST" '
+            length == 1 and (.[0].RepoDigests | index($digest) != null)'

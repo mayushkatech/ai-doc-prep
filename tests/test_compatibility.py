@@ -27,6 +27,23 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class CompatibilityTests(unittest.TestCase):
+    def test_upgrade_rejects_unreviewed_baseline_before_installing(self):
+        script = ROOT / "tests" / "compatibility" / "rehearse_upgrade.py"
+        with tempfile.TemporaryDirectory() as temp:
+            candidate = Path(temp) / "candidate.whl"
+            candidate.touch()
+            for version, message in (("0.3.0", "Baseline SHA-256"), ("1.0.0", "Baseline SHA-256"),
+                                     ("0.9.9", "Expected a reviewed")):
+                with self.subTest(version=version):
+                    baseline = Path(temp) / f"aidocprep-{version}-py3-none-any.whl"
+                    baseline.write_bytes(b"unreviewed")
+                    result = subprocess.run(
+                        [sys.executable, script, baseline, candidate], cwd=temp,
+                        capture_output=True, text=True, timeout=30,
+                    )
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertIn(message, result.stderr)
+
     def test_reviewed_documents_with_current_public_sdk(self):
         import converter
 
