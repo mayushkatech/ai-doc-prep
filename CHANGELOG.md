@@ -1,5 +1,20 @@
 # Changelog
 
+## v1.2.0
+
+### Changes
+
+- Improve reading order on multi-column PDFs and recognition of centered table headings. Preserve geometry for scanned table rows, columns and reviewed words.
+- Preserve punctuation in amounts and percentages. Evaluate low-confidence readings before rounding and leave unmeasured revised cell scores unset. Add a synthetic OCR confidence diagnostic.
+
+### Migration
+
+Review refreshed exports for changes to ordering, tables and OCR flags. Readers can use the optional geometry metadata. Existing document schema v1 remains supported.
+
+### Known limitations
+
+Column and table recognition use layout heuristics. High-confidence OCR mistakes and missed text still need source review.
+
 ## v1.1.0
 
 ### Changes

@@ -5,6 +5,7 @@ import io
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from PIL import Image, ImageDraw, ImageFont
@@ -14,6 +15,16 @@ from aidocprep.parsers import photo_ocr
 
 
 class PhotoOCRTests(unittest.TestCase):
+    def test_reviews_near_the_threshold_use_measured_photo_scores(self):
+        output = SimpleNamespace(txts=("Faint", "Clear"), scores=(.599, .60),
+                                 boxes=(((1, 1), (50, 1), (50, 20), (1, 20)),
+                                        ((1, 28), (50, 28), (50, 46), (1, 46))))
+        with patch.object(photo_ocr, "_engine", return_value=lambda *_args, **_kwargs: output):
+            faint, clear = photo_ocr.photo_elements(Image.new("RGB", (100, 60), "white"))
+        self.assertAlmostEqual(faint["ocr_review"][0]["confidence"], 59.9)
+        self.assertAlmostEqual(faint["ocr_confidence"], 59.9)
+        self.assertNotIn("ocr_review", clear)
+
     def test_model_notice_matches_downloads(self):
         notice = Path(__file__).resolve().parents[1] / "licenses" / "models" / "NOTICE.md"
         text = notice.read_text(encoding="utf-8")

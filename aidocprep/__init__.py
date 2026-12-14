@@ -14,7 +14,7 @@ from .parsers.markdown_export import write_markdown
 from ._readers import capabilities
 from .chunks import iter_chunks, write_chunks
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 __all__ = [
     "Converter",

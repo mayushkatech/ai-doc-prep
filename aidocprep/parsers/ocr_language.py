@@ -12,9 +12,9 @@ from PIL import Image, ImageChops, ImageFilter, ImageOps
 from .runtime import DIRECTORY as MODEL_DIR
 
 from .common import ParseError
+from .recognition import REVIEW_THRESHOLD
 
 SCRIPTS = {"tam": ("\u0b80", "\u0bff"), "hin": ("\u0900", "\u097f")}
-REVIEW_THRESHOLD = 60
 
 
 def words(image, reader, mode):
@@ -111,10 +111,12 @@ def sparse_words(image, reader, limit):
 
 
 def spelling(text):
-    # Signs and separators distinguish amounts even when every digit agrees.
-    punctuation = "+-−.,٫٬" if any(c.isdecimal() for c in text) else ""
+    # Signs, units and accounting parentheses change amounts even when every
+    # digit agrees. Ignore incidental punctuation around ordinary words.
+    numeric = any(c.isdecimal() for c in text)
     return "".join(c for c in unicodedata.normalize("NFC", text.casefold())
-                   if c in punctuation or unicodedata.category(c)[0] in {"L", "M", "N"})
+                   if unicodedata.category(c)[0] in {"L", "M", "N"}
+                   or (numeric and (c in "+-−.,٫٬()%٪‰‱" or unicodedata.category(c) == "Sc")))
 
 
 def merge_readings(primary, candidates, conflicts):
@@ -151,7 +153,7 @@ def layout_words(image, reader):
     primary, extra = (sparse, dense) if reader.textured else (dense, sparse)
     def page_artifact(word):
         text, (a,b,c,d), conf, _ = word
-        return (conf < 60 and not any(ch.isalnum() for ch in text) and
+        return (conf < REVIEW_THRESHOLD and not any(ch.isalnum() for ch in text) and
                 c-a > .5*image.width and d-b > .25*image.height)
     primary = [word for word in primary if not page_artifact(word)]
     conflicts = set()

@@ -465,9 +465,13 @@ def grid_element(tokens, grid, box, ref):
             col = max(0, bisect_right(edges, x)-1)
             cells[col].append(token)
         rows.append([" ".join(t["text"] for t in cell) for cell in cells])
-        confidences.append([min((t["confidence"] for t in cell), default=None) for cell in cells])
+        scores = []
         for col, cell in enumerate(cells):
-            review.extend(dict(w, row=len(rows)-1, column=col) for w in review_fields(cell).get("ocr_review", []))
+            marks = review_fields(cell).get("ocr_review", [])
+            revised = any(word.get("reason") == "revised_reading" for word in marks)
+            scores.append(None if revised else min((t["confidence"] for t in cell), default=None))
+            review.extend(dict(w, row=len(rows)-1, column=col) for w in marks)
+        confidences.append(scores)
     headers = []
     if sum(bool(value) for value in rows[0]) >= max(2, len(edges)-1) and all(
             not any(ch.isdigit() for ch in value) for value in rows[0]):

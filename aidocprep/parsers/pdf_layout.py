@@ -9,6 +9,9 @@ from .common import table
 from .pdf_geometry import union
 
 
+QUANTITY = re.compile(r"[-+−(£€$₹]*\d[.,\d ]*[%)]?")
+
+
 @dataclass(slots=True)
 class NativeLine:
     group: int
@@ -101,8 +104,8 @@ def borderless_table(rows, regions):
         return None
     # Ordinary prose can have the same margins and line spacing in both columns.
     # Look for repeated standalone quantities or a visually distinct header.
-    numeric = any(sum(bool(re.fullmatch(r"[-+−(£€$₹]*\d[.,\d ]*[%)]?", cell.text))
-                      for cell in col[1:]) >= 2 for col in columns[1:])
+    numeric = any(sum(bool(QUANTITY.fullmatch(cell.text)) for cell in col[1:]) >= 2
+                  for col in columns[1:])
     if not numeric and not distinctive_header(rows):
         return None
     boxes = [union(cell.bbox for cell in col) for col in columns]
@@ -116,37 +119,62 @@ def borderless_table(rows, regions):
                  column_edges=[bbox[0], *((a[2] + b[0]) / 2 for a, b in pairwise(boxes)), bbox[2]])
 
 
+def layout_band(rows, index, regions):
+    """A centered heading may share neither edge with right-aligned amounts."""
+    band = list(aligned_rows(rows, index))
+    grid = borderless_table(band, regions)
+    header = band[0]
+    if len(header) < 2 or index + max(2, len(band)) >= len(rows):
+        return band, grid
+    first = rows[index + 1]
+    if len(first) != len(header) or any(QUANTITY.fullmatch(cell.text) for cell in header):
+        return band, grid
+    height = median(cell.height for cell in first)
+    # Each label must sit above its own value, with a real gutter between
+    # labels. Do not attach a nearby title, prose or totals to a table.
+    if (any(right.bbox[0] - left.bbox[2] < height for left, right in pairwise(header))
+            or any(label.bbox[0] >= value.bbox[2] or label.bbox[2] <= value.bbox[0]
+                   for label, value in zip(header, first))
+            or not .75 * height <= first[0].baseline - header[0].baseline <= 3.5 * height):
+        return band, grid
+    # One early amount can coincidentally align with a label's left edge.
+    # Prefer body anchors only when they recover a longer, validated table.
+    candidate = [header, *aligned_rows(rows, index + 1)]
+    if len(candidate) > len(band) and (extended := borderless_table(candidate, regions)):
+        return candidate, extended
+    return band, grid
+
+
 def prose_columns(rows, band, index, regions):
     """Continue established prose margins across line and paragraph breaks."""
     columns = [[cell for cell in col if cell] for col in zip(*band)]
-    if len(columns) != 2:
-        return columns, index
-    left, right = band[0]
+    margins = [cell.bbox[0] for cell in band[0]]
     while index < len(rows):
         row = rows[index]
         line, previous = row[0], rows[index - 1][0]
-        if len(row) > 2 or line.baseline - previous.baseline > 3.5 * line.height:
+        if len(row) > len(columns) or line.baseline - previous.baseline > 3.5 * line.height:
             break
-        if any(a < right.bbox[0] and c > left.bbox[2] and previous.bbox[3] <= b < d <= line.bbox[1]
+        if any(a < margins[-1] and c > band[0][0].bbox[2] and previous.bbox[3] <= b < d <= line.bbox[1]
                for a, b, c, d in regions):
             break
-        at_left = abs(line.bbox[0] - left.bbox[0]) <= .25 * line.height and line.bbox[2] < right.bbox[0]
-        at_right = abs(row[-1].bbox[0] - right.bbox[0]) <= .25 * row[-1].height
-        if len(row) == 1:
-            if not (at_left or at_right):
+        # A short column may end before its neighbors. Match each remaining
+        # line to a distinct original margin and stop at a spanning heading.
+        slots = []
+        for cell in row:
+            slot = next((j for j in range(slots[-1]+1 if slots else 0, len(margins))
+                         if abs(cell.bbox[0] - margins[j]) <= .25 * cell.height), None)
+            if slot is None or (slot+1 < len(margins) and cell.bbox[2] >= margins[slot+1]):
                 break
-            columns[0 if at_left else 1].append(line)
-            index += 1
-            continue
-        if not (at_left and at_right):
+            slots.append(slot)
+        if len(slots) != len(row):
             break
         # A spacing change ends a table candidate, but the next paragraph may
         # still belong to the same columns. Check the new band independently.
-        following = list(aligned_rows(rows, index))
-        if borderless_table(following, regions):
+        following, grid = layout_band(rows, index, regions)
+        if grid:
             break
-        for column, cells in zip(columns, zip(*following)):
-            column.extend(cells)
+        for slot, cells in zip(slots, zip(*following)):
+            columns[slot].extend(cell for cell in cells if cell)
         index += len(following)
     return columns, index
 
@@ -170,16 +198,15 @@ def native_layout(lines, regions):
     rows = baseline_rows(lines)
     i = 0
     while i < len(rows):
-        band = list(aligned_rows(rows, i))
+        band, grid = layout_band(rows, i, regions)
         i += len(band)
         if len(band) == 1:
             pending.extend(band[0])
             continue
-        # A spanning line breaks the band. Finish both columns above it before
+        # A spanning line breaks the band. Finish all columns above it before
         # restarting at the left margin below it.
         paragraphs(sorted(pending, key=lambda line: line.group))
         pending.clear()
-        grid = borderless_table(band, regions)
         if grid:
             tables.append(grid)
         else:

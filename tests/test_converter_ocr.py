@@ -147,6 +147,27 @@ class OCRPolicyTests(unittest.TestCase):
         self.assertAlmostEqual(el["bbox"][0], 1 / 3)
         self.assertEqual(el["ocr_confidence"], 87.5)
 
+    def test_provider_review_uses_exact_block_and_unrounded_score(self):
+        def recognize(image):
+            yield {"text": "unclear total", "bbox": (0, 0, 4, 4), "confidence": 59.99}
+            yield {"text": "boundary", "bbox": (5, 0, 9, 4), "confidence": 60}
+            yield {"text": "unscored", "bbox": (0, 5, 9, 9)}
+
+        result = create_converter("png", ocr=lambda: recognize).convert("scan.png", image_bytes("PNG"))
+        weak, boundary, unscored = result["elements"]
+        self.assertEqual(weak["ocr_review"], [dict(text="unclear total", bbox=weak["bbox"], confidence=59.99)])
+        self.assertNotIn("ocr_review", boundary)
+        self.assertNotIn("ocr_review", unscored)
+        self.assertTrue(any("ocr_review" in warning for warning in result["warnings"]))
+
+    def test_provider_requires_numeric_confidence_within_bounds(self):
+        for score in (True, -1, 101, float("nan"), float("inf")):
+            with self.subTest(score=score), self.assertRaises(ParseError) as caught:
+                def recognize(image):
+                    yield {"text": "test", "bbox": (0, 0, 4, 4), "confidence": score}
+                create_converter("png", ocr=lambda: recognize).convert("scan.png", image_bytes("PNG"))
+            self.assertEqual(caught.exception.code, "provider")
+
     def test_restricted_tika_stops_before_launch(self):
         old = (Path(__file__).parent / "fixtures" / "tika" / "testWORD.doc").read_bytes()
         for reader in (create_converter("doc"), create_converter(ocr="off"), create_converter(ocr=provider("x"))):

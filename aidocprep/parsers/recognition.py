@@ -12,6 +12,7 @@ if TYPE_CHECKING:
 
 OCRProvider = Callable[["Image"], Iterable[dict]]
 OCRMode = Literal["auto", "off"] | Callable[[], OCRProvider]
+REVIEW_THRESHOLD = 60
 
 
 class Recognition:
@@ -61,9 +62,15 @@ class Recognition:
             }
             if "confidence" in block:
                 score = block["confidence"]
-                if not isinstance(score, Real) or score < 0 or not score <= 100:
+                if isinstance(score, bool) or not isinstance(score, Real) or not 0 <= score <= 100:
                     raise ParseError(
                         "provider", "OCR confidence must be between 0 and 100."
                     )
                 item["ocr_confidence"] = float(score)
+                if score < REVIEW_THRESHOLD:
+                    # A provider supplies one measured block. Keep its original
+                    # extent without inventing boxes or scores for each word.
+                    item["ocr_review"] = [
+                        {"text": item["text"], "bbox": item["bbox"], "confidence": float(score)}
+                    ]
             yield item

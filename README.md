@@ -348,6 +348,10 @@ Patch releases fix defects. Minor releases may add optional capabilities. Reader
 
 The [installation guide](#quick-start) separates the dependency-free SDK from PDF, full and chunk features. A wheel upgrade does not install the browser workspace, Java, OCR programs, language data or tokenizer vocabularies.
 
+### Reading order and OCR review
+
+Starting in 1.2.0, the native PDF reader follows continuous columns across paragraph gaps and can associate centered column headings with aligned rows. For scanned tables, use `row_bboxes` and `column_edges` when present to locate cells. A null cell confidence means the final text has no measured score. Review critical values against the source even when no warning appears. The [quality checks](tests/quality/README.md) include a reproducible English OCR diagnostic.
+
 ### Reader profiles and offline diagnostics
 
 These options require the 1.1.0 or later SDK. For an unpublished version, install the wheel built from this checkout. Run `aidocprep doctor` or call `aidocprep.capabilities()` for a local JSON-compatible inventory. Look under `groups` for `ready`, `missing` and setup hints. It checks module availability, executable locations and pinned asset hashes without downloading anything. Test a representative document to check actual execution, system language packs and output quality.

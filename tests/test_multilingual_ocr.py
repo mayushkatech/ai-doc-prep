@@ -3,6 +3,7 @@ import os
 import shutil
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from PIL import Image, ImageDraw, ImageFont, features
@@ -15,7 +16,7 @@ from aidocprep.parsers.ocr_language import choose_reader, language_data, merge_r
 from aidocprep.parsers.pdf_ocr import RasterGrid, grid_element, review_fields
 from aidocprep.parsers.printed_text import verified_line
 from aidocprep.parsers.scan_layout import separated_layout
-from aidocprep.parsers.visual import image_page
+from aidocprep.parsers.visual import image_page, region_elements
 
 
 def multilingual_fonts():
@@ -82,13 +83,21 @@ class MultilingualOCR(unittest.TestCase):
     def test_conflicting_prices_retain_signs_and_separators(self):
         box = (20, 30, 77, 53)
         for first, second in [("-1.01", "1.01"), ("+1.01", "1.01"), ("1.01", "101"),
-                              ("25.000", "25,000"), ("−١٫٢", "١٫٢"), ("١٫٢", "١٢")]:
+                              ("25.000", "25,000"), ("−١٫٢", "١٫٢"), ("١٫٢", "١٢"),
+                              ("(32.09)", "32.09"), ("$19.99", "€19.99"), ("₹40", "40"),
+                              ("5%", "5"), ("9‰", "9%"), ("١٥٪", "١٥")]:
             with self.subTest(first=first, second=second):
                 primary = [(first, box, 87, ())]
                 conflicts = set()
                 merge_readings(primary, [(second, box, 90, ())], conflicts)
                 self.assertEqual(conflicts, {0})
                 self.assertEqual(primary[0][0], first)
+
+    def test_cosmetic_punctuation_does_not_trigger_conflict(self):
+        box = (20, 30, 77, 53)
+        conflicts = set()
+        merge_readings([("Total:", box, 87, ())], [("TOTAL", box, 90, ())], conflicts)
+        self.assertFalse(conflicts)
 
     def test_ruled_table_preserves_reviews_and_owns_a_boundary_word_once(self):
         image = Image.new("L", (220, 120), 255)
@@ -103,11 +112,31 @@ class MultilingualOCR(unittest.TestCase):
                 patch("aidocprep.parsers.visual.without_zero_width_colons", return_value=(tokens, {tokens[2][1]})):
             result, = image_page(image, Report(), reader=lambda *_: "")
         self.assertEqual(result["rows"], [["Ref", "Value"], ["REF-001", "-0.51"]])
+        self.assertEqual(result["column_edges"], [10, 110, 210])
+        self.assertEqual(result["row_bboxes"], [(10, 10, 210, 60), (10, 60, 210, 111)])
+        self.assertEqual(result["cell_ocr_confidence"], [[60, 59], [None, 95]])
         self.assertEqual(result["ocr_review"], [
             dict(text="Value", bbox=tokens[1][1], confidence=59, row=0, column=1),
             dict(text="REF-001", bbox=tokens[2][1], reason="revised_reading", row=1, column=0),
             dict(text="-0.51", bbox=tokens[3][1], confidence=95, reason="conflicting_readings", row=1, column=1),
         ])
+
+    def test_reused_raster_table_geometry_tracks_each_pdf_placement(self):
+        rendered = SimpleNamespace(original=Image.new("RGB", (480, 160), "white"),
+                                   bbox=(30, 90, 270, 170), scale=2)
+        grid = dict(type="table", text="A\nB", rows=[["A"], ["B"]], bbox=(10, 10, 210, 110),
+                    row_bboxes=[(10, 10, 210, 60), (10, 60, 210, 110)], column_edges=[10, 210],
+                    ocr_review=[dict(text="B", bbox=(20, 70, 40, 90), row=1, column=0, confidence=34)])
+        cache = {}
+        with patch("aidocprep.parsers.visual.rotated_raster_table", return_value=grid) as read:
+            for x in (30, 150):
+                result, = region_elements(rendered, (x, 100, x+110, 160), cache, Report())
+                self.assertEqual(result["bbox"], (x+5, 105, x+105, 155))
+                self.assertEqual(result["row_bboxes"][1], (x+5, 130, x+105, 155))
+                self.assertEqual(result["column_edges"], [x+5, x+105])
+                self.assertEqual(result["ocr_review"][0]["bbox"], (x+10, 135, x+20, 145))
+        read.assert_called_once()
+        self.assertEqual(grid["column_edges"], [10, 210])
 
     def test_adjacent_revisions_and_conflict_keep_individual_boxes_in_pdf_cell(self):
         readings = [
@@ -118,6 +147,7 @@ class MultilingualOCR(unittest.TestCase):
         strip = dict(text="Due .51 -.51", word_readings=readings, confidence=59, bbox=(12, 15, 137, 35))
         grid = RasterGrid((0, 0, 150, 40), [(0, 0, 150, 40)])
         result = grid_element([strip], grid, grid.bbox, "t1")
+        self.assertEqual(result["cell_ocr_confidence"], [[None]])
         self.assertEqual(result["ocr_review"], [
             dict(readings[0], row=0, column=0),
             dict(text=".51", bbox=readings[1]["bbox"], reason="revised_reading", row=0, column=0),

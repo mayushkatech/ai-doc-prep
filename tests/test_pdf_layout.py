@@ -35,6 +35,49 @@ class NativePDFLayout(unittest.TestCase):
         self.assertEqual(tuple(map(round, item["bbox"])), (35, 60, 331, 147))
         self.assertEqual([round(box[1]) for box in item["row_bboxes"]], [60, 85, 110, 135])
 
+    def test_centered_headings_stay_with_right_aligned_amounts(self):
+        rows = [["Product", "Quantity", "Amount"], ["Pens", "3", "30.00"],
+                ["Ruler", "12", "2.00"], ["Pencil", "6", "6.00"]]
+
+        def draw(c):
+            c.drawString(35, 450, rows[0][0])
+            c.drawCentredString(190, 450, rows[0][1])
+            c.drawCentredString(298, 450, rows[0][2])
+            for i, (product, qty, amount) in enumerate(rows[1:], 1):
+                y = 450 - 20 * i
+                c.drawString(35, y, product)
+                c.drawRightString(200, y, qty)
+                c.drawRightString(310, y, amount)
+
+        item, = self.read(draw)
+        self.assertEqual(item["rows"], rows)
+        self.assertEqual([round(box[1]) for box in item["row_bboxes"]], [40, 60, 80, 100])
+        self.assertEqual(len(item["column_edges"]), 4)
+
+    def test_headings_outside_column_spans_do_not_join_table(self):
+        def draw(c):
+            c.drawString(35, 455, "Region")
+            c.drawString(115, 455, "North")
+            c.drawString(240, 455, "Office")
+            draw_rows(c)
+
+        items = self.read(draw)
+        self.assertEqual([item["rows"] for item in items if item["type"] == "table"], [ROWS])
+        self.assertEqual([item["text"] for item in items if item["type"] == "paragraph"],
+                         ["Region", "North", "Office"])
+
+    def test_coincidental_left_alignment_does_not_cut_off_shorter_amounts(self):
+        def draw(c):
+            c.drawString(35, 450, "Product")
+            c.drawCentredString(295, 450, "Amount")
+            for y, name, amount in ((430, "Pens", "30.00"), (410, "Ruler", "2.00"), (390, "Pencil", "6.00")):
+                c.drawString(35, y, name)
+                c.drawRightString(305, y, amount)
+
+        item, = self.read(draw)
+        self.assertEqual(item["rows"], [["Product", "Amount"], ["Pens", "30.00"],
+                                        ["Ruler", "2.00"], ["Pencil", "6.00"]])
+
     def test_close_baselines_repeated_values_and_clipped_text(self):
         rows = [ROWS[0], ["Blue pens", "02", "-3.00"], ["", "02", "-3.00"], ["Pencil", "3", ""]]
 
@@ -97,6 +140,24 @@ class NativePDFLayout(unittest.TestCase):
         self.assertEqual({item["type"] for item in items}, {"paragraph"})
         self.assertEqual([line for item in items for line in item["text"].splitlines()],
                          [*left, *right, heading, *left, *right])
+
+    def test_three_columns_across_paragraph_gaps_and_sparse_lines(self):
+        def draw(c):
+            for x, side in ((285, "R"), (150, "M"), (20, "L")):
+                for i, y in enumerate((450, 435, 405, 390, 375, 360)):
+                    if i != 4 or side == "M":
+                        c.drawString(x, y, f"{side}{i}")
+            c.drawString(20, 330, "READ THE WHOLE SECTION BEFORE CONTINUING")
+            for x, side in ((285, "R"), (150, "M"), (20, "L")):
+                for i, y in enumerate((300, 285)):
+                    c.drawString(x, y, f"{side}{i}")
+
+        items = self.read(draw)
+        self.assertEqual({item["type"] for item in items}, {"paragraph"})
+        self.assertEqual([line for item in items for line in item["text"].splitlines()],
+                         ["L0", "L1", "L2", "L3", "L5", "M0", "M1", "M2", "M3", "M4", "M5",
+                          "R0", "R1", "R2", "R3", "R5", "READ THE WHOLE SECTION BEFORE CONTINUING",
+                          "L0", "L1", "M0", "M1", "R0", "R1"])
 
     def test_adjacent_table_with_same_margins_stays_separate_from_prose(self):
         rows = [["Stock", "Quantity"], ["Pens", "3"], ["Ruler", "2"]]

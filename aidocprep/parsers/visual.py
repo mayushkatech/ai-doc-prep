@@ -16,6 +16,7 @@ from PIL import Image, ImageOps
 
 from .common import ParseError, paragraphs, table
 from .pdf_geometry import bounds, union
+from .recognition import REVIEW_THRESHOLD
 
 # PDFium requires serialized access across threads.
 RENDER_LOCK = Lock()
@@ -53,6 +54,15 @@ def image_reviews(tokens, conflicts, revisions):
             word["reason"] = "conflicting_readings"
         readings.append(word)
     return review_fields(readings)
+
+
+def raster_table(grid, borders, rows, confidence, reviews=()):
+    left, top, right, bottom = grid.bbox
+    edges = [top, *borders[1:-1], bottom]
+    return table(rows, bbox=grid.bbox, cell_ocr_confidence=confidence,
+                 column_edges=[cell[0] for cell in grid.cells] + [right],
+                 row_bboxes=[(left, a, right, b) for a, b in pairwise(edges)],
+                 **({"ocr_review": reviews} if reviews else {}))
 
 
 def ruled_image_tables(image, tokens, conflicts=(), revisions=()):
@@ -96,14 +106,19 @@ def ruled_image_tables(image, tokens, conflicts=(), revisions=()):
                     if not lines or t[1][1] >= max(v[1][3] for v in lines[-1]):
                         lines.append([])
                     lines[-1].append(t)
-                row.append("\n".join(" ".join(t[0] for t in sorted(line,key=lambda t:t[1][0])) for line in lines))
-                scores.append(min((t[2] for t in cell), default=None))
-                marked = image_reviews(cell, conflicts, revisions)
+                for line in lines:
+                    line.sort(key=lambda t: t[1][0])
+                row.append("\n".join(" ".join(t[0] for t in line) for line in lines))
+                # A score measured before correction does not describe the
+                # final spelling. Keep the source location in the review.
+                revised = any(t[1] in revisions for t in cell)
+                scores.append(None if revised else min((t[2] for t in cell), default=None))
+                marked = image_reviews((t for line in lines for t in line), conflicts, revisions)
                 reviews.extend(dict(word, row=row_index, column=column) for word in marked.get("ocr_review", []))
             rows.append(row)
             confidence.append(scores)
         if sum(any(row) for row in rows) >= 2:
-            yield table(rows,bbox=grid.bbox,cell_ocr_confidence=confidence,**({"ocr_review":reviews} if reviews else {}))
+            yield raster_table(grid, borders, rows, confidence, reviews)
 
 
 def rotated_raster_table(image):
@@ -176,8 +191,7 @@ def rotated_raster_table(image):
     if orientations != {False, True}:
         return None
     dx, dy = image.width/preview.width, image.height/preview.height
-    box = tuple(value * scale for value, scale in zip(grid.bbox, (dx,dy,dx,dy)))
-    return table(rows, bbox=box, cell_ocr_confidence=confidences)
+    return map_ocr_geometry(raster_table(grid, borders, rows, confidences), dx, dy)
 
 
 def image_page(image, report, *, reader=None):
@@ -697,6 +711,22 @@ def scan_blocks(bitmap, report, *, image_fallback=False, native_raster=False):
     return items
 
 
+def map_ocr_geometry(block, sx=1, sy=1, x=0, y=0):
+    """Map every OCR coordinate together. Cached image readings stay in pixels."""
+    def transform(box):
+        a, b, c, d = box
+        return (x + a*sx, y + b*sy, x + c*sx, y + d*sy)
+
+    item = dict(block, bbox=transform(block["bbox"]))
+    if "ocr_review" in block:
+        item["ocr_review"] = [dict(word, bbox=transform(word["bbox"])) for word in block["ocr_review"]]
+    if "row_bboxes" in block:
+        item["row_bboxes"] = [transform(box) for box in block["row_bboxes"]]
+    if "column_edges" in block:
+        item["column_edges"] = [x + edge*sx for edge in block["column_edges"]]
+    return item
+
+
 def read_scan(bitmap, report, *, image_fallback=False):
     from .scan_layout import scan_bands
 
@@ -707,12 +737,7 @@ def read_scan(bitmap, report, *, image_fallback=False):
         items = scan_blocks(part, report, image_fallback=image_fallback or len(bands)>1, native_raster=image_fallback)
         if not items:
             return []
-        if start:
-            for item in items:
-                for entry in [item, *item.get("ocr_review", [])]:
-                    left, top, right, bottom = entry["bbox"]
-                    entry["bbox"] = (left,top+start,right,bottom+start)
-        result.extend(items)
+        result.extend(map_ocr_geometry(item, y=start) if start else item for item in items)
     return result
 
 
@@ -724,10 +749,7 @@ def scan_elements(page, resolution, report):
     sx, sy = (right - x) / bitmap.width, (bottom - y) / bitmap.height
     items = report.recognition.blocks(bitmap) if report.recognition.custom else read_scan(bitmap, report)
     for item in items:
-        for entry in [item, *item.get("ocr_review", [])]:
-            a,b,c,d = entry["bbox"]
-            entry["bbox"] = (x+a*sx,y+b*sy,x+c*sx,y+d*sy)
-        yield item
+        yield map_ocr_geometry(item, sx, sy, x, y)
 
 
 def region_elements(rendered, bbox, cache, report, *, table_only=False):
@@ -749,13 +771,9 @@ def region_elements(rendered, bbox, cache, report, *, table_only=False):
             else:
                 ruled = rotated_raster_table(crop)
                 cache[key] = [ruled] if ruled else ([] if table_only else list(image_page(crop, report)))
-        def page_box(box):
-            return tuple((left if i % 2 == 0 else top) + (rect[i % 2] + value)/scale for i,value in enumerate(box))
         for block in cache[key]:
-            item = dict(block, bbox=page_box(block["bbox"]), method="ocr")
-            if "ocr_review" in block:
-                item["ocr_review"] = [dict(w, bbox=page_box(w["bbox"])) for w in block["ocr_review"]]
-            yield item
+            item = map_ocr_geometry(block, 1/scale, 1/scale, left + rect[0]/scale, top + rect[1]/scale)
+            yield dict(item, method="ocr")
 
 
 def center_in(bbox, container):
@@ -777,7 +795,7 @@ def native_line_covers(block, native_lines):
         overlap = width * height
         if overlap >= .85 * area and (
             block["text"].casefold() in text.casefold()
-            or (block.get("ocr_confidence", 100) < 60 and overlap >= .60 * (x1-x0) * (y1-y0))
+            or (block.get("ocr_confidence", 100) < REVIEW_THRESHOLD and overlap >= .60 * (x1-x0) * (y1-y0))
         ):
             return True
         # Scanners can stretch the invisible text to approximate the printed line.

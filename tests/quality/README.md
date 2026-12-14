@@ -1,5 +1,9 @@
 # Extraction quality
 
+## OCR confidence
+
+Run `python tests/quality/ocr_confidence.py` with the full dependencies and English Tesseract data. The diagnostic renders 30 synthetic label crops at three quality levels. It reports exact readings, missing and split labels, and review precision and recall for single words. Inspect `unflagged_errors` even when precision is high. A score is an engine estimate. Keep independent real-world checks for amounts, identifiers, languages and scanned tables.
+
 ## Development scorecard
 
 From the checkout root, with the test requirements installed, run these PowerShell commands.

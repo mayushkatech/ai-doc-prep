@@ -12,6 +12,7 @@ from .confirm_ink import confirm_faint_letters
 from .pdf_ocr import line_groups
 from .photo_detail import refine_photo
 from .receipt_ocr import refine_receipt
+from .recognition import REVIEW_THRESHOLD
 
 _lock = Lock()
 
@@ -125,7 +126,7 @@ def photo_elements(image, *, enhance=False, line_reader=None):
         xs, ys = zip(*quad)
         bbox = (max(0,float(min(xs))), max(0,float(min(ys))),
                 min(image.width,float(max(xs))), min(image.height,float(max(ys))))
-        score = round(100*float(confidence))
+        score = 100 * float(confidence)
         item = {"type":"paragraph", "text":text, "bbox":bbox, "ocr_confidence":score}
         if line_index in revisions:
             item.pop("ocr_confidence")
@@ -133,7 +134,7 @@ def photo_elements(image, *, enhance=False, line_reader=None):
         if line_index in receipt_revisions:
             item.pop("ocr_confidence", None)
             item.setdefault("ocr_review", []).append({"text":text, "bbox":bbox, "reason":"revised_reading"})
-        elif score < 60 and line_index not in revisions:
+        elif score < REVIEW_THRESHOLD and line_index not in revisions:
             item.setdefault("ocr_review", []).append({"text":text, "bbox":bbox, "confidence":score})
         elements.append(item)
     slopes = [(q[1][1]-q[0][1])/(q[1][0]-q[0][0]) for _,q,_ in lines
